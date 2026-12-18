@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
@@ -106,14 +107,12 @@ function Results({
         <Panel
             title={
                 shown.results.length === 1
-                    ? "Account created"
-                    : `${shown.results.length} accounts created`
+                    ? translate("Account created")
+                    : translate(":value1 accounts created", { value1: shown.results.length })
             }
             actions={
                 <small className="text-xs text-muted-foreground">
-                    One-time passwords are shown only now. Copy them before you
-                    leave this page.
-                </small>
+                    {translate("One-time passwords are shown only now. Copy them before you leave this page.")}</small>
             }
         >
             <div className="divide-y">
@@ -133,9 +132,9 @@ function Results({
                             <div className="text-muted-foreground">
                                 {r.method === "invite"
                                     ? r.emailed
-                                        ? `Invite emailed to ${r.email}. The link works for ${props.inviteHours} hours.`
-                                        : `The invite email could not be sent from this computer. Give them this link (valid ${props.inviteHours} hours):`
-                                    : `Give this one-time password in person. It works for ${props.otpHours} hours and must be changed at first sign-in.`}
+                                        ? translate("Invite emailed to :value1. The link works for :value2 hours.", { value1: r.email, value2: props.inviteHours })
+                                        : translate("The invite email could not be sent from this computer. Give them this link (valid :value1 hours):", { value1: props.inviteHours })
+                                    : translate("Give this one-time password in person. It works for :value1 hours and must be changed at first sign-in.", { value1: props.otpHours })}
                             </div>
                             {r.method === "invite" &&
                                 !r.emailed &&
@@ -160,8 +159,7 @@ function Results({
                                     variant="outline"
                                     onClick={() => copy(r.password ?? "")}
                                 >
-                                    Copy
-                                </Button>
+                                    {translate("Copy")}</Button>
                             </span>
                         ) : !r.emailed && r.invite_url ? (
                             <Button
@@ -169,14 +167,12 @@ function Results({
                                 variant="outline"
                                 onClick={() => copy(r.invite_url ?? "")}
                             >
-                                Copy link
-                            </Button>
+                                {translate("Copy link")}</Button>
                         ) : (
                             <span
                                 className={`${chip} border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}
                             >
-                                Invite sent
-                            </span>
+                                {translate("Invite sent")}</span>
                         )}
                     </div>
                 ))}
@@ -207,14 +203,14 @@ function Filter({
         <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto]">
             <Input
                 type="search"
-                placeholder="Search name or employee code…"
-                aria-label="Search employees"
+                placeholder={translate("Search name or employee code…")}
+                aria-label={translate("Search employees")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
             />
             <Select
-                aria-label="Department"
-                blank="All departments"
+                aria-label={translate("Department")}
+                blank={translate("All departments")}
                 options={Object.entries(props.departments).map(
                     ([value, label]) => ({ value, label }),
                 )}
@@ -264,7 +260,7 @@ function RoleBox({
                 <span className="flex flex-wrap items-center gap-1.5">
                     <strong>{role.name}</strong>
                     {role.needs2fa && (
-                        <span className={infoChip}>Needs 2FA</span>
+                        <span className={infoChip}>{translate("Needs 2FA")}</span>
                     )}
                 </span>
                 <small className="block text-muted-foreground">
@@ -281,12 +277,10 @@ function Confirm({ props, children }: { props: Props; children: ReactNode }) {
     ) : (
         <div className="space-y-2">
             <Button asChild>
-                <a href={props.stepUpUrl}>Confirm it’s you to continue</a>
+                <a href={props.stepUpUrl}>{translate("Confirm it’s you to continue")}</a>
             </Button>
             <p className="text-xs text-muted-foreground">
-                Creating accounts needs a fresh confirmation. Do it before you
-                fill in the form; you come back to this page.
-            </p>
+                {translate("Creating accounts needs a fresh confirmation. Do it before you fill in the form; you come back to this page.")}</p>
         </div>
     );
 }
@@ -353,7 +347,7 @@ function Single({ props }: { props: Props }) {
             <div className="space-y-4">
                 <Step
                     n={1}
-                    title="Who"
+                    title={translate("Who")}
                     hint="Employees without an account yet."
                 >
                     <Filter
@@ -365,7 +359,7 @@ function Single({ props }: { props: Props }) {
                     />
                     <div
                         role="radiogroup"
-                        aria-label="Employee"
+                        aria-label={translate("Employee")}
                         className="max-h-80 space-y-1.5 overflow-y-auto pr-1"
                     >
                         {shownPeople.map((p) => (
@@ -398,23 +392,21 @@ function Single({ props }: { props: Props }) {
                                     )}
                                     {!p.email && (
                                         <span className={warnChip}>
-                                            No email
-                                        </span>
+                                            {translate("No email")}</span>
                                     )}
                                 </span>
                             </label>
                         ))}
                         {shownPeople.length === 0 && (
                             <p className="text-sm text-muted-foreground">
-                                No employee matches.
-                            </p>
+                                {translate("No employee matches.")}</p>
                         )}
                     </div>
                     <InputError message={form.errors.employee_id} />
                 </Step>
                 <Step
                     n={2}
-                    title="Access"
+                    title={translate("Access")}
                     hint="Suggested from their department and position. Tick every role they need."
                 >
                     {person ? (
@@ -430,8 +422,7 @@ function Single({ props }: { props: Props }) {
                         </div>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            Choose an employee first.
-                        </p>
+                            {translate("Choose an employee first.")}</p>
                     )}
                     <button
                         type="button"
@@ -439,7 +430,7 @@ function Single({ props }: { props: Props }) {
                         aria-expanded={allRoles}
                         onClick={() => setAllRoles(!allRoles)}
                     >
-                        {allRoles ? "Hide all roles" : "Show all roles"}
+                        {allRoles ? translate("Hide all roles") : translate("Show all roles")}
                     </button>
                     {allRoles && (
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -457,12 +448,12 @@ function Single({ props }: { props: Props }) {
                 </Step>
                 <Step
                     n={3}
-                    title="Sign-in"
+                    title={translate("Sign-in")}
                     hint="Nobody types a password for them."
                 >
                     <div className="grid gap-3 sm:grid-cols-2">
                         <label className="space-y-1 text-sm">
-                            <span className="font-medium">Username</span>
+                            <span className="font-medium">{translate("Username")}</span>
                             <Input
                                 required
                                 maxLength={32}
@@ -476,12 +467,12 @@ function Single({ props }: { props: Props }) {
                             <InputError message={form.errors.username} />
                         </label>
                         <label className="space-y-1 text-sm">
-                            <span className="font-medium">Email</span>
+                            <span className="font-medium">{translate("Email")}</span>
                             <Input
                                 type="email"
                                 maxLength={254}
                                 autoComplete="off"
-                                placeholder="No email: a one-time password instead"
+                                placeholder={translate("No email: a one-time password instead")}
                                 value={form.data.email}
                                 onChange={(e) =>
                                     form.setData("email", e.target.value)
@@ -538,7 +529,7 @@ function Single({ props }: { props: Props }) {
                     <span className="grid size-7 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                         4
                     </span>
-                    <h2 className="font-semibold">Review</h2>
+                    <h2 className="font-semibold">{translate("Review")}</h2>
                 </div>
                 <dl className="space-y-2 text-sm">
                     {(
@@ -572,16 +563,14 @@ function Single({ props }: { props: Props }) {
                                         : "text-muted-foreground italic"
                                 }
                             >
-                                {value || "Not chosen"}
+                                {value || translate("Not chosen")}
                             </dd>
                         </div>
                     ))}
                 </dl>
                 {ticked.some((r) => r.needs2fa) && (
                     <Notice tone="info">
-                        A role you ticked needs an authenticator app. They will
-                        be asked to set it up at first sign-in.
-                    </Notice>
+                        {translate("A role you ticked needs an authenticator app. They will be asked to set it up at first sign-in.")}</Notice>
                 )}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -594,13 +583,10 @@ function Single({ props }: { props: Props }) {
                         className="w-full"
                         disabled={form.processing || !person}
                     >
-                        Create account
-                    </Button>
+                        {translate("Create account")}</Button>
                 </Confirm>
                 <p className="text-xs text-muted-foreground">
-                    Their department head is notified, and it is recorded in the
-                    audit trail.
-                </p>
+                    {translate("Their department head is notified, and it is recorded in the audit trail.")}</p>
             </aside>
         </form>
     );
@@ -664,7 +650,7 @@ function Bulk({ props }: { props: Props }) {
             <div className="space-y-4">
                 <Step
                     n={1}
-                    title="Who"
+                    title={translate("Who")}
                     hint="Tick the employees. Usernames are made from their names."
                 >
                     <Filter
@@ -681,14 +667,14 @@ function Bulk({ props }: { props: Props }) {
                                     <th>
                                         <input
                                             type="checkbox"
-                                            aria-label="Tick every employee shown"
+                                            aria-label={translate("Tick every employee shown")}
                                             checked={allShown}
                                             onChange={toggleAll}
                                         />
                                     </th>
-                                    <th>Employee</th>
-                                    <th>Department · position</th>
-                                    <th>Sign-in</th>
+                                    <th>{translate("Employee")}</th>
+                                    <th>{translate("Department · position")}</th>
+                                    <th>{translate("Sign-in")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -721,8 +707,7 @@ function Bulk({ props }: { props: Props }) {
                                         <td>
                                             {p.email || (
                                                 <span className={warnChip}>
-                                                    No email: one-time password
-                                                </span>
+                                                    {translate("No email: one-time password")}</span>
                                             )}
                                         </td>
                                     </tr>
@@ -733,8 +718,7 @@ function Bulk({ props }: { props: Props }) {
                                             colSpan={4}
                                             className="text-muted-foreground"
                                         >
-                                            No employee matches.
-                                        </td>
+                                            {translate("No employee matches.")}</td>
                                     </tr>
                                 )}
                             </tbody>
@@ -744,7 +728,7 @@ function Bulk({ props }: { props: Props }) {
                 </Step>
                 <Step
                     n={2}
-                    title="Access"
+                    title={translate("Access")}
                     hint="The same roles for everyone ticked."
                 >
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -761,7 +745,7 @@ function Bulk({ props }: { props: Props }) {
                 </Step>
             </div>
             <aside className="space-y-3 rounded-xl border bg-card p-4 lg:sticky lg:top-4">
-                <h2 className="font-semibold">Sign-in and review</h2>
+                <h2 className="font-semibold">{translate("Sign-in and review")}</h2>
                 <div className="space-y-2 text-sm">
                     {(
                         [
@@ -798,17 +782,14 @@ function Bulk({ props }: { props: Props }) {
                     ))}
                 </div>
                 <p className="text-sm">
-                    <strong>{picked.size}</strong> employee
-                    {picked.size === 1 ? "" : "s"} ticked
-                    {noEmail > 0 && form.data.method === "invite"
-                        ? ` · ${noEmail} without email get a one-time password`
+                    <strong>{picked.size}</strong>  {translate("employee")}{picked.size === 1 ? "" : "s"}  {translate("ticked")}{noEmail > 0 && form.data.method === "invite"
+                        ? translate(" · :value1 without email get a one-time password", { value1: noEmail })
                         : ""}
                     .
                 </p>
                 {picked.size > props.bulkLimit && (
                     <Notice tone="danger">
-                        Create at most {props.bulkLimit} accounts at a time.
-                    </Notice>
+                        {translate("Create at most")} {props.bulkLimit}  {translate("accounts at a time.")}</Notice>
                 )}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -826,8 +807,7 @@ function Bulk({ props }: { props: Props }) {
                             form.data.role_ids.length === 0
                         }
                     >
-                        Create {picked.size || ""} account
-                        {picked.size === 1 ? "" : "s"}
+                        {translate("Create")} {picked.size || ""}  {translate("account")}{picked.size === 1 ? "" : "s"}
                     </Button>
                 </Confirm>
             </aside>
@@ -839,49 +819,45 @@ export default function CreateUser(props: Props) {
     const { url } = usePage();
     return (
         <>
-            <Head title="Create account" />
+            <Head title={translate("Create account")} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <PageTitle title="Create account" fallback />
+                    <PageTitle title={translate("Create account")} fallback />
                     <Link
                         className={linkClass}
                         href="/shared/user/user-profile"
                     >
-                        User accounts
-                    </Link>
+                        {translate("User accounts")}</Link>
                 </div>
                 {props.shown && <Results shown={props.shown} props={props} />}
                 <Pills
-                    label="Create accounts for"
+                    label={translate("Create accounts for")}
                     current={props.mode}
                     items={[
-                        { value: "single", label: "One person", href: base },
+                        { value: "single", label: translate("One person"), href: base },
                         {
                             value: "bulk",
-                            label: "Several people",
+                            label: translate("Several people"),
                             href: `${base}?mode=bulk`,
                         },
                     ]}
                 />
                 {props.scope === "department" && (
                     <p className="text-sm text-muted-foreground">
-                        Only employees of your department are listed.
-                    </p>
+                        {translate("Only employees of your department are listed.")}</p>
                 )}
                 {props.people.length === 0 ? (
                     <Panel>
                         <p className="text-sm text-muted-foreground">
-                            Everyone
-                            {props.scope === "department"
-                                ? " in your department"
+                            {translate("Everyone")}{props.scope === "department"
+                                ? translate(" in your department")
                                 : ""}{" "}
-                            already has an account. Add the employee first in{" "}
+                            {translate("already has an account. Add the employee first in")}{" "}
                             <a
                                 className={linkClass}
                                 href="/shared/employee/addemployee"
                             >
-                                Add employee
-                            </a>
+                                {translate("Add employee")}</a>
                             .
                         </p>
                     </Panel>

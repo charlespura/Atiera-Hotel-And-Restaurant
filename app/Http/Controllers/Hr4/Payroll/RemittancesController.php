@@ -40,7 +40,7 @@ final class RemittancesController
             $remittances->saveEmployer($values);
             $keep = array_filter(['module' => $isFin ? 'fin' : null, 'tab' => $get('tab'), 'month' => $get('month'), 'year' => $get('year')]);
 
-            return redirect(self::BASE.($keep ? '?'.http_build_query($keep) : ''))->with('success', 'Employer details saved.');
+            return redirect(self::BASE.($keep ? '?'.http_build_query($keep) : ''))->with('success', __('Employer details saved.'));
         }
 
         $tab = isset(RemittanceService::TABS[$get('tab')]) ? $get('tab') : 'sss';

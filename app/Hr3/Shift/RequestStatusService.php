@@ -44,7 +44,7 @@ final class RequestStatusService
                 ? LaravelDB::table('request_statuses')->where('status_id', $statusId)->lockForUpdate()->first()
                 : null;
             if ($statusId !== '' && ! $beforeRow) {
-                return ['ok' => false, 'message' => 'Status not found.'];
+                return ['ok' => false, 'message' => __('Status not found.')];
             }
 
             $before = $beforeRow ? (array) $beforeRow : null;
@@ -52,16 +52,16 @@ final class RequestStatusService
                 ? (string) $before['status_name']
                 : trim($name);
             if ($statusName === '') {
-                return ['ok' => false, 'message' => 'Status name is required.'];
+                return ['ok' => false, 'message' => __('Status name is required.')];
             }
             if (mb_strlen($statusName) > 32) {
-                return ['ok' => false, 'message' => 'Status name must be 32 characters or fewer.'];
+                return ['ok' => false, 'message' => __('Status name must be 32 characters or fewer.')];
             }
             if (LaravelDB::table('request_statuses')
                 ->whereRaw('LOWER(status_name) = LOWER(?)', [$statusName])
                 ->where('status_id', '<>', $statusId)
                 ->exists()) {
-                return ['ok' => false, 'message' => 'A status with the same name already exists.'];
+                return ['ok' => false, 'message' => __('A status with the same name already exists.')];
             }
 
             $row = [
@@ -77,7 +77,7 @@ final class RequestStatusService
                     'after' => $row,
                 ], ['description' => 'Changed the shift request status '.$statusName]);
 
-                return ['ok' => true, 'message' => 'Status updated.'];
+                return ['ok' => true, 'message' => __('Status updated.')];
             }
 
             LaravelDB::table('request_statuses')->insert($row + [
@@ -99,14 +99,14 @@ final class RequestStatusService
         return LaravelDB::transaction(function () use ($statusId): array {
             $statusRow = LaravelDB::table('request_statuses')->where('status_id', $statusId)->lockForUpdate()->first();
             if (! $statusRow) {
-                return ['ok' => false, 'message' => 'Status not found.'];
+                return ['ok' => false, 'message' => __('Status not found.')];
             }
             $status = (array) $statusRow;
             if (self::isSystem($status)) {
-                return ['ok' => false, 'message' => 'Pending, approved, rejected and cancelled are used by the shift request process and can\'t be deleted.'];
+                return ['ok' => false, 'message' => __('Pending, approved, rejected and cancelled are used by the shift request process and can\'t be deleted.')];
             }
             if (LaravelDB::table('employee_shift_requests')->where('status_id', $statusId)->exists()) {
-                return ['ok' => false, 'message' => 'This status is used by shift requests, so it is kept for the record. Make it inactive instead.'];
+                return ['ok' => false, 'message' => __('This status is used by shift requests, so it is kept for the record. Make it inactive instead.')];
             }
 
             LaravelDB::table('request_statuses')->where('status_id', $statusId)->delete();
@@ -114,7 +114,7 @@ final class RequestStatusService
                 'status_id' => $statusId,
             ], ['description' => 'Deleted the shift request status '.$status['status_name']]);
 
-            return ['ok' => true, 'message' => 'Status deleted.'];
+            return ['ok' => true, 'message' => __('Status deleted.')];
         });
     }
 }

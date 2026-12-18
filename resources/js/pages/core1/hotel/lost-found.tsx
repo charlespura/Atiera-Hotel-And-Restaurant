@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -204,8 +205,7 @@ function ItemDetail({
         <div className="space-y-4">
             <p>
                 <Link className={linkClass} href={base}>
-                    ← Lost &amp; Found
-                </Link>
+                    {translate("← Lost & Found")}</Link>
             </p>
             <div className="hr-split hr-split-form">
                 <div className="space-y-4">
@@ -216,51 +216,51 @@ function ItemDetail({
                                 <Badge>{item.status}</Badge>
                                 <Badge variant="outline">{item.category}</Badge>
                             </CardTitle>
-                            <span className={muted}>Found {item.found_at}</span>
+                            <span className={muted}>{translate("Found")} {item.found_at}</span>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <p>{item.description}</p>
                             <dl className="grid gap-2 text-sm sm:grid-cols-[130px_1fr]">
-                                <dt className={muted}>Found at</dt>
+                                <dt className={muted}>{translate("Found at")}</dt>
                                 <dd>{item.place_label || item.found_area}</dd>
-                                <dt className={muted}>Finder</dt>
-                                <dd>{item.finder_name ?? 'Staff'}</dd>
+                                <dt className={muted}>{translate("Finder")}</dt>
+                                <dd>{item.finder_name ?? translate("Staff")}</dd>
                                 {item.storage_location && (
                                     <>
-                                        <dt className={muted}>Storage</dt>
+                                        <dt className={muted}>{translate("Storage")}</dt>
                                         <dd>
                                             {item.storage_location}
-                                            {item.seal_no ? ` · Seal ${item.seal_no} (with ${item.second_custodian})` : ''}
-                                            {item.fin_receipt_no ? ` · FIN receipt ${item.fin_receipt_no}` : ''}
+                                            {item.seal_no ? translate(" · Seal :value1 (with :value2)", { value1: item.seal_no, value2: item.second_custodian }) : ''}
+                                            {item.fin_receipt_no ? translate(" · FIN receipt :value1", { value1: item.fin_receipt_no }) : ''}
                                         </dd>
                                     </>
                                 )}
                                 {item.hold_until && (
                                     <>
-                                        <dt className={muted}>Hold until</dt>
+                                        <dt className={muted}>{translate("Hold until")}</dt>
                                         <dd>{item.hold_until}</dd>
                                     </>
                                 )}
                                 {item.inquiry_ref && (
                                     <>
-                                        <dt className={muted}>Matched inquiry</dt>
+                                        <dt className={muted}>{translate("Matched inquiry")}</dt>
                                         <dd>
                                             <Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(item.inquiry_id ?? '')}`}>
                                                 {item.inquiry_ref}
                                             </Link>{' '}
-                                            · {item.owner_name} ({[item.owner_phone, item.owner_email].filter(Boolean).join(' ')})
+                                            {translate("·")} {item.owner_name} ({[item.owner_phone, item.owner_email].filter(Boolean).join(' ')})
                                         </dd>
                                     </>
                                 )}
                                 {item.disposal_reason && (
                                     <>
-                                        <dt className={muted}>Disposal reason</dt>
+                                        <dt className={muted}>{translate("Disposal reason")}</dt>
                                         <dd>{item.disposal_reason}</dd>
                                     </>
                                 )}
                                 {item.notes && (
                                     <>
-                                        <dt className={muted}>Notes</dt>
+                                        <dt className={muted}>{translate("Notes")}</dt>
                                         <dd>{item.notes}</dd>
                                     </>
                                 )}
@@ -268,13 +268,11 @@ function ItemDetail({
                             <div className="flex flex-wrap gap-3 text-sm">
                                 {item.photo_path && (
                                     <a className={linkClass} href={`${base}/${item.item_id}/file/photo`} target="_blank" rel="noopener noreferrer">
-                                        View photo ↗
-                                    </a>
+                                        {translate("View photo ↗")}</a>
                                 )}
                                 {item.authorization_path && (canManage || canDispose) && (
                                     <a className={linkClass} href={`${base}/${item.item_id}/file/letter`} target="_blank" rel="noopener noreferrer">
-                                        Authorization letter ↗
-                                    </a>
+                                        {translate("Authorization letter ↗")}</a>
                                 )}
                             </div>
                         </CardContent>
@@ -283,16 +281,16 @@ function ItemDetail({
                     {canManage && (item.status === 'Reported' || item.status === 'In storage') && (
                         <Card>
                             <CardHeader>
-                                <CardTitle>Find the owner</CardTitle>
+                                <CardTitle>{translate("Find the owner")}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 {view.roomGuests.length > 0 && (
                                     <div className="space-y-2">
-                                        <h4 className="text-sm font-semibold">Recent guests in this room</h4>
+                                        <h4 className="text-sm font-semibold">{translate("Recent guests in this room")}</h4>
                                         {view.roomGuests.map((g) => (
                                             <div key={g.reservation_id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-sm">
                                                 <span>
-                                                    <strong>{g.guest_name}</strong> ({g.res_no} · {g.arrival} → {g.departure})
+                                                    <strong>{g.guest_name}</strong> ({g.res_no}  {translate("·")} {g.arrival} → {g.departure})
                                                 </span>
                                                 <Button
                                                     size="sm"
@@ -303,17 +301,16 @@ function ItemDetail({
                                                         })
                                                     }
                                                 >
-                                                    Create inquiry
-                                                </Button>
+                                                    {translate("Create inquiry")}</Button>
                                             </div>
                                         ))}
                                     </div>
                                 )}
 
                                 <div className="space-y-2">
-                                    <h4 className="text-sm font-semibold">Open guest inquiries</h4>
+                                    <h4 className="text-sm font-semibold">{translate("Open guest inquiries")}</h4>
                                     {view.suggestions.length === 0 ? (
-                                        <p className={muted}>No matching open inquiries yet.</p>
+                                        <p className={muted}>{translate("No matching open inquiries yet.")}</p>
                                     ) : (
                                         view.suggestions.map((q) => (
                                             <div key={q.inquiry_id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-sm">
@@ -321,7 +318,7 @@ function ItemDetail({
                                                     <Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
                                                         <strong>{q.ref_no}</strong>
                                                     </Link>{' '}
-                                                    · {q.guest_name}
+                                                    {translate("·")} {q.guest_name}
                                                     <div className={muted}>{q.description}</div>
                                                 </div>
                                                 {item.status === 'In storage' && (
@@ -333,8 +330,7 @@ function ItemDetail({
                                                             })
                                                         }
                                                     >
-                                                        Match
-                                                    </Button>
+                                                        {translate("Match")}</Button>
                                                 )}
                                             </div>
                                         ))
@@ -346,7 +342,7 @@ function ItemDetail({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Chain of custody</CardTitle>
+                            <CardTitle>{translate("Chain of custody")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-2 text-sm">
@@ -357,7 +353,7 @@ function ItemDetail({
                                             {ev.note ? ` · ${ev.note}` : ''}
                                         </div>
                                         <span className={muted}>
-                                            {ev.who ?? 'System'} · {ev.created_at}
+                                            {ev.who ?? translate("System")}  {translate("·")} {ev.created_at}
                                         </span>
                                     </div>
                                 ))}
@@ -376,18 +372,18 @@ function ItemDetail({
                                     receiveForm.post(`${base}/${item.item_id}/receive`);
                                 }}
                             >
-                                <h3 className="font-semibold">Receive into storage</h3>
-                                <Field label="Storage location" error={receiveForm.errors.storage_location}>
+                                <h3 className="font-semibold">{translate("Receive into storage")}</h3>
+                                <Field label={translate("Storage location")} error={receiveForm.errors.storage_location}>
                                     <Input
                                         maxLength={64}
-                                        placeholder={item.behavior === 'cash' ? 'FIN cashier' : 'Shelf B2, Safe, Fridge…'}
+                                        placeholder={item.behavior === 'cash' ? translate("FIN cashier") : translate("Shelf B2, Safe, Fridge…")}
                                         value={receiveForm.data.storage_location}
                                         onChange={(e) => receiveForm.setData('storage_location', e.target.value)}
                                     />
                                 </Field>
                                 {item.behavior === 'valuable' && (
                                     <>
-                                        <Field label="Seal number" error={receiveForm.errors.seal_no}>
+                                        <Field label={translate("Seal number")} error={receiveForm.errors.seal_no}>
                                             <Input
                                                 required
                                                 maxLength={40}
@@ -395,7 +391,7 @@ function ItemDetail({
                                                 onChange={(e) => receiveForm.setData('seal_no', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Second custodian" error={receiveForm.errors.second_custodian}>
+                                        <Field label={translate("Second custodian")} error={receiveForm.errors.second_custodian}>
                                             <Input
                                                 required
                                                 maxLength={128}
@@ -407,7 +403,7 @@ function ItemDetail({
                                 )}
                                 {item.behavior === 'cash' && (
                                     <>
-                                        <Field label="Cash amount" error={receiveForm.errors.cash_amount}>
+                                        <Field label={translate("Cash amount")} error={receiveForm.errors.cash_amount}>
                                             <Input
                                                 required
                                                 type="number"
@@ -417,7 +413,7 @@ function ItemDetail({
                                                 onChange={(e) => receiveForm.setData('cash_amount', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="FIN receipt number" error={receiveForm.errors.fin_receipt_no}>
+                                        <Field label={translate("FIN receipt number")} error={receiveForm.errors.fin_receipt_no}>
                                             <Input
                                                 required
                                                 maxLength={40}
@@ -428,8 +424,7 @@ function ItemDetail({
                                     </>
                                 )}
                                 <Button type="submit" disabled={receiveForm.processing}>
-                                    Receive
-                                </Button>
+                                    {translate("Receive")}</Button>
                             </form>
                         )}
 
@@ -441,18 +436,17 @@ function ItemDetail({
                                     moveForm.post(`${base}/${item.item_id}/move`);
                                 }}
                             >
-                                <h3 className="font-semibold">Move storage</h3>
+                                <h3 className="font-semibold">{translate("Move storage")}</h3>
                                 <div className="flex gap-2">
                                     <Input
                                         required
                                         maxLength={64}
-                                        placeholder="New shelf / bin"
+                                        placeholder={translate("New shelf / bin")}
                                         value={moveForm.data.storage_location}
                                         onChange={(e) => moveForm.setData('storage_location', e.target.value)}
                                     />
                                     <Button type="submit" variant="secondary" disabled={moveForm.processing}>
-                                        Move
-                                    </Button>
+                                        {translate("Move")}</Button>
                                 </div>
                             </form>
                         )}
@@ -466,20 +460,20 @@ function ItemDetail({
                                         releaseForm.post(`${base}/${item.item_id}/release`, { forceFormData: true });
                                     }}
                                 >
-                                    <h3 className="font-semibold">Release to owner</h3>
-                                    <Field label="Method">
+                                    <h3 className="font-semibold">{translate("Release to owner")}</h3>
+                                    <Field label={translate("Method")}>
                                         <select
                                             className={selectClass}
                                             value={releaseForm.data.method}
                                             onChange={(e) => releaseForm.setData('method', e.target.value as 'Pickup' | 'Courier')}
                                         >
-                                            <option value="Pickup">Pickup at desk</option>
-                                            <option value="Courier">Courier (COD)</option>
+                                            <option value="Pickup">{translate("Pickup at desk")}</option>
+                                            <option value="Courier">{translate("Courier (COD)")}</option>
                                         </select>
                                     </Field>
                                     {releaseForm.data.method === 'Pickup' ? (
                                         <>
-                                            <Field label="Claim code" error={releaseForm.errors.claim_code}>
+                                            <Field label={translate("Claim code")} error={releaseForm.errors.claim_code}>
                                                 <Input
                                                     required
                                                     maxLength={20}
@@ -487,7 +481,7 @@ function ItemDetail({
                                                     onChange={(e) => releaseForm.setData('claim_code', e.target.value)}
                                                 />
                                             </Field>
-                                            <Field label="Claimant name" error={releaseForm.errors.claimant_name}>
+                                            <Field label={translate("Claimant name")} error={releaseForm.errors.claimant_name}>
                                                 <Input
                                                     required
                                                     maxLength={128}
@@ -495,7 +489,7 @@ function ItemDetail({
                                                     onChange={(e) => releaseForm.setData('claimant_name', e.target.value)}
                                                 />
                                             </Field>
-                                            <Field label="ID type shown" error={releaseForm.errors.claimant_id_type}>
+                                            <Field label={translate("ID type shown")} error={releaseForm.errors.claimant_id_type}>
                                                 <select
                                                     className={selectClass}
                                                     value={releaseForm.data.claimant_id_type}
@@ -508,7 +502,7 @@ function ItemDetail({
                                                     ))}
                                                 </select>
                                             </Field>
-                                            <Field label="Authorization letter (if not the owner)" error={releaseForm.errors.authorization}>
+                                            <Field label={translate("Authorization letter (if not the owner)")} error={releaseForm.errors.authorization}>
                                                 <Input
                                                     type="file"
                                                     accept=".pdf,.jpg,.jpeg,.png"
@@ -518,7 +512,7 @@ function ItemDetail({
                                         </>
                                     ) : (
                                         <>
-                                            <Field label="Shipping address" error={releaseForm.errors.ship_address}>
+                                            <Field label={translate("Shipping address")} error={releaseForm.errors.ship_address}>
                                                 <Input
                                                     required
                                                     maxLength={255}
@@ -526,7 +520,7 @@ function ItemDetail({
                                                     onChange={(e) => releaseForm.setData('ship_address', e.target.value)}
                                                 />
                                             </Field>
-                                            <Field label="Courier" error={releaseForm.errors.courier}>
+                                            <Field label={translate("Courier")} error={releaseForm.errors.courier}>
                                                 <select
                                                     className={selectClass}
                                                     value={releaseForm.data.courier}
@@ -539,7 +533,7 @@ function ItemDetail({
                                                     ))}
                                                 </select>
                                             </Field>
-                                            <Field label="Tracking number" error={releaseForm.errors.tracking_no}>
+                                            <Field label={translate("Tracking number")} error={releaseForm.errors.tracking_no}>
                                                 <Input
                                                     required
                                                     maxLength={60}
@@ -550,8 +544,7 @@ function ItemDetail({
                                         </>
                                     )}
                                     <Button type="submit" disabled={releaseForm.processing}>
-                                        Release item
-                                    </Button>
+                                        {translate("Release item")}</Button>
                                 </form>
 
                                 <div className="flex flex-wrap gap-2">
@@ -561,8 +554,7 @@ function ItemDetail({
                                         variant="outline"
                                         onClick={() => router.post(`${base}/${item.item_id}/resend-code`)}
                                     >
-                                        New claim code
-                                    </Button>
+                                        {translate("New claim code")}</Button>
                                 </div>
 
                                 <form
@@ -572,7 +564,7 @@ function ItemDetail({
                                         unmatchForm.post(`${base}/${item.item_id}/unmatch`);
                                     }}
                                 >
-                                    <Field label="Wrong match? Reason" error={unmatchForm.errors.reason}>
+                                    <Field label={translate("Wrong match? Reason")} error={unmatchForm.errors.reason}>
                                         <Input
                                             required
                                             maxLength={400}
@@ -581,8 +573,7 @@ function ItemDetail({
                                         />
                                     </Field>
                                     <Button type="submit" size="sm" variant="outline" disabled={unmatchForm.processing}>
-                                        Unmatch
-                                    </Button>
+                                        {translate("Unmatch")}</Button>
                                 </form>
                             </>
                         )}
@@ -595,8 +586,8 @@ function ItemDetail({
                                     proposeForm.post(`${base}/${item.item_id}/propose-disposal`);
                                 }}
                             >
-                                <h3 className="font-semibold">Propose disposal</h3>
-                                <Field label="Reason" error={proposeForm.errors.reason}>
+                                <h3 className="font-semibold">{translate("Propose disposal")}</h3>
+                                <Field label={translate("Reason")} error={proposeForm.errors.reason}>
                                     <Input
                                         required
                                         maxLength={255}
@@ -605,8 +596,7 @@ function ItemDetail({
                                     />
                                 </Field>
                                 <Button type="submit" variant="outline" disabled={proposeForm.processing}>
-                                    Send for disposal approval
-                                </Button>
+                                    {translate("Send for disposal approval")}</Button>
                             </form>
                         )}
 
@@ -618,20 +608,20 @@ function ItemDetail({
                                     disposeForm.post(`${base}/${item.item_id}/dispose`);
                                 }}
                             >
-                                <h3 className="font-semibold">Disposal approval</h3>
-                                <Field label="Decision">
+                                <h3 className="font-semibold">{translate("Disposal approval")}</h3>
+                                <Field label={translate("Decision")}>
                                     <select
                                         className={selectClass}
                                         value={disposeForm.data.decision}
                                         onChange={(e) => disposeForm.setData('decision', e.target.value as 'keep' | 'dispose')}
                                     >
-                                        <option value="dispose">Approve disposal</option>
-                                        <option value="keep">Keep 30 more days</option>
+                                        <option value="dispose">{translate("Approve disposal")}</option>
+                                        <option value="keep">{translate("Keep 30 more days")}</option>
                                     </select>
                                 </Field>
                                 {disposeForm.data.decision === 'dispose' && (
                                     <>
-                                        <Field label="Method" error={disposeForm.errors.method}>
+                                        <Field label={translate("Method")} error={disposeForm.errors.method}>
                                             <select
                                                 className={selectClass}
                                                 value={disposeForm.data.method}
@@ -644,7 +634,7 @@ function ItemDetail({
                                                 ))}
                                             </select>
                                         </Field>
-                                        <Field label="Witness (another person)" error={disposeForm.errors.witness}>
+                                        <Field label={translate("Witness (another person)")} error={disposeForm.errors.witness}>
                                             <Input
                                                 required
                                                 maxLength={128}
@@ -654,7 +644,7 @@ function ItemDetail({
                                         </Field>
                                     </>
                                 )}
-                                <Field label="Note (optional)" error={disposeForm.errors.note}>
+                                <Field label={translate("Note (optional)")} error={disposeForm.errors.note}>
                                     <Input
                                         maxLength={300}
                                         value={disposeForm.data.note}
@@ -662,8 +652,7 @@ function ItemDetail({
                                     />
                                 </Field>
                                 <Button type="submit" variant="destructive" disabled={disposeForm.processing}>
-                                    Save decision
-                                </Button>
+                                    {translate("Save decision")}</Button>
                             </form>
                         )}
                     </CardContent>
@@ -681,8 +670,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
         <div className="space-y-4">
             <p>
                 <Link className={linkClass} href={`${base}?tab=inquiries`}>
-                    ← Guest inquiries
-                </Link>
+                    {translate("← Guest inquiries")}</Link>
             </p>
             <div className="hr-split hr-split-form">
                 <Card>
@@ -696,25 +684,25 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                     <CardContent className="space-y-4">
                         <p>{q.description}</p>
                         <dl className="grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
-                            <dt className={muted}>Guest</dt>
+                            <dt className={muted}>{translate("Guest")}</dt>
                             <dd>
-                                {q.guest_name} · {[q.phone, q.email].filter(Boolean).join(' ')}
+                                {q.guest_name}  {translate("·")} {[q.phone, q.email].filter(Boolean).join(' ')}
                             </dd>
                             {q.category && (
                                 <>
-                                    <dt className={muted}>Category</dt>
+                                    <dt className={muted}>{translate("Category")}</dt>
                                     <dd>{q.category}</dd>
                                 </>
                             )}
                             {q.lost_place && (
                                 <>
-                                    <dt className={muted}>Place</dt>
+                                    <dt className={muted}>{translate("Place")}</dt>
                                     <dd>{q.lost_place}</dd>
                                 </>
                             )}
                             {q.lost_on && (
                                 <>
-                                    <dt className={muted}>Lost on</dt>
+                                    <dt className={muted}>{translate("Lost on")}</dt>
                                     <dd>{q.lost_on}</dd>
                                 </>
                             )}
@@ -722,9 +710,9 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
 
                         {q.status === 'Open' && (
                             <div className="space-y-2 pt-2">
-                                <h3 className="text-sm font-semibold">Possible matches in storage</h3>
+                                <h3 className="text-sm font-semibold">{translate("Possible matches in storage")}</h3>
                                 {view.suggestions.length === 0 ? (
-                                    <p className={muted}>No matching items found yet.</p>
+                                    <p className={muted}>{translate("No matching items found yet.")}</p>
                                 ) : (
                                     view.suggestions.map((i) => (
                                         <div key={i.item_id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-sm">
@@ -732,7 +720,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                                                 <Link className={linkClass} href={`${base}?item=${encodeURIComponent(i.item_id)}`}>
                                                     <strong>{i.tag_no}</strong>
                                                 </Link>{' '}
-                                                · {i.category} ({i.status})
+                                                {translate("·")} {i.category} ({i.status})
                                                 <div className={muted}>{i.description}</div>
                                             </div>
                                             {i.status === 'In storage' && (
@@ -744,8 +732,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                                                         })
                                                     }
                                                 >
-                                                    Match
-                                                </Button>
+                                                    {translate("Match")}</Button>
                                             )}
                                         </div>
                                     ))
@@ -758,7 +745,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                 {q.status === 'Open' && (
                     <Card className="h-fit">
                         <CardHeader>
-                            <CardTitle>Close inquiry</CardTitle>
+                            <CardTitle>{translate("Close inquiry")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <form
@@ -768,7 +755,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                                     closeForm.post(`${base}/inquiries/${q.inquiry_id}/close`);
                                 }}
                             >
-                                <Field label="Note to guest (optional)" error={closeForm.errors.note}>
+                                <Field label={translate("Note to guest (optional)")} error={closeForm.errors.note}>
                                     <Input
                                         maxLength={255}
                                         value={closeForm.data.note}
@@ -776,8 +763,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                                     />
                                 </Field>
                                 <Button type="submit" variant="secondary" disabled={closeForm.processing}>
-                                    Close as not found
-                                </Button>
+                                    {translate("Close as not found")}</Button>
                             </form>
                         </CardContent>
                     </Card>
@@ -815,7 +801,7 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
     return (
         <Card className="max-w-2xl">
             <CardHeader>
-                <CardTitle>Report a found item</CardTitle>
+                <CardTitle>{translate("Report a found item")}</CardTitle>
             </CardHeader>
             <CardContent>
                 <form
@@ -825,7 +811,7 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                         form.post(`${base}/report`, { forceFormData: true });
                     }}
                 >
-                    <Field label="Category" error={form.errors.category}>
+                    <Field label={translate("Category")} error={form.errors.category}>
                         <select
                             className={selectClass}
                             required
@@ -839,19 +825,19 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                             ))}
                         </select>
                     </Field>
-                    <Field label="Description" error={form.errors.description}>
+                    <Field label={translate("Description")} error={form.errors.description}>
                         <textarea
                             className="w-full rounded-md border bg-background p-2 text-sm"
                             rows={2}
                             maxLength={500}
                             required
-                            placeholder="Colour, brand, what is inside…"
+                            placeholder={translate("Colour, brand, what is inside…")}
                             value={form.data.description}
                             onChange={(e) => form.setData('description', e.target.value)}
                         />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Where found" error={form.errors.found_area}>
+                        <Field label={translate("Where found")} error={form.errors.found_area}>
                             <select
                                 className={selectClass}
                                 value={form.data.found_area}
@@ -864,7 +850,7 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                                 ))}
                             </select>
                         </Field>
-                        <Field label="When found" error={form.errors.found_at}>
+                        <Field label={translate("When found")} error={form.errors.found_at}>
                             <Input
                                 type="datetime-local"
                                 required
@@ -874,31 +860,31 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                         </Field>
                     </div>
                     {form.data.found_area === 'Room' && (
-                        <Field label="Room" error={form.errors.room_id}>
+                        <Field label={translate("Room")} error={form.errors.room_id}>
                             <select
                                 className={selectClass}
                                 required
                                 value={form.data.room_id}
                                 onChange={(e) => form.setData('room_id', e.target.value)}
                             >
-                                <option value="">Select room…</option>
+                                <option value="">{translate("Select room…")}</option>
                                 {data.rooms.map((r) => (
                                     <option key={r.room_id} value={r.room_id}>
-                                        Room {r.room_no}
+                                        {translate("Room")} {r.room_no}
                                     </option>
                                 ))}
                             </select>
                         </Field>
                     )}
                     {form.data.found_area === 'Restaurant' && (
-                        <Field label="Restaurant or bar" error={form.errors.outlet_id}>
+                        <Field label={translate("Restaurant or bar")} error={form.errors.outlet_id}>
                             <select
                                 className={selectClass}
                                 required
                                 value={form.data.outlet_id}
                                 onChange={(e) => form.setData('outlet_id', e.target.value)}
                             >
-                                <option value="">Select outlet…</option>
+                                <option value="">{translate("Select outlet…")}</option>
                                 {data.outlets.map((o) => (
                                     <option key={o.outlet_id} value={o.outlet_id}>
                                         {o.name}
@@ -908,24 +894,24 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                         </Field>
                     )}
                     {form.data.found_area === 'Other' && (
-                        <Field label="Exact place" error={form.errors.found_place}>
+                        <Field label={translate("Exact place")} error={form.errors.found_place}>
                             <Input
                                 required
                                 maxLength={160}
-                                placeholder="Lobby, pool, parking…"
+                                placeholder={translate("Lobby, pool, parking…")}
                                 value={form.data.found_place}
                                 onChange={(e) => form.setData('found_place', e.target.value)}
                             />
                         </Field>
                     )}
                     {canManage && (
-                        <Field label="Found by (optional)" error={form.errors.found_by_employee_id}>
+                        <Field label={translate("Found by (optional)")} error={form.errors.found_by_employee_id}>
                             <select
                                 className={selectClass}
                                 value={form.data.found_by_employee_id}
                                 onChange={(e) => form.setData('found_by_employee_id', e.target.value)}
                             >
-                                <option value="">Me</option>
+                                <option value="">{translate("Me")}</option>
                                 {data.employees.map((emp) => (
                                     <option key={emp.value} value={emp.value}>
                                         {emp.label}
@@ -934,20 +920,19 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                             </select>
                         </Field>
                     )}
-                    <Field label="Photo (optional, JPG/PNG)" error={form.errors.photo}>
+                    <Field label={translate("Photo (optional, JPG/PNG)")} error={form.errors.photo}>
                         <Input
                             type="file"
                             accept=".jpg,.jpeg,.png"
                             onChange={(e) => form.setData('photo', e.target.files?.[0] ?? null)}
                         />
                     </Field>
-                    <Field label="Notes (optional)" error={form.errors.notes}>
+                    <Field label={translate("Notes (optional)")} error={form.errors.notes}>
                         <Input maxLength={500} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
                     </Field>
-                    <p className={muted}>Standard items are held for {data.holdDays} days.</p>
+                    <p className={muted}>{translate("Standard items are held for")} {data.holdDays}  {translate("days.")}</p>
                     <Button type="submit" disabled={form.processing}>
-                        Log found item
-                    </Button>
+                        {translate("Log found item")}</Button>
                 </form>
             </CardContent>
         </Card>
@@ -971,26 +956,26 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
         <div className="hr-split hr-split-form">
             <Card>
                 <CardHeader>
-                    <CardTitle>Guest inquiries</CardTitle>
+                    <CardTitle>{translate("Guest inquiries")}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <DataTable label="Guest inquiries" rows={data.rows} rowKey={(q) => String(q.inquiry_id)} empty="No open inquiries." columns={[
-    { label: 'Ref', cell: (q) => <><Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
+                    <DataTable label={translate("Guest inquiries")} rows={data.rows} rowKey={(q) => String(q.inquiry_id)} empty={translate("No open inquiries.")} columns={[
+    { label: translate("Ref"), cell: (q) => <><Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
                                                 <strong>{q.ref_no}</strong>
                                             </Link>
                                             <div className={muted}>{q.source}</div></> },
-    { label: 'Guest', cell: (q) => <>{q.guest_name}
+    { label: translate("Guest"), cell: (q) => <>{q.guest_name}
                                             <div className={muted}>{[q.phone, q.email].filter(Boolean).join(' ')}</div></> },
-    { label: 'Lost item', cell: (q) => <>{q.description}
-                                            {q.lost_on && <div className={muted}>Lost {q.lost_on}</div>}</> },
-    { label: 'Status', cell: (q) => <><Badge variant="outline">{q.status}</Badge></> },
+    { label: translate("Lost item"), cell: (q) => <>{q.description}
+                                            {q.lost_on && <div className={muted}>{translate("Lost")} {q.lost_on}</div>}</> },
+    { label: translate("Status"), cell: (q) => <><Badge variant="outline">{q.status}</Badge></> },
 ]} />
                 </CardContent>
             </Card>
 
             <Card className="h-fit">
                 <CardHeader>
-                    <CardTitle>New guest inquiry</CardTitle>
+                    <CardTitle>{translate("New guest inquiry")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <form
@@ -1000,7 +985,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             form.post(`${base}/inquiries`);
                         }}
                     >
-                        <Field label="Source">
+                        <Field label={translate("Source")}>
                             <select
                                 className={selectClass}
                                 value={form.data.source}
@@ -1013,7 +998,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Guest name" error={form.errors.guest_name}>
+                        <Field label={translate("Guest name")} error={form.errors.guest_name}>
                             <Input
                                 required
                                 maxLength={128}
@@ -1022,10 +1007,10 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             />
                         </Field>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Phone" error={form.errors.phone}>
+                            <Field label={translate("Phone")} error={form.errors.phone}>
                                 <Input maxLength={40} value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} />
                             </Field>
-                            <Field label="Email" error={form.errors.email}>
+                            <Field label={translate("Email")} error={form.errors.email}>
                                 <Input
                                     type="email"
                                     maxLength={128}
@@ -1035,16 +1020,16 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             </Field>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Booking ref (optional)" error={form.errors.res_no}>
+                            <Field label={translate("Booking ref (optional)")} error={form.errors.res_no}>
                                 <Input maxLength={30} value={form.data.res_no} onChange={(e) => form.setData('res_no', e.target.value)} />
                             </Field>
-                            <Field label="Category" error={form.errors.category}>
+                            <Field label={translate("Category")} error={form.errors.category}>
                                 <select
                                     className={selectClass}
                                     value={form.data.category}
                                     onChange={(e) => form.setData('category', e.target.value)}
                                 >
-                                    <option value="">Any</option>
+                                    <option value="">{translate("Any")}</option>
                                     {data.categories.map((c) => (
                                         <option key={c} value={c}>
                                             {c}
@@ -1053,7 +1038,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                                 </select>
                             </Field>
                         </div>
-                        <Field label="What was lost" error={form.errors.description}>
+                        <Field label={translate("What was lost")} error={form.errors.description}>
                             <textarea
                                 className="w-full rounded-md border bg-background p-2 text-sm"
                                 rows={2}
@@ -1064,14 +1049,14 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             />
                         </Field>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Where lost" error={form.errors.lost_place}>
+                            <Field label={translate("Where lost")} error={form.errors.lost_place}>
                                 <Input
                                     maxLength={160}
                                     value={form.data.lost_place}
                                     onChange={(e) => form.setData('lost_place', e.target.value)}
                                 />
                             </Field>
-                            <Field label="Date lost" error={form.errors.lost_on}>
+                            <Field label={translate("Date lost")} error={form.errors.lost_on}>
                                 <Input
                                     type="date"
                                     value={form.data.lost_on}
@@ -1080,8 +1065,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             </Field>
                         </div>
                         <Button type="submit" disabled={form.processing}>
-                            Save inquiry
-                        </Button>
+                            {translate("Save inquiry")}</Button>
                     </form>
                 </CardContent>
             </Card>
@@ -1094,7 +1078,7 @@ export default function LostFound({ tabs, tab, canManage, canDispose, myUserId, 
 
     return (
         <AppLayout>
-            <Head title={`Lost & Found | ${tabs[tab] ?? 'Lost & Found'}`} />
+            <Head title={translate("Lost & Found | :value1", { value1: tabs[tab] ?? 'Lost & Found' })} />
             <div className="space-y-4">
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
 
@@ -1112,17 +1096,17 @@ export default function LostFound({ tabs, tab, canManage, canDispose, myUserId, 
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label="Records" rows={itemsRows} rowKey={(item) => String(item.item_id)} empty="No items here." columns={[
-    { label: 'Tag', cell: (item) => <><Link className={linkClass} href={`${base}?item=${encodeURIComponent(item.item_id)}`}>
+                            <DataTable label={translate("Records")} rows={itemsRows} rowKey={(item) => String(item.item_id)} empty={translate("No items here.")} columns={[
+    { label: translate("Tag"), cell: (item) => <><Link className={linkClass} href={`${base}?item=${encodeURIComponent(item.item_id)}`}>
                                                         <strong>{item.tag_no}</strong>
                                                     </Link>
                                                     <div className={muted}>{item.category}</div></> },
-    { label: 'Item', cell: (item) => item.description },
-    { label: 'Found', cell: (item) => <>{item.room_no ? `Room ${item.room_no}` : item.outlet_name || item.found_place || item.found_area}
+    { label: translate("Item"), cell: (item) => item.description },
+    { label: translate("Found"), cell: (item) => <>{item.room_no ? translate("Room :value1", { value1: item.room_no }) : item.outlet_name || item.found_place || item.found_area}
                                                     <div className={muted}>{item.found_at}</div></> },
-    { label: 'Storage / Hold', cell: (item) => <>{item.storage_location ?? '—'}
-                                                    {item.hold_until && <div className={muted}>Until {item.hold_until}</div>}</> },
-    { label: 'Status', cell: (item) => <><Badge variant="outline">{item.status}</Badge></> },
+    { label: translate("Storage / Hold"), cell: (item) => <>{item.storage_location ?? '—'}
+                                                    {item.hold_until && <div className={muted}>{translate("Until")} {item.hold_until}</div>}</> },
+    { label: translate("Status"), cell: (item) => <><Badge variant="outline">{item.status}</Badge></> },
 ]} />
                         </CardContent>
                     </Card>

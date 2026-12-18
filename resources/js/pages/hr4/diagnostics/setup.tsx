@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
@@ -83,38 +84,33 @@ function Branches({ props }: { props: Props }) {
     return (
         <>
             <Notice tone="info">
-                <strong>Live connection:</strong> any branch added, edited or
-                set to Active here immediately updates the Branch / location
-                list and the auto-referral email of the scheduling form.
-            </Notice>
+                <strong>{translate("Live connection:")}</strong>  {translate("any branch added, edited or set to Active here immediately updates the Branch / location list and the auto-referral email of the scheduling form.")}</Notice>
             <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
-                <Panel title="Branch / location parameter setup">
+                <Panel title={translate("Branch / location parameter setup")}>
                     <p className="text-sm text-muted-foreground">
-                        Accredited diagnostic center branches, the email that
-                        receives the referral slip, and their status.
-                    </p>
+                        {translate("Accredited diagnostic center branches, the email that receives the referral slip, and their status.")}</p>
                     <form
                         method="get"
                         className="flex flex-wrap items-end gap-3"
                         role="search"
                     >
                         <input type="hidden" name="tab" value="branches" />
-                        <Field label="Search">
+                        <Field label={translate("Search")}>
                             <Input
                                 type="search"
                                 name="q"
                                 defaultValue={props.search}
-                                placeholder="Code, branch name or region…"
+                                placeholder={translate("Code, branch name or region…")}
                             />
                         </Field>
-                        <Field label="Status">
+                        <Field label={translate("Status")}>
                             <Select
                                 name="status"
                                 defaultValue={props.statusFilter}
-                                blank="All statuses"
+                                blank={translate("All statuses")}
                                 options={[
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'inactive', label: 'Inactive' },
+                                    { value: 'active', label: translate("Active") },
+                                    { value: 'inactive', label: translate("Inactive") },
                                 ]}
                                 onChange={(event) =>
                                     event.currentTarget.form?.requestSubmit()
@@ -122,25 +118,24 @@ function Branches({ props }: { props: Props }) {
                             />
                         </Field>
                         <Button type="submit" variant="outline">
-                            Search
-                        </Button>
+                            {translate("Search")}</Button>
                     </form>
                     <DataTable<Branch>
-                        label="Clinic branches"
+                        label={translate("Clinic branches")}
                         rows={props.branches}
                         rowKey={(b) => b.branch_id}
                         empty={
                             filtered
-                                ? 'No branches match your search.'
-                                : 'No branches yet. Add the first diagnostic center.'
+                                ? translate("No branches match your search.")
+                                : translate("No branches yet. Add the first diagnostic center.")
                         }
                         columns={[
                             {
-                                label: 'Branch code',
+                                label: translate("Branch code"),
                                 cell: (b) => <strong>{b.code}</strong>,
                             },
                             {
-                                label: 'Branch / location name',
+                                label: translate("Branch / location name"),
                                 cell: (b) => (
                                     <>
                                         {b.name}
@@ -151,14 +146,14 @@ function Branches({ props }: { props: Props }) {
                                     </>
                                 ),
                             },
-                            { label: 'Region / area', cell: (b) => b.region },
+                            { label: translate("Region / area"), cell: (b) => b.region },
                             {
-                                label: 'Branch email (auto-referral)',
+                                label: translate("Branch email (auto-referral)"),
                                 cell: (b) => b.email,
                             },
-                            { label: 'Contact no.', cell: (b) => b.contact_no },
+                            { label: translate("Contact no."), cell: (b) => b.contact_no },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (b) => (
                                     <StatusBadge
                                         status={
@@ -168,7 +163,7 @@ function Branches({ props }: { props: Props }) {
                                 ),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (b) => (
                                     <div className="flex flex-wrap gap-2">
                                         <RowActionLink kind="edit" href={BASE +
@@ -202,16 +197,14 @@ function Branches({ props }: { props: Props }) {
                                                     name="action"
                                                     value="deactivate"
                                                 >
-                                                    Deactivate
-                                                </Button>
+                                                    {translate("Deactivate")}</Button>
                                             ) : (
                                                 <Button
                                                     size="sm"
                                                     name="action"
                                                     value="activate"
                                                 >
-                                                    Activate
-                                                </Button>
+                                                    {translate("Activate")}</Button>
                                             )}
                                         </form>
                                     </div>
@@ -223,13 +216,12 @@ function Branches({ props }: { props: Props }) {
                 <Panel
                     title={
                         props.editing
-                            ? 'Edit branch / location'
-                            : 'Add branch / location'
+                            ? translate("Edit branch / location")
+                            : translate("Add branch / location")
                     }
                 >
                     <p className="text-sm text-muted-foreground">
-                        All fields are required.
-                    </p>
+                        {translate("All fields are required.")}</p>
                     <form
                         key={props.editing?.branch_id ?? 'new'}
                         className="space-y-3"
@@ -249,43 +241,43 @@ function Branches({ props }: { props: Props }) {
                             value={props.editing?.branch_id ?? ''}
                         />
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Branch code *">
+                            <Field label={translate("Branch code *")}>
                                 <Input
                                     name="code"
                                     required
                                     maxLength={20}
                                     pattern="[A-Za-z0-9][A-Za-z0-9\-]*"
-                                    placeholder="e.g. CF-CUBAO"
+                                    placeholder={translate("e.g. CF-CUBAO")}
                                     defaultValue={form.code ?? ''}
                                 />
                             </Field>
-                            <Field label="Status *">
+                            <Field label={translate("Status *")}>
                                 <Select
                                     name="is_active"
                                     defaultValue={active}
                                     options={[
-                                        { value: '1', label: 'Active' },
-                                        { value: '0', label: 'Inactive' },
+                                        { value: '1', label: translate("Active") },
+                                        { value: '0', label: translate("Inactive") },
                                     ]}
                                 />
                             </Field>
                         </div>
-                        <Field label="Branch / location name *">
+                        <Field label={translate("Branch / location name *")}>
                             <Input
                                 name="name"
                                 required
                                 maxLength={120}
-                                placeholder="e.g. CareFirst Diagnostics - Cubao"
+                                placeholder={translate("e.g. CareFirst Diagnostics - Cubao")}
                                 defaultValue={form.name ?? ''}
                             />
                         </Field>
-                        <Field label="Region / area *">
+                        <Field label={translate("Region / area *")}>
                             <Input
                                 name="region"
                                 required
                                 maxLength={80}
                                 list="dg-regions"
-                                placeholder="e.g. NCR - Quezon City"
+                                placeholder={translate("e.g. NCR - Quezon City")}
                                 defaultValue={form.region ?? ''}
                             />
                             <datalist id="dg-regions">
@@ -294,38 +286,38 @@ function Branches({ props }: { props: Props }) {
                                 ))}
                             </datalist>
                         </Field>
-                        <Field label="Branch contact no. *">
+                        <Field label={translate("Branch contact no. *")}>
                             <Input
                                 name="contact_no"
                                 required
                                 maxLength={40}
-                                placeholder="(02) 8XXX-XXXX"
+                                placeholder={translate("(02) 8XXX-XXXX")}
                                 defaultValue={form.contact_no ?? ''}
                             />
                         </Field>
-                        <Field label="Branch recipient email (for auto-referral) *">
+                        <Field label={translate("Branch recipient email (for auto-referral) *")}>
                             <Input
                                 type="email"
                                 name="email"
                                 required
                                 maxLength={160}
-                                placeholder="branch.referrals@clinic.example"
+                                placeholder={translate("branch.referrals@clinic.example")}
                                 defaultValue={form.email ?? ''}
                             />
                         </Field>
-                        <Field label="Complete address / notes *">
+                        <Field label={translate("Complete address / notes *")}>
                             <textarea
                                 className={textareaClass}
                                 name="address"
                                 required
                                 rows={2}
                                 maxLength={255}
-                                placeholder="Building, street, city…"
+                                placeholder={translate("Building, street, city…")}
                                 defaultValue={form.address ?? ''}
                             />
                         </Field>
                         <div className="flex gap-2">
-                            <Button type="submit">Save parameter</Button>
+                            <Button type="submit">{translate("Save parameter")}</Button>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -348,15 +340,14 @@ function Branches({ props }: { props: Props }) {
                                     if (
                                         !changed ||
                                         window.confirm(
-                                            'Cancel this setup? What you entered will be discarded.',
+                                            translate("Cancel this setup? What you entered will be discarded."),
                                         )
                                     ) {
                                         router.visit(BASE + '?tab=branches');
                                     }
                                 }}
                             >
-                                Cancel
-                            </Button>
+                                {translate("Cancel")}</Button>
                         </div>
                     </form>
                 </Panel>
@@ -369,10 +360,7 @@ function Packages({ props }: { props: Props }) {
     return (
         <>
             <Notice tone="info">
-                The system picks the package from the employee's position when
-                HR approves (HR can still choose another). Tests are printed on
-                the referral slip, one per line.
-            </Notice>
+                {translate("The system picks the package from the employee's position when HR approves (HR can still choose another). Tests are printed on the referral slip, one per line.")}</Notice>
             <div className="grid gap-4 lg:grid-cols-3">
                 {props.packages.map((p) => (
                     <Panel
@@ -406,7 +394,7 @@ function Packages({ props }: { props: Props }) {
                                 name="package_id"
                                 value={p.package_id}
                             />
-                            <Field label="Package name">
+                            <Field label={translate("Package name")}>
                                 <Input
                                     name="name"
                                     required
@@ -414,7 +402,7 @@ function Packages({ props }: { props: Props }) {
                                     defaultValue={p.name}
                                 />
                             </Field>
-                            <Field label="Tests (one per line)">
+                            <Field label={translate("Tests (one per line)")}>
                                 <textarea
                                     className={textareaClass}
                                     name="tests"
@@ -430,9 +418,8 @@ function Packages({ props }: { props: Props }) {
                                     value="1"
                                     defaultChecked={p.is_active}
                                 />{' '}
-                                Active
-                            </label>
-                            <Button type="submit">Save package</Button>
+                                {translate("Active")}</label>
+                            <Button type="submit">{translate("Save package")}</Button>
                         </form>
                     </Panel>
                 ))}
@@ -458,14 +445,13 @@ function Signatories({ props }: { props: Props }) {
             <input type="hidden" name="tab" value="signatories" />
             <input type="hidden" name="action" value="save_signatories" />
             <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Referral slip signatory">
+                <Panel title={translate("Referral slip signatory")}>
                     <p className="text-sm text-muted-foreground">
-                        Signs every referral slip (normally the HR Manager).
-                    </p>
-                    <Field label="Signatory">
+                        {translate("Signs every referral slip (normally the HR Manager).")}</p>
+                    <Field label={translate("Signatory")}>
                         <EmployeePicker name="signatory_employee" defaultValue={s.signatory_employee} options={props.employees} />
                     </Field>
-                    <Field label="E-signature (PNG or JPG, transparent PNG looks best)">
+                    <Field label={translate("E-signature (PNG or JPG, transparent PNG looks best)")}>
                         <Input
                             type="file"
                             name="signature"
@@ -476,29 +462,25 @@ function Signatories({ props }: { props: Props }) {
                         <img
                             className="h-16 rounded border bg-white p-1"
                             src="/hr4/diagnostics/file?sig=main"
-                            alt="Current signature"
+                            alt={translate("Current signature")}
                         />
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            No signature uploaded yet: slips show a blank
-                            signature line.
-                        </p>
+                            {translate("No signature uploaded yet: slips show a blank signature line.")}</p>
                     )}
                 </Panel>
-                <Panel title="Alternate signatory">
+                <Panel title={translate("Alternate signatory")}>
                     <p className="text-sm text-muted-foreground">
-                        Signs instead when the signatory is the patient (a
-                        higher-ranking official).
-                    </p>
+                        {translate("Signs instead when the signatory is the patient (a higher-ranking official).")}</p>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Name">
+                        <Field label={translate("Name")}>
                             <Input
                                 name="alt_signatory_name"
                                 maxLength={120}
                                 defaultValue={s.alt_signatory_name}
                             />
                         </Field>
-                        <Field label="Title">
+                        <Field label={translate("Title")}>
                             <Input
                                 name="alt_signatory_title"
                                 maxLength={160}
@@ -506,7 +488,7 @@ function Signatories({ props }: { props: Props }) {
                             />
                         </Field>
                     </div>
-                    <Field label="E-signature (PNG or JPG)">
+                    <Field label={translate("E-signature (PNG or JPG)")}>
                         <Input
                             type="file"
                             name="alt_signature"
@@ -517,42 +499,37 @@ function Signatories({ props }: { props: Props }) {
                         <img
                             className="h-16 rounded border bg-white p-1"
                             src="/hr4/diagnostics/file?sig=alt"
-                            alt="Current alternate signature"
+                            alt={translate("Current alternate signature")}
                         />
                     )}
                 </Panel>
-                <Panel title="Referral email">
+                <Panel title={translate("Referral email")}>
                     <p className="text-sm text-muted-foreground">
-                        The clinic branch email always receives it; the employee
-                        is always copied.
-                    </p>
-                    <Field label="HR copies (CC) *">
+                        {translate("The clinic branch email always receives it; the employee is always copied.")}</p>
+                    <Field label={translate("HR copies (CC) *")}>
                         <Input
                             name="cc_emails"
                             required
                             maxLength={255}
                             defaultValue={s.cc_emails}
-                            placeholder="hr.benefits@atiera.example"
+                            placeholder={translate("hr.benefits@atiera.example")}
                         />
                         <small className="font-normal text-muted-foreground">
-                            Separate several addresses with commas.
-                        </small>
+                            {translate("Separate several addresses with commas.")}</small>
                     </Field>
-                    <Field label="Clinic corporate inbox (optional)">
+                    <Field label={translate("Clinic corporate inbox (optional)")}>
                         <Input
                             name="clinic_inbox"
                             maxLength={255}
                             defaultValue={s.clinic_inbox}
-                            placeholder="corporate.endorsement@clinic.example"
+                            placeholder={translate("corporate.endorsement@clinic.example")}
                         />
                         <small className="font-normal text-muted-foreground">
-                            Also receives every referral, e.g. the clinic's
-                            central endorsement desk.
-                        </small>
+                            {translate("Also receives every referral, e.g. the clinic's central endorsement desk.")}</small>
                     </Field>
                 </Panel>
-                <Panel title="Billing">
-                    <Field label="Bill to (company name on the slip and email)">
+                <Panel title={translate("Billing")}>
+                    <Field label={translate("Bill to (company name on the slip and email)")}>
                         <Input
                             name="bill_to"
                             maxLength={160}
@@ -561,7 +538,7 @@ function Signatories({ props }: { props: Props }) {
                     </Field>
                 </Panel>
             </div>
-            <Button type="submit">Save settings</Button>
+            <Button type="submit">{translate("Save settings")}</Button>
         </form>
     );
 }
@@ -573,11 +550,11 @@ export default function DiagnosticSetup(props: Props) {
     };
     return (
         <>
-            <Head title="Diagnostic clinic setup" />
+            <Head title={translate("Diagnostic clinic setup")} />
             <div className="space-y-4">
-                <PageTitle title="Diagnostic clinic setup" fallback />
+                <PageTitle title={translate("Diagnostic clinic setup")} fallback />
                 <Tabs
-                    label="Setup sections"
+                    label={translate("Setup sections")}
                     tabs={tabs}
                     current={props.tab}
                     href={(tab) => BASE + '?tab=' + tab}

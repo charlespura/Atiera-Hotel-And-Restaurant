@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -24,21 +25,21 @@ function dateLabel(value: string) {
 
 export default function Offers(props: Props) {
     return <>
-        <Head title="Job offers" />
+        <Head title={translate("Job offers")} />
         <div className="space-y-4">
-            <header><PageTitle title="Job offers" fallback /></header>
+            <header><PageTitle title={translate("Job offers")} fallback /></header>
             <Card>
-                <CardHeader><CardTitle>Job offers</CardTitle><p>Offers need approval by someone other than the person who prepared them</p></CardHeader>
+                <CardHeader><CardTitle>{translate("Job offers")}</CardTitle><p>{translate("Offers need approval by someone other than the person who prepared them")}</p></CardHeader>
                 <CardContent className="space-y-4">
-                    <Pills label="Filter offers" current={props.status} items={props.filters.map((filter) => ({ value: filter.value, label: filter.label, href: filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base }))} />
-                    <DataTable label="Job offers" rows={props.offers} rowKey={(offer) => offer.offer_id} empty="No offers." columns={[
-                        { label: 'Applicant', cell: (offer) => <>{offer.applicant}<span className="block text-xs text-muted-foreground">{offer.reference_no}</span></> },
-                        { label: 'Position', cell: (offer) => <>{offer.position_title ?? '—'}<span className="block text-xs text-muted-foreground">{offer.department_name ?? '—'}</span></> },
-                        { label: 'Salary', numeric: true, cell: (offer) => money.format(Number(offer.salary_amount)), sort: (offer) => Number(offer.salary_amount) },
-                        { label: 'Start', cell: (offer) => dateLabel(offer.start_date), sort: (offer) => offer.start_date },
-                        { label: 'Prepared by', cell: (offer) => <>{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></> },
-                        { label: 'Status', cell: (offer) => <StatusBadge status={offer.status} /> },
-                        { label: 'Actions', cell: (offer) => <Link className="ui-button ui-button-secondary" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? 'Review' : 'Open'}</Link> },
+                    <Pills label={translate("Filter offers")} current={props.status} items={props.filters.map((filter) => ({ value: filter.value, label: filter.label, href: filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base }))} />
+                    <DataTable label={translate("Job offers")} rows={props.offers} rowKey={(offer) => offer.offer_id} empty={translate("No offers.")} columns={[
+                        { label: translate("Applicant"), cell: (offer) => <>{offer.applicant}<span className="block text-xs text-muted-foreground">{offer.reference_no}</span></> },
+                        { label: translate("Position"), cell: (offer) => <>{offer.position_title ?? '—'}<span className="block text-xs text-muted-foreground">{offer.department_name ?? '—'}</span></> },
+                        { label: translate("Salary"), numeric: true, cell: (offer) => money.format(Number(offer.salary_amount)), sort: (offer) => Number(offer.salary_amount) },
+                        { label: translate("Start"), cell: (offer) => dateLabel(offer.start_date), sort: (offer) => offer.start_date },
+                        { label: translate("Prepared by"), cell: (offer) => <>{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></> },
+                        { label: translate("Status"), cell: (offer) => <StatusBadge status={offer.status} /> },
+                        { label: translate("Actions"), cell: (offer) => <Link className="ui-button ui-button-secondary" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? translate("Review") : translate("Open")}</Link> },
                     ]} />
                 </CardContent>
             </Card>

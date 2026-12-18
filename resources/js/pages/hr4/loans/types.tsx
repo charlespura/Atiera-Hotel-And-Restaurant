@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -58,17 +59,16 @@ function TypeForm({
         <Panel
             title={
                 type.loan_type_id
-                    ? `Edit loan type: ${type.name}`
-                    : 'Add loan type'
+                    ? translate("Edit loan type: :value1", { value1: type.name })
+                    : translate("Add loan type")
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Type name">
+                <Field label={translate("Type name")}>
                     <Input
                         required
                         maxLength={100}
@@ -77,31 +77,28 @@ function TypeForm({
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                 </Field>
-                <Field label="Workflow">
+                <Field label={translate("Workflow")}>
                     <Select
                         disabled={locked}
-                        options={['Company', 'Government']}
+                        options={[{value: "Company", label: translate("Company", undefined, 'status')}, {value: "Government", label: translate("Government", undefined, 'status')}]}
                         value={form.data.category}
                         onChange={(e) =>
                             form.setData('category', e.target.value)
                         }
                     />
                 </Field>
-                <Field label="Agency (government loans)">
+                <Field label={translate("Agency (government loans)")}>
                     <Input
                         maxLength={100}
                         readOnly={locked}
-                        placeholder="SSS, Pag-IBIG, or agency name"
+                        placeholder={translate("SSS, Pag-IBIG, or agency name")}
                         value={form.data.agency}
                         onChange={(e) => form.setData('agency', e.target.value)}
                     />
                     <small className="font-normal text-muted-foreground">
-                        Use the agency’s exact name. SSS and Pag-IBIG go to
-                        their own remittance lists; other agencies go to Other
-                        loans.
-                    </small>
+                        {translate("Use the agency’s exact name. SSS and Pag-IBIG go to their own remittance lists; other agencies go to Other loans.")}</small>
                 </Field>
-                <Field label="Payroll account">
+                <Field label={translate("Payroll account")}>
                     <Select
                         required
                         disabled={locked}
@@ -115,17 +112,11 @@ function TypeForm({
                         }
                     />
                     <small className="font-normal text-muted-foreground">
-                        Company loans require a non-cash Asset receivable
-                        account; government deductions require a Liability
-                        account.
-                    </small>
+                        {translate("Company loans require a non-cash Asset receivable account; government deductions require a Liability account.")}</small>
                 </Field>
                 {locked && (
                     <p className="text-sm text-muted-foreground">
-                        This type is already used. Its name, workflow and
-                        account mapping are locked so payroll and posted records
-                        keep their meaning.
-                    </p>
+                        {translate("This type is already used. Its name, workflow and account mapping are locked so payroll and posted records keep their meaning.")}</p>
                 )}
                 <label className="flex items-center gap-2 text-sm">
                     <input
@@ -138,9 +129,8 @@ function TypeForm({
                             )
                         }
                     />
-                    Active (offered for new loans)
-                </label>
-                <Button disabled={form.processing}>Save loan type</Button>
+                    {translate("Active (offered for new loans)")}</label>
+                <Button disabled={form.processing}>{translate("Save loan type")}</Button>
             </form>
         </Panel>
     );
@@ -149,7 +139,7 @@ function TypeForm({
 function remove(type: LoanType) {
     if (
         window.confirm(
-            `Remove ${type.name}? A type used by loans is deactivated instead of deleted.`,
+            translate("Remove :value1? A type used by loans is deactivated instead of deleted.", { value1: type.name }),
         )
     ) {
         router.post(
@@ -168,30 +158,28 @@ export default function LoanTypes({
 }: Props) {
     return (
         <>
-            <Head title="Loan types" />
+            <Head title={translate("Loan types")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <PageTitle title="Loan types" fallback />
+                        <PageTitle title={translate("Loan types")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Configure the workflow, agency and payroll account
-                            for each type
-                        </p>
+                            {translate("Configure the workflow, agency and payroll account for each type")}</p>
                     </div>
                     <Button asChild>
-                        <Link href={`${base}?edit=new`}>Add loan type</Link>
+                        <Link href={`${base}?edit=new`}>{translate("Add loan type")}</Link>
                     </Button>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Loan types"
+                        label={translate("Loan types")}
                         rows={types}
                         rowKey={(type) => type.loan_type_id}
-                        empty="No loan types yet."
+                        empty={translate("No loan types yet.")}
                         columns={[
                             {
-                                label: 'Type',
+                                label: translate("Type"),
                                 cell: (type) => (
                                     <Link
                                         className={linkClass}
@@ -202,21 +190,21 @@ export default function LoanTypes({
                                 ),
                             },
                             {
-                                label: 'Workflow',
+                                label: translate("Workflow"),
                                 cell: (type) => type.category,
                             },
                             {
-                                label: 'Agency',
+                                label: translate("Agency"),
                                 cell: (type) =>
                                     type.agency === 'None' ? '—' : type.agency,
                             },
                             {
-                                label: 'Payroll account',
+                                label: translate("Payroll account"),
                                 cell: (type) =>
                                     `${type.account_code} · ${type.account_name}`,
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (type) => (
                                     <StatusBadge
                                         status={
@@ -228,12 +216,12 @@ export default function LoanTypes({
                                 ),
                             },
                             {
-                                label: 'Loans',
+                                label: translate("Loans"),
                                 numeric: true,
                                 cell: (type) => Number(type.used),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (type) => (
                                     <RowAction kind="delete"
                                         onClick={() => remove(type)} />
@@ -250,30 +238,18 @@ export default function LoanTypes({
                         /></FormModal>
                     )}
                     {(
-                        <Panel title="How loan types work">
+                        <Panel title={translate("How loan types work")}>
                             <ol className="hr-timeline">
                                 <li>
-                                    Company types are employee requests, HR
-                                    approvals and FIN payouts.
-                                </li>
+                                    {translate("Company types are employee requests, HR approvals and FIN payouts.")}</li>
                                 <li>
-                                    Government types are entered by Payroll and
-                                    deducted from payslips.
-                                </li>
+                                    {translate("Government types are entered by Payroll and deducted from payslips.")}</li>
                                 <li>
-                                    SSS and Pag-IBIG use their agency lists;
-                                    other agencies appear in Other loans with
-                                    their agency name.
-                                </li>
+                                    {translate("SSS and Pag-IBIG use their agency lists; other agencies appear in Other loans with their agency name.")}</li>
                                 <li>
-                                    Account mapping controls where payroll
-                                    deductions post; used types keep their
-                                    mapping.
-                                </li>
+                                    {translate("Account mapping controls where payroll deductions post; used types keep their mapping.")}</li>
                                 <li>
-                                    Deleting a type in use deactivates it and
-                                    keeps old loans intact.
-                                </li>
+                                    {translate("Deleting a type in use deactivates it and keeps old loans intact.")}</li>
                             </ol>
                         </Panel>
                     )}

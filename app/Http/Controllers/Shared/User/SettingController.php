@@ -35,12 +35,12 @@ final class SettingController
                 abort_if($employeeId === '', 403, 'Your account is not linked to an employee record.');
                 $settings->disconnectDiscord($employeeId);
 
-                return redirect(self::BASE)->with('success', 'Discord account disconnected successfully.');
+                return redirect(self::BASE)->with('success', __('Discord account disconnected successfully.'));
             }
             if ($action === 'delete_chatbot_shared' && $reviewReady) {
                 $deleted = $settings->deleteSharedAnswers($userId);
 
-                return redirect(self::BASE)->with('success', $deleted === 1 ? 'Deleted the answer you shared.' : "Deleted the $deleted answers you shared.");
+                return redirect(self::BASE)->with('success', (($deleted === 1 ? __('Deleted the answer you shared.') : __('Deleted the :value1 answers you shared.', ['value1' => $deleted]))));
             }
 
             return redirect(self::BASE);
@@ -68,6 +68,7 @@ final class SettingController
     public function discordConnect(Request $request, Access $access, DiscordLinkService $discord): RedirectResponse
     {
         abort_if((string) ($access->for($request->user())['employee_id'] ?? '') === '', 403, 'Your account is not linked to an employee record.');
+
         return redirect()->away($discord->start('/shared/user/setting.php'));
     }
 }

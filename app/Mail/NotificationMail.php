@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Shared\Notifications\NotificationRoutes;
+use App\Support\Format;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -15,17 +16,24 @@ use Throwable;
  */
 final class NotificationMail extends Mailable
 {
-    /** Button text for the common types; every other type says "Open in Atiera". */
-    private const LABELS = [
-        'leave_requests' => 'View leave request', 'employee_shift_requests' => 'View shift request', 'employee_schedules' => 'View schedule',
-        'claims' => 'View claim', 'timesheet' => 'View timesheet', 'overtime_requests' => 'View overtime request',
-        'ob_requests' => 'View official business request', 'attendance_exceptions' => 'View attendance exception',
-        'attendance_corrections' => 'View attendance correction', 'diag_requests' => 'View check-up request',
-        'separations' => 'View separation', 'compensation_adjustments' => 'View salary adjustment', 'fin_vouchers' => 'View voucher',
-        'lost_items' => 'View found item', 'lost_inquiries' => 'View lost item report',
-        'suppliers' => 'View supplier', 'applicant_documents' => 'View applicant document',
-        'interviews' => 'View interview', 'rest_orders' => 'View restaurant order',
-    ];
+    /**
+     * Button text for common types.
+     *
+     * @return array<string, string>
+     */
+    private static function labels(): array
+    {
+        return [
+            'leave_requests' => __('View leave request'), 'employee_shift_requests' => __('View shift request'), 'employee_schedules' => __('View schedule'),
+            'claims' => __('View claim'), 'timesheet' => __('View timesheet'), 'overtime_requests' => __('View overtime request'),
+            'ob_requests' => __('View official business request'), 'attendance_exceptions' => __('View attendance exception'),
+            'attendance_corrections' => __('View attendance correction'), 'diag_requests' => __('View check-up request'),
+            'separations' => __('View separation'), 'compensation_adjustments' => __('View salary adjustment'), 'fin_vouchers' => __('View voucher'),
+            'lost_items' => __('View found item'), 'lost_inquiries' => __('View lost item report'),
+            'suppliers' => __('View supplier'), 'applicant_documents' => __('View applicant document'),
+            'interviews' => __('View interview'), 'rest_orders' => __('View restaurant order'),
+        ];
+    }
 
     /**
      * @param  array{name?: string, role?: string}  $recipient
@@ -43,7 +51,7 @@ final class NotificationMail extends Mailable
         $message = trim((string) ($notification['message'] ?? ''));
         $short = $message !== '' && mb_strlen($message) <= 90 && ! str_contains($message, "\n") && substr_count(rtrim($message, '.'), '. ') === 0;
 
-        return 'Action needed: '.($short ? rtrim($message, '.') : $title);
+        return __('Action needed: :message', ['message' => $short ? rtrim($message, '.') : $title]);
     }
 
     public static function openUrl(int $notificationId): string
@@ -90,15 +98,15 @@ final class NotificationMail extends Mailable
 
         return [
             'appName' => (string) config('app.name', 'ATIERA Hotel & Restaurant'),
-            'name' => trim((string) ($this->recipient['name'] ?? '')) ?: 'there',
+            'name' => trim((string) ($this->recipient['name'] ?? '')) ?: __('there'),
             'title' => trim((string) ($this->notification['title'] ?? '')) ?: 'Notification',
-            'body' => (string) ($this->notification['message'] ?? 'You have a new notification.'),
+            'body' => (string) ($this->notification['message'] ?? __('You have a new notification.')),
             'module' => NotificationRoutes::meta($source)['module'],
-            'date' => date('F j, Y g:i A', $createdAt),
+            'date' => Format::date(date('Y-m-d H:i:s', $createdAt), 'F j, Y g:i A'),
             'needsAction' => ! empty($this->notification['needs_action']),
             'openUrl' => self::openUrl((int) ($this->notification['notification_id'] ?? 0)),
             'allUrl' => $all,
-            'label' => self::LABELS[$source] ?? 'Open in Atiera',
+            'label' => self::labels()[$source] ?? __('Open in Atiera'),
         ];
     }
 }

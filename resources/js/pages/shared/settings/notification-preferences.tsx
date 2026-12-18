@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -44,10 +45,9 @@ export default function NotificationPreferences(props: Props) {
             `DMs from the ATIERA bot to ${props.discordUsername}`
         ) : (
             <>
-                Not connected yet ·{" "}
+                {translate("Not connected yet ·")}{" "}
                 <a className={linkClass} href="/shared/user/setting">
-                    Connect Discord
-                </a>
+                    {translate("Connect Discord")}</a>
             </>
         ),
     };
@@ -94,15 +94,14 @@ export default function NotificationPreferences(props: Props) {
     }
     return (
         <>
-            <Head title="Notification preferences" />
+            <Head title={translate("Notification preferences")} />
             <div className="space-y-4">
-                <PageTitle title="Notification preferences" fallback />
+                <PageTitle title={translate("Notification preferences")} fallback />
                 <FlashMessage />
                 <form onSubmit={submit} className="space-y-4">
-                    <Panel title="Channels">
+                    <Panel title={translate("Channels")}>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            Turn a channel off to stop it for every department.
-                        </p>
+                            {translate("Turn a channel off to stop it for every department.")}</p>
                         <div className="space-y-2">
                             {channels.map(([channel, label]) => (
                                 <label
@@ -115,8 +114,8 @@ export default function NotificationPreferences(props: Props) {
                                             {channel === "discord" && (
                                                 <span className="ml-2 text-xs font-normal text-muted-foreground">
                                                     {props.discordConnected
-                                                        ? "Connected"
-                                                        : "Not connected"}
+                                                        ? translate("Connected")
+                                                        : translate("Not connected")}
                                                 </span>
                                             )}
                                         </strong>
@@ -126,7 +125,7 @@ export default function NotificationPreferences(props: Props) {
                                     </span>
                                     <input
                                         type="checkbox"
-                                        aria-label={`${label} for everything`}
+                                        aria-label={translate(":value1 for everything", { value1: label })}
                                         disabled={off(channel)}
                                         checked={form.data.all[channel]}
                                         onChange={(e) =>
@@ -141,22 +140,17 @@ export default function NotificationPreferences(props: Props) {
                         </div>
                         <div className="mt-3">
                             <Notice tone="info">
-                                Work waiting for you, such as requests to
-                                approve and tasks assigned to you, always shows
-                                in the bell, even when the bell is off.
-                            </Notice>
+                                {translate("Work waiting for you, such as requests to approve and tasks assigned to you, always shows in the bell, even when the bell is off.")}</Notice>
                         </div>
                     </Panel>
-                    <Panel title="By department">
+                    <Panel title={translate("By department")}>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            Choose where each department's notifications reach
-                            you. A dimmed column is off under Channels.
-                        </p>
+                            {translate("Choose where each department's notifications reach you. A dimmed column is off under Channels.")}</p>
                         <div className="ui-table-scroll overflow-x-auto">
                             <table className="ui-table w-full text-sm">
                                 <thead>
                                     <tr className="border-b text-left">
-                                        <th className="py-2">Department</th>
+                                        <th className="py-2">{translate("Department")}</th>
                                         {channels.map(([channel, label]) => (
                                             <th
                                                 key={channel}
@@ -168,7 +162,7 @@ export default function NotificationPreferences(props: Props) {
                                                         type="button"
                                                         className={linkClass}
                                                         disabled={off(channel)}
-                                                        aria-label={`Turn ${label} on for every department`}
+                                                        aria-label={translate("Turn :value1 on for every department", { value1: label })}
                                                         onClick={() =>
                                                             setColumn(
                                                                 channel,
@@ -176,13 +170,12 @@ export default function NotificationPreferences(props: Props) {
                                                             )
                                                         }
                                                     >
-                                                        All
-                                                    </button>
+                                                        {translate("All")}</button>
                                                     <button
                                                         type="button"
                                                         className={linkClass}
                                                         disabled={off(channel)}
-                                                        aria-label={`Turn ${label} off for every department`}
+                                                        aria-label={translate("Turn :value1 off for every department", { value1: label })}
                                                         onClick={() =>
                                                             setColumn(
                                                                 channel,
@@ -190,8 +183,7 @@ export default function NotificationPreferences(props: Props) {
                                                             )
                                                         }
                                                     >
-                                                        None
-                                                    </button>
+                                                        {translate("None")}</button>
                                                 </span>
                                             </th>
                                         ))}
@@ -244,7 +236,7 @@ export default function NotificationPreferences(props: Props) {
                             </table>
                         </div>
                     </Panel>
-                    <Button disabled={form.processing}>Save preferences</Button>
+                    <Button disabled={form.processing}>{translate("Save preferences")}</Button>
                 </form>
             </div>
         </>

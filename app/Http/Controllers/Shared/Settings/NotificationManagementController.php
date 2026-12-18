@@ -44,12 +44,12 @@ final class NotificationManagementController
             if (isset(NotificationPreferenceService::DEPARTMENTS[$department])) {
                 $alerts->setDepartment($department, $on, (string) $request->user()->user_id);
 
-                return redirect($back)->with('success', 'Alerts for '.NotificationPreferenceService::DEPARTMENTS[$department].' are now '.($on ? 'on' : 'off').'.');
+                return redirect($back)->with('success', __('Alerts for :value1 are now :value2.', ['value1' => NotificationPreferenceService::DEPARTMENTS[$department], 'value2' => $on ? 'on' : 'off']));
             }
             if ($id) {
                 $alerts->setNotification((int) $id, $on);
 
-                return redirect($back)->with('success', $on ? 'Alerts are on for that notification.' : 'Alerts are off for that notification. It still shows in the bell.');
+                return redirect($back)->with('success', ($on ? __('Alerts are on for that notification.') : __('Alerts are off for that notification. It still shows in the bell.')));
             }
 
             return redirect($back);

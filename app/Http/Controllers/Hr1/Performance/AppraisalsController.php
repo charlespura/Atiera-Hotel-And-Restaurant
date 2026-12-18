@@ -129,14 +129,14 @@ final class AppraisalsController
             'a' => $appraisal['appraisal_id'], 'cycle' => $appraisal['cycle_id'], 'tab' => $request->input('tab'),
         ], static fn ($value): bool => $value !== null && $value !== ''));
         if (! $cycleOpen) {
-            return redirect($url)->with('warning', 'This cycle is closed.');
+            return redirect($url)->with('warning', __('This cycle is closed.'));
         }
 
         try {
             if (in_array($action, ['add_goal', 'delete_goal', 'load_standard', 'send_self'], true)) {
                 abort_unless($canReview, 403, 'Only the employee’s manager (not the employee) can manage this appraisal.');
                 if ($appraisal['status'] !== 'Goal setting') {
-                    return redirect($url)->with('warning', 'Goals are locked after they are sent to the employee.');
+                    return redirect($url)->with('warning', __('Goals are locked after they are sent to the employee.'));
                 }
                 if ($action === 'add_goal') {
                     $goal = $request->validate([
@@ -145,18 +145,18 @@ final class AppraisalsController
                     ]);
                     $this->appraisals->addGoal($appraisal, $goal['title'], (string) ($goal['measure'] ?? ''), (int) $goal['weight']);
 
-                    return redirect($url)->with('success', 'Goal added.');
+                    return redirect($url)->with('success', __('Goal added.'));
                 }
                 if ($action === 'delete_goal') {
                     $goal = $request->validate(['goal' => ['required', 'string', 'max:36']]);
                     $this->appraisals->deleteGoal($appraisal['appraisal_id'], $goal['goal']);
 
-                    return redirect($url)->with('info', 'Goal removed.');
+                    return redirect($url)->with('info', __('Goal removed.'));
                 }
                 if ($action === 'load_standard') {
                     $this->appraisals->loadStandard($appraisal);
 
-                    return redirect($url)->with('success', 'Standard hotel KPIs loaded. Edit them if this job needs different goals.');
+                    return redirect($url)->with('success', __('Standard hotel KPIs loaded. Edit them if this job needs different goals.'));
                 }
                 [$type, $message] = $this->appraisals->sendToEmployee($appraisal, $employee);
 
@@ -166,7 +166,7 @@ final class AppraisalsController
             if ($action === 'submit_review') {
                 abort_unless($canReview, 403, 'Only the employee’s manager (not the employee) can rate this appraisal.');
                 if (! in_array($appraisal['status'], ['Manager review', 'Returned'], true)) {
-                    return redirect($url)->with('warning', 'This appraisal is not waiting for your rating.');
+                    return redirect($url)->with('warning', __('This appraisal is not waiting for your rating.'));
                 }
                 $review = $request->validate([
                     'score' => ['nullable', 'array'], 'strengths' => ['required', 'string', 'max:3000'],
@@ -181,16 +181,16 @@ final class AppraisalsController
 
             abort_unless($this->access->can($user, 'performance.manage', $target), 403);
             if ($appraisal['status'] !== 'Submitted') {
-                return redirect($url)->with('warning', 'This appraisal is not waiting for approval.');
+                return redirect($url)->with('warning', __('This appraisal is not waiting for approval.'));
             }
             if (AppraisalService::isOwnDecision($appraisal, $user, $this->access->for($user)['employee_id'])) {
-                return redirect($url)->with('danger', 'You rated this appraisal (or it is yours), so another HR approver must approve it.');
+                return redirect($url)->with('danger', __('You rated this appraisal (or it is yours), so another HR approver must approve it.'));
             }
             if ($action === 'return') {
                 $note = $request->validate(['return_note' => ['required', 'string', 'max:500']]);
                 $this->appraisals->returnToManager($appraisal, $employee, $note['return_note']);
 
-                return redirect($url)->with('info', 'Returned to the manager.');
+                return redirect($url)->with('info', __('Returned to the manager.'));
             }
             [$message, $link] = $this->appraisals->approve($appraisal, $employee, $user);
 

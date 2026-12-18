@@ -43,16 +43,16 @@ final class SignInHelpService
         $in = static fn (string $key): string => is_string($input[$key] ?? null) ? trim($input[$key]) : '';
         [$name, $contact, $issue, $message] = [$in('name'), $in('contact'), $in('issue'), $in('message')];
         if ($name === '' || mb_strlen($name) > 120) {
-            throw new RuleViolation('Enter your name (up to 120 characters).');
+            throw new RuleViolation(__('Enter your name (up to 120 characters).'));
         }
         if ($contact === '' || mb_strlen($contact) > 190) {
-            throw new RuleViolation('Enter a work email or phone number where IT can reach you.');
+            throw new RuleViolation(__('Enter a work email or phone number where IT can reach you.'));
         }
         if (! isset(self::ISSUES[$issue])) {
-            throw new RuleViolation('Choose what the problem is.');
+            throw new RuleViolation(__('Choose what the problem is.'));
         }
         if (mb_strlen($message) > 1000) {
-            throw new RuleViolation('Keep the details to 1,000 characters or fewer.');
+            throw new RuleViolation(__('Keep the details to 1,000 characters or fewer.'));
         }
 
         $id = (string) Str::uuid();
@@ -88,11 +88,11 @@ final class SignInHelpService
         $this->assertAdmin($user);
         $note = trim($note);
         if ($note === '' || mb_strlen($note) > 500) {
-            throw new RuleViolation('Say what was done, in up to 500 characters.');
+            throw new RuleViolation(__('Say what was done, in up to 500 characters.'));
         }
         if (! Db::exec("UPDATE sign_in_help_requests SET status = 'Resolved', resolution_note = ?, resolved_by = ?, resolved_at = ? WHERE request_id = ? AND status = 'Open'",
             [$note, (string) $user->user_id, now()->format('Y-m-d H:i:s'), $id])) {
-            throw new RuleViolation('This request is already resolved or no longer exists.');
+            throw new RuleViolation(__('This request is already resolved or no longer exists.'));
         }
         $this->audit->log('helpdesk.sign_in_help.resolve', ['request_id' => $id]);
     }

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
@@ -67,7 +68,7 @@ function QrScanner() {
         const w = window as Win;
         if (!navigator.mediaDevices?.getUserMedia) {
             window.alert(
-                "This browser cannot open the camera here. Use the 6-character code instead.",
+                translate("This browser cannot open the camera here. Use the 6-character code instead."),
             );
             return;
         }
@@ -141,17 +142,14 @@ function QrScanner() {
     return (
         <>
             <p className="mb-3 text-sm text-muted-foreground">
-                Point this phone's camera at the code. You will see the other
-                browser's details before anything happens.
-            </p>
+                {translate("Point this phone's camera at the code. You will see the other browser's details before anything happens.")}</p>
             {!open && (
                 <Button
                     type="button"
                     variant="outline"
                     onClick={() => void start()}
                 >
-                    Open camera
-                </Button>
+                    {translate("Open camera")}</Button>
             )}
             <div hidden={!open} className="mt-3 space-y-2">
                 <video
@@ -165,8 +163,7 @@ function QrScanner() {
                     {status}
                 </p>
                 <Button type="button" variant="outline" onClick={stop}>
-                    Stop camera
-                </Button>
+                    {translate("Stop camera")}</Button>
             </div>
         </>
     );
@@ -180,18 +177,17 @@ export default function QuickSignin({ pending, me }: Props) {
     }
     return (
         <>
-            <Head title="Approve a sign-in" />
+            <Head title={translate("Approve a sign-in")} />
             <div className="space-y-4">
-                <PageTitle title="Approve a sign-in" fallback />
+                <PageTitle title={translate("Approve a sign-in")} fallback />
                 {pending ? (
                     <Panel
-                        title="Is this you? Only approve if you are in front of that screen right now"
+                        title={translate("Is this you? Only approve if you are in front of that screen right now")}
                         className="max-w-2xl"
                     >
                         <p className="mb-3">
-                            Approving signs in{" "}
-                            <strong>your account ({me})</strong> on:
-                        </p>
+                            {translate("Approving signs in")}{" "}
+                            <strong>{translate("your account (")}{me})</strong>  {translate("on:")}</p>
                         <Details
                             items={[
                                 ["Browser", pending.browser],
@@ -214,39 +210,32 @@ export default function QuickSignin({ pending, me }: Props) {
                             ]}
                         />
                         <p className="my-3 text-sm text-muted-foreground">
-                            If someone sent you this code or QR and asked you to
-                            approve it, press Deny: they are trying to get into
-                            your account.
-                        </p>
+                            {translate("If someone sent you this code or QR and asked you to approve it, press Deny: they are trying to get into your account.")}</p>
                         <div className="flex gap-2">
                             <Button
                                 onClick={() =>
                                     router.post(url, { action: "approve" })
                                 }
                             >
-                                Approve
-                            </Button>
+                                {translate("Approve")}</Button>
                             <Button
                                 variant="destructive"
                                 onClick={() =>
                                     router.post(url, { action: "deny" })
                                 }
                             >
-                                Deny
-                            </Button>
+                                {translate("Deny")}</Button>
                         </div>
                         <p className="mt-3 text-sm text-muted-foreground">
-                            This question expires in {pending.left} seconds.
-                        </p>
+                            {translate("This question expires in")} {pending.left}  {translate("seconds.")}</p>
                     </Panel>
                 ) : (
                     <div className="grid gap-4 md:grid-cols-2">
-                        <Panel title='Enter a code · the other screen shows it after "Quick sign in"'>
+                        <Panel title={translate("Enter a code · the other screen shows it after \"Quick sign in\"")}>
                             <form onSubmit={lookup} className="space-y-3">
                                 <label className="block space-y-1 text-sm">
                                     <span className="font-medium">
-                                        6-character code
-                                    </span>
+                                        {translate("6-character code")}</span>
                                     <Input
                                         value={code}
                                         onChange={(e) =>
@@ -260,13 +249,13 @@ export default function QuickSignin({ pending, me }: Props) {
                                         autoCapitalize="characters"
                                         spellCheck={false}
                                         className="font-mono text-2xl tracking-[.4em] uppercase"
-                                        placeholder="ABC234"
+                                        placeholder={translate("ABC234")}
                                     />
                                 </label>
-                                <Button>Continue</Button>
+                                <Button>{translate("Continue")}</Button>
                             </form>
                         </Panel>
-                        <Panel title='Scan QR code · the other screen shows it after "QR sign in"'>
+                        <Panel title={translate("Scan QR code · the other screen shows it after \"QR sign in\"")}>
                             <QrScanner />
                         </Panel>
                     </div>

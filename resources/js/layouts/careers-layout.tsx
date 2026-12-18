@@ -1,3 +1,5 @@
+import { LanguageToggle } from '@/components/language-toggle';
+import { t as translate } from '@/lib/i18n';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -38,21 +40,22 @@ export default function CareersLayout({ children }: Props) {
         <header className="border-b bg-card">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
                 <Link href="/careers" className="font-semibold tracking-tight">ATIERA Careers</Link>
-                <nav className="flex items-center gap-3 text-sm">
+                <nav className="flex flex-wrap items-center gap-3 text-sm">
+                    <LanguageToggle />
                     {applicant?.email_verified_at ? <>
-                        <Link href="/careers/my-applications" className="underline-offset-4 hover:underline">My applications</Link>
-                        <Link href="/careers/profile" className="underline-offset-4 hover:underline">Profile</Link>
+                        <Link href="/careers/my-applications" className="underline-offset-4 hover:underline">{translate("My applications")}</Link>
+                        <Link href="/careers/profile" className="underline-offset-4 hover:underline">{translate("Profile")}</Link>
                         <form onSubmit={(event) => { event.preventDefault(); logout.post('/careers/account'); }}>
-                            <button className="underline-offset-4 hover:underline" disabled={logout.processing}>Sign out</button>
+                            <button className="underline-offset-4 hover:underline" disabled={logout.processing}>{translate("Sign out")}</button>
                         </form>
-                    </> : <Link href="/careers/account" className="underline-offset-4 hover:underline">Applicant account</Link>}
+                    </> : <Link href="/careers/account" className="underline-offset-4 hover:underline">{translate("Applicant account")}</Link>}
                 </nav>
             </div>
         </header>
         {warning && applicant && <div role="alert" className="border-b border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-                <span>You may be signed out soon after 15 minutes without activity.</span>
-                <button className="rounded border px-3 py-1" onClick={() => { activity.current = Date.now(); setWarning(false); void keepalive(); }}>Stay signed in</button>
+                <span>{translate("You may be signed out soon after 15 minutes without activity.")}</span>
+                <button className="rounded border px-3 py-1" onClick={() => { activity.current = Date.now(); setWarning(false); void keepalive(); }}>{translate("Stay signed in")}</button>
             </div>
         </div>}
         {Object.keys(errors).length > 0 && <div role="alert" className="mx-auto mt-4 max-w-7xl rounded border border-destructive p-3 text-sm">{Object.values(errors).join(' ')}</div>}

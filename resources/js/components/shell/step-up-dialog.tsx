@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { router, usePage } from '@inertiajs/react';
 import type { Method, RequestPayload } from '@inertiajs/core';
 import { useEffect, useRef, useState } from 'react';
@@ -98,10 +99,10 @@ export function StepUpHost() {
             }}
         >
             <form className="ui-modal-panel" onSubmit={confirm}>
-                <h2 id="step-up-title">Confirm it is you</h2>
-                <p>Enter your ATIERA password to {ask.purpose}. This confirmation lasts five minutes.</p>
+                <h2 id="step-up-title">{translate("Confirm it is you")}</h2>
+                <p>{translate('Enter your ATIERA password to :purpose. This confirmation lasts five minutes.', { purpose: translate(ask.purpose) })}</p>
                 <label className="hr-field">
-                    <span>Password</span>
+                    <span>{translate("Password")}</span>
                     <input
                         ref={input}
                         type="password"
@@ -121,11 +122,9 @@ export function StepUpHost() {
                 )}
                 <div className="ui-modal-footer">
                     <button type="button" className="ui-button ui-button-secondary" onClick={() => setAsk(null)}>
-                        Cancel
-                    </button>
+                        {translate("Cancel")}</button>
                     <button type="submit" className="ui-button ui-button-primary" disabled={busy || password === ''}>
-                        Confirm
-                    </button>
+                        {translate("Confirm")}</button>
                 </div>
             </form>
         </div>,

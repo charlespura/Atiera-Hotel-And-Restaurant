@@ -23,6 +23,9 @@ final class ToolCommandsTest extends TestCase
         parent::setUp();
         $this->base = sys_get_temp_dir().'/atiera-tools-'.bin2hex(random_bytes(4));
         File::ensureDirectoryExists($this->base);
+        // macOS exposes the temp directory through /var -> /private/var.
+        // Use its canonical path so the claim command can still reject symlinked uploads.
+        $this->base = realpath($this->base) ?: $this->base;
         $this->publicPath = public_path();
     }
 

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { router, usePage } from "@inertiajs/react";
 import {
     Bell,
@@ -115,8 +116,8 @@ export function NotificationBell() {
                     className={iconButton}
                     aria-label={
                         unread
-                            ? `Notifications, ${unread} unread`
-                            : "Notifications"
+                            ? translate("Notifications, :value1 unread", { value1: unread })
+                            : translate("Notifications")
                     }
                 >
                     <span className="notification-bell-glyph" aria-hidden>
@@ -134,7 +135,7 @@ export function NotificationBell() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[22rem] overflow-hidden rounded-2xl border-[var(--border)] bg-[var(--surface)] p-0 shadow-xl">
                 <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-                    <strong className="text-sm text-[var(--text)]">Notifications</strong>
+                    <strong className="text-sm text-[var(--text)]">{translate("Notifications")}</strong>
                     {unread > 0 && (
                         <button
                             type="button"
@@ -146,15 +147,13 @@ export function NotificationBell() {
                                 void load();
                             }}
                         >
-                            Mark all as read
-                        </button>
+                            {translate("Mark all as read")}</button>
                     )}
                 </div>
                 <ul className="max-h-96 overflow-auto">
                     {items.length === 0 && (
                         <li className="px-4 py-8 text-center text-sm text-[var(--muted)]">
-                            No notifications yet
-                        </li>
+                            {translate("No notifications yet")}</li>
                     )}
                     {items.map((item) => {
                         const unreadItem = Number(item.is_read) === 0;
@@ -183,7 +182,7 @@ export function NotificationBell() {
                                         </span>
                                         <span className="mt-1 block text-[11px] text-[var(--muted)]">
                                             {ago(item.created_at)}
-                                            {unreadItem && <span className="sr-only"> · unread</span>}
+                                            {unreadItem && <span className="sr-only">  {translate("· unread")}</span>}
                                         </span>
                                     </span>
                                 </button>
@@ -195,8 +194,7 @@ export function NotificationBell() {
                     href="/shared/settings/view-notification"
                     className="block border-t border-[var(--border)] px-4 py-3 text-center text-sm font-medium text-[var(--accent)] hover:bg-[var(--surface-hover)]"
                 >
-                    View all notifications
-                </a>
+                    {translate("View all notifications")}</a>
             </DropdownMenuContent>
         </DropdownMenu>
     );
@@ -250,8 +248,8 @@ export function HeaderClock() {
                     type="button"
                     id="clockButton"
                     className="account-clock"
-                    title={drift || "Philippine time"}
-                    aria-label="Philippine time. Show today's shift and payroll dates"
+                    title={drift || translate("Philippine time")}
+                    aria-label={translate("Philippine time. Show today's shift and payroll dates")}
                 >
                     <time className="account-clock-time">
                         {timeText(now)}
@@ -296,8 +294,8 @@ export function FullscreenButton() {
             type="button"
             className={iconButton}
             aria-pressed={active}
-            aria-label={active ? "Exit fullscreen" : "Enter fullscreen"}
-            title={active ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+            aria-label={active ? translate("Exit fullscreen") : translate("Enter fullscreen")}
+            title={active ? translate("Exit fullscreen (Esc)") : translate("Enter fullscreen")}
             onClick={async () => {
                 try {
                     if (document.fullscreenElement)
@@ -326,8 +324,8 @@ export function HelpLink() {
         <a
             href="/shared/help"
             className={iconButton}
-            aria-label="System Help"
-            title="System Help"
+            aria-label={translate("System Help")}
+            title={translate("System Help")}
             onClick={(e) => {
                 e.preventDefault();
                 router.visit("/shared/help");

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
@@ -145,7 +146,7 @@ function TotpQr({ value }: { value: string }) {
     return (
         <div
             ref={box}
-            aria-label="QR code for your authenticator app"
+            aria-label={translate("QR code for your authenticator app")}
             role="img"
             className="h-[220px] w-[220px] rounded-xl border bg-white p-2.5"
         />
@@ -162,10 +163,7 @@ function PasskeyAdd({ ready }: { ready: boolean }) {
     if (!passkeysSupported()) {
         return (
             <p className="mt-3 text-sm text-muted-foreground">
-                This browser cannot create passkeys. Try Chrome, Safari or Edge
-                on a phone or a computer with a fingerprint reader, face unlock
-                or a security key.
-            </p>
+                {translate("This browser cannot create passkeys. Try Chrome, Safari or Edge on a phone or a computer with a fingerprint reader, face unlock or a security key.")}</p>
         );
     }
     async function submit(event: FormEvent) {
@@ -185,14 +183,14 @@ function PasskeyAdd({ ready }: { ready: boolean }) {
     }
     return (
         <form onSubmit={submit} className="mt-3 max-w-lg space-y-3">
-            <Label text="Name for this passkey">
+            <Label text={translate("Name for this passkey")}>
                 <Input
                     value={name}
                     maxLength={80}
                     onChange={(e) => setName(e.target.value)}
                 />
             </Label>
-            <Label text="Your password (to confirm it's you)">
+            <Label text={translate("Your password (to confirm it's you)")}>
                 <Input
                     type="password"
                     autoComplete="current-password"
@@ -201,7 +199,7 @@ function PasskeyAdd({ ready }: { ready: boolean }) {
                     onChange={(e) => setPassword(e.target.value)}
                 />
             </Label>
-            <Button disabled={!ready || busy}>Add a passkey</Button>
+            <Button disabled={!ready || busy}>{translate("Add a passkey")}</Button>
             <p className="text-sm text-muted-foreground" role="status">
                 {status}
             </p>
@@ -223,7 +221,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
         URL.revokeObjectURL(link.href);
     }
     return (
-        <Panel title="Your recovery codes · shown once, each works one time if you lose your phone">
+        <Panel title={translate("Your recovery codes · shown once, each works one time if you lose your phone")}>
             <ul className="mb-3 list-disc pl-5 font-mono text-[15px] leading-8 [columns:2]">
                 {codes.map((code) => (
                     <li key={code}>{code}</li>
@@ -235,16 +233,12 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
                     variant="outline"
                     onClick={() => void navigator.clipboard?.writeText(text)}
                 >
-                    Copy
-                </Button>
+                    {translate("Copy")}</Button>
                 <Button type="button" variant="outline" onClick={download}>
-                    Download
-                </Button>
+                    {translate("Download")}</Button>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
-                Keep them somewhere safe and private, away from your phone (a
-                printed sheet or a password manager).
-            </p>
+                {translate("Keep them somewhere safe and private, away from your phone (a printed sheet or a password manager).")}</p>
         </Panel>
     );
 }
@@ -253,29 +247,22 @@ export default function Security(props: Props) {
     const tf = props.twoFactor;
     return (
         <>
-            <Head title="Sign-in & security" />
+            <Head title={translate("Sign-in & security")} />
             <div className="space-y-4">
-                <PageTitle title="Sign-in & security" fallback />
+                <PageTitle title={translate("Sign-in & security")} fallback />
                 {!props.ready && (
                     <Notice>
-                        Sign-in security is not installed yet. An administrator
-                        must import{" "}
+                        {translate("Sign-in security is not installed yet. An administrator must import")}{" "}
                         <code>
-                            database/migrations/20261207_login_security.sql
-                        </code>
+                            {translate("database/migrations/20261207_login_security.sql")}</code>
                         .
                     </Notice>
                 )}
                 {props.forced && (
                     <Notice tone="danger">
                         <strong>
-                            Set up two-factor authentication to continue.
-                        </strong>{" "}
-                        Your role ({props.requiredRoles.join(", ")}) controls
-                        accounts, pay or company money, so it must use an
-                        authenticator app. The rest of the system opens once it
-                        is on.
-                    </Notice>
+                            {translate("Set up two-factor authentication to continue.")}</strong>{" "}
+                        {translate("Your role (")}{props.requiredRoles.join(", ")}{translate(") controls accounts, pay or company money, so it must use an authenticator app. The rest of the system opens once it is on.")}</Notice>
                 )}
                 {tf.newCodes && tf.newCodes.length > 0 && (
                     <RecoveryCodes codes={tf.newCodes} />
@@ -283,17 +270,15 @@ export default function Security(props: Props) {
 
                 {props.managerPin && (
                     <Panel
-                        title={`Manager override PIN · ${props.managerPin.set ? "set" : "not set"}`}
+                        title={translate("Manager override PIN · :value1", { value1: props.managerPin.set ? "set" : "not set" })}
                     >
                         <p className="mb-3 text-sm text-muted-foreground">
-                            Staff ask for your username and this PIN when a
-                            void, discount or rate change needs a manager.
-                        </p>
+                            {translate("Staff ask for your username and this PIN when a void, discount or rate change needs a manager.")}</p>
                         <ActionForm
                             action="manager_pin_set"
                             className="flex max-w-md flex-wrap items-end gap-2"
                         >
-                            <Label text="New six-digit PIN">
+                            <Label text={translate("New six-digit PIN")}>
                                 <Input
                                     type="password"
                                     name="manager_pin"
@@ -304,25 +289,22 @@ export default function Security(props: Props) {
                                     required
                                 />
                             </Label>
-                            <Button>Save PIN</Button>
+                            <Button>{translate("Save PIN")}</Button>
                         </ActionForm>
                     </Panel>
                 )}
 
                 <Panel
-                    title={`Two-factor authentication · ${tf.on ? "On" : "Off"}${props.requiredRoles.length ? ` · required for ${props.requiredRoles.join(", ")}` : ""}`}
+                    title={translate("Two-factor authentication · :value1:value2", { value1: tf.on ? "On" : "Off", value2: props.requiredRoles.length ? ` · required for ${props.requiredRoles.join(", ")}` : "" })}
                 >
                     {tf.on ? (
                         <>
                             <p className="mb-3 text-sm">
-                                <StatusBadge status="On" /> Signing in with your
-                                password also asks for a code from your
-                                authenticator app. Recovery codes left:{" "}
-                                <strong>{tf.recoveryLeft}</strong> of 10.
-                            </p>
+                                <StatusBadge status="On" />  {translate("Signing in with your password also asks for a code from your authenticator app. Recovery codes left:")}{" "}
+                                <strong>{tf.recoveryLeft}</strong>  {translate("of 10.")}</p>
                             <div className="grid gap-6 md:grid-cols-2">
                                 <ActionForm action="2fa_recovery">
-                                    <Label text="Current authenticator code">
+                                    <Label text={translate("Current authenticator code")}>
                                         <Input
                                             name="code"
                                             inputMode="numeric"
@@ -332,33 +314,31 @@ export default function Security(props: Props) {
                                         />
                                     </Label>
                                     <Button variant="outline">
-                                        Make new recovery codes
-                                    </Button>
+                                        {translate("Make new recovery codes")}</Button>
                                 </ActionForm>
                                 {props.requiredRoles.length === 0 && (
                                     <ActionForm
                                         action="2fa_disable"
                                         question="Turn off two-factor authentication? Your account will be protected by your password only, and your recovery codes are deleted."
                                     >
-                                        <Label text="Current code">
+                                        <Label text={translate("Current code")}>
                                             <Input
                                                 name="code"
                                                 inputMode="numeric"
                                                 autoComplete="one-time-code"
                                                 maxLength={6}
-                                                placeholder="6-digit code"
+                                                placeholder={translate("6-digit code")}
                                             />
                                         </Label>
-                                        <Label text="…or a recovery code">
+                                        <Label text={translate("…or a recovery code")}>
                                             <Input
                                                 name="recovery_code"
                                                 autoComplete="off"
-                                                placeholder="ab12cd34-ef56"
+                                                placeholder={translate("ab12cd34-ef56")}
                                             />
                                         </Label>
                                         <Button variant="destructive">
-                                            Turn off 2FA
-                                        </Button>
+                                            {translate("Turn off 2FA")}</Button>
                                     </ActionForm>
                                 )}
                             </div>
@@ -367,23 +347,16 @@ export default function Security(props: Props) {
                         <>
                             <ol className="mb-4 list-decimal pl-5 text-sm leading-7">
                                 <li>
-                                    Install an authenticator app (Google
-                                    Authenticator, Microsoft Authenticator,
-                                    Authy or 1Password).
-                                </li>
+                                    {translate("Install an authenticator app (Google Authenticator, Microsoft Authenticator, Authy or 1Password).")}</li>
                                 <li>
-                                    In the app, add an account and scan this QR
-                                    code.
-                                </li>
-                                <li>Type the 6-digit code the app shows.</li>
+                                    {translate("In the app, add an account and scan this QR code.")}</li>
+                                <li>{translate("Type the 6-digit code the app shows.")}</li>
                             </ol>
                             <div className="flex flex-wrap items-start gap-6">
                                 <TotpQr value={tf.otpauth} />
                                 <div className="min-w-60 flex-1 space-y-3">
                                     <p className="text-sm text-muted-foreground">
-                                        Can't scan? Type this key in the app
-                                        instead (time-based, 6 digits):
-                                    </p>
+                                        {translate("Can't scan? Type this key in the app instead (time-based, 6 digits):")}</p>
                                     <p>
                                         <code className="break-all text-[15px] tracking-wider">
                                             {tf.secret
@@ -392,7 +365,7 @@ export default function Security(props: Props) {
                                         </code>
                                     </p>
                                     <ActionForm action="2fa_confirm">
-                                        <Label text="6-digit code from the app">
+                                        <Label text={translate("6-digit code from the app")}>
                                             <Input
                                                 name="code"
                                                 inputMode="numeric"
@@ -402,53 +375,42 @@ export default function Security(props: Props) {
                                                 autoFocus
                                             />
                                         </Label>
-                                        <Button>Turn on 2FA</Button>
+                                        <Button>{translate("Turn on 2FA")}</Button>
                                     </ActionForm>
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         onClick={() => act("2fa_cancel")}
                                     >
-                                        Cancel setup
-                                    </Button>
+                                        {translate("Cancel setup")}</Button>
                                 </div>
                             </div>
                         </>
                     ) : props.isDemo ? (
                         <p className="text-sm text-muted-foreground">
-                            This is a shared training account: everyone who
-                            tries the system signs in with it, so two-factor
-                            authentication stays off (one visitor's phone would
-                            lock out everyone else). Real staff accounts can
-                            turn it on here.
-                        </p>
+                            {translate("This is a shared training account: everyone who tries the system signs in with it, so two-factor authentication stays off (one visitor's phone would lock out everyone else). Real staff accounts can turn it on here.")}</p>
                     ) : (
                         <>
                             <p className="mb-3 text-sm">
-                                Add a second step to your sign-in: after your
-                                password, a 6-digit code from an authenticator
-                                app on your phone. Someone who learns your
-                                password still cannot get in.
-                            </p>
+                                {translate("Add a second step to your sign-in: after your password, a 6-digit code from an authenticator app on your phone. Someone who learns your password still cannot get in.")}</p>
                             <Button
                                 disabled={!props.ready}
                                 onClick={() => act("2fa_start")}
                             >
-                                Set up 2FA
-                            </Button>
+                                {translate("Set up 2FA")}</Button>
                         </>
                     )}
                 </Panel>
 
-                <Panel title="Passkeys · sign in with Face ID, Touch ID, Windows Hello, your phone's screen lock or a security key">
+                <Panel title={translate("Passkeys · sign in with Face ID, Touch ID, Windows Hello, your phone's screen lock or a security key")}>
                     <DataTable<Passkey>
-                        label="Passkeys"
+                        label={translate("Passkeys")}
                         rows={props.passkeys}
                         rowKey={(p) => p.passkey_id}
-                        empty="No passkeys yet."
+                        empty={translate("No passkeys yet.")}
                         columns={[
                             {
-                                label: "Name",
+                                label: translate("Name"),
                                 cell: (p) => (
                                     <ActionForm
                                         action="passkey_rename"
@@ -463,30 +425,29 @@ export default function Security(props: Props) {
                                             name="name"
                                             defaultValue={p.name}
                                             maxLength={80}
-                                            aria-label="Passkey name"
+                                            aria-label={translate("Passkey name")}
                                             className="h-8"
                                         />
                                         <Button size="sm" variant="outline">
-                                            Rename
-                                        </Button>
+                                            {translate("Rename")}</Button>
                                     </ActionForm>
                                 ),
                             },
                             {
-                                label: "Added",
+                                label: translate("Added"),
                                 cell: (p) => dateTime(p.created_at),
                             },
                             {
-                                label: "Last used",
+                                label: translate("Last used"),
                                 cell: (p) =>
                                     p.last_used_at
                                         ? dateTime(p.last_used_at)
                                         : "Never",
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (p) => (
-                                    <RowAction kind="delete" label="Remove" onClick={() =>
+                                    <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                             act(
                                                 "passkey_delete",
                                                 { passkey_id: p.passkey_id },
@@ -500,15 +461,15 @@ export default function Security(props: Props) {
                     <PasskeyAdd ready={props.ready} />
                 </Panel>
 
-                <Panel title="Where you're signed in">
+                <Panel title={translate("Where you're signed in")}>
                     <DataTable<Session>
-                        label="Sessions"
+                        label={translate("Sessions")}
                         rows={props.sessions}
                         rowKey={(s) => s.id}
-                        empty="No active sessions."
+                        empty={translate("No active sessions.")}
                         columns={[
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (s) => (
                                     <>
                                         <strong>{s.label}</strong>
@@ -520,22 +481,22 @@ export default function Security(props: Props) {
                                         )}
                                         <br />
                                         <small className="text-muted-foreground">
-                                            with {s.method}
+                                            {translate("with")} {s.method}
                                         </small>
                                     </>
                                 ),
                             },
-                            { label: "IP address", cell: (s) => s.ip },
+                            { label: translate("IP address"), cell: (s) => s.ip },
                             {
-                                label: "Signed in",
+                                label: translate("Signed in"),
                                 cell: (s) => dateTime(s.created_at),
                             },
                             {
-                                label: "Last active",
+                                label: translate("Last active"),
                                 cell: (s) => dateTime(s.last_seen_at),
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (s) =>
                                     !s.current && (
                                         <Button
@@ -547,8 +508,7 @@ export default function Security(props: Props) {
                                                 })
                                             }
                                         >
-                                            Sign out
-                                        </Button>
+                                            {translate("Sign out")}</Button>
                                     ),
                             },
                         ]}
@@ -565,20 +525,19 @@ export default function Security(props: Props) {
                                 )
                             }
                         >
-                            Sign out all other sessions
-                        </Button>
+                            {translate("Sign out all other sessions")}</Button>
                     )}
                 </Panel>
 
-                <Panel title='Trusted browsers · they skip the email code for 30 days; "Remembered" ones also keep you signed in'>
+                <Panel title={translate("Trusted browsers · they skip the email code for 30 days; \"Remembered\" ones also keep you signed in")}>
                     <DataTable<Device>
-                        label="Trusted browsers"
+                        label={translate("Trusted browsers")}
                         rows={props.devices}
                         rowKey={(d) => d.id}
-                        empty="No trusted browsers."
+                        empty={translate("No trusted browsers.")}
                         columns={[
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (d) => (
                                     <>
                                         <strong>{d.label}</strong>
@@ -597,20 +556,20 @@ export default function Security(props: Props) {
                                     </>
                                 ),
                             },
-                            { label: "IP address", cell: (d) => d.ip },
+                            { label: translate("IP address"), cell: (d) => d.ip },
                             {
-                                label: "Last used",
+                                label: translate("Last used"),
                                 cell: (d) =>
                                     dateTime(d.last_used_at ?? d.created_at),
                             },
                             {
-                                label: "Trusted until",
+                                label: translate("Trusted until"),
                                 cell: (d) => date(d.trusted_until),
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (d) => (
-                                    <RowAction kind="delete" label="Remove" onClick={() =>
+                                    <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                             act(
                                                 "device_remove",
                                                 { device: d.id },
@@ -623,26 +582,26 @@ export default function Security(props: Props) {
                     />
                 </Panel>
 
-                <Panel title="Recent sign-ins · the last 10 attempts on your account">
+                <Panel title={translate("Recent sign-ins · the last 10 attempts on your account")}>
                     <DataTable<Login>
-                        label="Recent sign-ins"
+                        label={translate("Recent sign-ins")}
                         rows={props.recent}
                         rowKey={(l) =>
                             l.login_time + l.ip_address + l.login_status
                         }
-                        empty="No sign-ins yet."
+                        empty={translate("No sign-ins yet.")}
                         columns={[
                             {
-                                label: "When",
+                                label: translate("When"),
                                 cell: (l) => dateTime(l.login_time),
                             },
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (l) => l.user_agent || "Unknown",
                             },
-                            { label: "IP address", cell: (l) => l.ip_address },
+                            { label: translate("IP address"), cell: (l) => l.ip_address },
                             {
-                                label: "Result",
+                                label: translate("Result"),
                                 cell: (l) => (
                                     <StatusBadge
                                         status={
@@ -659,14 +618,12 @@ export default function Security(props: Props) {
                         ]}
                     />
                     <p className="mt-3 text-sm text-muted-foreground">
-                        Something you don't recognize? Sign out the other
-                        sessions above and{" "}
+                        {translate("Something you don't recognize? Sign out the other sessions above and")}{" "}
                         <a
                             className="underline"
                             href="/shared/user/change-password"
                         >
-                            change your password
-                        </a>
+                            {translate("change your password")}</a>
                         .
                     </p>
                 </Panel>

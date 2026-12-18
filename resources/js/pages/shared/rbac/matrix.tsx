@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
@@ -54,18 +55,18 @@ function EditRole({
         event.preventDefault();
         form.post(base, { preserveScroll: true });
     }
-    const save = <Button disabled={form.processing}>Save</Button>;
+    const save = <Button disabled={form.processing}>{translate("Save")}</Button>;
     return (
         <form onSubmit={submit}>
-            <Panel title={`Permissions of ${roleName}`} actions={save}>
+            <Panel title={translate("Permissions of :value1", { value1: roleName })} actions={save}>
                 <InputError message={form.errors.role_id ?? form.errors.scope} />
                 <div className="ui-table-scroll overflow-x-auto">
                     <table className="ui-table w-full text-sm">
                         <thead>
                             <tr className="border-b text-left">
-                                <th className="py-2">Module</th>
-                                <th className="py-2">Permission</th>
-                                <th className="py-2">Scope</th>
+                                <th className="py-2">{translate("Module")}</th>
+                                <th className="py-2">{translate("Permission")}</th>
+                                <th className="py-2">{translate("Scope")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -82,27 +83,26 @@ function EditRole({
                                     <td className="py-2">
                                         {p.name === "rbac.manage" ? (
                                             <span className="text-muted-foreground">
-                                                Super Admin only
-                                            </span>
+                                                {translate("Super Admin only")}</span>
                                         ) : (
                                             <Select
-                                                aria-label={`Scope of ${p.name}`}
+                                                aria-label={translate("Scope of :value1", { value1: p.name })}
                                                 options={[
                                                     {
                                                         value: "",
-                                                        label: "— none",
+                                                        label: translate("— none"),
                                                     },
                                                     {
                                                         value: "own",
-                                                        label: "Own records",
+                                                        label: translate("Own records"),
                                                     },
                                                     {
                                                         value: "department",
-                                                        label: "Own department",
+                                                        label: translate("Own department"),
                                                     },
                                                     {
                                                         value: "all",
-                                                        label: "All",
+                                                        label: translate("All"),
                                                     },
                                                 ]}
                                                 value={
@@ -138,16 +138,16 @@ export default function Matrix(props: Props) {
     let module: string | null | undefined;
     return (
         <>
-            <Head title="Permission matrix" />
+            <Head title={translate("Permission matrix")} />
             <div className="space-y-4">
-                <PageTitle title="Permission matrix" fallback />
+                <PageTitle title={translate("Permission matrix")} fallback />
                 <FlashMessage />
                 {props.canManage && (
                     <Panel>
                         <div className="flex flex-wrap items-end gap-3">
-                            <Field label="Edit one role" className="max-w-xs">
+                            <Field label={translate("Edit one role")} className="max-w-xs">
                                 <Select
-                                    blank="Choose a role…"
+                                    blank={translate("Choose a role…")}
                                     options={props.roles
                                         .filter((r) => r.name !== "Super Admin")
                                         .map((r) => ({
@@ -166,8 +166,7 @@ export default function Matrix(props: Props) {
                                 />
                             </Field>
                             <span className="text-sm text-muted-foreground">
-                                O = own records · D = own department · A = all
-                            </span>
+                                {translate("O = own records · D = own department · A = all")}</span>
                         </div>
                     </Panel>
                 )}
@@ -180,14 +179,13 @@ export default function Matrix(props: Props) {
                         current={props.grants[props.editRole] ?? {}}
                     />
                 ) : (
-                    <Panel title="Permission matrix · every staff user also has Employee, so self-service is granted once">
+                    <Panel title={translate("Permission matrix · every staff user also has Employee, so self-service is granted once")}>
                         <div className="ui-table-scroll overflow-x-auto">
                             <table className="ui-table w-full text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         <th className="py-2 text-left">
-                                            Permission
-                                        </th>
+                                            {translate("Permission")}</th>
                                         {props.roles.map((r) => (
                                             <th
                                                 key={r.role_id}
@@ -253,8 +251,7 @@ export default function Matrix(props: Props) {
                                                                     </span>
                                                                 ) : (
                                                                     <span className="text-muted-foreground">
-                                                                        ·
-                                                                    </span>
+                                                                        {translate("·")}</span>
                                                                 )}
                                                             </td>
                                                         );

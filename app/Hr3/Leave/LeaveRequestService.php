@@ -156,7 +156,7 @@ final class LeaveRequestService
             if ($approveNow && $type->balance_rule === 'yearly') {
                 $balance = DB::table('employee_leave_balance')->where('employee_id', $employee->employee_id)->where('leave_type_id', $type->leave_type_id)->where('year', $check['year'])->lockForUpdate()->first();
                 if (! $balance || (float) $balance->total_days - (float) $balance->used_days < $check['days']) {
-                    throw new RuleViolation('The leave balance changed. Please review the request again.');
+                    throw new RuleViolation(__('The leave balance changed. Please review the request again.'));
                 }
                 DB::table('employee_leave_balance')->where('employee_id', $employee->employee_id)->where('leave_type_id', $type->leave_type_id)->where('year', $check['year'])->increment('used_days', $check['days']);
             }
@@ -182,7 +182,7 @@ final class LeaveRequestService
             DB::table('leave_requests')->where('leave_request_id', $id)->lockForUpdate()->first();
             $leave = $this->find($id);
             if (! $leave || $leave['status'] !== 'Pending' || $leave['employee_id'] === $actorEmployeeId || ! $access->can($user, 'leave.approve', $leave)) {
-                throw new RuleViolation('This request is no longer available to approve.');
+                throw new RuleViolation(__('This request is no longer available to approve.'));
             }
             if ($approve) {
                 $check = $this->validate(['employee_id' => $leave['employee_id'], 'leave_type_id' => $leave['leave_type_id'], 'start_date' => $leave['start_date'], 'end_date' => $leave['end_date'], 'half_day' => $leave['half_day'], 'exclude_id' => $id, 'at_approval' => true, 'has_attachment' => (bool) $leave['attachment']]);
@@ -193,7 +193,7 @@ final class LeaveRequestService
                 if ($type->balance_rule === 'yearly') {
                     $balance = DB::table('employee_leave_balance')->where('employee_id', $leave['employee_id'])->where('leave_type_id', $leave['leave_type_id'])->where('year', $check['year'])->lockForUpdate()->first();
                     if (! $balance || (float) $balance->total_days - (float) $balance->used_days < $check['days']) {
-                        throw new RuleViolation('There are not enough leave days left to approve this request.');
+                        throw new RuleViolation(__('There are not enough leave days left to approve this request.'));
                     }
                     DB::table('employee_leave_balance')->where('employee_id', $leave['employee_id'])->where('leave_type_id', $leave['leave_type_id'])->where('year', $check['year'])->increment('used_days', $check['days']);
                 }
@@ -217,21 +217,21 @@ final class LeaveRequestService
             DB::table('leave_requests')->where('leave_request_id', $id)->lockForUpdate()->first();
             $leave = $this->find($id);
             if (! $leave || ! $this->visible($leave, $employeeId, $access, $user) || ! in_array($leave['status'], ['Pending', 'Approved'], true)) {
-                throw new RuleViolation('This leave request cannot be cancelled.');
+                throw new RuleViolation(__('This leave request cannot be cancelled.'));
             }
             $mine = $leave['employee_id'] === $employeeId;
             if ($mine && $leave['status'] === 'Approved' && $leave['start_date'] <= now()->toDateString()) {
-                throw new RuleViolation('Approved leave can only be cancelled before it starts.');
+                throw new RuleViolation(__('Approved leave can only be cancelled before it starts.'));
             }
             if (! $mine && ! $access->can($user, 'leave.approve', $leave)) {
-                throw new RuleViolation('You cannot cancel this request.');
+                throw new RuleViolation(__('You cannot cancel this request.'));
             }
             if ($leave['status'] === 'Approved') {
                 if (trim($reason) === '') {
-                    throw new RuleViolation('Add a reason to cancel approved leave.');
+                    throw new RuleViolation(__('Add a reason to cancel approved leave.'));
                 }
                 if ($this->firstLocked($leave['start_date'], $leave['end_date'])) {
-                    throw new RuleViolation('Payroll for this period is already approved or closed. This leave can no longer be cancelled.');
+                    throw new RuleViolation(__('Payroll for this period is already approved or closed. This leave can no longer be cancelled.'));
                 }
                 if ($leave['balance_rule'] === 'yearly') {
                     DB::table('employee_leave_balance')->where('employee_id', $leave['employee_id'])->where('leave_type_id', $leave['leave_type_id'])->where('year', $leave['balance_year'])->decrement('used_days', $leave['total_days']);

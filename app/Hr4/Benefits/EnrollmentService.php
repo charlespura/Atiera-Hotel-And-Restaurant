@@ -74,7 +74,7 @@ final class EnrollmentService
     public function enroll(string $employeeId, string $planId, int $dependents, string $userId): void
     {
         if ($employeeId === '' || $planId === '') {
-            throw new RuleViolation('Choose an employee and a plan.');
+            throw new RuleViolation(__('Choose an employee and a plan.'));
         }
         $existing = Db::val('SELECT enrollment_id FROM benefit_enrollments WHERE plan_id = ? AND employee_id = ?', [$planId, $employeeId]);
         if ($existing) {

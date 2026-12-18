@@ -31,19 +31,19 @@ final class GovernmentIdService
     {
         $change = Db::one("SELECT * FROM employee_bank_changes WHERE change_id = ? AND employee_id = ? AND status = 'Pending'", [$changeId, $employeeId]);
         if (! $change) {
-            throw new RuleViolation('That bank account change is no longer waiting for confirmation.');
+            throw new RuleViolation(__('That bank account change is no longer waiting for confirmation.'));
         }
         if ($change['requested_by'] === $userId) {
-            throw new RuleViolation('The person who entered this bank change cannot confirm it.');
+            throw new RuleViolation(__('The person who entered this bank change cannot confirm it.'));
         }
         $plainAccount = $this->crypto->decrypt($change['new_account_no']);
         if (! $plainAccount) {
-            throw new RuleViolation('The proposed account number could not be decrypted. Check HR_DATA_KEY and try again.');
+            throw new RuleViolation(__('The proposed account number could not be decrypted. Check HR_DATA_KEY and try again.'));
         }
         Db::tx(function () use ($change, $plainAccount, $userId, $employeeId): void {
             $locked = LaravelDB::table('employee_bank_changes')->where('change_id', $change['change_id'])->where('status', 'Pending')->lockForUpdate()->value('change_id');
             if (! $locked) {
-                throw new RuleViolation('Another HR person already confirmed this change.');
+                throw new RuleViolation(__('Another HR person already confirmed this change.'));
             }
             Db::exec('UPDATE employee_bank_accounts SET bank_name = ?, account_name = ?, account_no = ? WHERE employee_id = ?',
                 [$change['new_bank_name'], $change['new_account_name'], $this->crypto->encrypt($plainAccount), $employeeId]);
@@ -71,7 +71,7 @@ final class GovernmentIdService
         $in = static fn (string $key): string => (string) ($input[$key] ?? '');
         $hasBankInput = self::hasBankInput($input);
         if ($hasBankInput && ($in('bank_name') === '' || $in('account_no') === '')) {
-            throw new RuleViolation('Enter both the bank and account number, or leave the bank fields blank.');
+            throw new RuleViolation(__('Enter both the bank and account number, or leave the bank fields blank.'));
         }
         $clean = fn (string $key): ?string => $this->crypto->encrypt(preg_replace('/[^0-9A-Za-z-]/', '', $in($key)) ?: null);
         $bank = $this->crypto->decryptRow(Db::one('SELECT * FROM employee_bank_accounts WHERE employee_id = ?', [$employeeId]), ['account_no']) ?? [];
@@ -91,7 +91,7 @@ final class GovernmentIdService
                         ['bank_name' => $newBank, 'account_name' => $newName, 'account_no' => $this->crypto->encrypt($newAccount)]);
                 } elseif ($changed) {
                     if (Db::val("SELECT 1 FROM employee_bank_changes WHERE employee_id = ? AND status = 'Pending'", [$employeeId])) {
-                        throw new RuleViolation('A bank account change is already waiting for another HR person to confirm.');
+                        throw new RuleViolation(__('A bank account change is already waiting for another HR person to confirm.'));
                     }
                     $digits = (string) preg_replace('/[^0-9A-Za-z]/', '', $newAccount);
                     $oldDigits = (string) preg_replace('/[^0-9A-Za-z]/', '', (string) $bank['account_no']);

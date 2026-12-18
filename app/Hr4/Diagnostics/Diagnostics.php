@@ -459,12 +459,12 @@ final class Diagnostics
             $relative = 'diagnostics/'.date('Y').'/'.bin2hex(random_bytes(16)).'.pdf';
             $target = $this->privatePath($relative);
             if (! is_dir(dirname($target)) && ! @mkdir(dirname($target), 0775, true) && ! is_dir(dirname($target))) {
-                throw new RuleViolation('storage/private/hr is not writable');
+                throw new RuleViolation(__('storage/private/hr is not writable'));
             }
             $mpdf->Output($target, Destination::FILE);
         } catch (Throwable $error) {
             Log::error('Referral slip failed for '.($request['ref_no'] ?? '?').': '.$error->getMessage());
-            throw new RuleViolation('The referral slip could not be made. Please try again, or ask the administrator to check storage/private/hr.');
+            throw new RuleViolation(__('The referral slip could not be made. Please try again, or ask the administrator to check storage/private/hr.'));
         }
 
         return [$relative, $signatory];
@@ -542,7 +542,7 @@ final class Diagnostics
     {
         $directory = storage_path('framework/cache/mpdf');
         if (! is_dir($directory) && ! @mkdir($directory, 0770, true) && ! is_dir($directory)) {
-            throw new RuleViolation('The PDF cache directory could not be created.');
+            throw new RuleViolation(__('The PDF cache directory could not be created.'));
         }
 
         return $directory;

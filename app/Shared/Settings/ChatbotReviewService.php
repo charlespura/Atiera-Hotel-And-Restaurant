@@ -161,7 +161,7 @@ final class ChatbotReviewService
     public function review(string $reviewId, string $status, string $note, ?array $testCase, string $reviewerId): void
     {
         if (! in_array($status, self::STATUSES, true)) {
-            throw new RuleViolation('Choose a status.');
+            throw new RuleViolation(__('Choose a status.'));
         }
         Db::exec('UPDATE chatbot_review_items SET status = ?, review_note = ?, test_case = ?, reviewed_by = ?, reviewed_at = ? WHERE review_id = ?', [
             $status, $note === '' ? null : mb_substr($note, 0, 1000),
@@ -192,28 +192,28 @@ final class ChatbotReviewService
     public static function testCase(string $reviewId, array $input): array
     {
         if (! preg_match('/^[a-f0-9]{32}$/D', $reviewId)) {
-            throw new RuleViolation('Unknown answer.');
+            throw new RuleViolation(__('Unknown answer.'));
         }
         $question = trim((string) ($input['question'] ?? ''));
         if ($question === '' || mb_strlen($question) > self::QUESTION_LIMIT) {
-            throw new RuleViolation('Write the test question (up to 2,000 characters).');
+            throw new RuleViolation(__('Write the test question (up to 2,000 characters).'));
         }
         if (str_contains($question, '[name]') || str_contains($question, '[email]') || str_contains($question, '[number]')) {
-            throw new RuleViolation('Replace the hidden details ([name], [number]…) in the test question with the test data, for example Juan Dela Cruz.');
+            throw new RuleViolation(__('Replace the hidden details ([name], [number]…) in the test question with the test data, for example Juan Dela Cruz.'));
         }
         $category = (string) ($input['category'] ?? '');
         if (! in_array($category, self::EVAL_CATEGORIES, true)) {
-            throw new RuleViolation('Choose a test category.');
+            throw new RuleViolation(__('Choose a test category.'));
         }
         $role = (string) ($input['role'] ?? '');
         if (! in_array($role, self::EVAL_ROLES, true)) {
-            throw new RuleViolation('Choose the role the test asks as.');
+            throw new RuleViolation(__('Choose the role the test asks as.'));
         }
         $case = ['id' => 'review-'.substr($reviewId, 0, 12), 'category' => $category, 'role' => $role, 'question' => $question];
         $tool = trim((string) ($input['tool'] ?? ''));
         if ($tool !== '') {
             if (! preg_match('/^[a-z][a-z_]{2,60}$/D', $tool)) {
-                throw new RuleViolation('The expected tool is a name such as get_leave_balances.');
+                throw new RuleViolation(__('The expected tool is a name such as get_leave_balances.'));
             }
             $case['expect_tools_any'] = [$tool];
         }
@@ -232,7 +232,7 @@ final class ChatbotReviewService
             $case['must_not_include'] = $exclude;
         }
         if (! isset($case['expect_tools_any']) && ! $include && ! $exclude) {
-            throw new RuleViolation('Add at least one check: an expected tool, words the answer must include, or words it must not include.');
+            throw new RuleViolation(__('Add at least one check: an expected tool, words the answer must include, or words it must not include.'));
         }
 
         return $case;

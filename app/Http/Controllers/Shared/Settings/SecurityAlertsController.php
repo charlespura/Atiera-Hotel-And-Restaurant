@@ -28,7 +28,7 @@ final class SecurityAlertsController
             if ($request->input('action') === 'check' && is_string($id = $request->input('alert_id'))) {
                 $alerts->check($id, (string) $request->user()->user_id);
 
-                return back()->with('success', 'Alert marked as checked.');
+                return back()->with('success', __('Alert marked as checked.'));
             }
 
             return back();

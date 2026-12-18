@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useEffect } from 'react';
@@ -50,17 +51,17 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
 
     return (
         <AppLayout>
-            <Head title="Kitchen display" />
+            <Head title={translate("Kitchen display")} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <PageTitle title="Kitchen display" fallback />
+                    <PageTitle title={translate("Kitchen display")} fallback />
                     <select
-                        aria-label="Outlet"
+                        aria-label={translate("Outlet")}
                         className="hr-input h-9"
                         value={outletId}
                         onChange={(e) => router.get(base, e.target.value ? { outlet: e.target.value } : {})}
                     >
-                        <option value="">All outlets</option>
+                        <option value="">{translate("All outlets")}</option>
                         {outlets.map((o) => (
                             <option key={o.outlet_id} value={o.outlet_id}>
                                 {o.name}
@@ -72,7 +73,7 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                 {tickets.length === 0 ? (
                     <Card>
                         <CardContent className="py-8 text-center">
-                            <p className={muted}>No active dishes in the kitchen right now.</p>
+                            <p className={muted}>{translate("No active dishes in the kitchen right now.")}</p>
                         </CardContent>
                     </Card>
                 ) : (
@@ -81,11 +82,11 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                             <Card key={head.order_id}>
                                 <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                                     <CardTitle className="text-base">
-                                        {head.order_no} ·{' '}
+                                        {head.order_no}  {translate("·")}{' '}
                                         {head.table_name
-                                            ? `Table ${head.table_name}`
+                                            ? translate("Table :value1", { value1: head.table_name })
                                             : head.room_no
-                                              ? `Room ${head.room_no}`
+                                              ? translate("Room :value1", { value1: head.room_no })
                                               : head.order_type}
                                     </CardTitle>
                                     <span className={muted}>{head.outlet}</span>
@@ -111,13 +112,11 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                                                     </Badge>
                                                     {line.kitchen_status === 'New' && (
                                                         <Button size="sm" variant="outline" onClick={() => move('preparing', line.line_id, head.order_id)}>
-                                                            Preparing
-                                                        </Button>
+                                                            {translate("Preparing")}</Button>
                                                     )}
                                                     {line.kitchen_status === 'Preparing' && (
                                                         <Button size="sm" onClick={() => move('ready', line.line_id, head.order_id)}>
-                                                            Ready
-                                                        </Button>
+                                                            {translate("Ready")}</Button>
                                                     )}
                                                 </div>
                                             </div>
@@ -130,8 +129,7 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                                             className="w-full"
                                             onClick={() => move('ready_all', '', head.order_id)}
                                         >
-                                            Mark all ready
-                                        </Button>
+                                            {translate("Mark all ready")}</Button>
                                     )}
                                 </CardContent>
                             </Card>

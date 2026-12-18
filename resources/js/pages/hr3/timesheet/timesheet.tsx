@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable, ExportLinks, FlashMessage, positionsOf } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
@@ -123,17 +124,17 @@ export default function Timesheets(props: Props) {
 
     return (
         <>
-            <Head title="Timesheets" />
+            <Head title={translate("Timesheets")} />
             <div className="space-y-6">
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <PageTitle title={props.scope === 'own'
-                                ? 'My timesheets'
-                                : 'Timesheets'} fallback />
+                                ? translate("My timesheets")
+                                : translate("Timesheets")} fallback />
                         <p className="mt-1 text-sm text-muted-foreground">
                             {props.scope === 'own'
-                                ? 'Made from your attendance and approved leave'
-                                : 'Review and approve daily timesheets'}
+                                ? translate("Made from your attendance and approved leave")
+                                : translate("Review and approve daily timesheets")}
                         </p>
                     </div>
                     <ExportLinks links={[['PDF', exportHref('pdf')], ['Excel', exportHref('excel')]]} />
@@ -143,24 +144,24 @@ export default function Timesheets(props: Props) {
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <Stat
-                        label="Timesheets"
+                        label={translate("Timesheets")}
                         value={String(stats.count)}
                         note={periodNote}
                     />
                     <Stat
-                        label="Total hours"
+                        label={translate("Total hours")}
                         value={`${stats.totalHours.toFixed(1)}h`}
-                        note={`Average ${average.toFixed(1)}h a day`}
+                        note={translate("Average :value1 h a day", { value1: average.toFixed(1) })}
                     />
                     <Stat
-                        label="Pending"
+                        label={translate("Pending")}
                         value={String(stats.pending)}
-                        note={canEdit ? 'Waiting for a decision' : 'In review'}
+                        note={canEdit ? translate("Waiting for a decision") : translate("In review")}
                     />
                     <Stat
-                        label="Overtime"
+                        label={translate("Overtime")}
                         value={`${stats.overtime.toFixed(1)}h`}
-                        note="In these timesheets"
+                        note={translate("In these timesheets")}
                     />
                 </section>
 
@@ -172,20 +173,19 @@ export default function Timesheets(props: Props) {
                         {canEdit && (
                             <>
                                 <label className="space-y-1">
-                                    <span className="block">Employee</span>
+                                    <span className="block">{translate("Employee")}</span>
                                     <input
                                         className="hr-input"
                                         type="search"
                                         name="employee_name"
-                                        placeholder="Name"
+                                        placeholder={translate("Name")}
                                         defaultValue={filters.employee_name}
                                     />
                                 </label>
                                 {props.scope === 'all' && (
                                     <label className="space-y-1">
                                         <span className="block">
-                                            Department
-                                        </span>
+                                            {translate("Department")}</span>
                                         <select
                                             className="hr-input"
                                             name="department"
@@ -193,8 +193,7 @@ export default function Timesheets(props: Props) {
                                             onChange={(event) => setDepartment(event.target.value)}
                                         >
                                             <option value="">
-                                                All departments
-                                            </option>
+                                                {translate("All departments")}</option>
                                             {props.departments.map((option) => (
                                                 <option
                                                     key={option.value}
@@ -207,14 +206,14 @@ export default function Timesheets(props: Props) {
                                     </label>
                                 )}
                                 <label className="space-y-1">
-                                    <span className="block">Position</span>
+                                    <span className="block">{translate("Position")}</span>
                                     <select
                                         key={department}
                                         className="hr-input"
                                         name="position"
                                         defaultValue={positions.some((option) => option.value === filters.position) ? filters.position : ''}
                                     >
-                                        <option value="">{positions.length ? "All positions" : "No positions available"}</option>
+                                        <option value="">{positions.length ? translate("All positions") : translate("No positions available")}</option>
                                         {positions.map((option) => (
                                             <option
                                                 key={option.value}
@@ -228,20 +227,20 @@ export default function Timesheets(props: Props) {
                             </>
                         )}
                         <label className="space-y-1">
-                            <span className="block">Status</span>
+                            <span className="block">{translate("Status")}</span>
                             <select
                                 className="hr-input"
                                 name="status"
                                 defaultValue={filters.status}
                             >
-                                <option value="">All</option>
-                                <option value="Pending">Pending</option>
-                                <option value="Approved">Approved</option>
-                                <option value="Rejected">Rejected</option>
+                                <option value="">{translate("All")}</option>
+                                <option value="Pending">{translate("Pending")}</option>
+                                <option value="Approved">{translate("Approved")}</option>
+                                <option value="Rejected">{translate("Rejected")}</option>
                             </select>
                         </label>
                         <label className="space-y-1">
-                            <span className="block">From</span>
+                            <span className="block">{translate("From")}</span>
                             <input
                                 className="hr-input"
                                 type="date"
@@ -250,7 +249,7 @@ export default function Timesheets(props: Props) {
                             />
                         </label>
                         <label className="space-y-1">
-                            <span className="block">To</span>
+                            <span className="block">{translate("To")}</span>
                             <input
                                 className="hr-input"
                                 type="date"
@@ -259,11 +258,9 @@ export default function Timesheets(props: Props) {
                             />
                         </label>
                         <button className="ui-button ui-button-secondary">
-                            Show
-                        </button>
+                            {translate("Show")}</button>
                         <a className="ui-button ui-button-secondary" href={page}>
-                            Last 31 days
-                        </a>
+                            {translate("Last 31 days")}</a>
                     </form>
 
                     {canEdit && (
@@ -276,31 +273,29 @@ export default function Timesheets(props: Props) {
                                 className="hr-input min-w-64 flex-1"
                                 name="review_note"
                                 maxLength={255}
-                                placeholder="Review note for the ticked (optional)"
-                                aria-label="Review note"
+                                placeholder={translate("Review note for the ticked (optional)")}
+                                aria-label={translate("Review note")}
                             />
                             <button
                                 className="ui-button ui-button-secondary"
                                 value="Approved"
                                 data-confirm="Approve the ticked timesheets? Only Pending timesheets you may decide are changed; the rest are skipped."
                             >
-                                Approve ticked
-                            </button>
+                                {translate("Approve ticked")}</button>
                             <button
                                 className="ui-button ui-button-secondary"
                                 value="Rejected"
                                 data-confirm="Reject the ticked timesheets? Only Pending timesheets you may decide are changed; the rest are skipped."
                             >
-                                Reject ticked
-                            </button>
+                                {translate("Reject ticked")}</button>
                         </form>
                     )}
 
                     <DataTable<(typeof props.rows)[number]>
-                        label="Timesheets"
+                        label={translate("Timesheets")}
                         rows={props.rows}
                         rowKey={(row) => row.timesheet_id}
-                        empty="No timesheets for these filters."
+                        empty={translate("No timesheets for these filters.")}
                         rowClass={(row) => props.requestedId !== '' && (row.timesheet_id === props.requestedId || row.schedule_id === props.requestedId) ? 'bg-muted' : undefined}
                         columns={[
                             ...(canEdit ? [{
@@ -310,20 +305,20 @@ export default function Timesheets(props: Props) {
                                     name="timesheet_ids[]"
                                     form="bulkDecide"
                                     value={row.timesheet_id}
-                                    aria-label={`Tick the timesheet of ${row.employee_name}`}
+                                    aria-label={translate("Tick the timesheet of :value1", { value1: row.employee_name })}
                                 /> : null,
                             }] : []),
-                            { label: 'Employee', sort: (row) => row.employee_name, cell: (row) => <>
+                            { label: translate("Employee"), sort: (row) => row.employee_name, cell: (row) => <>
                                 <strong>{row.employee_name}</strong><br />
-                                <small className="text-muted-foreground">{row.department_name ?? 'N/A'} · {row.position_title ?? 'N/A'}</small>
+                                <small className="text-muted-foreground">{row.department_name ?? translate("N/A")}  {translate("·")} {row.position_title ?? translate("N/A")}</small>
                             </> },
-                            { label: 'Period', sort: (row) => row.period_start, cell: (row) => <span className="whitespace-nowrap">{dateLabel(row.period_start)}{row.period_end && row.period_end !== row.period_start ? ` – ${dateLabel(row.period_end)}` : ''}</span> },
-                            { label: 'Total hours', numeric: true, sort: (row) => row.total_hours, cell: (row) => <strong>{hm(row.total_hours)}</strong> },
-                            { label: 'Overtime', numeric: true, sort: (row) => row.overtime_hours, cell: (row) => `${row.overtime_hours.toFixed(2)} h` },
-                            { label: 'Undertime', numeric: true, sort: (row) => row.undertime_hours, cell: (row) => `${row.undertime_hours.toFixed(2)} h` },
-                            { label: 'Break', numeric: true, sort: (row) => row.break_hours, cell: (row) => `${row.break_hours.toFixed(2)} h` },
-                            { label: 'Status', cell: (row) => row.status },
-                            { label: 'Remarks', cell: (row) => row.remarks ? row.remarks : '—' },
+                            { label: translate("Period"), sort: (row) => row.period_start, cell: (row) => <span className="whitespace-nowrap">{dateLabel(row.period_start)}{row.period_end && row.period_end !== row.period_start ? ` – ${dateLabel(row.period_end)}` : ''}</span> },
+                            { label: translate("Total hours"), numeric: true, sort: (row) => row.total_hours, cell: (row) => <strong>{hm(row.total_hours)}</strong> },
+                            { label: translate("Overtime"), numeric: true, sort: (row) => row.overtime_hours, cell: (row) => `${row.overtime_hours.toFixed(2)} h` },
+                            { label: translate("Undertime"), numeric: true, sort: (row) => row.undertime_hours, cell: (row) => `${row.undertime_hours.toFixed(2)} h` },
+                            { label: translate("Break"), numeric: true, sort: (row) => row.break_hours, cell: (row) => `${row.break_hours.toFixed(2)} h` },
+                            { label: translate("Status"), cell: (row) => row.status },
+                            { label: translate("Remarks"), cell: (row) => row.remarks ? row.remarks : '—' },
                             ...(canEdit ? [{
                                 label: '',
                                 cell: (row: (typeof props.rows)[number]) => {
@@ -333,8 +328,8 @@ export default function Timesheets(props: Props) {
                                     const summary = `${row.employee_name}, ${dateLabel(row.period_start)}: ${hm(row.total_hours)}.`;
                                     return <form onSubmit={decide} className="flex gap-2">
                                         <input type="hidden" name="timesheet_id" value={row.timesheet_id} />
-                                        <button className="ui-button ui-button-secondary" value="Approved" data-confirm={`Approve this timesheet? ${summary}`}>Approve</button>
-                                        <button className="ui-button ui-button-secondary" value="Rejected" data-confirm={`Reject this timesheet? ${summary}`}>Reject</button>
+                                        <button className="ui-button ui-button-secondary" value="Approved" data-confirm={translate("Approve this timesheet? :value1", { value1: summary })}>{translate("Approve")}</button>
+                                        <button className="ui-button ui-button-secondary" value="Rejected" data-confirm={translate("Reject this timesheet? :value1", { value1: summary })}>{translate("Reject")}</button>
                                     </form>;
                                 },
                             }] : []),
@@ -342,7 +337,7 @@ export default function Timesheets(props: Props) {
                     />
                     {props.scope === 'own' && (
                         <p className="text-sm text-muted-foreground">
-                            Total hours worked:{' '}
+                            {translate("Total hours worked:")}{' '}
                             <strong>{hm(stats.totalHours)}</strong>
                         </p>
                     )}

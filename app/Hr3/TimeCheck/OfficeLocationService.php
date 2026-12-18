@@ -24,10 +24,10 @@ final class OfficeLocationService
         ];
         if ($row['office_name'] === '' || $row['latitude'] == 0 || $row['longitude'] == 0
             || abs($row['latitude']) > 90 || abs($row['longitude']) > 180) {
-            throw new RuleViolation('Enter an office name and valid GPS coordinates.');
+            throw new RuleViolation(__('Enter an office name and valid GPS coordinates.'));
         }
         if ($row['allowed_radius'] < 1) {
-            throw new RuleViolation('The radius must be at least 1 meter.');
+            throw new RuleViolation(__('The radius must be at least 1 meter.'));
         }
 
         if ($id > 0) {

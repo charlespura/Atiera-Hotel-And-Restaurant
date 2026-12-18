@@ -35,7 +35,7 @@ final class ProfileRequestsController
             if (in_array($action, ['approve', 'reject'], true)) {
                 $record = $profiles->pending($request->string('request_id')->toString());
                 if (! $record) {
-                    return back()->with('warning', 'This request is no longer pending.');
+                    return back()->with('warning', __('This request is no longer pending.'));
                 }
                 Gate::authorize('ess.request.approve', $record);
                 try {
@@ -44,7 +44,7 @@ final class ProfileRequestsController
                     return back()->with('danger', $error->getMessage());
                 }
 
-                return back()->with('success', 'Request '.($action === 'approve' ? 'approved and applied.' : 'rejected.'));
+                return back()->with('success', __('Request :value1', ['value1' => $action === 'approve' ? 'approved and applied.' : 'rejected.']));
             }
 
             return back();

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { SidebarIcon } from './sidebar-icon';
 
@@ -17,7 +18,7 @@ export function MobileBar({
                 type="button"
                 id="mobile-menu-button"
                 className="mobile-menu-button"
-                aria-label="Open navigation"
+                aria-label={translate("Open navigation")}
                 aria-controls="sidebar"
                 aria-expanded={open}
                 onClick={onToggle}
@@ -45,7 +46,7 @@ export function MobileOverlay({
             type="button"
             id="mobile-menu-overlay"
             className="mobile-menu-overlay"
-            aria-label="Close navigation"
+            aria-label={translate("Close navigation")}
             tabIndex={-1}
             hidden={!open}
             onClick={onClose}

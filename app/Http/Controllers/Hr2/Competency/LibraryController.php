@@ -44,21 +44,21 @@ final class LibraryController
                 $library->save($request->string('competency_id')->trim()->toString(), $request->string('name')->trim()->toString(),
                     $request->string('category')->trim()->toString(), $request->string('description')->trim()->toString());
 
-                return redirect($destination)->with('success', 'Competency saved.');
+                return redirect($destination)->with('success', __('Competency saved.'));
             }
             if ($action === 'delete_competency') {
                 $library->delete($request->string('competency_id')->trim()->toString());
 
-                return redirect($destination)->with('info', 'Competency deleted (with its requirements and ratings).');
+                return redirect($destination)->with('info', __('Competency deleted (with its requirements and ratings).'));
             }
             if ($action === 'save_requirements' && $position !== '') {
                 $request->validate(['level' => ['nullable', 'array']]);
                 $library->saveRequirements($position, $request->input('level', []));
 
-                return redirect($destination)->with('success', 'Required levels saved for this position.');
+                return redirect($destination)->with('success', __('Required levels saved for this position.'));
             }
         } catch (UniqueConstraintViolationException) {
-            return back()->withInput()->with('danger', 'A competency with that name already exists.');
+            return back()->withInput()->with('danger', __('A competency with that name already exists.'));
         } catch (RuleViolation $exception) {
             return back()->withInput()->with('danger', $exception->getMessage());
         }

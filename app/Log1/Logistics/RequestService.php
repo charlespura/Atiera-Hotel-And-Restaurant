@@ -23,13 +23,13 @@ final class RequestService
         private Notifier $notify,
         private BudgetGuard $budgets,
         private TicketAccess $tickets,
-    ) {
-    }
+    ) {}
 
     /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         $name = $this->fullNameSql();
+
         return Db::one("SELECT pr.*, d.name AS department_name, {$name} AS requester, e.user_id AS requester_user_id
                           FROM purchase_requests pr
                           LEFT JOIN departments d ON d.department_id = pr.department_id
@@ -51,13 +51,14 @@ final class RequestService
             $account = (string) $line['account_code'];
             $need[$account] = ($need[$account] ?? 0.0) + (float) $line['qty'] * (float) $line['est_unit_cost'];
         }
+
         return $need;
     }
 
     /** @param array<string, mixed> $pr @param array<string, mixed> $me */
     public static function isMine(array $pr, array $me): bool
     {
-        return (!empty($me['employee_id']) && (string) $pr['employee_id'] === (string) $me['employee_id'])
+        return (! empty($me['employee_id']) && (string) $pr['employee_id'] === (string) $me['employee_id'])
             || (string) $pr['created_by'] === (string) $me['user_id'];
     }
 
@@ -75,7 +76,7 @@ final class RequestService
         } else {
             $departmentId = (string) ($this->access->for($user)['department_id'] ?? '');
         }
-        if ($departmentId === '' || !Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])) {
+        if ($departmentId === '' || ! Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])) {
             return null;
         }
 
@@ -92,23 +93,23 @@ final class RequestService
     {
         $purpose = mb_substr(trim($purpose), 0, 255);
         if (empty($me['employee_id'])) {
-            throw new RuleViolation('Your account is not linked to an employee record. Please contact HR.');
+            throw new RuleViolation(__('Your account is not linked to an employee record. Please contact HR.'));
         }
-        if (!$departmentId || !$this->access->can($actor, 'purchase.request', [
+        if (! $departmentId || ! $this->access->can($actor, 'purchase.request', [
             'department_id' => $departmentId,
             'employee_id' => $me['employee_id'],
         ])) {
-            throw new RuleViolation('Choose a department you may request for.');
+            throw new RuleViolation(__('Choose a department you may request for.'));
         }
         if ($purpose === '') {
-            throw new RuleViolation('Write what the purchase is for.');
+            throw new RuleViolation(__('Write what the purchase is for.'));
         }
 
         $ticket = null;
         if ($helpdeskTicketId !== null && $helpdeskTicketId !== '') {
             $ticket = $this->helpdeskTicket($actor, $helpdeskTicketId);
-            if (!$ticket || $ticket['department_id'] !== $departmentId) {
-                throw new RuleViolation('The related helpdesk ticket does not belong to this department.');
+            if (! $ticket || $ticket['department_id'] !== $departmentId) {
+                throw new RuleViolation(__('The related helpdesk ticket does not belong to this department.'));
             }
         }
 
@@ -119,16 +120,16 @@ final class RequestService
             $cost = $this->number($row['cost'] ?? 0);
             $itemId = trim((string) ($row['item_id'] ?? ''));
             $item = $itemId === '' ? null : Db::one('SELECT * FROM inventory_items WHERE item_id = ? AND is_active = 1 LIMIT 1', [$itemId]);
-            if ($itemId !== '' && !$item) {
-                throw new RuleViolation('One of the items is no longer active.');
+            if ($itemId !== '' && ! $item) {
+                throw new RuleViolation(__('One of the items is no longer active.'));
             }
             $description = mb_substr(trim((string) (($row['description'] ?? '') !== '' ? $row['description'] : ($item['name'] ?? ''))), 0, 255);
             if ($description === '' || $quantity <= 0 || $cost <= 0) {
-                throw new RuleViolation('Every line needs an item or description, a quantity and an estimated unit cost.');
+                throw new RuleViolation(__('Every line needs an item or description, a quantity and an estimated unit cost.'));
             }
             $account = $item ? $this->itemExpenseAccount((string) $item['category']) : (trim((string) ($row['account'] ?? '')) ?: '5900');
-            if (!in_array($account, $validAccounts, true)) {
-                throw new RuleViolation('Choose an expense or asset account for "' . $description . '".');
+            if (! in_array($account, $validAccounts, true)) {
+                throw new RuleViolation(__('Choose an expense or asset account for ":value1".', ['value1' => $description]));
             }
             $lines[] = [
                 'item_id' => $item['item_id'] ?? null,
@@ -140,7 +141,7 @@ final class RequestService
             ];
         }
         if ($lines === []) {
-            throw new RuleViolation('Add at least one line.');
+            throw new RuleViolation(__('Add at least one line.'));
         }
 
         $id = (string) Str::uuid();
@@ -170,13 +171,13 @@ final class RequestService
         if ($ticket) {
             $this->audit->log('helpdesk.ticket.purchase_request', ['ticket_no' => $ticket['ticket_no'], 'purchase_request' => $number]);
             if ($ticket['requester_user_id'] !== $me['user_id']) {
-                $this->notify->user('employee', $ticket['requester_user_id'], $departmentId, 'helpdesk', $helpdeskTicketId, 'Related purchase request created', $number . ' was sent to the department head.');
+                $this->notify->user('employee', $ticket['requester_user_id'], $departmentId, 'helpdesk', $helpdeskTicketId, 'Related purchase request created', $number.' was sent to the department head.');
             }
         }
         $this->audit->log('log1.pr.create', ['pr_no' => $number, 'total' => $total]);
         $this->notify->permission(
             'purchase.approve', $departmentId, 'purchase_requests', $id, 'Purchase request to approve',
-            $me['name'] . ' requested ' . $number . ' (' . Format::money($total) . '): ' . $purpose . '.',
+            $me['name'].' requested '.$number.' ('.Format::money($total).'): '.$purpose.'.',
         );
 
         return [$id, $number];
@@ -186,28 +187,28 @@ final class RequestService
     public function review(array $pr, bool $approve, string $note, array $me): void
     {
         if ($pr['status'] !== 'Pending') {
-            throw new RuleViolation('This request is no longer waiting for the department head.');
+            throw new RuleViolation(__('This request is no longer waiting for the department head.'));
         }
         if (self::isMine($pr, $me)) {
-            throw new RuleViolation('You cannot approve your own request. Another approver must review it.');
+            throw new RuleViolation(__('You cannot approve your own request. Another approver must review it.'));
         }
-        if (!$approve && $note === '') {
-            throw new RuleViolation('Write why the request is rejected.');
+        if (! $approve && $note === '') {
+            throw new RuleViolation(__('Write why the request is rejected.'));
         }
         $updated = Db::exec(
             "UPDATE purchase_requests SET status = ?, manager_by = ?, manager_at = CURRENT_TIMESTAMP, review_note = ? WHERE pr_id = ? AND status = 'Pending'",
             [$approve ? 'Budget check' : 'Rejected', $me['user_id'], $note ?: null, $pr['pr_id']],
         );
         if ($updated !== 1) {
-            throw new RuleViolation('This request is no longer waiting for the department head.');
+            throw new RuleViolation(__('This request is no longer waiting for the department head.'));
         }
 
-        $this->audit->log('log1.pr.' . ($approve ? 'approve' : 'reject'), ['pr_no' => $pr['pr_no'], 'note' => $note]);
+        $this->audit->log('log1.pr.'.($approve ? 'approve' : 'reject'), ['pr_no' => $pr['pr_no'], 'note' => $note]);
         if ($approve) {
-            $this->notify->permission('budget.check', null, 'purchase_requests', $pr['pr_id'], 'Budget check needed', $pr['pr_no'] . ' (' . $pr['department_name'] . ', ' . Format::money($pr['estimated_total']) . ') was approved by the department head.');
+            $this->notify->permission('budget.check', null, 'purchase_requests', $pr['pr_id'], 'Budget check needed', $pr['pr_no'].' ('.$pr['department_name'].', '.Format::money($pr['estimated_total']).') was approved by the department head.');
         }
         if ($pr['requester_user_id']) {
-            $this->notify->user('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'] . ($approve ? ' approved by your department head' : ' rejected'), $approve ? 'It is now with Finance for the budget check.' : 'Reason: ' . $note);
+            $this->notify->user('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'].($approve ? ' approved by your department head' : ' rejected'), $approve ? 'It is now with Finance for the budget check.' : 'Reason: '.$note);
         }
     }
 
@@ -216,15 +217,15 @@ final class RequestService
     {
         $this->checkBudgetStep($pr, $me);
         if ($note === '') {
-            throw new RuleViolation('Write why the request is returned.');
+            throw new RuleViolation(__('Write why the request is returned.'));
         }
         $updated = Db::exec("UPDATE purchase_requests SET status = 'Rejected', budget_by = ?, budget_at = CURRENT_TIMESTAMP, review_note = ? WHERE pr_id = ? AND status = 'Budget check'", [$me['user_id'], $note, $pr['pr_id']]);
         if ($updated !== 1) {
-            throw new RuleViolation('This request is no longer waiting for a budget check.');
+            throw new RuleViolation(__('This request is no longer waiting for a budget check.'));
         }
         $this->audit->log('log1.pr.budget_reject', ['pr_no' => $pr['pr_no'], 'note' => $note]);
         if ($pr['requester_user_id']) {
-            $this->notify->user('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'] . ' returned by Finance', 'Reason: ' . $note);
+            $this->notify->user('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'].' returned by Finance', 'Reason: '.$note);
         }
     }
 
@@ -234,18 +235,18 @@ final class RequestService
         $this->checkBudgetStep($pr, $me);
         $need = self::need($this->lines((string) $pr['pr_id']));
         $check = $this->budgets->check($year, (string) $pr['department_id'], $need);
-        if (!$check['ok'] && !$override) {
-            throw new RuleViolation('Over budget: ' . $this->budgets->summary($check) . '. Only a Finance Manager can approve it over budget.');
+        if (! $check['ok'] && ! $override) {
+            throw new RuleViolation(__('Over budget: :value1. Only a Finance Manager can approve it over budget.', ['value1' => $this->budgets->summary($check)]));
         }
         if ($override) {
-            if (!$this->access->can($actor, 'budget.override')) {
+            if (! $this->access->can($actor, 'budget.override')) {
                 abort(403);
             }
             if ($check['ok']) {
-                throw new RuleViolation('This request is within budget. Use Approve.');
+                throw new RuleViolation(__('This request is within budget. Use Approve.'));
             }
             if (mb_strlen($note) < 10) {
-                throw new RuleViolation('Write the reason for approving over budget (at least 10 characters).');
+                throw new RuleViolation(__('Write the reason for approving over budget (at least 10 characters).'));
             }
         }
 
@@ -255,7 +256,7 @@ final class RequestService
                 [$me['user_id'], $override ? 1 : 0, $note ?: null, $pr['pr_id']],
             );
             if ($updated !== 1) {
-                throw new RuleViolation('This request is no longer waiting for a budget check.');
+                throw new RuleViolation(__('This request is no longer waiting for a budget check.'));
             }
             $this->budgets->record('purchase_requests', $pr['pr_id'], 'Committed', $year, $pr['department_id'], $need);
             if ($override) {
@@ -264,9 +265,9 @@ final class RequestService
         });
 
         $this->audit->log('log1.pr.budget_approve', ['pr_no' => $pr['pr_no'], 'over_budget' => $override]);
-        $this->notify->permission('purchase.order', null, 'purchase_requests', $pr['pr_id'], 'Purchase request ready to order', $pr['pr_no'] . ' (' . $pr['department_name'] . ') passed the budget check. Get quotations and create the PO.');
+        $this->notify->permission('purchase.order', null, 'purchase_requests', $pr['pr_id'], 'Purchase request ready to order', $pr['pr_no'].' ('.$pr['department_name'].') passed the budget check. Get quotations and create the PO.');
         if ($pr['requester_user_id']) {
-            $this->notify->user('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'] . ' approved', 'Procurement will now get quotations and order it.');
+            $this->notify->user('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'].' approved', 'Procurement will now get quotations and order it.');
         }
     }
 
@@ -274,23 +275,23 @@ final class RequestService
     private function checkBudgetStep(array $pr, array $me): void
     {
         if ($pr['status'] !== 'Budget check') {
-            throw new RuleViolation('This request is not waiting for a budget check.');
+            throw new RuleViolation(__('This request is not waiting for a budget check.'));
         }
         if (self::isMine($pr, $me)) {
-            throw new RuleViolation('You requested this purchase, so someone else in Finance must check the budget.');
+            throw new RuleViolation(__('You requested this purchase, so someone else in Finance must check the budget.'));
         }
     }
 
     /** @param array<string, mixed> $pr */
     public function cancel(array $pr): void
     {
-        if (!in_array($pr['status'], ['Pending', 'Budget check', 'Approved'], true)) {
-            throw new RuleViolation('Only a request that is not yet ordered can be cancelled.');
+        if (! in_array($pr['status'], ['Pending', 'Budget check', 'Approved'], true)) {
+            throw new RuleViolation(__('Only a request that is not yet ordered can be cancelled.'));
         }
         Db::tx(function () use ($pr): void {
             $updated = Db::exec("UPDATE purchase_requests SET status = 'Cancelled' WHERE pr_id = ? AND status IN ('Pending', 'Budget check', 'Approved')", [$pr['pr_id']]);
             if ($updated !== 1) {
-                throw new RuleViolation('Only a request that is not yet ordered can be cancelled.');
+                throw new RuleViolation(__('Only a request that is not yet ordered can be cancelled.'));
             }
             $this->budgets->release('purchase_requests', $pr['pr_id']);
         });
@@ -328,14 +329,17 @@ final class RequestService
         [$where, $params] = match ($tab) {
             'approve' => (function () use ($user): array {
                 [$scope, $params] = $this->access->scopeWhere($user, 'purchase.approve', 'pr');
+
                 return ["pr.status = 'Pending' AND {$scope}", $params];
             })(),
             'budget' => (function () use ($user): array {
                 [$scope, $params] = $this->access->scopeWhere($user, 'budget.check', 'pr');
+
                 return ["pr.status = 'Budget check' AND {$scope}", $params];
             })(),
             'ready' => (function () use ($user): array {
                 [$scope, $params] = $this->access->scopeWhere($user, 'purchase.order', 'pr');
+
                 return ["pr.status = 'Approved' AND {$scope}", $params];
             })(),
             'all' => $this->access->scopeWhere($user, 'purchase.order', 'pr'),
@@ -357,6 +361,7 @@ final class RequestService
         foreach ($requests as $request) {
             $checks[$request['pr_id']] = $this->check($year, $request);
         }
+
         return $checks;
     }
 
@@ -370,6 +375,7 @@ final class RequestService
     public function approverNames(array $pr): array
     {
         $name = $this->fullNameSql();
+
         return array_column(Db::all("SELECT DISTINCT {$name} AS name FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id JOIN permissions p ON p.permission_id = rp.permission_id AND p.name = 'purchase.approve' JOIN employees e ON e.user_id = ur.user_id WHERE e.department_id = ? ORDER BY name", [$pr['department_id']]), 'name');
     }
 
@@ -389,6 +395,7 @@ final class RequestService
     private function list(string $where, array $params): array
     {
         $name = $this->fullNameSql();
+
         return Db::all("SELECT pr.*, d.name AS department_name, {$name} AS requester,
                                (SELECT po_no FROM purchase_orders po WHERE po.pr_id = pr.pr_id AND po.status <> 'Cancelled' ORDER BY po.created_at DESC LIMIT 1) AS po_no
                           FROM purchase_requests pr LEFT JOIN departments d ON d.department_id = pr.department_id

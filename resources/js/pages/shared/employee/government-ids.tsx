@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -90,20 +91,19 @@ function EditForm({ props }: { props: Props }) {
                     {field("pagibig_no", "Pag-IBIG MID", 32)}
                     {field("tin", "TIN", 32)}
                 </div>
-                <h3 className="text-sm font-semibold">Payroll bank account</h3>
+                <h3 className="text-sm font-semibold">{translate("Payroll bank account")}</h3>
                 <div className="grid gap-3 sm:grid-cols-3">
                     {field("bank_name", "Bank", 64)}
                     {field("account_name", "Account name", 128)}
                     {field("account_no", "Account number", 64)}
                 </div>
-                <Button disabled={form.processing}>Save</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
             </form>
             {props.pending && (
                 <div className="space-y-2">
                     <Notice>
-                        New account ••••{props.pending.new_account_last4} at{" "}
-                        {props.pending.new_bank_name} is waiting for
-                        confirmation by another HR person (requested by{" "}
+                        {translate("New account ••••")}{props.pending.new_account_last4}  {translate("at")}{" "}
+                        {props.pending.new_bank_name}  {translate("is waiting for confirmation by another HR person (requested by")}{" "}
                         {props.pending.requester_name}).
                     </Notice>
                     {!props.pending.mine && (
@@ -114,8 +114,7 @@ function EditForm({ props }: { props: Props }) {
                             }}
                         >
                             <Button disabled={confirm.processing}>
-                                Confirm bank account change
-                            </Button>
+                                {translate("Confirm bank account change")}</Button>
                         </form>
                     )}
                 </div>
@@ -128,13 +127,13 @@ export default function GovernmentIds(props: Props) {
     const { ids, bank } = props;
     return (
         <>
-            <Head title="Government IDs" />
+            <Head title={translate("Government IDs")} />
             <div className="space-y-4">
-                <PageTitle title="Government IDs and bank account" fallback />
+                <PageTitle title={translate("Government IDs and bank account")} fallback />
                 <FlashMessage />
                 {!props.isOwnView && (
                     <Panel>
-                        <Field label="Employee" className="max-w-md">
+                        <Field label={translate("Employee")} className="max-w-md">
                             <Select
                                 options={props.employees}
                                 value={props.employeeId}
@@ -153,9 +152,7 @@ export default function GovernmentIds(props: Props) {
                         <span>
                             {props.employee.full_name}{" "}
                             <small className="font-normal text-muted-foreground">
-                                Sensitive data: shown only to the employee, HR
-                                admins and payroll
-                            </small>
+                                {translate("Sensitive data: shown only to the employee, HR admins and payroll")}</small>
                         </span>
                     }
                 >
@@ -178,8 +175,7 @@ export default function GovernmentIds(props: Props) {
                                 ]}
                             />
                             <p className="text-sm text-muted-foreground">
-                                To correct these, contact HR or payroll.
-                            </p>
+                                {translate("To correct these, contact HR or payroll.")}</p>
                         </>
                     )}
                 </Panel>

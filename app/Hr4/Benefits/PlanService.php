@@ -23,12 +23,12 @@ final class PlanService
     public function save(string $planId, array $in, bool $active): void
     {
         if ($in['name'] === '') {
-            throw new RuleViolation('Enter a plan name.');
+            throw new RuleViolation(__('Enter a plan name.'));
         }
         $type = $in['type'];
         $existingType = $planId !== '' ? Db::val('SELECT type FROM benefit_plans WHERE plan_id = ?', [$planId]) : null;
         if (! Db::val('SELECT 1 FROM hr_benefit_types WHERE name = ? AND (is_active = 1 OR name = ?)', [$type, $existingType ?? ''])) {
-            throw new RuleViolation('Choose an active benefit type.');
+            throw new RuleViolation(__('Choose an active benefit type.'));
         }
         $values = [$in['name'], $in['provider'] ?: null, $type,
             $in['coverage'] ?: null, max(0, $in['employee_share']), max(0, $in['employer_share']), $active ? 1 : 0];
@@ -80,16 +80,16 @@ final class PlanService
         $before = $id !== '' ? $this->findType($id) : null;
         $used = $before ? $this->typeUse($before['name']) : 0;
         if ($name === '') {
-            throw new RuleViolation('Benefit type name is required.');
+            throw new RuleViolation(__('Benefit type name is required.'));
         }
         if (! $before && $id !== '') {
-            throw new RuleViolation('Benefit type not found.');
+            throw new RuleViolation(__('Benefit type not found.'));
         }
         if ($used && $name !== $before['name']) {
-            throw new RuleViolation('This type is used by benefit plans, so its name is kept for those records. Add a new type instead.');
+            throw new RuleViolation(__('This type is used by benefit plans, so its name is kept for those records. Add a new type instead.'));
         }
         if (Db::val('SELECT 1 FROM hr_benefit_types WHERE name = ? AND benefit_type_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A benefit type with that name already exists.');
+            throw new RuleViolation(__('A benefit type with that name already exists.'));
         }
         $active = $active ? 1 : 0;
         if ($before) {
@@ -110,7 +110,7 @@ final class PlanService
     {
         $type = $this->findType($id);
         if (! $type) {
-            throw new RuleViolation('Benefit type not found.');
+            throw new RuleViolation(__('Benefit type not found.'));
         }
         if ($this->typeUse($type['name'])) {
             Db::exec('UPDATE hr_benefit_types SET is_active = 0 WHERE benefit_type_id = ?', [$id]);

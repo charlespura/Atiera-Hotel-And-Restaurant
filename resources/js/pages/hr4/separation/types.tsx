@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -48,17 +49,16 @@ function TypeForm({
         <Panel
             title={
                 type.separation_type_id
-                    ? `Edit ${type.name}`
-                    : 'New separation type'
+                    ? translate("Edit :value1", { value1: type.name })
+                    : translate("New separation type")
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Type name" error={form.errors.name}>
+                <Field label={translate("Type name")} error={form.errors.name}>
                     <Input
                         required
                         maxLength={100}
@@ -69,15 +69,11 @@ function TypeForm({
                 </Field>
                 {used > 0 && (
                     <p className="text-sm text-muted-foreground">
-                        This type is already in use, so its name is locked to
-                        preserve the history.
-                    </p>
+                        {translate("This type is already in use, so its name is locked to preserve the history.")}</p>
                 )}
                 {type.system_key ? (
                     <p className="text-sm text-muted-foreground">
-                        Required by the employee resignation or probation
-                        workflow; it must stay active.
-                    </p>
+                        {translate("Required by the employee resignation or probation workflow; it must stay active.")}</p>
                 ) : (
                     <label className="flex items-center gap-2 text-sm">
                         <input
@@ -90,17 +86,16 @@ function TypeForm({
                                 )
                             }
                         />
-                        Active
-                    </label>
+                        {translate("Active")}</label>
                 )}
-                <Button disabled={form.processing}>Save separation type</Button>
+                <Button disabled={form.processing}>{translate("Save separation type")}</Button>
             </form>
         </Panel>
     );
 }
 
 function remove(type: SeparationType) {
-    if (window.confirm(`Remove ${type.name}?`)) {
+    if (window.confirm(translate("Remove :value1?", { value1: type.name }))) {
         router.post(
             base,
             { action: 'delete', separation_type_id: type.separation_type_id },
@@ -116,24 +111,23 @@ export default function SeparationTypes({
 }: Props) {
     return (
         <>
-            <Head title="Separation types" />
+            <Head title={translate("Separation types")} />
             <div className="space-y-4">
                 <header>
-                    <PageTitle title="Separation types" fallback />
+                    <PageTitle title={translate("Separation types")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Used when HR records an employee separation.
-                    </p>
+                        {translate("Used when HR records an employee separation.")}</p>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Separation types"
+                        label={translate("Separation types")}
                         rows={types}
                         rowKey={(type) => type.separation_type_id}
-                        empty="No separation types yet."
+                        empty={translate("No separation types yet.")}
                         columns={[
                             {
-                                label: 'Type',
+                                label: translate("Type"),
                                 cell: (type) => (
                                     <>
                                         <Link
@@ -144,14 +138,13 @@ export default function SeparationTypes({
                                         </Link>
                                         {type.system_key && (
                                             <span className="block text-xs text-muted-foreground">
-                                                Required by workflow
-                                            </span>
+                                                {translate("Required by workflow")}</span>
                                         )}
                                     </>
                                 ),
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (type) => (
                                     <StatusBadge
                                         status={
@@ -163,12 +156,12 @@ export default function SeparationTypes({
                                 ),
                             },
                             {
-                                label: 'Records',
+                                label: translate("Records"),
                                 numeric: true,
                                 cell: (type) => Number(type.used),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (type) =>
                                     type.system_key ? null : (
                                         <RowAction kind="delete"
@@ -184,25 +177,18 @@ export default function SeparationTypes({
                             used={editingUsed}
                         />
                     ) : (
-                        <Panel title="How separation types work">
+                        <Panel title={translate("How separation types work")}>
                             <ol className="hr-timeline">
                                 <li>
-                                    Active types appear on the HR separation
-                                    form.
-                                </li>
+                                    {translate("Active types appear on the HR separation form.")}</li>
                                 <li>
-                                    Types used by records can be deactivated but
-                                    cannot be renamed or deleted.
-                                </li>
+                                    {translate("Types used by records can be deactivated but cannot be renamed or deleted.")}</li>
                                 <li>
-                                    Resignation and End of Contract stay active
-                                    for Self-Service and probation workflows.
-                                </li>
+                                    {translate("Resignation and End of Contract stay active for Self-Service and probation workflows.")}</li>
                             </ol>
                             <Button asChild>
                                 <Link href={`${base}?edit=new`}>
-                                    + New separation type
-                                </Link>
+                                    {translate("+ New separation type")}</Link>
                             </Button>
                         </Panel>
                     )}

@@ -52,7 +52,7 @@ final class HelpdeskController
                 return redirect(self::BASE.'/new'.($lostItemId !== '' ? '?lost_item_id='.rawurlencode($lostItemId) : ''))->with('danger', $error->getMessage());
             }
 
-            return redirect(self::BASE.'/ticket?id='.rawurlencode($id))->with('success', 'Your request was submitted.');
+            return redirect(self::BASE.'/ticket?id='.rawurlencode($id))->with('success', __('Your request was submitted.'));
         }
         $form = ['lost_item_id' => $foundItem['item_id'] ?? '', 'title' => '', 'description' => '', 'location' => ''];
         if ($foundItem) {
@@ -106,7 +106,7 @@ final class HelpdeskController
                     'cancel' => [$helpdesk->cancel($user, $ticket), 'info', 'Ticket cancelled.'],
                     'confirm' => [$helpdesk->confirm($user, $ticket), 'success', 'Resolution confirmed. The ticket is closed.'],
                     'reopen' => [$helpdesk->reopen($user, $ticket), 'info', 'Ticket reopened and sent back to the department.'],
-                    default => throw new RuleViolation('Choose a valid ticket action.'),
+                    default => throw new RuleViolation(__('Choose a valid ticket action.')),
                 };
             } catch (RuleViolation $error) {
                 return $back->with('danger', $error->getMessage());
@@ -162,7 +162,7 @@ final class HelpdeskController
                     $helpdesk->saveSla($user, self::text($request, 'priority'), (int) self::text($request, 'response_hours'), (int) self::text($request, 'resolve_hours'));
                     $message = 'SLA rule saved.';
                 } else {
-                    throw new RuleViolation('Choose a valid helpdesk setting.');
+                    throw new RuleViolation(__('Choose a valid helpdesk setting.'));
                 }
             } catch (RuleViolation $error) {
                 return redirect(self::BASE.'/admin')->with('danger', $error->getMessage());

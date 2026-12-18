@@ -22,8 +22,7 @@ final class QrService
         private BudgetGuard $budgets,
         private Settings $settings,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     public static function newKey(): string
     {
@@ -43,7 +42,7 @@ final class QrService
     public function find(string $qrOrderId): array
     {
         $q = Db::one(
-            'SELECT q.*, o.name AS outlet, t.name AS table_name, rm.room_no, ' . self::PLACE_SQL . ' AS place
+            'SELECT q.*, o.name AS outlet, t.name AS table_name, rm.room_no, '.self::PLACE_SQL.' AS place
                FROM rest_qr_orders q
                JOIN rest_outlets o ON o.outlet_id = q.outlet_id
                LEFT JOIN rest_tables t ON t.table_id = q.table_id
@@ -51,8 +50,8 @@ final class QrService
               WHERE q.qr_order_id = ?',
             [$qrOrderId],
         );
-        if (!$q) {
-            throw new RuleViolation('QR order not found.');
+        if (! $q) {
+            throw new RuleViolation(__('QR order not found.'));
         }
 
         return $q;
@@ -63,8 +62,8 @@ final class QrService
         return Db::tx(function () use ($qrOrderId, $me, $covers): string {
             $qRow = LaravelDB::table('rest_qr_orders')->where('qr_order_id', $qrOrderId)->lockForUpdate()->first();
             $q = $qRow ? (array) $qRow : null;
-            if (!$q || $q['status'] !== 'Pending') {
-                throw new RuleViolation('This QR order was already handled.');
+            if (! $q || $q['status'] !== 'Pending') {
+                throw new RuleViolation(__('This QR order was already handled.'));
             }
 
             $kiosk = $q['table_id'] === null && $q['room_id'] === null;
@@ -75,8 +74,8 @@ final class QrService
                     "SELECT r.reservation_id FROM hotel_reservations r WHERE r.room_id = ? AND r.status = 'Checked in' ORDER BY r.arrival DESC LIMIT 1",
                     [$q['room_id']],
                 ) : null;
-                if (!$stay || $stay['reservation_id'] !== $q['reservation_id']) {
-                    throw new RuleViolation('The guest is no longer checked in to that room. Reject the order with a note.');
+                if (! $stay || $stay['reservation_id'] !== $q['reservation_id']) {
+                    throw new RuleViolation(__('The guest is no longer checked in to that room. Reject the order with a note.'));
                 }
                 $orderId = LaravelDB::table('rest_orders')
                     ->where('reservation_id', $q['reservation_id'])
@@ -94,7 +93,7 @@ final class QrService
                     ->value('order_id');
             }
 
-            if (!$orderId) {
+            if (! $orderId) {
                 $orderId = (string) Str::uuid();
                 $guest = $q['guest_name'];
                 if ($q['order_type'] === 'Room service') {
@@ -145,14 +144,14 @@ final class QrService
     {
         $reason = mb_substr(trim($reason), 0, 255);
         if ($reason === '') {
-            throw new RuleViolation('Write a short reason the guest will read.');
+            throw new RuleViolation(__('Write a short reason the guest will read.'));
         }
         $q = Db::one('SELECT ref_no FROM rest_qr_orders WHERE qr_order_id = ?', [$qrOrderId]);
-        if (!$q || !Db::exec(
+        if (! $q || ! Db::exec(
             "UPDATE rest_qr_orders SET status = 'Rejected', reject_reason = ?, handled_by = ?, handled_at = ? WHERE qr_order_id = ? AND status = 'Pending'",
             [$reason, $me['user_id'], date('Y-m-d H:i:s'), $qrOrderId],
         )) {
-            throw new RuleViolation('This QR order was already handled.');
+            throw new RuleViolation(__('This QR order was already handled.'));
         }
         $this->audit->log('core2.qr_order.reject', ['ref_no' => $q['ref_no'], 'reason' => $reason]);
     }
@@ -160,16 +159,16 @@ final class QrService
     public function newCode(string $kind, string $id): void
     {
         [$table, $column] = $kind === 'room' ? ['hotel_rooms', 'room_id'] : ['rest_tables', 'table_id'];
-        if (!Db::exec("UPDATE $table SET qr_key = ? WHERE $column = ?", [self::newKey(), $id])) {
-            throw new RuleViolation('Not found.');
+        if (! Db::exec("UPDATE $table SET qr_key = ? WHERE $column = ?", [self::newKey(), $id])) {
+            throw new RuleViolation(__('Not found.'));
         }
         $this->audit->log('core2.qr_code.renew', ['kind' => $kind, 'id' => $id]);
     }
 
     public function checkOutlet(string $outletId): void
     {
-        if ($outletId !== '' && !Db::val('SELECT 1 FROM rest_outlets WHERE outlet_id = ? AND is_active = 1', [$outletId])) {
-            throw new RuleViolation('Choose an active restaurant, or "No food orders".');
+        if ($outletId !== '' && ! Db::val('SELECT 1 FROM rest_outlets WHERE outlet_id = ? AND is_active = 1', [$outletId])) {
+            throw new RuleViolation(__('Choose an active restaurant, or "No food orders".'));
         }
     }
 
@@ -178,10 +177,10 @@ final class QrService
         $name = mb_substr(trim($name), 0, 80);
         $rooms = $takesRooms ? 1 : 0;
         if ($name === '') {
-            throw new RuleViolation('Give the kiosk a name, such as "Lobby kiosk".');
+            throw new RuleViolation(__('Give the kiosk a name, such as "Lobby kiosk".'));
         }
-        if ($outletId === '' && !$rooms) {
-            throw new RuleViolation('A kiosk must take food orders, room requests, or both.');
+        if ($outletId === '' && ! $rooms) {
+            throw new RuleViolation(__('A kiosk must take food orders, room requests, or both.'));
         }
         if ($isNew) {
             Db::exec(
@@ -194,15 +193,15 @@ final class QrService
                 [$name, $outletId !== '' ? $outletId : null, $rooms, $kioskId],
             );
         }
-        $this->audit->log('core2.kiosk.' . ($isNew ? 'add' : 'edit'), ['name' => $name, 'food' => $outletId !== '', 'rooms' => (bool) $rooms]);
+        $this->audit->log('core2.kiosk.'.($isNew ? 'add' : 'edit'), ['name' => $name, 'food' => $outletId !== '', 'rooms' => (bool) $rooms]);
 
         return $name;
     }
 
     public function newKioskLink(string $kioskId): void
     {
-        if (!Db::exec('UPDATE guest_kiosks SET device_key = ? WHERE kiosk_id = ?', [self::newKey(), $kioskId])) {
-            throw new RuleViolation('Kiosk not found.');
+        if (! Db::exec('UPDATE guest_kiosks SET device_key = ? WHERE kiosk_id = ?', [self::newKey(), $kioskId])) {
+            throw new RuleViolation(__('Kiosk not found.'));
         }
         $this->audit->log('core2.kiosk.new_link', ['kiosk_id' => $kioskId]);
     }
@@ -210,7 +209,7 @@ final class QrService
     public function setKioskActive(string $kioskId, bool $on): void
     {
         Db::exec('UPDATE guest_kiosks SET is_active = ? WHERE kiosk_id = ?', [$on ? 1 : 0, $kioskId]);
-        $this->audit->log('core2.kiosk.' . ($on ? 'on' : 'off'), ['kiosk_id' => $kioskId]);
+        $this->audit->log('core2.kiosk.'.($on ? 'on' : 'off'), ['kiosk_id' => $kioskId]);
     }
 
     public function setKioskSetting(string $setting, bool $on): string
@@ -223,7 +222,7 @@ final class QrService
                 ? 'Kiosk: 1 lets the kiosks take orders and room requests, 0 pauses every kiosk'
                 : 'Kiosk: 1 shows the AI helper, 0 hides it',
         );
-        $this->audit->log('core2.' . $setting . '.' . ($on ? 'on' : 'off'));
+        $this->audit->log('core2.'.$setting.'.'.($on ? 'on' : 'off'));
 
         return $setting;
     }
@@ -231,7 +230,7 @@ final class QrService
     public function setQrOrdering(bool $on): void
     {
         $this->setSetting('qr_ordering_enabled', $on, 'QR ordering: 1 lets guests order from the table and room QR codes, 0 turns it off');
-        $this->audit->log('core2.qr_ordering.' . ($on ? 'on' : 'off'));
+        $this->audit->log('core2.qr_ordering.'.($on ? 'on' : 'off'));
     }
 
     public function pendingCount(): int
@@ -243,7 +242,7 @@ final class QrService
     public function pendingOrders(): array
     {
         $orders = Db::all(
-            'SELECT q.*, o.name AS outlet, t.name AS table_name, rm.room_no, ' . self::PLACE_SQL . " AS place
+            'SELECT q.*, o.name AS outlet, t.name AS table_name, rm.room_no, '.self::PLACE_SQL." AS place
                FROM rest_qr_orders q
                JOIN rest_outlets o ON o.outlet_id = q.outlet_id
                LEFT JOIN rest_tables t ON t.table_id = q.table_id

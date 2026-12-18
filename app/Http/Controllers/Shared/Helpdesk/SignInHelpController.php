@@ -27,7 +27,7 @@ final class SignInHelpController
 
         $mine = 'sign-in-help:'.$request->ip();
         if (RateLimiter::tooManyAttempts($mine, self::PER_ADDRESS) || RateLimiter::tooManyAttempts('sign-in-help', self::OVERALL)) {
-            return response()->json(['success' => false, 'message' => 'Too many requests were sent. Try again in an hour, or contact the IT helpdesk directly.'], 429);
+            return response()->json(['success' => false, 'message' => __('Too many requests were sent. Try again in an hour, or contact the IT helpdesk directly.')], 429);
         }
         $number = $help->submit($request->only(['name', 'contact', 'issue', 'message']), $request->ip());
         RateLimiter::hit($mine, 3600);
@@ -48,7 +48,7 @@ final class SignInHelpController
     {
         $help->resolve($request->user(), $request->string('request_id')->toString(), $request->string('note')->toString());
 
-        return back()->with('success', 'Request marked resolved.');
+        return back()->with('success', __('Request marked resolved.'));
     }
 
     private static function sent(string $number): JsonResponse

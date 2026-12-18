@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Shared\Rbac;
 
-use App\Http\Requests\Shared\Rbac\RbacRequest;
 use App\Exceptions\RuleViolation;
+use App\Http\Requests\Shared\Rbac\RbacRequest;
 use App\Shared\Rbac\RbacService;
 use App\Support\Access;
 use App\Support\StepUp;
@@ -50,20 +50,20 @@ final class RbacController
                     [$id, $name] = $this->rbac->createRole($text('name'), mb_substr($text('description'), 0, 255));
 
                     // A new role starts with no permissions: open it in the matrix to give it some.
-                    return redirect('/shared/rbac/matrix?role='.rawurlencode($id))->with('success', "Role \"$name\" created with no permissions. Choose what it can do below.");
+                    return redirect('/shared/rbac/matrix?role='.rawurlencode($id))->with('success', __('Role ":value1" created with no permissions. Choose what it can do below.', ['value1' => $name]));
                 }
                 if ($action === 'rename') {
                     [$from, $to] = $this->rbac->renameRole($text('role_id'), $text('name'));
 
-                    return $back->with('success', "Renamed \"$from\" to \"$to\".");
+                    return $back->with('success', __('Renamed ":value1" to ":value2".', ['value1' => $from, 'value2' => $to]));
                 }
                 if ($action === 'describe') {
                     $this->rbac->describeRole($text('role_id'), $text('description'));
 
-                    return $back->with('success', 'Description saved.');
+                    return $back->with('success', __('Description saved.'));
                 }
                 if ($action === 'delete') {
-                    return $back->with('info', 'Role "'.$this->rbac->deleteRole($text('role_id')).'" deleted.');
+                    return $back->with('info', __('Role ":value1" deleted.', ['value1' => $this->rbac->deleteRole($text('role_id'))]));
                 }
             } catch (RuleViolation $error) {
                 return $back->with('danger', $error->getMessage());
@@ -98,7 +98,7 @@ final class RbacController
             }
             $changes = $this->rbac->savePermissions($role, $request->validated('scope', []));
 
-            return $back->with('success', "Saved $changes change(s) for {$role['name']}. They apply on the users' next click.");
+            return $back->with('success', __('Saved :value1 change(s) for :value2. They apply on the users\' next click.', ['value1' => $changes, 'value2' => $role['name']]));
         }
 
         $editRole = is_string($r = $request->query('role')) ? $r : '';
@@ -137,7 +137,7 @@ final class RbacController
                 return redirect($self)->with('danger', $error->getMessage());
             }
 
-            return redirect($self)->with('success', ($action === 'add' ? "Added $roleName to " : "Removed $roleName from ").$username.'. It applies on their next click.');
+            return redirect($self)->with('success', __(':value1:value2. It applies on their next click.', ['value1' => $action === 'add' ? "Added $roleName to " : "Removed $roleName from ", 'value2' => $username]));
         }
 
         return Inertia::render('shared/rbac/assignments', [

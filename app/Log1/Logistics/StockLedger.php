@@ -12,9 +12,7 @@ use Illuminate\Support\Str;
 /** Inventory movement ledger and weighted average costing shared across LOG1 and CORE2. */
 final class StockLedger
 {
-    public function __construct(private JournalPoster $journals)
-    {
-    }
+    public function __construct(private JournalPoster $journals) {}
 
     /** @return array{0: string, 1: string} */
     public static function accounts(string $category): array
@@ -39,14 +37,14 @@ final class StockLedger
      * Increase stock at the supplied cost or issue it at current average cost.
      * Caller may include this in a larger transaction; nested Laravel transactions remain atomic.
      *
-     * @param array{type?: string, ref_type?: ?string, ref_id?: ?string, ref_no?: ?string, department_id?: ?string, note?: ?string} $reference
+     * @param  array{type?: string, ref_type?: ?string, ref_id?: ?string, ref_no?: ?string, department_id?: ?string, note?: ?string}  $reference
      */
     public function move(string $itemId, string $storeroomId, float $quantity, ?float $unitCost, array $reference = [], ?string $quantityField = null): float
     {
         return Db::tx(function () use ($itemId, $storeroomId, $quantity, $unitCost, $reference, $quantityField): float {
             $itemRow = LaravelDB::table('inventory_items')->where('item_id', $itemId)->lockForUpdate()->first();
             if ($itemRow === null) {
-                throw new RuleViolation('Item not found.');
+                throw new RuleViolation(__('Item not found.'));
             }
             $item = (array) $itemRow;
             $stockRow = LaravelDB::table('inventory_stock')->where('item_id', $itemId)->where('storeroom_id', $storeroomId)->lockForUpdate()->first();
@@ -67,7 +65,7 @@ final class StockLedger
                 if ($onHand + $quantity < -0.0005) {
                     $roomName = Db::val('SELECT name FROM storerooms WHERE storeroom_id = ?', [$storeroomId]);
                     throw new RuleViolation(
-                        $item['name'] . ': only ' . self::quantity($onHand) . ' ' . $item['unit'] . ' in ' . ($roomName ?: 'this storeroom') . '.',
+                        __(':value1: only :value2 :value3 in :value4.', ['value1' => $item['name'], 'value2' => self::quantity($onHand), 'value3' => $item['unit'], 'value4' => $roomName ?: 'this storeroom']),
                         field: $quantityField,
                     );
                 }
@@ -117,7 +115,7 @@ final class StockLedger
     /**
      * Post the expense and inventory sides of stock issued to a department.
      *
-     * @param list<array{0: string, 1: int|float}> $issued
+     * @param  list<array{0: string, 1: int|float}>  $issued
      */
     public function postIssue(string $source, string $sourceId, string $departmentId, string $description, array $issued, ?string $expenseAccount = null): ?string
     {

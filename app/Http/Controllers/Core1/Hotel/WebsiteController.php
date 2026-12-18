@@ -17,15 +17,14 @@ final class WebsiteController
     public function __construct(
         private WebsiteService $website,
         private RoomTypePhotos $photos,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.website.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(): Response
@@ -59,7 +58,7 @@ final class WebsiteController
         $this->website->saveDetails($input);
 
         return redirect()->route('core1.website.index')
-            ->with('success', 'Website details saved. They show on the guest website now.');
+            ->with('success', __('Website details saved. They show on the guest website now.'));
     }
 
     public function uploadPhoto(Request $request, string $slot): RedirectResponse
@@ -72,7 +71,7 @@ final class WebsiteController
         $this->photos->uploadFor('site', $slot, $input['photo'], $input['caption'] ?? null, (string) $request->user()->user_id);
 
         return redirect()->route('core1.website.index')
-            ->with('success', 'Photo added. It shows on the website now.');
+            ->with('success', __('Photo added. It shows on the website now.'));
     }
 
     public function showFirst(string $slot, string $photo): RedirectResponse
@@ -81,7 +80,7 @@ final class WebsiteController
         $this->photos->firstFor('site', $slot, $photo);
 
         return redirect()->route('core1.website.index')
-            ->with('success', 'That photo is shown first now.');
+            ->with('success', __('That photo is shown first now.'));
     }
 
     public function removePhoto(string $slot, string $photo): RedirectResponse
@@ -90,13 +89,13 @@ final class WebsiteController
         $this->photos->removeFor('site', $slot, $photo);
 
         return redirect()->route('core1.website.index')
-            ->with('info', 'Photo removed from the website.');
+            ->with('info', __('Photo removed from the website.'));
     }
 
     private function requireSlot(string $slot): void
     {
-        if (!isset(WebsiteService::SLOTS[$slot])) {
-            throw new RuleViolation('Choose where the photo goes.');
+        if (! isset(WebsiteService::SLOTS[$slot])) {
+            throw new RuleViolation(__('Choose where the photo goes.'));
         }
     }
 }

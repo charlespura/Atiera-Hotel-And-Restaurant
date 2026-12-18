@@ -14,14 +14,15 @@ use Illuminate\Support\Str;
 final class HotelOperations
 {
     public const SOURCES = ['Walk-in', 'Phone', 'Email', 'Online', 'Travel agency', 'Corporate'];
+
     public const PAY_METHODS = ['Cash', 'Card', 'E-wallet', 'Bank transfer'];
+
     public const CHARGE_KINDS = ['Restaurant', 'Minibar', 'Transport', 'Laundry', 'Other'];
 
     public function __construct(
         private Folio $folio,
         private JournalPoster $journals,
-    ) {
-    }
+    ) {}
 
     public function nights(string $arrival, string $departure): int
     {
@@ -53,7 +54,7 @@ final class HotelOperations
             'nights' => $nights,
             'total' => JournalPoster::round($total),
             'rate' => $nights ? JournalPoster::round($total / $nights) : 0.0,
-            'fits' => !$type || $guests <= (int) $type['max_guests'],
+            'fits' => ! $type || $guests <= (int) $type['max_guests'],
         ];
     }
 
@@ -79,7 +80,7 @@ final class HotelOperations
 
     public function roomFree(string $roomId, string $arrival, string $departure, ?string $exceptReservation = null): bool
     {
-        return !Db::val(
+        return ! Db::val(
             "SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status IN ('Confirmed', 'Checked in') AND arrival < ? AND departure > ? AND reservation_id <> ? LIMIT 1",
             [$roomId, $departure, $arrival, (string) $exceptReservation],
         );
@@ -101,8 +102,8 @@ final class HotelOperations
     public function lockReservation(string $id): array
     {
         $row = LaravelDB::table('hotel_reservations')->where('reservation_id', $id)->lockForUpdate()->first();
-        if (!$row) {
-            throw new RuleViolation('Reservation not found.');
+        if (! $row) {
+            throw new RuleViolation(__('Reservation not found.'));
         }
 
         return (array) $row;
@@ -148,7 +149,7 @@ final class HotelOperations
     public function cashAccounts(): array
     {
         return array_map(
-            static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'] . ' · ' . $a['name']],
+            static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'].' · '.$a['name']],
             Db::all('SELECT account_code, name FROM fin_accounts WHERE is_cash = 1 AND is_active = 1 ORDER BY account_code'),
         );
     }
@@ -165,7 +166,7 @@ final class HotelOperations
             $this->folio->post(
                 $res,
                 'Room',
-                'Room ' . ($res['room_no'] ?? '') . ' · night of ' . Format::date($night, 'M j'),
+                'Room '.($res['room_no'] ?? '').' · night of '.Format::date($night, 'M j'),
                 (float) $res['rate'],
                 ['source' => 'Room night', 'source_id' => $night, 'date' => $night],
             );
@@ -187,7 +188,7 @@ final class HotelOperations
                 'Deposit applied',
                 $res['reservation_id'],
                 date('Y-m-d'),
-                $res['res_no'] . ': deposit applied at check-in',
+                $res['res_no'].': deposit applied at check-in',
                 [
                     JournalPoster::debit('2300', $deposits),
                     JournalPoster::credit('1100', $deposits, null, (string) $res['res_no']),

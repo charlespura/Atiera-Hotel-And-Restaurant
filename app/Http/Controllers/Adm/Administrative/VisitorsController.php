@@ -14,9 +14,7 @@ use Inertia\Response;
 
 final class VisitorsController
 {
-    public function __construct(private VisitorService $visitors)
-    {
-    }
+    public function __construct(private VisitorService $visitors) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -71,7 +69,7 @@ final class VisitorsController
     {
         $this->visitors->cancel($visit, Me::of($request->user())['employee_id'], Gate::allows('visitor.manage'));
 
-        return back()->with('info', 'Visit cancelled.');
+        return back()->with('info', __('Visit cancelled.'));
     }
 
     public function checkIn(Request $request, string $visit): RedirectResponse

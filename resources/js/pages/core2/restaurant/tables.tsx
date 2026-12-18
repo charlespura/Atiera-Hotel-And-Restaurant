@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, DataTable } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -62,35 +63,31 @@ function BookingActions({ b, activeTables }: { b: BookingRow; activeTables: Tabl
     return (
         <div className="flex flex-wrap items-center gap-2">
             <select
-                aria-label="Table"
+                aria-label={translate("Table")}
                 className="hr-input h-8 text-xs"
                 value={tableId}
                 onChange={(e) => setTableId(e.target.value)}
             >
-                <option value="">Select table…</option>
+                <option value="">{translate("Select table…")}</option>
                 {activeTables.map((t) => (
                     <option key={t.table_id} value={t.table_id}>
-                        {t.name} · {t.seats} seats
-                    </option>
+                        {t.name}  {translate("·")} {t.seats}  {translate("seats")}</option>
                 ))}
             </select>
             <Button size="sm" onClick={() => router.post(`${base}/${b.booking_id}/seat`, { table_id: tableId })}>
-                Seat
-            </Button>
+                {translate("Seat")}</Button>
             <Button
                 size="sm"
                 variant="outline"
                 onClick={() => router.post(`${base}/${b.booking_id}/close`, { status: 'No-show' })}
             >
-                No-show
-            </Button>
+                {translate("No-show")}</Button>
             <Button
                 size="sm"
                 variant="destructive"
                 onClick={() => router.post(`${base}/${b.booking_id}/close`, { status: 'Cancelled' })}
             >
-                Cancel
-            </Button>
+                {translate("Cancel")}</Button>
         </div>
     );
 }
@@ -102,25 +99,23 @@ function RequestActions({ r, activeTables }: { r: BookingRow; activeTables: Tabl
     return (
         <div className="flex flex-wrap items-center gap-2">
                     <select
-                        aria-label="Table"
+                        aria-label={translate("Table")}
                         className="hr-input h-8 text-xs"
                         value={tableId}
                         onChange={(e) => setTableId(e.target.value)}
                     >
-                        <option value="">Any table</option>
+                        <option value="">{translate("Any table")}</option>
                         {activeTables.map((t) => (
                             <option key={t.table_id} value={t.table_id}>
-                                {t.name} · {t.seats} seats
-                            </option>
+                                {t.name}  {translate("·")} {t.seats}  {translate("seats")}</option>
                         ))}
                     </select>
                     <Button size="sm" onClick={() => router.post(`${base}/${r.booking_id}/confirm`, { table_id: tableId })}>
-                        Confirm
-                    </Button>
+                        {translate("Confirm")}</Button>
                     <Input
                         className="h-8 w-40"
                         maxLength={255}
-                        placeholder="Decline note"
+                        placeholder={translate("Decline note")}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                     />
@@ -129,8 +124,7 @@ function RequestActions({ r, activeTables }: { r: BookingRow; activeTables: Tabl
                         variant="outline"
                         onClick={() => router.post(`${base}/${r.booking_id}/decline`, { note })}
                     >
-                        Decline
-                    </Button>
+                        {translate("Decline")}</Button>
                 </div>
     );
 }
@@ -157,13 +151,13 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
 
     return (
         <AppLayout>
-            <Head title={`Tables | ${tabs[tab] ?? 'Tables'}`} />
+            <Head title={translate("Tables | :value1", { value1: tabs[tab] ?? 'Tables' })} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <div className="flex flex-wrap items-center gap-2">
                         <select
-                            aria-label="Outlet"
+                            aria-label={translate("Outlet")}
                             className="hr-input h-9"
                             value={outletId}
                             onChange={(e) => router.get(base, { outlet: e.target.value, day, tab })}
@@ -186,7 +180,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                 {tab === 'new' ? (
                     <Card>
                         <CardHeader>
-                            <CardTitle>New table booking</CardTitle>
+                            <CardTitle>{translate("New table booking")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <form
@@ -197,7 +191,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                 }}
                             >
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Guest name" error={newForm.errors.guest_name}>
+                                    <Field label={translate("Guest name")} error={newForm.errors.guest_name}>
                                         <Input
                                             required
                                             maxLength={120}
@@ -205,7 +199,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                             onChange={(e) => newForm.setData('guest_name', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Phone" error={newForm.errors.phone}>
+                                    <Field label={translate("Phone")} error={newForm.errors.phone}>
                                         <Input
                                             maxLength={40}
                                             value={newForm.data.phone}
@@ -214,7 +208,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                     </Field>
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-3">
-                                    <Field label="Time" error={newForm.errors.time}>
+                                    <Field label={translate("Time")} error={newForm.errors.time}>
                                         <Input
                                             type="time"
                                             required
@@ -222,7 +216,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                             onChange={(e) => newForm.setData('time', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Party size" error={newForm.errors.party_size}>
+                                    <Field label={translate("Party size")} error={newForm.errors.party_size}>
                                         <Input
                                             type="number"
                                             min={1}
@@ -231,27 +225,25 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                             onChange={(e) => newForm.setData('party_size', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Table" error={newForm.errors.table_id}>
+                                    <Field label={translate("Table")} error={newForm.errors.table_id}>
                                         <select
                                             className={selectClass}
                                             value={newForm.data.table_id}
                                             onChange={(e) => newForm.setData('table_id', e.target.value)}
                                         >
-                                            <option value="">Any table</option>
+                                            <option value="">{translate("Any table")}</option>
                                             {activeTables.map((t) => (
                                                 <option key={t.table_id} value={t.table_id}>
-                                                    {t.name} · {t.seats} seats
-                                                </option>
+                                                    {t.name}  {translate("·")} {t.seats}  {translate("seats")}</option>
                                             ))}
                                         </select>
                                     </Field>
                                 </div>
-                                <Field label="Notes" error={newForm.errors.notes}>
+                                <Field label={translate("Notes")} error={newForm.errors.notes}>
                                     <Input maxLength={255} value={newForm.data.notes} onChange={(e) => newForm.setData('notes', e.target.value)} />
                                 </Field>
                                 <Button type="submit" disabled={newForm.processing}>
-                                    Book table
-                                </Button>
+                                    {translate("Book table")}</Button>
                             </form>
                         </CardContent>
                     </Card>
@@ -259,16 +251,16 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                     <div className="hr-split hr-split-form">
                         <Card>
                             <CardHeader>
-                                <CardTitle>Tables</CardTitle>
+                                <CardTitle>{translate("Tables")}</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Tables" rows={tables} rowKey={(t) => String(t.table_id)} empty="Nothing to show." columns={[
-    { label: 'Table', cell: (t) => <><strong>{t.name}</strong></> },
-    { label: 'Seats', cell: (t) => t.seats },
-    { label: 'Status', cell: (t) => <><Badge variant={t.is_active ? 'default' : 'outline'}>
-                                                            {t.is_active ? 'Active' : 'Inactive'}
+                                <DataTable label={translate("Tables")} rows={tables} rowKey={(t) => String(t.table_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Table"), cell: (t) => <><strong>{t.name}</strong></> },
+    { label: translate("Seats"), cell: (t) => t.seats },
+    { label: translate("Status"), cell: (t) => <><Badge variant={t.is_active ? 'default' : 'outline'}>
+                                                            {t.is_active ? translate("Active") : translate("Inactive")}
                                                         </Badge></> },
-    { label: 'Actions', cell: (t) => <><RowAction kind="edit"
+    { label: translate("Actions"), cell: (t) => <><RowAction kind="edit"
                                                             onClick={() =>
                                                                 tableForm.setData({
                                                                     outlet_id: outletId,
@@ -283,7 +275,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                         </Card>
                         <Card className="h-fit">
                             <CardHeader>
-                                <CardTitle>{tableForm.data.table_id ? 'Edit table' : 'Add table'}</CardTitle>
+                                <CardTitle>{tableForm.data.table_id ? translate("Edit table") : translate("Add table")}</CardTitle>
                             </CardHeader>
                             <CardContent>
                                 <form
@@ -293,7 +285,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                         tableForm.post(`${base}/setup`, { onSuccess: () => tableForm.reset('table_id', 'name') });
                                     }}
                                 >
-                                    <Field label="Table name" error={tableForm.errors.name}>
+                                    <Field label={translate("Table name")} error={tableForm.errors.name}>
                                         <Input
                                             required
                                             maxLength={20}
@@ -301,7 +293,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                             onChange={(e) => tableForm.setData('name', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Seats" error={tableForm.errors.seats}>
+                                    <Field label={translate("Seats")} error={tableForm.errors.seats}>
                                         <Input
                                             type="number"
                                             min={1}
@@ -316,11 +308,9 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                             checked={tableForm.data.is_active}
                                             onChange={(e) => tableForm.setData('is_active', e.target.checked)}
                                         />
-                                        Active
-                                    </label>
+                                        {translate("Active")}</label>
                                     <Button type="submit" disabled={tableForm.processing}>
-                                        Save table
-                                    </Button>
+                                        {translate("Save table")}</Button>
                                 </form>
                             </CardContent>
                         </Card>
@@ -328,19 +318,19 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                 ) : tab === 'requests' ? (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Online requests</CardTitle>
+                            <CardTitle>{translate("Online requests")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <DataTable<BookingRow>
-                                label="Online table requests"
+                                label={translate("Online table requests")}
                                 rows={requests}
                                 rowKey={(r) => r.booking_id}
-                                empty="No online table requests waiting."
+                                empty={translate("No online table requests waiting.")}
                                 columns={[
-                                    { label: 'Request', sort: (r) => r.reserved_at, cell: (r) => <><strong>{r.booking_no}</strong><div className={muted}>{r.reserved_at}</div></> },
-                                    { label: 'Guest', sort: (r) => r.guest_name, cell: (r) => <>{r.guest_name} ({r.party_size})<div className={muted}>{[r.phone, r.email].filter(Boolean).join(' ')}</div></> },
-                                    { label: 'Notes', cell: (r) => r.notes ?? '—' },
-                                    { label: 'Action', cell: (r) => <RequestActions r={r} activeTables={activeTables} /> },
+                                    { label: translate("Request"), sort: (r) => r.reserved_at, cell: (r) => <><strong>{r.booking_no}</strong><div className={muted}>{r.reserved_at}</div></> },
+                                    { label: translate("Guest"), sort: (r) => r.guest_name, cell: (r) => <>{r.guest_name} ({r.party_size})<div className={muted}>{[r.phone, r.email].filter(Boolean).join(' ')}</div></> },
+                                    { label: translate("Notes"), cell: (r) => r.notes ?? '—' },
+                                    { label: translate("Action"), cell: (r) => <RequestActions r={r} activeTables={activeTables} /> },
                                 ]}
                             />
                         </CardContent>
@@ -348,16 +338,16 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                 ) : (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Bookings for {day}</CardTitle>
+                            <CardTitle>{translate("Bookings for")} {day}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label="Online requests" rows={bookings} rowKey={(b) => String(b.booking_id)} empty="No bookings for this day." columns={[
-    { label: 'Ref', cell: (b) => <><strong>{b.booking_no}</strong></> },
-    { label: 'Guest', cell: (b) => <>{b.guest_name} ({b.party_size})
+                            <DataTable label={translate("Online requests")} rows={bookings} rowKey={(b) => String(b.booking_id)} empty={translate("No bookings for this day.")} columns={[
+    { label: translate("Ref"), cell: (b) => <><strong>{b.booking_no}</strong></> },
+    { label: translate("Guest"), cell: (b) => <>{b.guest_name} ({b.party_size})
                                                     {b.phone && <div className={muted}>{b.phone}</div>}</> },
-    { label: 'Time', cell: (b) => b.reserved_at },
-    { label: 'Table', cell: (b) => b.table_name ?? 'Any' },
-    { label: 'Status / Action', cell: (b) => <><BookingActions b={b} activeTables={activeTables} /></> },
+    { label: translate("Time"), cell: (b) => b.reserved_at },
+    { label: translate("Table"), cell: (b) => b.table_name ?? 'Any' },
+    { label: translate("Status / Action"), cell: (b) => <><BookingActions b={b} activeTables={activeTables} /></> },
 ]} />
                         </CardContent>
                     </Card>

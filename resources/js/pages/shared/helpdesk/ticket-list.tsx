@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Link } from "@inertiajs/react";
 import { DataTable, linkClass, StatusBadge } from "@/components/erp";
 import { dateTime } from "@/lib/format";
@@ -27,13 +28,13 @@ export function TicketTable({
 }) {
     return (
         <DataTable
-            label="Tickets"
+            label={translate("Tickets")}
             rows={tickets}
             rowKey={(t) => t.ticket_id}
-            empty="No tickets."
+            empty={translate("No tickets.")}
             columns={[
                 {
-                    label: "Ticket",
+                    label: translate("Ticket"),
                     cell: (t) => (
                         <>
                             <Link
@@ -48,24 +49,24 @@ export function TicketTable({
                     ),
                 },
                 {
-                    label: "Sent to",
+                    label: translate("Sent to"),
                     cell: (t) => `${t.department_name} · ${t.category_name}`,
                 },
                 ...(showPeople
                     ? [
                           {
-                              label: "Requested by",
+                              label: translate("Requested by"),
                               cell: (t: TicketRow) =>
                                   t.requester_name || "Staff",
                           },
                           {
-                              label: "Assigned to",
+                              label: translate("Assigned to"),
                               cell: (t: TicketRow) => t.assignee_name || "—",
                           },
                       ]
                     : []),
                 {
-                    label: "Status",
+                    label: translate("Status"),
                     cell: (t) => (
                         <span className="flex flex-wrap gap-1">
                             <StatusBadge status={t.status} />
@@ -76,7 +77,7 @@ export function TicketTable({
                         </span>
                     ),
                 },
-                { label: "Sent", cell: (t) => dateTime(t.created_at) },
+                { label: translate("Sent"), cell: (t) => dateTime(t.created_at) },
             ]}
         />
     );

@@ -27,12 +27,12 @@ final class SelfReviewService
         foreach ($appraisal['goals'] as $goal) {
             $value = (int) ($scores[$goal['goal_id']] ?? 0);
             if ($value < 1 || $value > 5) {
-                throw new RuleViolation('Rate yourself on every goal.');
+                throw new RuleViolation(__('Rate yourself on every goal.'));
             }
             $valid[$goal['goal_id']] = $value;
         }
         if (trim($comments) === '') {
-            throw new RuleViolation('Write a short comment about your work in this period.');
+            throw new RuleViolation(__('Write a short comment about your work in this period.'));
         }
 
         DB::transaction(function () use ($valid, $appraisal, $comments): void {

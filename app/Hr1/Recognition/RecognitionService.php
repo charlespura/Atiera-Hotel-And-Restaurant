@@ -30,7 +30,7 @@ final class RecognitionService
     {
         $from = DB::table('employees')->where('user_id', $actor->user_id)->first();
         if (! $from) {
-            throw new RuleViolation('Choose a co-worker to recognize.');
+            throw new RuleViolation(__('Choose a co-worker to recognize.'));
         }
 
         $recipient = DB::table('employees')
@@ -38,15 +38,15 @@ final class RecognitionService
             ->first();
 
         if (! $recipient || (int) $recipient->status > 2) {
-            throw new RuleViolation('Choose a co-worker to recognize.');
+            throw new RuleViolation(__('Choose a co-worker to recognize.'));
         }
         if ((string) $recipient->employee_id === (string) $from->employee_id) {
-            throw new RuleViolation('Recognize a co-worker, not yourself.');
+            throw new RuleViolation(__('Recognize a co-worker, not yourself.'));
         }
 
         $message = trim(mb_substr($message, 0, 500));
         if (! Lookups::typeIsActive('recognition_badge', $badge) || strlen($message) < 10) {
-            throw new RuleViolation('Choose a badge and write at least a short message (10+ characters).');
+            throw new RuleViolation(__('Choose a badge and write at least a short message (10+ characters).'));
         }
 
         $recognitionId = (string) Str::uuid();

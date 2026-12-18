@@ -2,6 +2,7 @@
 
 namespace App\Hr3\Timesheet;
 
+use App\Support\Format;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -46,7 +47,7 @@ final class TimesheetReportLayout
         $filterText = '';
         if (! empty($filters)) {
             $filterText .= '<div style="background-color:#f8f9fc; border-left:4px solid #4e73df; padding:10px 12px; margin-bottom:20px; font-size:9px;">';
-            $filterText .= '<strong style="color:#4e73df; font-size:10px;">📋 ACTIVE FILTERS:</strong><br>';
+            $filterText .= '<strong style="color:#4e73df; font-size:10px;">'.htmlspecialchars(__('📋 ACTIVE FILTERS:'), ENT_QUOTES, 'UTF-8').'</strong><br>';
             foreach ($filters as $key => $value) {
                 if (! empty($value)) {
                     $filterText .= '<span style="display:inline-block; background:#e3e6f0; padding:2px 8px; margin:2px 4px 2px 0; border-radius:12px; font-size:8px;">';
@@ -338,25 +339,25 @@ final class TimesheetReportLayout
             <!-- Main Content -->
             <div class="header">
                 <div class="company-name">ATIÉRA</div>
-                <div class="company-sub">Hotel and Restaurant • Since 2010</div>
-                <div class="report-title">EMPLOYEE TIMESHEET REPORT</div>
+                <div class="company-sub">'.htmlspecialchars(__('Hotel and Restaurant • Since 2010'), ENT_QUOTES, 'UTF-8').'</div>
+                <div class="report-title">'.htmlspecialchars(__('EMPLOYEE TIMESHEET REPORT'), ENT_QUOTES, 'UTF-8').'</div>
             </div>
 
             <div class="report-meta">
                 <div class="meta-item">
-                    <div class="meta-label">📅 Period Covered</div>
+                    <div class="meta-label">'.htmlspecialchars(__('📅 Period Covered'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="meta-value">'.(isset($_GET['start_date']) && ! empty($_GET['start_date']) ? date('M d, Y', strtotime($_GET['start_date'])) : 'ALL TIME').' — '.(isset($_GET['end_date']) && ! empty($_GET['end_date']) ? date('M d, Y', strtotime($_GET['end_date'])) : 'PRESENT').'</div>
                 </div>
                 <div class="meta-item">
-                    <div class="meta-label">🕒 Date Generated</div>
+                    <div class="meta-label">'.htmlspecialchars(__('🕒 Date Generated'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="meta-value">'.date('M d, Y h:i A').'</div>
                 </div>
                 <div class="meta-item">
-                    <div class="meta-label">👤 Prepared By</div>
+                    <div class="meta-label">'.htmlspecialchars(__('👤 Prepared By'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="meta-value">'.htmlspecialchars($userName).'</div>
                 </div>
                 <div class="meta-item">
-                    <div class="meta-label">📋 Report ID</div>
+                    <div class="meta-label">'.htmlspecialchars(__('📋 Report ID'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="meta-value">TS-'.date('Ymd-His').'</div>
                 </div>
             </div>
@@ -366,69 +367,69 @@ final class TimesheetReportLayout
             <!-- Executive Summary Cards -->
             <div class="summary-box">
                 <div class="summary-item">
-                    <div class="summary-label">Total Entries</div>
+                    <div class="summary-label">'.htmlspecialchars(__('Total Entries'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="summary-value">'.count($rows).'</div>
-                    <div class="summary-sub">Records</div>
+                    <div class="summary-sub">'.htmlspecialchars(__('Records'), ENT_QUOTES, 'UTF-8').'</div>
                 </div>
                 <div class="summary-item">
-                    <div class="summary-label">Total Hours</div>
+                    <div class="summary-label">'.htmlspecialchars(__('Total Hours'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="summary-value">'.number_format($totalWorkedHours, 1).'</div>
-                    <div class="summary-sub">Hours Worked</div>
+                    <div class="summary-sub">'.htmlspecialchars(__('Hours Worked'), ENT_QUOTES, 'UTF-8').'</div>
                 </div>
                 <div class="summary-item">
-                    <div class="summary-label">Daily Avg</div>
+                    <div class="summary-label">'.htmlspecialchars(__('Daily Avg'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="summary-value">'.number_format($totalWorkedHours / max(1, count($rows)), 1).'</div>
-                    <div class="summary-sub">Hrs/Entry</div>
+                    <div class="summary-sub">'.htmlspecialchars(__('Hrs/Entry'), ENT_QUOTES, 'UTF-8').'</div>
                 </div>
                 <div class="summary-item">
-                    <div class="summary-label">Overtime</div>
+                    <div class="summary-label">'.htmlspecialchars(__('Overtime'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="summary-value">'.number_format($totalOvertime, 1).'</div>
-                    <div class="summary-sub">Total Hrs</div>
+                    <div class="summary-sub">'.htmlspecialchars(__('Total Hrs'), ENT_QUOTES, 'UTF-8').'</div>
                 </div>
             </div>
 
             <!-- Status Distribution -->
             <div class="stats-grid">
                 <div class="stat-card green">
-                    <div class="stat-title">✓ APPROVED</div>
+                    <div class="stat-title">'.htmlspecialchars(__('✓ APPROVED'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="stat-number">'.$approvedCount.'</div>
                     <div style="font-size: 7pt; margin-top: 3px; color: #28a745;">'.number_format($approvedCount / max(1, count($rows)) * 100, 1).'%</div>
                 </div>
                 <div class="stat-card yellow">
-                    <div class="stat-title">⏳ PENDING</div>
+                    <div class="stat-title">'.htmlspecialchars(__('⏳ PENDING'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="stat-number">'.$pendingCount.'</div>
                     <div style="font-size: 7pt; margin-top: 3px; color: #856404;">'.number_format($pendingCount / max(1, count($rows)) * 100, 1).'%</div>
                 </div>
                 <div class="stat-card red">
-                    <div class="stat-title">✗ REJECTED</div>
+                    <div class="stat-title">'.htmlspecialchars(__('✗ REJECTED'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="stat-number">'.$rejectedCount.'</div>
                     <div style="font-size: 7pt; margin-top: 3px; color: #dc3545;">'.number_format($rejectedCount / max(1, count($rows)) * 100, 1).'%</div>
                 </div>
                 <div class="stat-card blue">
-                    <div class="stat-title">⚡ OVERTIME</div>
+                    <div class="stat-title">'.htmlspecialchars(__('⚡ OVERTIME'), ENT_QUOTES, 'UTF-8').'</div>
                     <div class="stat-number">'.number_format($totalOvertime, 1).'</div>
-                    <div style="font-size: 7pt; margin-top: 3px; color: #17a2b8;">Hours</div>
+                    <div style="font-size: 7pt; margin-top: 3px; color: #17a2b8;">'.htmlspecialchars(__('Hours'), ENT_QUOTES, 'UTF-8').'</div>
                 </div>
             </div>
 
             <!-- Timesheet Details Table - PORTRAIT OPTIMIZED -->
             <div style="margin-bottom: 8px;">
-                <h3 style="color: #1a3e60; border-bottom: 1px solid #cbb26a; padding-bottom: 3px; font-size: 11pt; font-weight: bold; text-transform: uppercase;">📋 TIMESHEET DETAILS</h3>
+                <h3 style="color: #1a3e60; border-bottom: 1px solid #cbb26a; padding-bottom: 3px; font-size: 11pt; font-weight: bold; text-transform: uppercase;">'.htmlspecialchars(__('📋 TIMESHEET DETAILS'), ENT_QUOTES, 'UTF-8').'</h3>
             </div>
 
             <table>
                 <thead>
                     <tr>
-                        <th width="11%">Employee</th>
-                        <th width="7%">Dept</th>
-                        <th width="8%">Position</th>
-                        <th width="9%">Work Date</th>
-                        <th width="7%">Total Hrs</th>
-                        <th width="5%">OT</th>
-                        <th width="5%">UT</th>
-                        <th width="5%">Break</th>
-                        <th width="7%">Status</th>
-                        <th width="36%">Remarks</th>
+                        <th width="11%">'.htmlspecialchars(__('Employee'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="7%">'.htmlspecialchars(__('Dept'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="8%">'.htmlspecialchars(__('Position'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="9%">'.htmlspecialchars(__('Work Date'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="7%">'.htmlspecialchars(__('Total Hrs'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="5%">'.htmlspecialchars(__('OT'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="5%">'.htmlspecialchars(__('UT'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="5%">'.htmlspecialchars(__('Break'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="7%">'.htmlspecialchars(__('Status'), ENT_QUOTES, 'UTF-8').'</th>
+                        <th width="36%">'.htmlspecialchars(__('Remarks'), ENT_QUOTES, 'UTF-8').'</th>
                     </tr>
                 </thead>
                 <tbody>';
@@ -493,8 +494,8 @@ final class TimesheetReportLayout
         } else {
             $html .= '<tr>
                 <td colspan="10" style="text-align: center; padding: 20px; color: #666;">
-                    <div style="font-size: 12pt; margin-bottom: 5px;">📭 No Records Found</div>
-                    <div style="font-size: 8pt;">No timesheet entries match the selected filter criteria.</div>
+                    <div style="font-size: 12pt; margin-bottom: 5px;">'.htmlspecialchars(__('📭 No Records Found'), ENT_QUOTES, 'UTF-8').'</div>
+                    <div style="font-size: 8pt;">'.htmlspecialchars(__('No timesheet entries match the selected filter criteria.'), ENT_QUOTES, 'UTF-8').'</div>
                 </td>
             </tr>';
         }
@@ -512,46 +513,46 @@ final class TimesheetReportLayout
                 <table style="width: 100%; border: none; margin: 0; background: transparent;">
                     <tr>
                         <td style="border: none; width: 50%; vertical-align: top; padding-right: 5px;">
-                            <strong style="font-size: 10pt; color: #1a3e60;">📊 HOURS SUMMARY</strong>
+                            <strong style="font-size: 10pt; color: #1a3e60;">'.htmlspecialchars(__('📊 HOURS SUMMARY'), ENT_QUOTES, 'UTF-8').'</strong>
                             <div style="margin-top: 5px;">
                                 <table style="width: 100%; border: none; font-size: 7.5pt; margin: 0;">
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Total Hours Worked:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Total Hours Worked:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.$totalFormatted.'</td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Total Overtime:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Total Overtime:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.number_format($totalOvertime, 2).' hrs</td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Total Undertime:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Total Undertime:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.number_format($totalUndertime, 2).' hrs</td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Total Break Hours:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Total Break Hours:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.number_format($totalBreakHours, 2).' hrs</td>
                                     </tr>
                                 </table>
                             </div>
                         </td>
                         <td style="border: none; width: 50%; vertical-align: top; padding-left: 5px;">
-                            <strong style="font-size: 10pt; color: #1a3e60;">📈 STATUS SUMMARY</strong>
+                            <strong style="font-size: 10pt; color: #1a3e60;">'.htmlspecialchars(__('📈 STATUS SUMMARY'), ENT_QUOTES, 'UTF-8').'</strong>
                             <div style="margin-top: 5px;">
                                 <table style="width: 100%; border: none; font-size: 7.5pt; margin: 0;">
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Approved:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Approved:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.$approvedCount.' ('.number_format($approvedCount / max(1, count($rows)) * 100, 1).'%)</td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Pending:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Pending:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.$pendingCount.' ('.number_format($pendingCount / max(1, count($rows)) * 100, 1).'%)</td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Rejected:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Rejected:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.$rejectedCount.' ('.number_format($rejectedCount / max(1, count($rows)) * 100, 1).'%)</td>
                                     </tr>
                                     <tr>
-                                        <td style="border: none; padding: 2px 0;">Overtime Rate:</td>
+                                        <td style="border: none; padding: 2px 0;">'.htmlspecialchars(__('Overtime Rate:'), ENT_QUOTES, 'UTF-8').'</td>
                                         <td style="border: none; text-align: right; font-weight: bold;">'.number_format(($totalOvertime > 0 ? ($totalOvertime / max(1, $totalWorkedHours) * 100) : 0), 1).'%</td>
                                     </tr>
                                 </table>
@@ -564,27 +565,27 @@ final class TimesheetReportLayout
         // Add signature section
         $html .= '<div class="signature-line">
                 <div style="text-align: center; margin-bottom: 15px;">
-                    <span style="background: #1a3e60; color: white; padding: 3px 15px; font-size: 8pt; letter-spacing: 1px;">CERTIFICATION AND APPROVAL</span>
+                    <span style="background: #1a3e60; color: white; padding: 3px 15px; font-size: 8pt; letter-spacing: 1px;">'.htmlspecialchars(__('CERTIFICATION AND APPROVAL'), ENT_QUOTES, 'UTF-8').'</span>
                 </div>
                 <table style="width: 100%; border: none; margin-top: 10px;">
                     <tr>
                         <td style="border: none; width: 33%; text-align: center;">
                             <div class="signature-line-space">_________________________</div>
                             <div style="font-weight: bold; color: #1a3e60; margin-top: 3px; font-size: 9pt;">'.htmlspecialchars($userName).'</div>
-                            <div style="font-size: 7pt; color: #666;">Prepared By</div>
+                            <div style="font-size: 7pt; color: #666;">'.htmlspecialchars(__('Prepared By'), ENT_QUOTES, 'UTF-8').'</div>
                             <div style="font-size: 6pt; color: #999;">'.date('M d, Y').'</div>
                         </td>
                         <td style="border: none; width: 34%; text-align: center;">
                             <div class="signature-line-space">_________________________</div>
-                            <div style="font-weight: bold; color: #1a3e60; margin-top: 3px; font-size: 9pt;">HR Department</div>
-                            <div style="font-size: 7pt; color: #666;">Reviewed By</div>
-                            <div style="font-size: 6pt; color: #999;">HR Manager</div>
+                            <div style="font-weight: bold; color: #1a3e60; margin-top: 3px; font-size: 9pt;">'.htmlspecialchars(__('HR Department'), ENT_QUOTES, 'UTF-8').'</div>
+                            <div style="font-size: 7pt; color: #666;">'.htmlspecialchars(__('Reviewed By'), ENT_QUOTES, 'UTF-8').'</div>
+                            <div style="font-size: 6pt; color: #999;">'.htmlspecialchars(__('HR Manager'), ENT_QUOTES, 'UTF-8').'</div>
                         </td>
                         <td style="border: none; width: 33%; text-align: center;">
                             <div class="signature-line-space">_________________________</div>
-                            <div style="font-weight: bold; color: #1a3e60; margin-top: 3px; font-size: 9pt;">Management</div>
-                            <div style="font-size: 7pt; color: #666;">Approved By</div>
-                            <div style="font-size: 6pt; color: #999;">General Manager</div>
+                            <div style="font-weight: bold; color: #1a3e60; margin-top: 3px; font-size: 9pt;">'.htmlspecialchars(__('Management'), ENT_QUOTES, 'UTF-8').'</div>
+                            <div style="font-size: 7pt; color: #666;">'.htmlspecialchars(__('Approved By'), ENT_QUOTES, 'UTF-8').'</div>
+                            <div style="font-size: 6pt; color: #999;">'.htmlspecialchars(__('General Manager'), ENT_QUOTES, 'UTF-8').'</div>
                         </td>
                     </tr>
                 </table>
@@ -594,7 +595,7 @@ final class TimesheetReportLayout
                 <table style="width: 100%; border: none;">
                     <tr>
                         <td style="border: none; text-align: left; width: 50%; font-size: 6pt;">
-                            <span style="background: #1a3e60; color: white; padding: 1px 6px;">CONFIDENTIAL</span>
+                            <span style="background: #1a3e60; color: white; padding: 1px 6px;">'.htmlspecialchars(__('CONFIDENTIAL'), ENT_QUOTES, 'UTF-8').'</span>
                         </td>
                         <td style="border: none; text-align: right; width: 50%; font-size: 6pt;">
                             Document No: TS-'.date('Ymd').'
@@ -628,14 +629,14 @@ final class TimesheetReportLayout
 
         // Add header with company info
         $sheet->setCellValue('A1', 'ATIÉRA HOTEL AND RESTAURANT');
-        $sheet->setCellValue('A2', 'EMPLOYEE TIMESHEET REPORT');
-        $sheet->setCellValue('A3', 'Generated: '.date('M d, Y h:i A'));
-        $sheet->setCellValue('A4', 'Prepared By: '.$userName);
+        $sheet->setCellValue('A2', __('EMPLOYEE TIMESHEET REPORT'));
+        $sheet->setCellValue('A3', __('Generated: :date', ['date' => Format::date(date('Y-m-d H:i:s'), 'M d, Y h:i A')]));
+        $sheet->setCellValue('A4', __('Prepared By: :name', ['name' => $userName]));
 
         // Add filter information
         $row = 6;
         if (! empty($filters)) {
-            $sheet->setCellValue('A'.$row, 'ACTIVE FILTERS:');
+            $sheet->setCellValue('A'.$row, __('ACTIVE FILTERS:'));
             $row++;
             foreach ($filters as $key => $value) {
                 if (! empty($value)) {
@@ -676,34 +677,34 @@ final class TimesheetReportLayout
         }
 
         // Add summary section
-        $sheet->setCellValue('A'.$row, 'SUMMARY STATISTICS');
+        $sheet->setCellValue('A'.$row, __('SUMMARY STATISTICS'));
         $row++;
-        $sheet->setCellValue('A'.$row, 'Total Entries:');
+        $sheet->setCellValue('A'.$row, __('Total Entries:'));
         $sheet->setCellValue('B'.$row, count($rows));
         $row++;
-        $sheet->setCellValue('A'.$row, 'Total Hours Worked:');
+        $sheet->setCellValue('A'.$row, __('Total Hours Worked:'));
         $sheet->setCellValue('B'.$row, number_format($totalWorkedHours, 2).' hrs');
         $row++;
-        $sheet->setCellValue('A'.$row, 'Total Overtime:');
+        $sheet->setCellValue('A'.$row, __('Total Overtime:'));
         $sheet->setCellValue('B'.$row, number_format($totalOvertime, 2).' hrs');
         $row++;
-        $sheet->setCellValue('A'.$row, 'Total Undertime:');
+        $sheet->setCellValue('A'.$row, __('Total Undertime:'));
         $sheet->setCellValue('B'.$row, number_format($totalUndertime, 2).' hrs');
         $row++;
-        $sheet->setCellValue('A'.$row, 'Total Break Hours:');
+        $sheet->setCellValue('A'.$row, __('Total Break Hours:'));
         $sheet->setCellValue('B'.$row, number_format($totalBreakHours, 2).' hrs');
         $row += 2;
 
         // Add status distribution
-        $sheet->setCellValue('A'.$row, 'STATUS DISTRIBUTION');
+        $sheet->setCellValue('A'.$row, __('STATUS DISTRIBUTION'));
         $row++;
-        $sheet->setCellValue('A'.$row, 'Approved:');
+        $sheet->setCellValue('A'.$row, __('Approved:'));
         $sheet->setCellValue('B'.$row, $approvedCount.' ('.number_format($approvedCount / max(1, count($rows)) * 100, 1).'%)');
         $row++;
-        $sheet->setCellValue('A'.$row, 'Pending:');
+        $sheet->setCellValue('A'.$row, __('Pending:'));
         $sheet->setCellValue('B'.$row, $pendingCount.' ('.number_format($pendingCount / max(1, count($rows)) * 100, 1).'%)');
         $row++;
-        $sheet->setCellValue('A'.$row, 'Rejected:');
+        $sheet->setCellValue('A'.$row, __('Rejected:'));
         $sheet->setCellValue('B'.$row, $rejectedCount.' ('.number_format($rejectedCount / max(1, count($rows)) * 100, 1).'%)');
         $row += 2;
 
@@ -711,7 +712,7 @@ final class TimesheetReportLayout
         $headers = ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks'];
         $col = 'A';
         foreach ($headers as $header) {
-            $sheet->setCellValue($col.$row, $header);
+            $sheet->setCellValue($col.$row, __($header));
             $col++;
         }
 

@@ -33,11 +33,11 @@ final class GradesController
                 if ($action === 'save') {
                     $grades->save($text('grade_id'), $text('code'), $text('name'), $num('min_salary'), $num('max_salary'));
 
-                    return redirect(self::BASE)->with('success', 'Salary grade saved.');
+                    return redirect(self::BASE)->with('success', __('Salary grade saved.'));
                 }
                 $grades->assign($text('position_id'), $text('grade'));
 
-                return redirect(self::BASE)->with('success', 'Position grade updated.');
+                return redirect(self::BASE)->with('success', __('Position grade updated.'));
             } catch (QueryException|RuleViolation $exception) {
                 $message = $exception instanceof RuleViolation ? $exception->getMessage() : 'That grade code already exists.';
 

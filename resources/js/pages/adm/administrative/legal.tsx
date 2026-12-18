@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -64,31 +65,31 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
     }
 
     const textFields = [
-        { field: 'counterparty', label: 'Party or agency', max: 200 },
-        { field: 'reference_no', label: 'Reference number', max: 100 },
-        { field: 'next_action', label: 'Next action', max: 255 },
+        { field: 'counterparty', label: translate("Party or agency"), max: 200 },
+        { field: 'reference_no', label: translate("Reference number"), max: 100 },
+        { field: 'next_action', label: translate("Next action"), max: 255 },
     ] as const;
     const dateFields = [
-        { field: 'start_date', label: 'Start or filing date' },
-        { field: 'end_date', label: 'End date or deadline' },
-        { field: 'next_action_date', label: 'Next action date' },
+        { field: 'start_date', label: translate("Start or filing date") },
+        { field: 'end_date', label: translate("End date or deadline") },
+        { field: 'next_action_date', label: translate("Next action date") },
     ] as const;
     const listFields = [
-        { field: 'supplier_id', label: 'LOG1 supplier', empty: 'No supplier', choices: options?.suppliers },
-        { field: 'department_id', label: 'Department', empty: 'Company-wide', choices: options?.departments },
-        { field: 'document_id', label: 'Linked record', empty: 'No linked record', choices: options?.documents },
+        { field: 'supplier_id', label: translate("LOG1 supplier"), empty: translate("No supplier"), choices: options?.suppliers },
+        { field: 'department_id', label: translate("Department"), empty: translate("Company-wide"), choices: options?.departments },
+        { field: 'document_id', label: translate("Linked record"), empty: translate("No linked record"), choices: options?.documents },
     ] as const;
 
     return <Card>
-        <CardHeader><CardTitle>{editing ? 'Edit legal item' : 'Add a contract, permit, or case'}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{editing ? translate("Edit legal item") : translate("Add a contract, permit, or case")}</CardTitle></CardHeader>
         <CardContent>
             <form onSubmit={submit} className="space-y-3">
-                <Field label={<>Type{canManageTypes && <> · <a className={link} href="/adm/administrative/legal-types">Manage types</a></>}</>} error={form.errors.type}>
+                <Field label={<>{translate("Type")}{canManageTypes && <>  {translate("·")} <a className={link} href="/adm/administrative/legal-types">{translate("Manage types")}</a></>}</>} error={form.errors.type}>
                     <select className={control} required value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                         {formTypes.map((type) => <option key={type}>{type}</option>)}
                     </select>
                 </Field>
-                <Field label="Title" error={form.errors.title}>
+                <Field label={translate("Title")} error={form.errors.title}>
                     <Input required maxLength={200} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
                 </Field>
                 {listFields.map(({ field, label, empty, choices }) => <Field key={field} label={label} error={form.errors[field]}>
@@ -103,15 +104,15 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
                 {dateFields.map(({ field, label }) => <Field key={field} label={label} error={form.errors[field]}>
                     <Input type="date" value={form.data[field]} onChange={(e) => form.setData(field, e.target.value)} />
                 </Field>)}
-                <Field label="Contract value" error={form.errors.amount}>
+                <Field label={translate("Contract value")} error={form.errors.amount}>
                     <Input type="number" min="0" step="0.01" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />
                 </Field>
-                {!editing && <Field label="First note (optional)" error={form.errors.note}>
+                {!editing && <Field label={translate("First note (optional)")} error={form.errors.note}>
                     <textarea className={control} rows={2} maxLength={5000} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
                 </Field>}
                 <div className="flex items-center gap-3">
-                    <Button disabled={form.processing}>Save legal item</Button>
-                    {editing && <Link className={link + ' text-sm'} href={pageUrl({ id: editing.matter_id })}>Cancel edit</Link>}
+                    <Button disabled={form.processing}>{translate("Save legal item")}</Button>
+                    {editing && <Link className={link + ' text-sm'} href={pageUrl({ id: editing.matter_id })}>{translate("Cancel edit")}</Link>}
                 </div>
             </form>
         </CardContent>
@@ -139,7 +140,7 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
     }
 
     return <>
-        <Link className={link + ' text-sm'} href={base}>All legal items</Link>
+        <Link className={link + ' text-sm'} href={base}>{translate("All legal items")}</Link>
         <div className="grid gap-5 lg:grid-cols-2">
             <Card>
                 <CardHeader><CardTitle className="flex flex-wrap items-center gap-2">{matter.title} <Badge variant="outline">{matter.type}</Badge> <Status matter={matter} /></CardTitle></CardHeader>
@@ -149,32 +150,32 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
                             <dt className="font-medium">{label}</dt><dd>{value}</dd>
                         </div>)}
                         {matter.document_id && matter.document_title && <>
-                            <dt className="font-medium">Linked record</dt>
+                            <dt className="font-medium">{translate("Linked record")}</dt>
                             <dd><a className={link} href={'/adm/administrative/records.php?id=' + encodeURIComponent(matter.document_id)}>{matter.document_title}</a></dd>
                         </>}
                     </dl>
                     {canManage && <div className="flex flex-wrap items-center gap-3">
-                        <Link className={link + ' text-sm'} href={pageUrl({ edit: matter.matter_id })}>Edit legal item</Link>
+                        <Link className={link + ' text-sm'} href={pageUrl({ edit: matter.matter_id })}>{translate("Edit legal item")}</Link>
                         <Button type="button" variant="outline" onClick={() => router.post(action + '/status', {
                             status: matter.status === 'Open' ? 'Closed' : 'Open',
-                        }, { preserveScroll: true })}>{matter.status === 'Open' ? 'Mark closed' : 'Reopen'}</Button>
+                        }, { preserveScroll: true })}>{matter.status === 'Open' ? translate("Mark closed") : translate("Reopen")}</Button>
                     </div>}
                 </CardContent>
             </Card>
             <Card>
-                <CardHeader><CardTitle>Notes and updates</CardTitle></CardHeader>
+                <CardHeader><CardTitle>{translate("Notes and updates")}</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     {canManage && <form onSubmit={addNote} className="space-y-3">
-                        <Field label="Add a note" error={form.errors.note}>
+                        <Field label={translate("Add a note")} error={form.errors.note}>
                             <textarea required className={control} rows={2} maxLength={5000} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
                         </Field>
-                        <Button disabled={form.processing}>Add note</Button>
+                        <Button disabled={form.processing}>{translate("Add note")}</Button>
                     </form>}
-                    {notes.length === 0 && <p className="text-sm text-muted-foreground">No notes yet.</p>}
+                    {notes.length === 0 && <p className="text-sm text-muted-foreground">{translate("No notes yet.")}</p>}
                     <ol className="space-y-3">
                         {notes.map((note) => <li key={note.note_id} className="border-t pt-3 text-sm">
                             <p className="whitespace-pre-wrap">{note.note}</p>
-                            <p className="text-muted-foreground">{note.created_by_name} · {note.created_at}</p>
+                            <p className="text-muted-foreground">{note.created_by_name}  {translate("·")} {note.created_at}</p>
                         </li>)}
                     </ol>
                 </CardContent>
@@ -188,27 +189,27 @@ export default function Legal(props: Props) {
     const filter = (kind: string, closed: boolean) => pageUrl({ type: kind, closed: closed ? '1' : '0' });
 
     return <>
-        <Head title={view?.title ?? 'Legal'} />
+        <Head title={view?.title ?? translate("Legal")} />
         <div className="space-y-5">
-            <PageTitle title="Legal" fallback />
+            <PageTitle title={translate("Legal")} fallback />
             <FlashMessage />
             {view ? <Detail key={view.matter_id} matter={view} canManage={canManage} notes={notes} /> :
                 <div className={canManage ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                     <Card>
-                        <CardHeader><CardTitle>Legal items</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{translate("Legal items")}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
-                            <nav aria-label="Filter legal items" className="hr-pills">
+                            <nav aria-label={translate("Filter legal items")} className="hr-pills">
                                 {['', ...types].map((kind) => <Link key={kind} href={filter(kind, showClosed)} preserveScroll aria-current={type === kind ? 'page' : undefined}
-                                    className={type === kind ? 'hr-pill is-active' : 'hr-pill'}>{kind || 'All'}</Link>)}
-                                <Link href={filter(type, !showClosed)} preserveScroll className={showClosed ? 'hr-pill is-active' : 'hr-pill'}>Show closed</Link>
+                                    className={type === kind ? 'hr-pill is-active' : 'hr-pill'}>{kind || translate("All")}</Link>)}
+                                <Link href={filter(type, !showClosed)} preserveScroll className={showClosed ? 'hr-pill is-active' : 'hr-pill'}>{translate("Show closed")}</Link>
                             </nav>
-                            {items.length === 0 && <p className="text-sm text-muted-foreground">No matching legal items.</p>}
+                            {items.length === 0 && <p className="text-sm text-muted-foreground">{translate("No matching legal items.")}</p>}
                             {items.map((matter) => <article key={matter.matter_id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
                                 <div className="space-y-1">
                                     <Link href={pageUrl({ id: matter.matter_id })} className={link}>{matter.title}</Link>
                                     <p>{[matter.type, matter.department_name ?? 'Company-wide', matter.counterparty].filter(Boolean).join(' · ')}</p>
-                                    {matter.end_date && <p>End or deadline: {matter.end_date}</p>}
-                                    {matter.next_action && <p>Next: {matter.next_action}{matter.next_action_date && ' · ' + matter.next_action_date}</p>}
+                                    {matter.end_date && <p>{translate("End or deadline:")} {matter.end_date}</p>}
+                                    {matter.next_action && <p>{translate("Next:")} {matter.next_action}{matter.next_action_date && ' · ' + matter.next_action_date}</p>}
                                 </div>
                                 <Status matter={matter} />
                             </article>)}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -54,26 +55,25 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
         <Panel
             title={
                 grade.grade_id
-                    ? `Edit grade: ${grade.code} · ${grade.name}`
-                    : 'Add grade'
+                    ? translate("Edit grade: :value1 · :value2", { value1: grade.code, value2: grade.name })
+                    : translate("Add grade")
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-                <Field label="Code">
+                <Field label={translate("Code")}>
                     <Input
                         required
                         maxLength={16}
-                        placeholder="SG-5"
+                        placeholder={translate("SG-5")}
                         value={form.data.code}
                         onChange={(e) => form.setData('code', e.target.value)}
                     />
                 </Field>
-                <Field label="Name">
+                <Field label={translate("Name")}>
                     <Input
                         required
                         maxLength={64}
@@ -81,7 +81,7 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                 </Field>
-                <Field label="Minimum">
+                <Field label={translate("Minimum")}>
                     <Input
                         required
                         type="number"
@@ -92,7 +92,7 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
                         }
                     />
                 </Field>
-                <Field label="Maximum">
+                <Field label={translate("Maximum")}>
                     <Input
                         required
                         type="number"
@@ -112,7 +112,7 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
                     </p>
                 )}
                 <div className="md:col-span-2">
-                    <Button disabled={form.processing}>Save</Button>
+                    <Button disabled={form.processing}>{translate("Save")}</Button>
                 </div>
             </form>
         </Panel>
@@ -135,18 +135,16 @@ export default function SalaryGrades({
 }: Props) {
     return (
         <>
-            <Head title="Salary grades" />
+            <Head title={translate("Salary grades")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <PageTitle title="Salary grades" fallback />
+                        <PageTitle title={translate("Salary grades")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Monthly ranges; employees outside their range are
-                            flagged.
-                        </p>
+                            {translate("Monthly ranges; employees outside their range are flagged.")}</p>
                     </div>
                     <Button asChild>
-                        <Link href={`${base}?edit=new`}>Add grade</Link>
+                        <Link href={`${base}?edit=new`}>{translate("Add grade")}</Link>
                     </Button>
                 </header>
                 <FlashMessage />
@@ -157,63 +155,61 @@ export default function SalaryGrades({
                     /></FormModal>
                 )}
                 <DataTable
-                    label="Salary grades"
+                    label={translate("Salary grades")}
                     rows={grades}
                     rowKey={(grade) => grade.grade_id}
-                    empty="No salary grades yet."
+                    empty={translate("No salary grades yet.")}
                     columns={[
                         {
-                            label: 'Grade',
+                            label: translate("Grade"),
                             cell: (grade) => (
                                 <>
-                                    <strong>{grade.code}</strong> · {grade.name}
+                                    <strong>{grade.code}</strong>  {translate("·")} {grade.name}
                                 </>
                             ),
                         },
                         {
-                            label: 'Range',
+                            label: translate("Range"),
                             numeric: true,
                             cell: (grade) =>
                                 `${money(grade.min_salary)} – ${money(grade.max_salary)}`,
                         },
                         {
-                            label: 'Positions',
+                            label: translate("Positions"),
                             numeric: true,
                             cell: (grade) => Number(grade.positions),
                         },
                         {
-                            label: 'Employees',
+                            label: translate("Employees"),
                             cell: (grade) => (
                                 <>
                                     {Number(grade.employees)}
                                     {Number(grade.outside) > 0 && (
                                         <>
                                             {' '}
-                                            · <StatusBadge status="Hold" />{' '}
-                                            {Number(grade.outside)} outside
-                                            range
-                                        </>
+                                            {translate("·")} <StatusBadge status="Hold" />{' '}
+                                            {Number(grade.outside)}  {translate("outside range")}</>
                                     )}
                                 </>
                             ),
                         },
                         {
-                            label: 'Actions',
+                            label: translate("Actions"),
                             cell: (grade) => (
-                                <RowActionLink kind="edit" label={`Edit ${grade.code}`} href={`${base}?edit=${grade.grade_id}`} />
+                                <RowActionLink kind="edit" label={translate("Edit :value1", { value1: grade.code })} href={`${base}?edit=${grade.grade_id}`} />
                             ),
                         },
                     ]}
                 />
-                <h2 className="text-lg font-semibold">Position grades</h2>
+                <h2 className="text-lg font-semibold">{translate("Position grades")}</h2>
                 <DataTable
-                    label="Position grades"
+                    label={translate("Position grades")}
                     rows={positions}
                     rowKey={(position) => position.position_id}
-                    empty="No positions yet."
+                    empty={translate("No positions yet.")}
                     columns={[
                         {
-                            label: 'Position',
+                            label: translate("Position"),
                             cell: (position) => (
                                 <>
                                     {position.title}{' '}
@@ -224,10 +220,10 @@ export default function SalaryGrades({
                             ),
                         },
                         {
-                            label: 'Grade',
+                            label: translate("Grade"),
                             cell: (position) => (
                                 <select
-                                    aria-label={`Grade of ${position.title}`}
+                                    aria-label={translate("Grade of :value1", { value1: position.title })}
                                     className={selectClass + ' max-w-48'}
                                     value={position.grade ?? ''}
                                     onChange={(e) =>

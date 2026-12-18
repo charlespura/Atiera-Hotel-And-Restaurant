@@ -96,7 +96,7 @@ final class ProbationController
             try {
                 $this->probation->submit($review, $employee, $user, (int) $data['rating'], $data['recommendation'], $data['comments']);
 
-                return redirect($url)->with('success', 'Review submitted for HR approval.');
+                return redirect($url)->with('success', __('Review submitted for HR approval.'));
             } catch (RuleViolation $exception) {
                 return redirect($url)->with('danger', $exception->getMessage());
             }
@@ -104,15 +104,15 @@ final class ProbationController
 
         abort_unless($this->access->can($user, 'probation.review.approve', $target), 403);
         if ($review['status'] !== 'Submitted') {
-            return redirect($url)->with('warning', 'This review is not waiting for approval.');
+            return redirect($url)->with('warning', __('This review is not waiting for approval.'));
         }
         if ((string) ($review['reviewed_by'] ?? '') === $user->user_id) {
-            return redirect($url)->with('danger', 'You wrote this review, so another approver must approve it.');
+            return redirect($url)->with('danger', __('You wrote this review, so another approver must approve it.'));
         }
         if ($input['action'] === 'return') {
             $this->probation->returnToManager($review);
 
-            return redirect($url)->with('info', 'Review returned to the manager.');
+            return redirect($url)->with('info', __('Review returned to the manager.'));
         }
         [$type, $message, $link] = $this->probation->approve($review, $employee, $user);
 

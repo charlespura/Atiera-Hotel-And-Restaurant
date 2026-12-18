@@ -73,10 +73,10 @@ final class PlanService
     public function create(string $positionId, string $incumbent, string $risk, string $notes): void
     {
         if (! Db::val('SELECT 1 FROM positions WHERE position_id = ?', [$positionId])) {
-            throw new RuleViolation('Choose a valid key position.');
+            throw new RuleViolation(__('Choose a valid key position.'));
         }
         if ($incumbent !== '' && ! Db::val('SELECT 1 FROM employees WHERE employee_id = ?', [$incumbent])) {
-            throw new RuleViolation('Choose a valid incumbent.');
+            throw new RuleViolation(__('Choose a valid incumbent.'));
         }
 
         Db::exec('INSERT INTO succession_plans (plan_id, position_id, incumbent_employee_id, risk, notes) VALUES (?, ?, ?, ?, ?)',
@@ -87,14 +87,14 @@ final class PlanService
     public function saveCandidate(string $planId, string $employeeId, string $readiness, string $developmentPlan): void
     {
         if (! Db::val('SELECT 1 FROM succession_plans WHERE plan_id = ?', [$planId])) {
-            throw new RuleViolation('Succession plan not found.');
+            throw new RuleViolation(__('Succession plan not found.'));
         }
         $candidate = Db::one("SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name,
                 p.title AS position_title, COALESCE(p.department_id, inc.department_id) AS plan_department_id
             FROM employees e JOIN succession_plans sp ON sp.plan_id = ? JOIN positions p ON p.position_id = sp.position_id
             LEFT JOIN employees inc ON inc.employee_id = sp.incumbent_employee_id WHERE e.employee_id = ?", [$planId, $employeeId]);
         if (! $candidate) {
-            throw new RuleViolation('Choose a valid candidate.');
+            throw new RuleViolation(__('Choose a valid candidate.'));
         }
 
         $readiness = in_array($readiness, self::READINESS, true) ? $readiness : '1-2 years';

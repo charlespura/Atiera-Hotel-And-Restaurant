@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
@@ -53,26 +54,26 @@ function PositionForm({
         form.post(base, { preserveScroll: true, onSuccess: onClose });
     }
     return (
-        <FormModal title={row ? `Edit ${row.title}` : "Add position"} onClose={onClose}>
+        <FormModal title={row ? translate("Edit :value1", { value1: row.title }) : translate("Add position")} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
-                <Field label="Code">
+                <Field label={translate("Code")}>
                     <Input
                         required
                         value={form.data.code}
                         onChange={(e) => form.setData("code", e.target.value)}
                     />
                 </Field>
-                <Field label="Title">
+                <Field label={translate("Title")}>
                     <Input
                         required
                         value={form.data.title}
                         onChange={(e) => form.setData("title", e.target.value)}
                     />
                 </Field>
-                <Field label="Department" error={form.errors.department_id}>
+                <Field label={translate("Department")} error={form.errors.department_id}>
                     <Select
                         required
-                        blank="Select department"
+                        blank={translate("Select department")}
                         options={departments.map((d) => ({
                             value: d.department_id,
                             label: d.name,
@@ -83,13 +84,13 @@ function PositionForm({
                         }
                     />
                 </Field>
-                <Field label="Grade">
+                <Field label={translate("Grade")}>
                     <Input
                         value={form.data.grade}
                         onChange={(e) => form.setData("grade", e.target.value)}
                     />
                 </Field>
-                <Field label="Hours per week">
+                <Field label={translate("Hours per week")}>
                     <Input
                         type="number"
                         step="0.01"
@@ -102,7 +103,7 @@ function PositionForm({
                         }
                     />
                 </Field>
-                <ModalFooter onCancel={onClose} processing={form.processing} label={row ? "Save" : "Add"} />
+                <ModalFooter onCancel={onClose} processing={form.processing} label={row ? translate("Save") : translate("Add")} />
             </form>
         </FormModal>
     );
@@ -117,7 +118,7 @@ export default function PositionTypes({
 }) {
     const [editing, setEditing] = useState<Position | "new" | null>(null);
     function remove(row: Position) {
-        if (window.confirm(`Delete ${row.title}?`)) {
+        if (window.confirm(translate("Delete :value1?", { value1: row.title }))) {
             router.post(
                 base,
                 { delete: row.position_id },
@@ -127,41 +128,40 @@ export default function PositionTypes({
     }
     return (
         <>
-            <Head title="Position types" />
+            <Head title={translate("Position types")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <PageTitle title="Position types" fallback />
+                    <PageTitle title={translate("Position types")} fallback />
                     <Button onClick={() => setEditing("new")}>
-                        Add position
-                    </Button>
+                        {translate("Add position")}</Button>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Positions"
+                        label={translate("Positions")}
                         rows={rows}
                         rowKey={(row) => row.position_id}
-                        empty="No positions yet."
+                        empty={translate("No positions yet.")}
                         columns={[
-                            { label: "Code", cell: (row) => row.code },
-                            { label: "Title", cell: (row) => row.title },
+                            { label: translate("Code"), cell: (row) => row.code },
+                            { label: translate("Title"), cell: (row) => row.title },
                             {
-                                label: "Department",
+                                label: translate("Department"),
                                 cell: (row) =>
                                     row.department_name ?? "Unassigned",
                             },
-                            { label: "Grade", cell: (row) => row.grade },
+                            { label: translate("Grade"), cell: (row) => row.grade },
                             {
-                                label: "Hours/Week",
+                                label: translate("Hours/Week"),
                                 numeric: true,
                                 cell: (row) => row.default_hours_per_week,
                             },
                             {
-                                label: "Created At",
+                                label: translate("Created At"),
                                 cell: (row) => row.created_at,
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (row) => (
                                     <div className="flex gap-2">
                                         <RowAction kind="edit"

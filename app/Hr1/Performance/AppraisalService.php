@@ -88,10 +88,10 @@ final class AppraisalService
     public function createCycle(User $user, string $name, string $type, ?string $start, ?string $end, ?string $due): array
     {
         if (trim($name) === '' || ! Lookups::typeIsActive('appraisal_cycle', $type) || ! $start || ! $end || ! $due) {
-            throw new RuleViolation('Fill in the name, type, period and due date.');
+            throw new RuleViolation(__('Fill in the name, type, period and due date.'));
         }
         if ($end < $start || $due < $start) {
-            throw new RuleViolation('The period end and due date must be after the period start.');
+            throw new RuleViolation(__('The period end and due date must be after the period start.'));
         }
 
         $people = DB::table('employees as e')->leftJoin('contract_types as ct', 'ct.contract_type_id', '=', 'e.contract_type_id')
@@ -112,7 +112,7 @@ final class AppraisalService
             });
         } catch (QueryException $exception) {
             if (str_contains(strtolower($exception->getMessage()), 'unique') || str_contains(strtolower($exception->getMessage()), 'duplicate')) {
-                throw new RuleViolation('A cycle with this name already exists.');
+                throw new RuleViolation(__('A cycle with this name already exists.'));
             }
             throw $exception;
         }
@@ -139,10 +139,10 @@ final class AppraisalService
         $usedWeight = array_sum(array_column($appraisal['goals'], 'weight'));
         $title = trim($title);
         if ($title === '' || $weight < 5 || $weight > 100) {
-            throw new RuleViolation('Give the goal a title and a weight from 5 to 100%.');
+            throw new RuleViolation(__('Give the goal a title and a weight from 5 to 100%.'));
         }
         if ($usedWeight + $weight > 100) {
-            throw new RuleViolation('Weights cannot go over 100%. '.(100 - $usedWeight).'% is left.');
+            throw new RuleViolation(__('Weights cannot go over 100%. :value1% is left.', ['value1' => 100 - $usedWeight]));
         }
         DB::table('appraisal_goals')->insert([
             'goal_id' => (string) Str::uuid(), 'appraisal_id' => $appraisal['appraisal_id'],
@@ -159,7 +159,7 @@ final class AppraisalService
     public function loadStandard(array $appraisal): void
     {
         if ($appraisal['goals'] !== []) {
-            throw new RuleViolation('Remove the existing goals first.');
+            throw new RuleViolation(__('Remove the existing goals first.'));
         }
         foreach (self::STANDARD_KPIS as $index => [$title, $measure, $weight]) {
             DB::table('appraisal_goals')->insert([
@@ -174,7 +174,7 @@ final class AppraisalService
     {
         $usedWeight = array_sum(array_column($appraisal['goals'], 'weight'));
         if ($appraisal['goals'] === [] || $usedWeight !== 100) {
-            throw new RuleViolation("Goal weights must add up to exactly 100% (now {$usedWeight}%).");
+            throw new RuleViolation(__('Goal weights must add up to exactly 100% (now :value1%).', ['value1' => $usedWeight]));
         }
         if (! empty($employee['user_id'])) {
             DB::table('appraisals')->where('appraisal_id', $appraisal['appraisal_id'])->update(['status' => 'Self-review']);
@@ -202,7 +202,7 @@ final class AppraisalService
         unset($goal);
         $score = self::weightedScore($goals);
         if ($score === null || ! in_array($recommendation, self::RECOMMENDATIONS, true) || trim($strengths) === '' || trim($improvements) === '') {
-            throw new RuleViolation('Rate every goal and fill in strengths, areas to improve and a recommendation.');
+            throw new RuleViolation(__('Rate every goal and fill in strengths, areas to improve and a recommendation.'));
         }
         $summary = AttendanceSummary::since($employee, (string) $appraisal['period_start']);
         DB::transaction(function () use ($goals, $appraisal, $score, $recommendation, $summary, $user, $strengths, $improvements): void {
@@ -265,7 +265,7 @@ final class AppraisalService
     {
         $note = trim($note);
         if ($note === '') {
-            throw new RuleViolation('Tell the manager what to fix.');
+            throw new RuleViolation(__('Tell the manager what to fix.'));
         }
         $note = mb_substr($note, 0, 500);
         DB::table('appraisals')->where('appraisal_id', $appraisal['appraisal_id'])->update(['status' => 'Returned', 'return_note' => $note]);

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
@@ -36,23 +37,23 @@ function DepartmentForm({
         form.post(base, { preserveScroll: true, onSuccess: onClose });
     }
     return (
-        <FormModal title={row ? `Edit ${row.name}` : "Add department"} onClose={onClose}>
+        <FormModal title={row ? translate("Edit :value1", { value1: row.name }) : translate("Add department")} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
-                <Field label="Code">
+                <Field label={translate("Code")}>
                     <Input
                         required
                         value={form.data.code}
                         onChange={(e) => form.setData("code", e.target.value)}
                     />
                 </Field>
-                <Field label="Name">
+                <Field label={translate("Name")}>
                     <Input
                         required
                         value={form.data.name}
                         onChange={(e) => form.setData("name", e.target.value)}
                     />
                 </Field>
-                <Field label="Description">
+                <Field label={translate("Description")}>
                     <textarea
                         className="hr-input min-h-20 w-full"
                         value={form.data.description}
@@ -61,7 +62,7 @@ function DepartmentForm({
                         }
                     />
                 </Field>
-                <ModalFooter onCancel={onClose} processing={form.processing} label={row ? "Save" : "Add"} />
+                <ModalFooter onCancel={onClose} processing={form.processing} label={row ? translate("Save") : translate("Add")} />
             </form>
         </FormModal>
     );
@@ -70,7 +71,7 @@ function DepartmentForm({
 export default function DepartmentTypes({ rows }: { rows: Department[] }) {
     const [editing, setEditing] = useState<Department | "new" | null>(null);
     function remove(row: Department) {
-        if (window.confirm(`Delete ${row.name}?`)) {
+        if (window.confirm(translate("Delete :value1?", { value1: row.name }))) {
             router.post(
                 base,
                 { delete: row.department_id },
@@ -80,31 +81,30 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
     }
     return (
         <>
-            <Head title="Department types" />
+            <Head title={translate("Department types")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <PageTitle title="Department types" fallback />
+                    <PageTitle title={translate("Department types")} fallback />
                     <Button onClick={() => setEditing("new")}>
-                        Add department
-                    </Button>
+                        {translate("Add department")}</Button>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Departments"
+                        label={translate("Departments")}
                         rows={rows}
                         rowKey={(row) => row.department_id}
-                        empty="No departments yet."
+                        empty={translate("No departments yet.")}
                         columns={[
-                            { label: "Code", cell: (row) => row.code },
-                            { label: "Name", cell: (row) => row.name },
+                            { label: translate("Code"), cell: (row) => row.code },
+                            { label: translate("Name"), cell: (row) => row.name },
                             {
-                                label: "Description",
+                                label: translate("Description"),
                                 cell: (row) => row.description,
                             },
-                            { label: "Created", cell: (row) => row.created_at },
+                            { label: translate("Created"), cell: (row) => row.created_at },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (row) => (
                                     <div className="flex gap-2">
                                         <RowAction kind="edit"

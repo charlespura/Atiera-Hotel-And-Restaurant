@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SidebarIcon } from './sidebar-icon';
@@ -165,14 +166,14 @@ export function Sidebar({
             id="sidebar"
             ref={aside}
             className={`app-sidebar${collapsed ? ' collapsed' : ''}${open ? ' sidebar-open' : ''}`}
-            aria-label="Main navigation"
+            aria-label={translate("Main navigation")}
             inert={phone && !open ? true : undefined}
         >
             <div className="sidebar-brand">
                 <Link
                     href={shell.dashboard}
                     className="sidebar-brand-link"
-                    aria-label="ATIERA Hotel & Restaurant dashboard"
+                    aria-label={translate("ATIERA Hotel & Restaurant dashboard")}
                 >
                     <span className="sidebar-brand-mark">
                         <img
@@ -191,7 +192,7 @@ export function Sidebar({
                     ref={closeButton}
                     type="button"
                     className="sidebar-mobile-close"
-                    aria-label="Close navigation"
+                    aria-label={translate("Close navigation")}
                     onClick={onClose}
                 >
                     <SidebarIcon name="close" />
@@ -203,14 +204,14 @@ export function Sidebar({
                     aria-controls="sidebar"
                     aria-expanded={!collapsed}
                     aria-label={
-                        collapsed ? 'Expand navigation' : 'Collapse navigation'
+                        collapsed ? translate("Expand navigation") : translate("Collapse navigation")
                     }
                     onClick={() => setCollapsed(!collapsed)}
                 >
                     <SidebarIcon name="chevron" />
                 </button>
             </div>
-            <nav className="sidebar-navigation" aria-label="Workspace">
+            <nav className="sidebar-navigation" aria-label={translate("Workspace")}>
                 <SidebarSearch onExpand={expand} sections={shell.sections} tabs={shell.tabs} />
                 {shell.sections.map((section) => {
                     const isFolded = folded.includes(section.key);

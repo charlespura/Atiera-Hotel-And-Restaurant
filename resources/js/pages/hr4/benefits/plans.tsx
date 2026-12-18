@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -79,25 +80,23 @@ function PlanForm({
     }
     const typeLabel = canManageTypes ? (
         <>
-            Type ·{' '}
+            {translate("Type ·")}{' '}
             <a className={linkClass} href="/hr4/benefits/types">
-                Manage types
-            </a>
+                {translate("Manage types")}</a>
         </>
     ) : (
         'Type'
     );
     return (
         <Panel
-            title={plan.plan_id ? `Edit plan: ${plan.name}` : 'Add plan'}
+            title={plan.plan_id ? translate("Edit plan: :value1", { value1: plan.name }) : translate("Add plan")}
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-                <Field label="Name" className="md:col-span-2">
+                <Field label={translate("Name")} className="md:col-span-2">
                     <Input
                         required
                         maxLength={128}
@@ -105,7 +104,7 @@ function PlanForm({
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                 </Field>
-                <Field label="Provider">
+                <Field label={translate("Provider")}>
                     <Input
                         maxLength={128}
                         value={form.data.provider}
@@ -123,11 +122,10 @@ function PlanForm({
                     />
                     {types.length === 0 && (
                         <small className="text-muted-foreground">
-                            No active types are configured.
-                        </small>
+                            {translate("No active types are configured.")}</small>
                     )}
                 </Field>
-                <Field label="Coverage" className="md:col-span-2">
+                <Field label={translate("Coverage")} className="md:col-span-2">
                     <textarea
                         className="hr-input w-full"
                         rows={2}
@@ -137,7 +135,7 @@ function PlanForm({
                         }
                     />
                 </Field>
-                <Field label="Employee share / month">
+                <Field label={translate("Employee share / month")}>
                     <Input
                         type="number"
                         step="0.01"
@@ -148,7 +146,7 @@ function PlanForm({
                         }
                     />
                 </Field>
-                <Field label="Employer share / month">
+                <Field label={translate("Employer share / month")}>
                     <Input
                         type="number"
                         step="0.01"
@@ -170,8 +168,7 @@ function PlanForm({
                             )
                         }
                     />
-                    Open for enrollment
-                </label>
+                    {translate("Open for enrollment")}</label>
                 {form.errors.name && (
                     <p
                         role="alert"
@@ -181,7 +178,7 @@ function PlanForm({
                     </p>
                 )}
                 <div className="md:col-span-2">
-                    <Button disabled={form.processing}>Save</Button>
+                    <Button disabled={form.processing}>{translate("Save")}</Button>
                 </div>
             </form>
         </Panel>
@@ -209,12 +206,12 @@ function EnrollForm({
         });
     }
     return (
-        <Panel title="Enroll an employee">
+        <Panel title={translate("Enroll an employee")}>
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Employee">
+                <Field label={translate("Employee")}>
                     <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
                 </Field>
-                <Field label="Plan">
+                <Field label={translate("Plan")}>
                     <Select
                         required
                         blank=""
@@ -230,7 +227,7 @@ function EnrollForm({
                         }
                     />
                 </Field>
-                <Field label="Dependents">
+                <Field label={translate("Dependents")}>
                     <Input
                         type="number"
                         min="0"
@@ -241,7 +238,7 @@ function EnrollForm({
                         }
                     />
                 </Field>
-                <Button disabled={form.processing}>Enroll (active now)</Button>
+                <Button disabled={form.processing}>{translate("Enroll (active now)")}</Button>
             </form>
         </Panel>
     );
@@ -269,18 +266,16 @@ export default function BenefitPlans({
 }: Props) {
     return (
         <>
-            <Head title="Benefit plans" />
+            <Head title={translate("Benefit plans")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <PageTitle title="HMO and benefit plans" fallback />
+                        <PageTitle title={translate("HMO and benefit plans")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Employee share is deducted from payroll (half per
-                            semi-monthly payslip).
-                        </p>
+                            {translate("Employee share is deducted from payroll (half per semi-monthly payslip).")}</p>
                     </div>
                     <Button asChild>
-                        <Link href={`${base}?edit=new`}>Add plan</Link>
+                        <Link href={`${base}?edit=new`}>{translate("Add plan")}</Link>
                     </Button>
                 </header>
                 <FlashMessage />
@@ -296,13 +291,13 @@ export default function BenefitPlans({
                 <div className="hr-split hr-split-form">
                     <div className="min-w-0 space-y-4">
                         <DataTable
-                            label="Plans"
+                            label={translate("Plans")}
                             rows={plans}
                             rowKey={(plan) => plan.plan_id}
-                            empty="No plans yet."
+                            empty={translate("No plans yet.")}
                             columns={[
                                 {
-                                    label: 'Plan',
+                                    label: translate("Plan"),
                                     cell: (plan) => (
                                         <>
                                             <strong>{plan.name}</strong>{' '}
@@ -311,61 +306,61 @@ export default function BenefitPlans({
                                             )}
                                             <br />
                                             <small className="text-muted-foreground">
-                                                {plan.provider} ·{' '}
+                                                {plan.provider}  {translate("·")}{' '}
                                                 {plan.coverage}
                                             </small>
                                         </>
                                     ),
                                 },
-                                { label: 'Type', cell: (plan) => plan.type },
+                                { label: translate("Type"), cell: (plan) => plan.type },
                                 {
-                                    label: 'Employee / employer per month',
+                                    label: translate("Employee / employer per month"),
                                     numeric: true,
                                     cell: (plan) =>
                                         `${money(plan.employee_share)} / ${money(plan.employer_share)}`,
                                 },
                                 {
-                                    label: 'Members',
+                                    label: translate("Members"),
                                     numeric: true,
                                     cell: (plan) => Number(plan.members),
                                 },
                                 {
-                                    label: 'Actions',
+                                    label: translate("Actions"),
                                     cell: (plan) => (
-                                        <RowActionLink kind="edit" label={`Edit ${plan.name}`} href={`${base}?edit=${plan.plan_id}`} />
+                                        <RowActionLink kind="edit" label={translate("Edit :value1", { value1: plan.name })} href={`${base}?edit=${plan.plan_id}`} />
                                     ),
                                 },
                             ]}
                         />
-                        <h2 className="text-lg font-semibold">Enrollments</h2>
+                        <h2 className="text-lg font-semibold">{translate("Enrollments")}</h2>
                         <DataTable
-                            label="Enrollments"
+                            label={translate("Enrollments")}
                             rows={enrollments}
                             rowKey={(row) => row.enrollment_id}
-                            empty="No enrollments yet."
+                            empty={translate("No enrollments yet.")}
                             columns={[
                                 {
-                                    label: 'Employee',
+                                    label: translate("Employee"),
                                     cell: (row) => row.employee,
                                 },
-                                { label: 'Plan', cell: (row) => row.plan_name },
+                                { label: translate("Plan"), cell: (row) => row.plan_name },
                                 {
-                                    label: 'Dependents',
+                                    label: translate("Dependents"),
                                     numeric: true,
                                     cell: (row) => Number(row.dependents),
                                 },
                                 {
-                                    label: 'Requested',
+                                    label: translate("Requested"),
                                     cell: (row) => date(row.requested_at),
                                 },
                                 {
-                                    label: 'Status',
+                                    label: translate("Status"),
                                     cell: (row) => (
                                         <StatusBadge status={row.status} />
                                     ),
                                 },
                                 {
-                                    label: 'Actions',
+                                    label: translate("Actions"),
                                     cell: (row) =>
                                         row.status === 'Pending' ? (
                                             <div className="flex gap-2">
@@ -375,8 +370,7 @@ export default function BenefitPlans({
                                                         decide(row, 'approve')
                                                     }
                                                 >
-                                                    Approve
-                                                </Button>
+                                                    {translate("Approve")}</Button>
                                                 <Button
                                                     size="sm"
                                                     variant="destructive"
@@ -384,8 +378,7 @@ export default function BenefitPlans({
                                                         decide(row, 'reject')
                                                     }
                                                 >
-                                                    Reject
-                                                </Button>
+                                                    {translate("Reject")}</Button>
                                             </div>
                                         ) : row.status === 'Active' ? (
                                             <Button
@@ -395,8 +388,7 @@ export default function BenefitPlans({
                                                     decide(row, 'cancel')
                                                 }
                                             >
-                                                Cancel
-                                            </Button>
+                                                {translate("Cancel")}</Button>
                                         ) : null,
                                 },
                             ]}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
@@ -87,12 +88,12 @@ export default function PublishRoster({
 
     return (
         <>
-            <Head title="Publish roster" />
+            <Head title={translate("Publish roster")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Publish roster" fallback />
+                    <PageTitle title={translate("Publish roster")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        {overview.department} ·{' '}
+                        {overview.department}  {translate("·")}{' '}
                         {dateLabel(monday, {
                             month: 'long',
                             day: 'numeric',
@@ -116,7 +117,7 @@ export default function PublishRoster({
                         >
                             {allDepartments && (
                                 <label className="space-y-1 text-sm">
-                                    <span>Department</span>
+                                    <span>{translate("Department")}</span>
                                     <select
                                         name="department"
                                         defaultValue={departmentId}
@@ -134,7 +135,7 @@ export default function PublishRoster({
                                 </label>
                             )}
                             <label className="space-y-1 text-sm">
-                                <span>Week of</span>
+                                <span>{translate("Week of")}</span>
                                 <Input
                                     type="date"
                                     name="week"
@@ -142,13 +143,13 @@ export default function PublishRoster({
                                     defaultValue={monday}
                                 />
                             </label>
-                            <Button type="submit">Show</Button>
+                            <Button type="submit">{translate("Show")}</Button>
                             <Button asChild variant="outline">
-                                <Link href={base}>Next week</Link>
+                                <Link href={base}>{translate("Next week")}</Link>
                             </Button>
                         </form>
                         <nav
-                            aria-label="Upcoming roster weeks"
+                            aria-label={translate("Upcoming roster weeks")}
                             className="mt-4 flex flex-wrap gap-2"
                         >
                             {upcoming.map((item) => {
@@ -167,7 +168,7 @@ export default function PublishRoster({
                                         href={`${base}?${query.toString()}`}
                                         className={`rounded border px-3 py-1.5 text-sm ${item.monday === monday ? 'border-primary bg-primary/10' : 'border-border'}`}
                                     >
-                                        {dateLabel(item.monday)} · {label}
+                                        {dateLabel(item.monday)}  {translate("·")} {label}
                                     </Link>
                                 );
                             })}
@@ -223,22 +224,19 @@ export default function PublishRoster({
                         role="status"
                         className="rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
                     >
-                        {week.no_schedule.length} employee(s) have nothing
-                        scheduled this week:{' '}
+                        {week.no_schedule.length}  {translate("employee(s) have nothing scheduled this week:")}{' '}
                         {week.no_schedule.slice(0, 8).join(', ')}
                         {week.no_schedule.length > 8 ? '…' : ''}.{' '}
                         <Link className="underline" href="/hr3/shift/no-shift">
-                            Assign them
-                        </Link>{' '}
-                        or give rest days.
-                    </p>
+                            {translate("Assign them")}</Link>{' '}
+                        {translate("or give rest days.")}</p>
                 )}
                 {Object.keys(week.gaps).length > 0 && (
                     <p
                         role="status"
                         className="rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
                     >
-                        The staffing planner needs more people on{' '}
+                        {translate("The staffing planner needs more people on")}{' '}
                         {Object.entries(week.gaps)
                             .map(
                                 ([date, gaps]) =>
@@ -250,29 +248,26 @@ export default function PublishRoster({
                             className="underline"
                             href={`/hr3/staffing/planner.php?start=${monday}`}
                         >
-                            Open the planner
-                        </Link>
+                            {translate("Open the planner")}</Link>
                     </p>
                 )}
 
                 <Card>
                     <CardHeader>
                         <CardTitle>
-                            The week{' '}
+                            {translate("The week")}{' '}
                             <span className="ml-2 text-sm font-normal text-muted-foreground">
-                                Shift codes, rest days and approved leave
-                            </span>
+                                {translate("Shift codes, rest days and approved leave")}</span>
                             <Link
                                 className="float-right text-sm font-normal underline"
                                 href="/hr3/shift/assign-shift"
                             >
-                                Edit on the roster board
-                            </Link>
+                                {translate("Edit on the roster board")}</Link>
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <DataTable label="Week roster" rows={week.people} rowKey={(person) => String(person.employee_id)} empty="No active employees in this department." columns={[
-    { label: 'Employee', cell: (person) => <><strong>{person.name}</strong><small className="block text-muted-foreground">{person.position || ''}</small></> },
+                        <DataTable label={translate("Week roster")} rows={week.people} rowKey={(person) => String(person.employee_id)} empty={translate("No active employees in this department.")} columns={[
+    { label: translate("Employee"), cell: (person) => <><strong>{person.name}</strong><small className="block text-muted-foreground">{person.position || ''}</small></> },
     ...dates.map((date) => ({ label: dateLabel(date, { weekday: 'short', day: 'numeric' }), cell: (person: (typeof week.people)[number]) => { const value = person.days[date] || ''; return value === 'Rest' || value === 'Leave' ? <span className="rounded-full border px-2 py-0.5 text-xs">{value}</span> : value || <span className="text-muted-foreground">—</span>; } })),
 ]} />
                     </CardContent>
@@ -282,27 +277,21 @@ export default function PublishRoster({
                     <CardContent className="pt-6">
                         {publication ? (
                             <p>
-                                This week is published. Any change now sends the
-                                employee their updated week at once; staff can
-                                request changes with{' '}
+                                {translate("This week is published. Any change now sends the employee their updated week at once; staff can request changes with")}{' '}
                                 <Link
                                     className="underline"
                                     href="/hr3/shift/req-shift"
                                 >
-                                    shift requests
-                                </Link>
+                                    {translate("shift requests")}</Link>
                                 .
                             </p>
                         ) : !needsPublishing ? (
                             <p className="text-muted-foreground">
-                                Staff already see this week: rosters are
-                                published from the week of{' '}
-                                {dateLabel(publishFrom)} (Attendance rules).
-                            </p>
+                                {translate("Staff already see this week: rosters are published from the week of")}{' '}
+                                {dateLabel(publishFrom)}  {translate("(Attendance rules).")}</p>
                         ) : weekIsOver ? (
                             <p className="text-muted-foreground">
-                                This week is over.
-                            </p>
+                                {translate("This week is over.")}</p>
                         ) : (
                             <form
                                 method="post"
@@ -311,7 +300,7 @@ export default function PublishRoster({
                                 onSubmit={(event) => {
                                     if (
                                         !window.confirm(
-                                            'Publish this week? Each employee gets their schedule now.',
+                                            translate("Publish this week? Each employee gets their schedule now."),
                                         )
                                     ) {
                                         event.preventDefault();
@@ -342,13 +331,9 @@ export default function PublishRoster({
                                     type="submit"
                                     disabled={week.shifts === 0}
                                 >
-                                    Publish the week
-                                </Button>
+                                    {translate("Publish the week")}</Button>
                                 <span className="text-sm text-muted-foreground">
-                                    Staff see the week and each person gets one
-                                    message with their shifts. Until then,
-                                    changes send nothing.
-                                </span>
+                                    {translate("Staff see the week and each person gets one message with their shifts. Until then, changes send nothing.")}</span>
                             </form>
                         )}
                     </CardContent>

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -44,38 +45,38 @@ export default function HelpdeskDashboard({
 }: Props) {
     return (
         <>
-            <Head title="Helpdesk dashboard" />
+            <Head title={translate("Helpdesk dashboard")} />
             <div className="space-y-4">
-                <PageTitle title="Helpdesk dashboard" fallback />
+                <PageTitle title={translate("Helpdesk dashboard")} fallback />
                 <Stats>
-                    <Stat label="Tickets" value={summary.total} />
-                    <Stat label="Open" value={summary.open_count} />
+                    <Stat label={translate("Tickets")} value={summary.total} />
+                    <Stat label={translate("Open")} value={summary.open_count} />
                     <Stat
-                        label="Past target time"
+                        label={translate("Past target time")}
                         value={summary.breaches}
-                        detail={`${summary.breach_percent}% of tickets`}
+                        detail={translate(":value1% of tickets", { value1: summary.breach_percent })}
                     />
                     <Stat
-                        label="Average resolution"
+                        label={translate("Average resolution")}
                         value={duration(summary.avg_resolution_minutes)}
                     />
                 </Stats>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Panel title="By department">
+                    <Panel title={translate("By department")}>
                         <DataTable
-                            label="By department"
+                            label={translate("By department")}
                             rows={departments}
                             rowKey={(d) => d.department_id}
-                            empty="No departments."
+                            empty={translate("No departments.")}
                             columns={[
-                                { label: "Department", cell: (d) => d.name },
+                                { label: translate("Department"), cell: (d) => d.name },
                                 {
-                                    label: "Open",
+                                    label: translate("Open"),
                                     numeric: true,
                                     cell: (d) => Number(d.open_tickets ?? 0),
                                 },
                                 {
-                                    label: "Overdue",
+                                    label: translate("Overdue"),
                                     numeric: true,
                                     cell: (d) =>
                                         Number(d.breached_tickets ?? 0),
@@ -83,41 +84,41 @@ export default function HelpdeskDashboard({
                             ]}
                         />
                     </Panel>
-                    <Panel title="Top categories">
+                    <Panel title={translate("Top categories")}>
                         <DataTable
-                            label="Top categories"
+                            label={translate("Top categories")}
                             rows={categories}
                             rowKey={(c) => `${c.department_name}-${c.name}`}
-                            empty="No categories."
+                            empty={translate("No categories.")}
                             columns={[
                                 {
-                                    label: "Category",
+                                    label: translate("Category"),
                                     cell: (c) =>
                                         `${c.name} · ${c.department_name}`,
                                 },
                                 {
-                                    label: "Tickets",
+                                    label: translate("Tickets"),
                                     numeric: true,
                                     cell: (c) => Number(c.total),
                                 },
                             ]}
                         />
                     </Panel>
-                    <Panel title="Handlers">
+                    <Panel title={translate("Handlers")}>
                         <DataTable
-                            label="Handlers"
+                            label={translate("Handlers")}
                             rows={handlers}
                             rowKey={(h) => h.name}
-                            empty="No resolved tickets yet."
+                            empty={translate("No resolved tickets yet.")}
                             columns={[
-                                { label: "Handler", cell: (h) => h.name },
+                                { label: translate("Handler"), cell: (h) => h.name },
                                 {
-                                    label: "Resolved",
+                                    label: translate("Resolved"),
                                     numeric: true,
                                     cell: (h) => Number(h.resolved_count),
                                 },
                                 {
-                                    label: "Average time",
+                                    label: translate("Average time"),
                                     numeric: true,
                                     cell: (h) =>
                                         duration(h.avg_resolution_minutes),

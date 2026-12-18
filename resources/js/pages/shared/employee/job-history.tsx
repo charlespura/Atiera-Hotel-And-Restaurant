@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
@@ -95,9 +96,9 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
         form.post(base, { preserveScroll: true });
     }
     return (
-        <Panel title="Transfer or promote">
+        <Panel title={translate("Transfer or promote")}>
             <form onSubmit={submit} className="space-y-3">
-                <Field label="Change">
+                <Field label={translate("Change")}>
                     <Select
                         required
                         blank=""
@@ -108,20 +109,20 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Field label="Department">
+                <Field label={translate("Department")}>
                     <Select
                         required
-                        blank="Select department"
+                        blank={translate("Select department")}
                         options={props.departments}
                         value={form.data.department_id}
                         onChange={(e) => form.setData({ ...form.data, department_id: e.target.value, position_id: "" })}
                     />
                 </Field>
-                <Field label="Position">
+                <Field label={translate("Position")}>
                     <Select
                         required
                         disabled={!form.data.department_id}
-                        blank={!form.data.department_id ? "Select department first" : positions.length ? "Select position" : "No positions available"}
+                        blank={!form.data.department_id ? translate("Select department first") : positions.length ? translate("Select position") : translate("No positions available")}
                         options={positions}
                         value={positions.some((p) => p.value === form.data.position_id) ? form.data.position_id : ""}
                         onChange={(e) =>
@@ -129,17 +130,17 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Field label="New monthly salary">
+                <Field label={translate("New monthly salary")}>
                     <Input
                         type="number"
                         step="0.01"
                         min={0}
-                        placeholder={`${employee.salary_amount ?? ""} (unchanged)`}
+                        placeholder={translate(":value1 (unchanged)", { value1: employee.salary_amount ?? "" })}
                         value={form.data.salary}
                         onChange={(e) => form.setData("salary", e.target.value)}
                     />
                 </Field>
-                <Field label="Effective date">
+                <Field label={translate("Effective date")}>
                     <Input
                         type="date"
                         value={form.data.effective_date}
@@ -148,7 +149,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Field label="Remarks">
+                <Field label={translate("Remarks")}>
                     <Input
                         maxLength={500}
                         value={form.data.remarks}
@@ -157,11 +158,9 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Button disabled={form.processing}>Save change</Button>
+                <Button disabled={form.processing}>{translate("Save change")}</Button>
                 <p className="text-sm text-muted-foreground">
-                    For salary-only changes use Compensation → Salary
-                    adjustments (needs approval).
-                </p>
+                    {translate("For salary-only changes use Compensation → Salary adjustments (needs approval).")}</p>
             </form>
         </Panel>
     );
@@ -171,12 +170,12 @@ export default function JobHistory(props: Props) {
     const { employee, history, documents, canSensitive } = props;
     return (
         <>
-            <Head title="201 file and job history" />
+            <Head title={translate("201 file and job history")} />
             <div className="space-y-4">
-                <PageTitle title="201 file and job history" fallback />
+                <PageTitle title={translate("201 file and job history")} fallback />
                 <FlashMessage />
                 <Panel>
-                    <Field label="Employee" className="max-w-md">
+                    <Field label={translate("Employee")} className="max-w-md">
                         <EmployeePicker options={props.employees} value={props.employeeId} onChange={(id) => router.get(base, { employee: id })} />
                     </Field>
                 </Panel>
@@ -229,7 +228,7 @@ export default function JobHistory(props: Props) {
                                             "Staff login",
                                             employee.user_id ? (
                                                 <>
-                                                    {employee.user_email} ·{" "}
+                                                    {employee.user_email}  {translate("·")}{" "}
                                                     <StatusBadge
                                                         status={
                                                             Number(
@@ -252,16 +251,15 @@ export default function JobHistory(props: Props) {
                                             className={linkClass}
                                             href={`/shared/employee/government-ids?employee=${encodeURIComponent(props.employeeId)}`}
                                         >
-                                            Government IDs and bank account →
-                                        </a>
+                                            {translate("Government IDs and bank account →")}</a>
                                     </p>
                                 )}
                             </Panel>
-                            <Panel title="Job history">
+                            <Panel title={translate("Job history")}>
                                 <ol className="space-y-3 text-sm">
                                     {history.map((h) => (
                                         <li key={h.history_id}>
-                                            <strong>{h.change_type}</strong> ·{" "}
+                                            <strong>{h.change_type}</strong>  {translate("·")}{" "}
                                             {date(h.effective_date)}
                                             {(h.from_pos !== h.to_pos ||
                                                 h.from_dept !== h.to_dept) && (
@@ -270,7 +268,7 @@ export default function JobHistory(props: Props) {
                                                     {place(
                                                         h.from_pos,
                                                         h.from_dept,
-                                                    ) || "New"}{" "}
+                                                    ) || translate("New")}{" "}
                                                     →{" "}
                                                     {place(
                                                         h.to_pos,
@@ -284,7 +282,7 @@ export default function JobHistory(props: Props) {
                                                     h.to_salary && (
                                                     <>
                                                         <br />
-                                                        Salary{" "}
+                                                        {translate("Salary")}{" "}
                                                         {h.from_salary != null
                                                             ? `${money(h.from_salary)} → `
                                                             : ""}
@@ -301,28 +299,27 @@ export default function JobHistory(props: Props) {
                                             )}
                                             <br />
                                             <time className="text-xs text-muted-foreground">
-                                                {h.username ?? "system"} ·{" "}
+                                                {h.username ?? translate("system")}  {translate("·")}{" "}
                                                 {dateTime(h.created_at)}
                                             </time>
                                         </li>
                                     ))}
                                     {history.length === 0 && (
                                         <li className="text-muted-foreground">
-                                            No history recorded yet.
-                                        </li>
+                                            {translate("No history recorded yet.")}</li>
                                     )}
                                 </ol>
                             </Panel>
                             {canSensitive && (
-                                <Panel title="201 file documents">
+                                <Panel title={translate("201 file documents")}>
                                     <DataTable
-                                        label="201 file documents"
+                                        label={translate("201 file documents")}
                                         rows={documents}
                                         rowKey={(d) => d.doc_id}
-                                        empty="No documents."
+                                        empty={translate("No documents.")}
                                         columns={[
                                             {
-                                                label: "Document",
+                                                label: translate("Document"),
                                                 cell: (d) =>
                                                     d.file_reference?.startsWith(
                                                         "private:",
@@ -342,11 +339,11 @@ export default function JobHistory(props: Props) {
                                                     ),
                                             },
                                             {
-                                                label: "Type",
+                                                label: translate("Type"),
                                                 cell: (d) => d.doc_type,
                                             },
                                             {
-                                                label: "Added",
+                                                label: translate("Added"),
                                                 cell: (d) =>
                                                     date(d.uploaded_at),
                                             },

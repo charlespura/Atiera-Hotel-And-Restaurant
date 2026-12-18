@@ -29,7 +29,7 @@ final class ApplicationController
         $applicationId = $request->string('id')->trim()->toString();
         $application = $applicationId !== '' ? $this->applications->find($applicationId) : null;
         if (! $application) {
-            return redirect('/hr1/applicants/pipeline')->with('warning', 'Application not found.');
+            return redirect('/hr1/applicants/pipeline')->with('warning', __('Application not found.'));
         }
 
         $target = $this->applications->target($applicationId, (string) $application['department_id']);
@@ -87,19 +87,19 @@ final class ApplicationController
 
         try {
             if (! in_array($application['stage'], ApplicationService::OPEN_STAGES, true) && $action !== 'hire') {
-                throw new RuleViolation('This application is closed ('.$application['stage'].').');
+                throw new RuleViolation(__('This application is closed (:value1).', ['value1' => $application['stage']]));
             }
             if ($action === 'hire') {
                 $this->authorize($user, 'recruitment.hire', $target);
                 $result = $this->hire->hire($applicationId, $user);
                 $destination = '/hr1/onboarding/tasks.php?employee='.rawurlencode($result['employee_id']);
                 if ($result['already']) {
-                    return redirect($destination)->with('info', 'This applicant was already hired.');
+                    return redirect($destination)->with('info', __('This applicant was already hired.'));
                 }
 
                 return redirect($destination)->with(
                     'success',
-                    'Hired! '.$result['employee_code'].' now appears in HR3 with onboarding tasks and probation reviews.',
+                    __('Hired! :value1 now appears in HR3 with onboarding tasks and probation reviews.', ['value1' => $result['employee_code']]),
                 );
             }
             if ($action === 'move') {
@@ -185,10 +185,10 @@ final class ApplicationController
                 $input = $request->validate(['offer_id' => ['required', 'string', 'max:36']]);
                 $this->applications->withdrawOffer($applicationId, $input['offer_id'], $user);
 
-                return back()->with('info', 'Offer withdrawn.');
+                return back()->with('info', __('Offer withdrawn.'));
             }
 
-            throw new RuleViolation('Unknown application action.');
+            throw new RuleViolation(__('Unknown application action.'));
         } catch (RuleViolation $exception) {
             return back()->with('danger', $exception->getMessage());
         }

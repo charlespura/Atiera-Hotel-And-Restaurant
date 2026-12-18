@@ -68,18 +68,18 @@ final class WallController
                     (string) ($input['message'] ?? ''),
                 );
 
-                return back()->with('success', 'Recognition posted. Thank you for appreciating your co-worker!');
+                return back()->with('success', __('Recognition posted. Thank you for appreciating your co-worker!'));
             }
 
             abort_unless($this->access->scope($user, 'recognition.moderate') !== null, 403);
             $recognitionId = (string) ($input['id'] ?? '');
             if ($recognitionId === '') {
-                throw new RuleViolation('Choose a recognition post.');
+                throw new RuleViolation(__('Choose a recognition post.'));
             }
             $hidden = $input['action'] === 'hide';
             $this->recognition->setHidden($recognitionId, $hidden);
 
-            return back()->with('info', $hidden ? 'Post hidden.' : 'Post visible again.');
+            return back()->with('info', ($hidden ? __('Post hidden.') : __('Post visible again.')));
         } catch (RuleViolation $exception) {
             return back()->with('danger', $exception->getMessage());
         }

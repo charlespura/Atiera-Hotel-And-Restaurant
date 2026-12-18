@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 export type Support = { email: string | null; phone: string; hours: string };
@@ -142,7 +143,7 @@ export default function SignInHelp({
                     <button
                         type="button"
                         className="ui-icon-button sih-back"
-                        aria-label="Back to sign-in help"
+                        aria-label={translate("Back to sign-in help")}
                         hidden={view === 'help'}
                         onClick={() => setView('help')}
                     >
@@ -157,7 +158,7 @@ export default function SignInHelp({
                     <button
                         type="button"
                         className="ui-icon-button sih-close"
-                        aria-label="Close sign-in help"
+                        aria-label={translate("Close sign-in help")}
                         autoFocus
                         onClick={close}
                     >
@@ -181,17 +182,14 @@ export default function SignInHelp({
                             </span>
                             <div className="sih-card-body">
                                 <h3 id="sih-password-title">
-                                    Forgot your password?
-                                </h3>
+                                    {translate("Forgot your password?")}</h3>
                                 <a
                                     className="ui-button ui-button-primary sih-wide"
                                     href="/shared/user/forgot-password.php"
                                 >
-                                    Reset your password
-                                </a>
+                                    {translate("Reset your password")}</a>
                                 <p className="sih-hint">
-                                    We'll email a reset link to your work email.
-                                </p>
+                                    {translate("We'll email a reset link to your work email.")}</p>
                             </div>
                         </section>
 
@@ -207,22 +205,16 @@ export default function SignInHelp({
                             </span>
                             <div className="sih-card-body">
                                 <h3 id="sih-verify-title">
-                                    Can't verify your sign-in?
-                                </h3>
+                                    {translate("Can't verify your sign-in?")}</h3>
                                 <ul className="sih-tips">
                                     <li>
-                                        No email code? Check your spam folder,
-                                        then choose{' '}
-                                        <strong>Send a new code</strong> on the
-                                        verification screen.
-                                    </li>
+                                        {translate("No email code? Check your spam folder, then choose")}{' '}
+                                        <strong>{translate("Send a new code")}</strong>  {translate("on the verification screen.")}</li>
                                     <li>
-                                        Lost your authenticator app? Choose{' '}
+                                        {translate("Lost your authenticator app? Choose")}{' '}
                                         <strong>
-                                            Use a recovery code instead
-                                        </strong>{' '}
-                                        and enter one of your saved codes.
-                                    </li>
+                                            {translate("Use a recovery code instead")}</strong>{' '}
+                                        {translate("and enter one of your saved codes.")}</li>
                                 </ul>
                             </div>
                         </section>
@@ -240,14 +232,11 @@ export default function SignInHelp({
                             </span>
                             <div className="sih-card-body">
                                 <h3 id="sih-contact-title">
-                                    Still locked out?
-                                </h3>
+                                    {translate("Still locked out?")}</h3>
                                 {support.email || dial ? (
                                     <>
                                         <p>
-                                            Contact the IT helpdesk for help
-                                            with your account.
-                                        </p>
+                                            {translate("Contact the IT helpdesk for help with your account.")}</p>
                                         <div className="sih-contact">
                                             {support.email && (
                                                 <a
@@ -295,9 +284,7 @@ export default function SignInHelp({
                                     </>
                                 ) : (
                                     <p>
-                                        Ask your supervisor for the IT helpdesk
-                                        contact, or send IT a request here.
-                                    </p>
+                                        {translate("Ask your supervisor for the IT helpdesk contact, or send IT a request here.")}</p>
                                 )}
                                 <button
                                     type="button"
@@ -313,8 +300,7 @@ export default function SignInHelp({
                                         );
                                     }}
                                 >
-                                    Send a request to IT
-                                </button>
+                                    {translate("Send a request to IT")}</button>
                             </div>
                         </section>
                     </div>
@@ -338,7 +324,7 @@ export default function SignInHelp({
                                 {error}
                             </div>
                             <div className="sih-field">
-                                <label htmlFor="sih-name">Your name</label>
+                                <label htmlFor="sih-name">{translate("Your name")}</label>
                                 <input
                                     id="sih-name"
                                     type="text"
@@ -350,8 +336,7 @@ export default function SignInHelp({
                             </div>
                             <div className="sih-field">
                                 <label htmlFor="sih-contact">
-                                    Work email or phone number
-                                </label>
+                                    {translate("Work email or phone number")}</label>
                                 <input
                                     id="sih-contact"
                                     type="text"
@@ -363,15 +348,14 @@ export default function SignInHelp({
                             </div>
                             <div className="sih-field">
                                 <label htmlFor="sih-issue">
-                                    What is the problem?
-                                </label>
+                                    {translate("What is the problem?")}</label>
                                 <select
                                     id="sih-issue"
                                     name="issue"
                                     required
                                     defaultValue=""
                                 >
-                                    <option value="">Choose one</option>
+                                    <option value="">{translate("Choose one")}</option>
                                     {Object.entries(issues).map(
                                         ([key, text]) => (
                                             <option key={key} value={key}>
@@ -384,8 +368,7 @@ export default function SignInHelp({
                             <div className="sih-field">
                                 <div className="sih-label-row">
                                     <label htmlFor="sih-message">
-                                        Details (optional)
-                                    </label>
+                                        {translate("Details (optional)")}</label>
                                     <span
                                         className="sih-counter"
                                         aria-hidden="true"
@@ -407,8 +390,7 @@ export default function SignInHelp({
                                     id="sih-message-limit"
                                     className="sih-sr-only"
                                 >
-                                    Up to 1,000 characters.
-                                </span>
+                                    {translate("Up to 1,000 characters.")}</span>
                             </div>
                             <div className="sih-notice">
                                 <Icon>
@@ -416,17 +398,14 @@ export default function SignInHelp({
                                     <path d="M12 10v4M12 17h.01" />
                                 </Icon>
                                 <p>
-                                    Never put a password or verification code in
-                                    this form.
-                                </p>
+                                    {translate("Never put a password or verification code in this form.")}</p>
                             </div>
                             <div
                                 className="sign-in-help-trap"
                                 aria-hidden="true"
                             >
                                 <label>
-                                    Website
-                                    <input
+                                    {translate("Website")}<input
                                         type="text"
                                         name="website"
                                         tabIndex={-1}
@@ -447,7 +426,7 @@ export default function SignInHelp({
                                     aria-hidden="true"
                                 ></span>
                                 <span>
-                                    {sending ? 'Sending…' : 'Send request'}
+                                    {sending ? translate("Sending…") : translate("Send request")}
                                 </span>
                             </button>
                         </form>
@@ -462,16 +441,14 @@ export default function SignInHelp({
                                 </Icon>
                             </span>
                             <h3 tabIndex={-1} ref={successTitle}>
-                                Request sent
-                            </h3>
+                                {translate("Request sent")}</h3>
                             <p>{sent}</p>
                             <button
                                 type="button"
                                 className="ui-button ui-button-primary sih-wide"
                                 onClick={close}
                             >
-                                Back to sign in
-                            </button>
+                                {translate("Back to sign in")}</button>
                         </div>
                     </div>
                 </div>
@@ -481,8 +458,7 @@ export default function SignInHelp({
                         <path d="M12 3 4 6v6c0 4.5 8 9 8 9s8-4.5 8-9V6l-8-3Z" />
                     </Icon>
                     <span>
-                        Keep your password and verification codes private.
-                    </span>
+                        {translate("Keep your password and verification codes private.")}</span>
                 </footer>
             </div>
         </dialog>

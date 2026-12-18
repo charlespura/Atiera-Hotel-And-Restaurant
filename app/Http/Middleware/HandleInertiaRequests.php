@@ -78,6 +78,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // English or Filipino (App\Support\Locale); resources/js/lib/i18n.ts reads the same choice from <html lang>.
+            'locale' => app()->getLocale(),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->user_id,

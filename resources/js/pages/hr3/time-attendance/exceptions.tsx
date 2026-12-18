@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -64,12 +65,12 @@ export default function Exceptions(props: Props) {
 
     return (
         <>
-            <Head title="Attendance Exceptions" />
+            <Head title={translate("Attendance Exceptions")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Attendance Exceptions" fallback />
+                    <PageTitle title={translate("Attendance Exceptions")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {props.scope === 'own' ? 'Differences between your attendance and schedule.' : 'Attendance problems for employees in your scope.'}
+                        {props.scope === 'own' ? translate("Differences between your attendance and schedule.") : translate("Attendance problems for employees in your scope.")}
                     </p>
                 </header>
                 <FlashMessage />
@@ -87,33 +88,33 @@ export default function Exceptions(props: Props) {
 
                 <section className="hr-card space-y-4">
                     <form method="get" action={page} className="flex flex-wrap items-end gap-3">
-                        <label className="space-y-1 text-sm"><span className="block">Show</span><select className="hr-input" name="status" defaultValue={props.filters.status}>
-                            <option value="open">Open and explained</option><option value="closed">Resolved and dismissed</option><option value="all">Everything</option>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Show")}</span><select className="hr-input" name="status" defaultValue={props.filters.status}>
+                            <option value="open">{translate("Open and explained")}</option><option value="closed">{translate("Resolved and dismissed")}</option><option value="all">{translate("Everything")}</option>
                         </select></label>
-                        <label className="space-y-1 text-sm"><span className="block">Type</span><select className="hr-input" name="type" defaultValue={props.filters.type}>
-                            <option value="">All types</option>{Object.entries(props.types).map(([type, [label]]) => <option key={type} value={type}>{label}</option>)}
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Type")}</span><select className="hr-input" name="type" defaultValue={props.filters.type}>
+                            <option value="">{translate("All types")}</option>{Object.entries(props.types).map(([type, [label]]) => <option key={type} value={type}>{label}</option>)}
                         </select></label>
-                        <label className="space-y-1 text-sm"><span className="block">From</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
-                        <label className="space-y-1 text-sm"><span className="block">To</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
-                        {Object.keys(props.departments).length > 0 && <label className="space-y-1 text-sm"><span className="block">Department</span><select className="hr-input" name="department" defaultValue={props.filters.department}>
-                            <option value="">All departments</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                        <label className="space-y-1 text-sm"><span className="block">{translate("From")}</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("To")}</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
+                        {Object.keys(props.departments).length > 0 && <label className="space-y-1 text-sm"><span className="block">{translate("Department")}</span><select className="hr-input" name="department" defaultValue={props.filters.department}>
+                            <option value="">{translate("All departments")}</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                         </select></label>}
-                        {props.scope !== 'own' && <label className="space-y-1 text-sm"><span className="block">Employee</span><input className="hr-input" type="search" name="q" defaultValue={props.filters.q} placeholder="Name or code" /></label>}
-                        <button className="ui-button ui-button-secondary">Filter</button>
+                        {props.scope !== 'own' && <label className="space-y-1 text-sm"><span className="block">{translate("Employee")}</span><input className="hr-input" type="search" name="q" defaultValue={props.filters.q} placeholder={translate("Name or code")} /></label>}
+                        <button className="ui-button ui-button-secondary">{translate("Filter")}</button>
                     </form>
                     {props.canDecide && <form onSubmit={post} className="flex flex-wrap items-center gap-3 border-t pt-4">
                         <input type="hidden" name="action" value="recheck" />
                         <input type="hidden" name="from" value={props.filters.from} />
                         <input type="hidden" name="to" value={props.filters.to} />
-                        <button className="ui-button ui-button-secondary">Check again for these dates</button>
-                        <small className="text-muted-foreground">Finds absences and schedule differences and closes resolved items.</small>
+                        <button className="ui-button ui-button-secondary">{translate("Check again for these dates")}</button>
+                        <small className="text-muted-foreground">{translate("Finds absences and schedule differences and closes resolved items.")}</small>
                     </form>}
                 </section>
 
                 <section className="hr-card space-y-4">
-                    <h2 className="text-lg font-medium">{props.scope === 'own' ? 'My attendance exceptions' : 'Attendance exceptions'} <span className="text-sm text-muted-foreground">({props.exceptions.length} shown)</span></h2>
-                    {props.scope === 'own' && <p className="text-sm text-muted-foreground">Fix a missing clock-out, file overtime or official business, or explain what happened. Your manager decides your explanation.</p>}
-                    {props.exceptions.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No exceptions found for these dates.</p> : props.exceptions.map((item) => {
+                    <h2 className="text-lg font-medium">{props.scope === 'own' ? translate("My attendance exceptions") : translate("Attendance exceptions")} <span className="text-sm text-muted-foreground">({props.exceptions.length}  {translate("shown)")}</span></h2>
+                    {props.scope === 'own' && <p className="text-sm text-muted-foreground">{translate("Fix a missing clock-out, file overtime or official business, or explain what happened. Your manager decides your explanation.")}</p>}
+                    {props.exceptions.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{translate("No exceptions found for these dates.")}</p> : props.exceptions.map((item) => {
                         const isMine = item.employee_id === props.currentEmployeeId;
                         const isOpen = ['Open', 'Explained'].includes(item.status);
                         const title = props.types[item.type]?.[0] || item.type;
@@ -124,41 +125,41 @@ export default function Exceptions(props: Props) {
                         return <article key={item.exception_id} className="space-y-3 border-t py-4">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
-                                    <p className="font-medium">{item.name} · {item.work_date} · {title}</p>
+                                    <p className="font-medium">{item.name}  {translate("·")} {item.work_date}  {translate("·")} {title}</p>
                                     <p className="text-sm">{item.summary}</p>
-                                    <p className="text-xs text-muted-foreground">{item.employee_code}{item.department_name ? ` · ${item.department_name}` : ''} · {item.severity} · {item.status}{isOpen ? ` · With ${owners[item.owner] || item.owner}` : ''}</p>
-                                    {item.employee_note && <p className="mt-1 text-sm"><strong>Employee:</strong> {item.employee_note}</p>}
-                                    {!isOpen && <p className="mt-1 text-xs text-muted-foreground">{item.resolution}{item.resolution_note ? `: ${item.resolution_note}` : ''} · {item.resolved_by_name || 'the system'}{item.resolved_at ? `, ${item.resolved_at}` : ''}</p>}
+                                    <p className="text-xs text-muted-foreground">{item.employee_code}{item.department_name ? ` · ${item.department_name}` : ''}  {translate("·")} {item.severity}  {translate("·")} {item.status}{isOpen ? translate(" · With :value1", { value1: owners[item.owner] || item.owner }) : ''}</p>
+                                    {item.employee_note && <p className="mt-1 text-sm"><strong>{translate("Employee:")}</strong> {item.employee_note}</p>}
+                                    {!isOpen && <p className="mt-1 text-xs text-muted-foreground">{item.resolution}{item.resolution_note ? `: ${item.resolution_note}` : ''}  {translate("·")} {item.resolved_by_name || translate("the system")}{item.resolved_at ? `, ${item.resolved_at}` : ''}</p>}
                                 </div>
-                                {item.type === 'weak_face_match' && item.attendance_id && props.canDecide && !isMine && <span className="text-xs text-muted-foreground">Review clock-in/out photos in Attendance.</span>}
+                                {item.type === 'weak_face_match' && item.attendance_id && props.canDecide && !isMine && <span className="text-xs text-muted-foreground">{translate("Review clock-in/out photos in Attendance.")}</span>}
                             </div>
                             {isOpen && isMine && item.status === 'Open' && <>
                                 <div className="flex flex-wrap gap-2">
-                                    {correctionTypes.includes(item.type) && <a className="rounded border px-3 py-2 text-sm" href={fixHref}>Fix attendance</a>}
-                                    {item.type === 'unapproved_overtime' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/requests?work_date=${item.work_date}`}>File overtime</a>}
-                                    {item.type === 'early_out' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/official-business?work_date=${item.work_date}`}>File official business</a>}
+                                    {correctionTypes.includes(item.type) && <a className="rounded border px-3 py-2 text-sm" href={fixHref}>{translate("Fix attendance")}</a>}
+                                    {item.type === 'unapproved_overtime' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/requests?work_date=${item.work_date}`}>{translate("File overtime")}</a>}
+                                    {item.type === 'early_out' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/official-business?work_date=${item.work_date}`}>{translate("File official business")}</a>}
                                 </div>
                                 <form onSubmit={post} className="flex flex-wrap gap-2">
                                     <input type="hidden" name="action" value="explain" /><input type="hidden" name="exception_id" value={item.exception_id} />
-                                    <input className="hr-input min-w-60 flex-1" name="note" maxLength={500} required placeholder="What happened?" />
-                                    <button className="rounded border px-3 py-2 text-sm">Explain</button>
+                                    <input className="hr-input min-w-60 flex-1" name="note" maxLength={500} required placeholder={translate("What happened?")} />
+                                    <button className="rounded border px-3 py-2 text-sm">{translate("Explain")}</button>
                                 </form>
                             </>}
                             {isOpen && actionable.has(item.exception_id) && <>
-                                {props.canEnterForOthers && correctionTypes.includes(item.type) && <a className="rounded border px-3 py-2 text-sm" href={fixHref}>Enter corrected times</a>}
+                                {props.canEnterForOthers && correctionTypes.includes(item.type) && <a className="rounded border px-3 py-2 text-sm" href={fixHref}>{translate("Enter corrected times")}</a>}
                                 <details>
-                                    <summary className="cursor-pointer text-sm font-medium">Decide</summary>
+                                    <summary className="cursor-pointer text-sm font-medium">{translate("Decide")}</summary>
                                     <form onSubmit={post} className="mt-3 space-y-3">
                                         <input type="hidden" name="action" value="resolve" /><input type="hidden" name="exception_id" value={item.exception_id} />
-                                        {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>Leave type</span><select className="hr-input block w-full" name="leave_type_id" defaultValue="">
-                                            <option value="">Choose…</option>{Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                                        {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>{translate("Leave type")}</span><select className="hr-input block w-full" name="leave_type_id" defaultValue="">
+                                            <option value="">{translate("Choose…")}</option>{Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                         </select></label>}
-                                        <input className="hr-input w-full" name="note" maxLength={500} placeholder="Note (required to excuse or dismiss)" />
+                                        <input className="hr-input w-full" name="note" maxLength={500} placeholder={translate("Note (required to excuse or dismiss)")} />
                                         <div className="flex flex-wrap gap-2">{Object.entries(props.resolutions[item.type] || {}).map(([resolution, label]) => <button key={resolution} className="rounded border px-3 py-2 text-sm" name="resolution" value={resolution}>{label}</button>)}</div>
                                     </form>
                                 </details>
                             </>}
-                            {isOpen && !isMine && !actionable.has(item.exception_id) && <p className="text-xs text-muted-foreground">Waiting for {item.status === 'Open' && item.owner === 'employee' ? 'the employee' : owners[item.owner] || item.owner}.</p>}
+                            {isOpen && !isMine && !actionable.has(item.exception_id) && <p className="text-xs text-muted-foreground">{translate("Waiting for")} {item.status === 'Open' && item.owner === 'employee' ? translate("the employee") : owners[item.owner] || item.owner}.</p>}
                         </article>;
                     })}
                 </section>

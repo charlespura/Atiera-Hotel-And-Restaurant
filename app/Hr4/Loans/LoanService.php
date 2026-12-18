@@ -198,10 +198,10 @@ final class LoanService
     public function decide(array $loan, string $action, string $note, array $me): string
     {
         if ($loan['employee_id'] === $me['employee_id']) {
-            throw new RuleViolation('You cannot approve your own loan.');
+            throw new RuleViolation(__('You cannot approve your own loan.'));
         }
         if ($action === 'reject' && $note === '') {
-            throw new RuleViolation('Add a short note so the employee knows why it was rejected.');
+            throw new RuleViolation(__('Add a short note so the employee knows why it was rejected.'));
         }
         $status = $action === 'approve' ? 'Approved' : 'Rejected';
         Db::exec('UPDATE employee_loans SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ?, closed_at = '.($status === 'Rejected' ? 'NOW()' : 'NULL')."

@@ -46,10 +46,10 @@ final class RequestsController
                     $id = $separations->create($this->text($request, 'employee_id'), $this->text($request, 'type'), $this->date($request, 'last_day'),
                         $this->text($request, 'reason'), $userId);
 
-                    return redirect(self::BASE.'?id='.rawurlencode($id))->with('success', 'Separation recorded. Approve it to start clearance.');
+                    return redirect(self::BASE.'?id='.rawurlencode($id))->with('success', __('Separation recorded. Approve it to start clearance.'));
                 }
                 if (! $separation) {
-                    throw new RuleViolation('Separation not found.');
+                    throw new RuleViolation(__('Separation not found.'));
                 }
                 $back = $this->back($separation);
                 switch ($action) {
@@ -57,18 +57,18 @@ final class RequestsController
                         $approver();
                         $separations->approve($separation, $employee, $userId);
 
-                        return $back->with('success', 'Approved. Clearance items were created for each area.');
+                        return $back->with('success', __('Approved. Clearance items were created for each area.'));
                     case 'reject':
                         $approver();
                         $separations->reject($separation['separation_id']);
 
-                        return $back->with('info', 'Separation rejected.');
+                        return $back->with('info', __('Separation rejected.'));
                     case 'sign':
                         $area = $this->text($request, 'area');
                         abort_unless(in_array($area, SeparationService::AREAS, true) && $separations->canSign($user, $area, $employee), 403, 'You cannot sign the '.$area.' clearance.');
                         $separations->sign($separation['separation_id'], $area, $employee, $this->text($request, 'remarks'), $userId);
 
-                        return $back->with('success', "$area clearance signed.");
+                        return $back->with('success', __(':value1 clearance signed.', ['value1' => $area]));
                     case 'exit_interview':
                         $approver();
                         $separations->saveExitInterview($separation['separation_id'], [
@@ -77,12 +77,12 @@ final class RequestsController
                             'comments' => $this->text($request, 'comments'),
                         ], $request->has('would_return'));
 
-                        return $back->with('success', 'Exit interview saved.');
+                        return $back->with('success', __('Exit interview saved.'));
                     case 'deductions':
                         $approver();
                         $separations->setDeductions($separation['separation_id'], $this->num($request, 'other_deductions'));
 
-                        return $back->with('success', 'Final pay deductions updated.');
+                        return $back->with('success', __('Final pay deductions updated.'));
                 }
             } catch (RuleViolation $error) {
                 return $this->back($separation)->with('danger', $error->getMessage());
@@ -153,15 +153,14 @@ final class RequestsController
         [$separation, $employee] = $this->load($request, $separations, $access, true);
         try {
             if (! $separation) {
-                throw new RuleViolation('Separation not found.');
+                throw new RuleViolation(__('Separation not found.'));
             }
             $total = $separations->complete($separation, $employee, (string) $request->user()->user_id);
         } catch (RuleViolation $error) {
             return $this->back($separation)->with('danger', $error->getMessage());
         }
 
-        return $this->back($separation)->with('success', $employee['full_name'].' is separated. Final pay '.Format::money($total)
-            .'. Their account is deactivated, so they can no longer sign in or clock in.');
+        return $this->back($separation)->with('success', __(':value1 is separated. Final pay :value2. Their account is deactivated, so they can no longer sign in or clock in.', ['value1' => $employee['full_name'], 'value2' => Format::money($total)]));
     }
 
     /**

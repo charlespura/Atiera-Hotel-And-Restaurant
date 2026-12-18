@@ -49,7 +49,7 @@ final class LeaveTypeService
     public function save(int $id, array $type): array
     {
         if ($type['leave_name'] === '') {
-            throw new RuleViolation('Leave name is required.');
+            throw new RuleViolation(__('Leave name is required.'));
         }
 
         $columns = array_keys($type);
@@ -75,11 +75,11 @@ final class LeaveTypeService
     {
         $type = $this->find($id);
         if (! $type) {
-            throw new RuleViolation('Leave type not found.');
+            throw new RuleViolation(__('Leave type not found.'));
         }
         $inUse = (int) Db::val('SELECT (SELECT COUNT(*) FROM leave_requests WHERE leave_type_id = ?) + (SELECT COUNT(*) FROM employee_leave_balance WHERE leave_type_id = ? AND used_days > 0)', [$id, $id]);
         if ($inUse > 0) {
-            throw new RuleViolation('This leave type has leave requests or used balances, so it is kept for the record.');
+            throw new RuleViolation(__('This leave type has leave requests or used balances, so it is kept for the record.'));
         }
 
         Db::exec('DELETE FROM leave_types WHERE leave_type_id = ?', [$id]);

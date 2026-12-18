@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useState } from 'react';
 import GuestLayout from '@/layouts/guest-layout';
 
@@ -56,39 +57,39 @@ export default function Order(props: Props) {
         !!status && status.step >= 0 && status.step < 3 && state === 'status';
     return (
         <GuestLayout
-            title={target ? 'Order · ' + target.label : 'Order'}
-            description="Order food and drinks from your table or room at ATIERA Hotel & Restaurant."
+            title={target ? 'Order · ' + target.label : translate("Order")}
+            description={translate("Order food and drinks from your table or room at ATIERA Hotel & Restaurant.")}
             refresh={live ? 20 : undefined}
         >
             {state === 'unavailable' || !target ? (
                 <section className="site-wrap site-panel site-narrow">
-                    <p className="site-eyebrow">Order</p>
+                    <p className="site-eyebrow">{translate("Order")}</p>
                     <h1>
                         {props.paused
-                            ? 'Ordering is paused'
-                            : 'This QR code is not valid'}
+                            ? translate("Ordering is paused")
+                            : translate("This QR code is not valid")}
                     </h1>
                     <p className="site-muted">
                         {props.paused
-                            ? 'Ordering by QR code is turned off right now. Please call our staff or the front desk.'
-                            : 'The code may be old or damaged. Please ask our staff for help, or call the front desk.'}
+                            ? translate("Ordering by QR code is turned off right now. Please call our staff or the front desk.")
+                            : translate("The code may be old or damaged. Please ask our staff for help, or call the front desk.")}
                     </p>
                 </section>
             ) : state === 'status' && mine && status ? (
                 <section className="site-wrap site-panel site-narrow site-qr-status">
                     <p className="site-eyebrow">
-                        {target.label} · {target.outlet_name}
+                        {target.label}  {translate("·")} {target.outlet_name}
                     </p>
                     <h1>{status.label}</h1>
                     <div className="site-ticket">
-                        <span>Your order</span>
+                        <span>{translate("Your order")}</span>
                         <strong>{mine.ref_no}</strong>
-                        <small>Sent {mine.sent_text}</small>
+                        <small>{translate("Sent")} {mine.sent_text}</small>
                     </div>
                     {status.step >= 0 ? (
                         <ol
                             className="site-qr-progress"
-                            aria-label="Order progress"
+                            aria-label={translate("Order progress")}
                         >
                             {props.steps.map((name, i) => (
                                 <li
@@ -111,7 +112,7 @@ export default function Order(props: Props) {
                     ) : (
                         mine.reject_reason && (
                             <p className="site-qr-reason">
-                                <strong>From the restaurant:</strong>{' '}
+                                <strong>{translate("From the restaurant:")}</strong>{' '}
                                 {mine.reject_reason}
                             </p>
                         )
@@ -141,9 +142,7 @@ export default function Order(props: Props) {
                                             <>
                                                 <br />
                                                 <small className="site-muted">
-                                                    Not available, removed by
-                                                    the restaurant
-                                                </small>
+                                                    {translate("Not available, removed by the restaurant")}</small>
                                             </>
                                         )}
                                     </span>
@@ -154,21 +153,19 @@ export default function Order(props: Props) {
                     </ul>
                     <p className="site-muted site-small">
                         {props.type === 'Room service'
-                            ? 'Charged to your room bill; you settle it at check-out.'
-                            : 'Pay your server when you are done.'}{' '}
-                        Prices include VAT
-                        {props.scPercent
-                            ? `; a ${props.scPercent}% service charge for our staff is added to the bill`
+                            ? translate("Charged to your room bill; you settle it at check-out.")
+                            : translate("Pay your server when you are done.")}{' '}
+                        {translate("Prices include VAT")}{props.scPercent
+                            ? translate("; a :value1% service charge for our staff is added to the bill", { value1: props.scPercent })
                             : ''}
-                        . {live ? 'This page updates by itself.' : ''}
+                        . {live ? translate("This page updates by itself.") : ''}
                     </p>
                     <div className="site-actions">
                         <a
                             className="ui-button ui-button-primary site-btn"
                             href={order({ k: qrKey })}
                         >
-                            Order more
-                        </a>
+                            {translate("Order more")}</a>
                         {mine.status === 'Pending' && (
                             <form method="post">
                                 <input
@@ -188,8 +185,7 @@ export default function Order(props: Props) {
                                     value="cancel"
                                     type="submit"
                                 >
-                                    Cancel this order
-                                </button>
+                                    {translate("Cancel this order")}</button>
                             </form>
                         )}
                     </div>
@@ -197,19 +193,17 @@ export default function Order(props: Props) {
             ) : state === 'verify' ? (
                 <section className="site-wrap site-panel site-narrow">
                     <p className="site-eyebrow">
-                        In-room dining · {target.label}
+                        {translate("In-room dining ·")} {target.label}
                     </p>
-                    <h1>Order to your room</h1>
+                    <h1>{translate("Order to your room")}</h1>
                     <p className="site-muted">
-                        To keep your room bill safe, please enter the last name
-                        the room is booked under.
-                    </p>
+                        {translate("To keep your room bill safe, please enter the last name the room is booked under.")}</p>
                     <form method="post" className="site-form">
                         <input type="hidden" name="_token" value={props.csrf} />
                         <input type="hidden" name="k" value={qrKey} />
                         <input type="hidden" name="action" value="verify" />
                         <label className="site-field">
-                            <span>Last name</span>
+                            <span>{translate("Last name")}</span>
                             <input
                                 name="last_name"
                                 required
@@ -222,8 +216,7 @@ export default function Order(props: Props) {
                             className="ui-button ui-button-primary site-btn site-btn-wide"
                             type="submit"
                         >
-                            Continue to the menu
-                        </button>
+                            {translate("Continue to the menu")}</button>
                     </form>
                 </section>
             ) : (
@@ -258,9 +251,9 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
             <div className="site-qr-head">
                 <p className="site-eyebrow">
                     {type === 'Room service'
-                        ? 'In-room dining'
-                        : 'Order from your table'}{' '}
-                    · {target.label}
+                        ? translate("In-room dining")
+                        : translate("Order from your table")}{' '}
+                    {translate("·")} {target.label}
                 </p>
                 <h1>{target.outlet_name}</h1>
                 <p className="site-muted">
@@ -268,34 +261,31 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                     {!props.open && (
                         <>
                             {' '}
-                            · <strong>closed right now</strong>
+                            {translate("·")} <strong>{translate("closed right now")}</strong>
                         </>
                     )}
                 </p>
             </div>
             {props.recent.length > 0 && (
                 <div className="site-qr-mine">
-                    <span className="site-muted site-small">Your orders:</span>{' '}
+                    <span className="site-muted site-small">{translate("Your orders:")}</span>{' '}
                     {props.recent.map((r) => (
                         <a
                             key={r.token}
                             className={`site-chip site-chip-${r.tone}`}
                             href={order({ k: props.qrKey, o: r.token })}
                         >
-                            {r.ref_no} · {r.label}
+                            {r.ref_no}  {translate("·")} {r.label}
                         </a>
                     ))}
                 </div>
             )}
             {!props.open ? (
                 <p className="site-empty">
-                    We are not taking orders here right now. Please come back
-                    during opening hours or ask our staff.
-                </p>
+                    {translate("We are not taking orders here right now. Please come back during opening hours or ask our staff.")}</p>
             ) : props.menu.length === 0 ? (
                 <p className="site-empty">
-                    The menu is not available right now. Please ask our staff.
-                </p>
+                    {translate("The menu is not available right now. Please ask our staff.")}</p>
             ) : (
                 <form
                     method="post"
@@ -306,14 +296,14 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                     <input type="hidden" name="k" value={props.qrKey} />
                     <input type="hidden" name="action" value="order" />
                     <label className="site-honey" aria-hidden="true">
-                        Leave empty{' '}
+                        {translate("Leave empty")}{' '}
                         <input
                             name="website"
                             tabIndex={-1}
                             autoComplete="off"
                         />
                     </label>
-                    <nav className="site-qr-cats" aria-label="Menu sections">
+                    <nav className="site-qr-cats" aria-label={translate("Menu sections")}>
                         {props.menu.map((c, i) => (
                             <a key={c.category} href={`#cat-${i}`}>
                                 {c.category}
@@ -359,20 +349,19 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                                                 </span>
                                                 <details className="site-qr-note">
                                                     <summary>
-                                                        Add a note
-                                                    </summary>
+                                                        {translate("Add a note")}</summary>
                                                     <input
                                                         name={`notes[${item.id}]`}
                                                         maxLength={255}
-                                                        placeholder="No onions, less ice…"
-                                                        aria-label={`Note for ${item.name}`}
+                                                        placeholder={translate("No onions, less ice…")}
+                                                        aria-label={translate("Note for :value1", { value1: item.name })}
                                                     />
                                                 </details>
                                             </div>
                                             <div className="site-qty">
                                                 <button
                                                     type="button"
-                                                    aria-label={`One less ${item.name}`}
+                                                    aria-label={translate("One less :value1", { value1: item.name })}
                                                     onClick={() =>
                                                         set(item.id, n - 1)
                                                     }
@@ -386,7 +375,7 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                                                     min={0}
                                                     max={maxQty}
                                                     inputMode="numeric"
-                                                    aria-label={`How many ${item.name}`}
+                                                    aria-label={translate("How many :value1", { value1: item.name })}
                                                     onChange={(e) =>
                                                         set(
                                                             item.id,
@@ -399,7 +388,7 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                                                 />
                                                 <button
                                                     type="button"
-                                                    aria-label={`One more ${item.name}`}
+                                                    aria-label={translate("One more :value1", { value1: item.name })}
                                                     onClick={() =>
                                                         set(item.id, n + 1)
                                                     }
@@ -416,7 +405,7 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                     <div className="site-panel site-qr-details">
                         {type === 'Dine-in' && (
                             <label className="site-field">
-                                <span>Your name (optional)</span>
+                                <span>{translate("Your name (optional)")}</span>
                                 <input
                                     name="guest_name"
                                     maxLength={120}
@@ -425,41 +414,37 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                             </label>
                         )}
                         <label className="site-field">
-                            <span>Anything else? (optional)</span>
+                            <span>{translate("Anything else? (optional)")}</span>
                             <input
                                 name="note"
                                 maxLength={255}
                                 placeholder={
                                     type === 'Room service'
-                                        ? 'Extra cutlery, deliver after 8 PM…'
-                                        : 'Bring the drinks first…'
+                                        ? translate("Extra cutlery, deliver after 8 PM…")
+                                        : translate("Bring the drinks first…")
                                 }
                             />
                         </label>
                         <p className="site-muted site-small">
-                            Prices include VAT
-                            {scPercent
-                                ? `, and a ${scPercent}% service charge for our staff is added`
+                            {translate("Prices include VAT")}{scPercent
+                                ? translate(", and a :value1% service charge for our staff is added", { value1: scPercent })
                                 : ''}
                             .{' '}
                             {type === 'Room service'
-                                ? 'Your order is charged to your room bill.'
-                                : 'You pay your server at the end.'}{' '}
-                            Our staff confirms your order before the kitchen
-                            starts.
-                        </p>
+                                ? translate("Your order is charged to your room bill.")
+                                : translate("You pay your server at the end.")}{' '}
+                            {translate("Our staff confirms your order before the kitchen starts.")}</p>
                     </div>
                     <div className="site-qr-bar">
                         <span>
-                            <b>{count}</b> item(s) · <b>{money(total)}</b>
+                            <b>{count}</b>  {translate("item(s) ·")} <b>{money(total)}</b>
                         </span>
                         <button
                             className="ui-button ui-button-primary site-btn"
                             type="submit"
                             disabled={count === 0 || sending}
                         >
-                            Send order
-                        </button>
+                            {translate("Send order")}</button>
                     </div>
                 </form>
             )}

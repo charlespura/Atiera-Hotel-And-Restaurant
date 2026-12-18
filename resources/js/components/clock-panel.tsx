@@ -1,3 +1,4 @@
+import { currentLocale, t as translate } from '@/lib/i18n';
 import { SidebarIcon } from '@/components/shell/sidebar-icon';
 
 /*
@@ -32,7 +33,7 @@ export type ClockSection = {
 };
 
 export const fmt = (date: Date, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('en-US', { timeZone: ZONE, ...options }).format(
+    new Intl.DateTimeFormat(currentLocale() === 'fil' ? 'fil-PH' : 'en-US', { timeZone: ZONE, ...options }).format(
         date,
     );
 
@@ -53,11 +54,11 @@ function cutoffSection(
     now: Date,
     cutoff: NonNullable<ClockData['cutoff']>,
 ): ClockSection {
-    const today = fmt(now, {
+    const today = new Intl.DateTimeFormat('en-US', { timeZone: ZONE,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
-    }).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2');
+    }).format(now).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2');
     const days = Math.round(
         (day(cutoff.date).getTime() - day(today).getTime()) / 86400000,
     );
@@ -66,18 +67,18 @@ function cutoffSection(
     return {
         key: 'cutoff',
         icon: 'wallet',
-        label: 'Payroll cut-off',
+        label: translate("Payroll cut-off"),
         value: short(cutoff.date),
         detail: cutoff.pay_date
-            ? `Pay day ${short(cutoff.pay_date)}`
+            ? translate('Pay day :date', { date: short(cutoff.pay_date) })
             : undefined,
         badge:
             days <= 0
-                ? { text: 'Today', tone: 'danger' }
+                ? { text: translate("Today"), tone: 'danger' }
                 : days === 1
-                  ? { text: 'Tomorrow', tone: 'warning' }
+                  ? { text: translate("Tomorrow"), tone: 'warning' }
                   : {
-                        text: `In ${days} days`,
+                        text: translate('In :count days', { count: days }),
                         tone: days <= 3 ? 'warning' : 'info',
                     },
     };
@@ -93,8 +94,8 @@ export function clockSections(
             {
                 key: 'today',
                 icon: 'calendar',
-                label: 'Today',
-                value: 'Loading…',
+                label: translate("Today"),
+                value: translate("Loading…"),
             },
         ];
     const sections: ClockSection[] = [];
@@ -105,46 +106,46 @@ export function clockSections(
         sections.push({
             key: 'shift',
             icon: 'clock',
-            label: 'Your shift',
+            label: translate("Your shift"),
             value: `${info.shift.name} · ${timeText(start)} – ${timeText(end)}`,
             detail:
                 t < start.getTime()
-                    ? `Starts in ${duration(start.getTime() - t)}`
+                    ? translate('Starts in :duration', { duration: duration(start.getTime() - t) })
                     : t < end.getTime()
-                      ? `Ends in ${duration(end.getTime() - t)}`
-                      : `Ended ${duration(t - end.getTime())} ago`,
+                      ? translate('Ends in :duration', { duration: duration(end.getTime() - t) })
+                      : translate('Ended :duration ago', { duration: duration(t - end.getTime()) }),
         });
         const att = info.attendance;
         sections.push({
             key: 'attendance',
             icon: 'calendar-check',
-            label: 'Attendance',
+            label: translate("Attendance"),
             value: att?.clock_out
-                ? `Clocked out ${timeText(new Date(att.clock_out))}`
+                ? translate('Clocked out :time', { time: timeText(new Date(att.clock_out)) })
                 : att?.clock_in
-                  ? `Clocked in ${timeText(new Date(att.clock_in))}`
-                  : 'Not clocked in',
+                  ? translate('Clocked in :time', { time: timeText(new Date(att.clock_in)) })
+                  : translate("Not clocked in"),
             detail: att?.clock_out
                 ? att.clock_in
-                    ? `In at ${timeText(new Date(att.clock_in))}`
+                    ? translate('In at :time', { time: timeText(new Date(att.clock_in)) })
                     : undefined
                 : !att?.clock_in && t >= start.getTime()
-                  ? 'Your shift has started'
+                  ? translate("Your shift has started")
                   : undefined,
         });
     } else if (info.employee) {
         sections.push({
             key: 'shift',
             icon: 'clock',
-            label: 'Your shift',
-            value: info.rest_day ? 'Rest day' : 'No shift today',
+            label: translate("Your shift"),
+            value: info.rest_day ? translate("Rest day") : translate("No shift today"),
         });
     }
     if (info.holiday)
         sections.push({
             key: 'holiday',
             icon: 'party',
-            label: 'Holiday',
+            label: translate("Holiday"),
             value: info.holiday.name,
             detail: info.holiday.type,
         });
@@ -153,8 +154,8 @@ export function clockSections(
         sections.push({
             key: 'today',
             icon: 'calendar',
-            label: 'Today',
-            value: 'Nothing scheduled',
+            label: translate("Today"),
+            value: translate("Nothing scheduled"),
         });
     return sections;
 }
@@ -181,7 +182,7 @@ export function ClockPanel({
                         year: 'numeric',
                     })}
                 </p>
-                <p className="clock-panel-zone">Philippine time (UTC+8)</p>
+                <p className="clock-panel-zone">{translate("Philippine time (UTC+8)")}</p>
             </div>
             {drift && <p className="clock-panel-drift">{drift}</p>}
             {info?.error && <p className="clock-panel-drift">{info.error}</p>}

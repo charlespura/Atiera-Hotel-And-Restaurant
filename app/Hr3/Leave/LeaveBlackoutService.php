@@ -19,13 +19,13 @@ final class LeaveBlackoutService
         $validDate = static fn (string $date): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
             && \DateTimeImmutable::createFromFormat('!Y-m-d', $date)?->format('Y-m-d') === $date;
         if ($name === '' || ! $validDate($start) || ! $validDate($end) || $end < $start) {
-            throw new RuleViolation('Enter a name and valid dates (the end cannot be before the start).');
+            throw new RuleViolation(__('Enter a name and valid dates (the end cannot be before the start).'));
         }
         if ((strtotime($end) - strtotime($start)) / 86400 > self::MAX_DAYS) {
-            throw new RuleViolation('A blackout can be at most 31 days.');
+            throw new RuleViolation(__('A blackout can be at most 31 days.'));
         }
         if ($departmentId !== '' && ! DB::table('departments')->where('department_id', $departmentId)->exists()) {
-            throw new RuleViolation('Choose a department, or everyone.');
+            throw new RuleViolation(__('Choose a department, or everyone.'));
         }
 
         $id = DB::table('leave_blackouts')->insertGetId([

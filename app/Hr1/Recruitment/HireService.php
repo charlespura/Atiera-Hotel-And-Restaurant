@@ -99,7 +99,7 @@ final class HireService
                 ->lockForUpdate()
                 ->first(['application_id']);
             if (! $locked) {
-                throw new RuleViolation('Application not found.');
+                throw new RuleViolation(__('Application not found.'));
             }
 
             $application = Db::one(
@@ -113,7 +113,7 @@ final class HireService
                 [$applicationId],
             );
             if (! $application) {
-                throw new RuleViolation('Application not found.');
+                throw new RuleViolation(__('Application not found.'));
             }
 
             if (! empty($application['employee_id'])) {
@@ -134,7 +134,7 @@ final class HireService
             }
 
             if (! in_array($application['stage'], ApplicationService::OPEN_STAGES, true)) {
-                throw new RuleViolation('This application is closed ('.$application['stage'].').');
+                throw new RuleViolation(__('This application is closed (:value1).', ['value1' => $application['stage']]));
             }
 
             $offer = Db::one(
@@ -144,7 +144,7 @@ final class HireService
                 [$applicationId],
             );
             if (! $offer) {
-                throw new RuleViolation('The applicant has not accepted a job offer yet.');
+                throw new RuleViolation(__('The applicant has not accepted a job offer yet.'));
             }
 
             $documents = LaravelDB::table('applicant_documents')
@@ -158,15 +158,15 @@ final class HireService
                 }
             }
             if ($missing !== []) {
-                throw new RuleViolation('Requirements not complete: '.implode(', ', $missing).'. Verify or waive each one first.');
+                throw new RuleViolation(__('Requirements not complete: :value1. Verify or waive each one first.', ['value1' => implode(', ', $missing)]));
             }
 
             $email = trim((string) ($application['email'] ?? ''));
             if ($email === '') {
-                throw new RuleViolation('The applicant needs an email address before hiring.');
+                throw new RuleViolation(__('The applicant needs an email address before hiring.'));
             }
             if (LaravelDB::table('users')->where('email', $email)->exists()) {
-                throw new RuleViolation('A staff account with the email '.$email.' already exists.');
+                throw new RuleViolation(__('A staff account with the email :value1 already exists.', ['value1' => $email]));
             }
 
             $employeeId = (string) Str::uuid();

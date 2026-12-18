@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { X } from 'lucide-react';
 import {
     useEffect,
@@ -246,7 +247,7 @@ export function EmployeePicker({
             {value !== '' && !disabled && (
                 <button
                     type="button"
-                    aria-label="Clear"
+                    aria-label={translate("Clear")}
                     className="absolute top-1/2 right-2 -translate-y-1/2 opacity-60 hover:opacity-100"
                     onClick={() => {
                         change('');
@@ -272,8 +273,7 @@ export function EmployeePicker({
                     >
                         {rows.length === 0 && (
                             <div className="px-3 py-2 opacity-60">
-                                No employee matches.
-                            </div>
+                                {translate("No employee matches.")}</div>
                         )}
                         {rows.map((row, index) => (
                             <div
@@ -293,8 +293,7 @@ export function EmployeePicker({
                         ))}
                         {total > rows.length && (
                             <div className="border-t px-3 py-2 text-xs opacity-60">
-                                Showing {rows.length} of {total}, keep typing to
-                                narrow
+                                {translate('Showing :shown of :total, keep typing to narrow', { shown: rows.length, total })}
                             </div>
                         )}
                     </div>,

@@ -56,11 +56,11 @@ final class ApprovalRuleService
         foreach (self::RULES as $key => $rule) {
             $raw = $in[$key] ?? '';
             if ($raw === '' || ! is_numeric($raw)) {
-                throw new RuleViolation('Enter a number for every approval limit.');
+                throw new RuleViolation(__('Enter a number for every approval limit.'));
             }
             $value = (float) $raw;
             if (! is_finite($value) || $value < $rule['min'] || $value > $rule['max']) {
-                throw new RuleViolation($rule['label'].' must be between '.number_format($rule['min'], 2).' and '.number_format($rule['max'], 2).'.');
+                throw new RuleViolation(__(':value1 must be between :value2 and :value3.', ['value1' => $rule['label'], 'value2' => number_format($rule['min'], 2), 'value3' => number_format($rule['max'], 2)]));
             }
             $before[$key] = $this->amount($key, $rule['default']);
             $after[$key] = number_format($value, $rule['decimals'], '.', '');

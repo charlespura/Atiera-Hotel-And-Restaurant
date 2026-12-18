@@ -1,3 +1,4 @@
+import { tk, t as translate  } from '@/lib/i18n';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -60,16 +61,16 @@ type Props = {
 
 const base = "/shared/helpdesk/ticket";
 const labels: Record<string, string> = {
-    created: "Request sent",
-    status: "Status changed",
-    assignment: "Assigned",
-    comment: "Comment",
-    note: "Internal note",
-    room: "Hotel room",
-    lost_item: "Lost & Found item linked",
-    purchase: "Purchase request",
-    stock_request: "Stock request",
-    sla_breach: "Past its target time",
+    created: tk("Request sent"),
+    status: tk("Status changed"),
+    assignment: tk("Assigned"),
+    comment: tk("Comment"),
+    note: tk("Internal note"),
+    room: tk("Hotel room"),
+    lost_item: tk("Lost & Found item linked"),
+    purchase: tk("Purchase request"),
+    stock_request: tk("Stock request"),
+    sla_breach: tk("Past its target time"),
 };
 
 /** Live countdown: green while on time, amber in the last quarter, red when overdue. */
@@ -95,7 +96,7 @@ function Countdown({ due, start }: { due: number; start: number }) {
               : "text-emerald-600";
     return (
         <strong className={tone}>
-            {left <= 0 ? `Overdue by ${span(-left)}` : `${span(left)} left`}
+            {left <= 0 ? translate("Overdue by :value1", { value1: span(-left) }) : translate(":value1 left", { value1: span(left) })}
         </strong>
     );
 }
@@ -163,7 +164,7 @@ export default function TicketPage(props: Props) {
     ];
     return (
         <>
-            <Head title={`Helpdesk | ${ticket.ticket_no}`} />
+            <Head title={translate("Helpdesk | :value1", { value1: ticket.ticket_no })} />
             <div className="space-y-4">
                 <p>
                     <Link
@@ -174,8 +175,7 @@ export default function TicketPage(props: Props) {
                                 : "/shared/helpdesk/my-tickets"
                         }
                     >
-                        ← Back to the list
-                    </Link>
+                        {translate("← Back to the list")}</Link>
                 </p>
                 <FlashMessage />
                 <div className="hr-split">
@@ -279,8 +279,7 @@ export default function TicketPage(props: Props) {
                                                       rel="noopener"
                                                       href={`${base}?id=${encodeURIComponent(ticket.ticket_id)}&file=photo`}
                                                   >
-                                                      View the photo
-                                                  </a>,
+                                                      {translate("View the photo")}</a>,
                                               ],
                                           ] as [ReactNode, ReactNode][])
                                         : []),
@@ -337,13 +336,12 @@ export default function TicketPage(props: Props) {
                                 ]}
                             />
                         </Panel>
-                        <Panel title="Timeline">
+                        <Panel title={translate("Timeline")}>
                             <ol className="space-y-3 text-sm">
                                 {timeline.map((e) => (
                                     <li key={e.history_id}>
                                         <strong>
-                                            {labels[e.event_type] ??
-                                                e.event_type.replace("_", " ")}
+                                            {translate(labels[e.event_type] ?? e.event_type.replace("_", " "))}
                                         </strong>{" "}
                                         {Number(e.is_internal) ? (
                                             <StatusBadge status="Internal" />
@@ -365,7 +363,7 @@ export default function TicketPage(props: Props) {
                                             </p>
                                         )}
                                         <time className="block text-xs text-muted-foreground">
-                                            {e.actor_name} ·{" "}
+                                            {e.actor_name}  {translate("·")}{" "}
                                             {dateTime(e.created_at)}
                                         </time>
                                     </li>
@@ -373,13 +371,12 @@ export default function TicketPage(props: Props) {
                             </ol>
                             {timeline.length === 0 && (
                                 <p className="text-sm text-muted-foreground">
-                                    Nothing yet.
-                                </p>
+                                    {translate("Nothing yet.")}</p>
                             )}
                         </Panel>
                     </div>
                     <aside className="space-y-4">
-                        <Panel title="Target times">
+                        <Panel title={translate("Target times")}>
                             <Details
                                 items={[
                                     ...sla.map(
@@ -394,9 +391,7 @@ export default function TicketPage(props: Props) {
                                                 <span>
                                                     <StatusBadge status="On Hold" />{" "}
                                                     <small className="text-muted-foreground">
-                                                        Paused while the ticket
-                                                        is on hold
-                                                    </small>
+                                                        {translate("Paused while the ticket is on hold")}</small>
                                                 </span>
                                             ) : (
                                                 <span>
@@ -413,7 +408,7 @@ export default function TicketPage(props: Props) {
                                                     />
                                                     <br />
                                                     <small className="text-muted-foreground">
-                                                        Due {dateTime(due)}
+                                                        {translate("Due")} {dateTime(due)}
                                                     </small>
                                                 </span>
                                             ),
@@ -431,17 +426,17 @@ export default function TicketPage(props: Props) {
                             />
                         </Panel>
                         {isHandler && open && (
-                            <Panel title="Work on it">
+                            <Panel title={translate("Work on it")}>
                                 {["Open", "Assigned"].includes(ticket.status) &&
                                     props.canAssign && (
                                         <form
                                             onSubmit={submit(assign)}
                                             className="space-y-2"
                                         >
-                                            <Field label="Assign to">
+                                            <Field label={translate("Assign to")}>
                                                 <Select
                                                     required
-                                                    blank="Choose a person"
+                                                    blank={translate("Choose a person")}
                                                     options={props.staff.map(
                                                         (p) => ({
                                                             value: p.employee_id,
@@ -463,8 +458,7 @@ export default function TicketPage(props: Props) {
                                                 variant="secondary"
                                                 disabled={assign.processing}
                                             >
-                                                Assign
-                                            </Button>
+                                                {translate("Assign")}</Button>
                                         </form>
                                     )}
                                 {["Open", "Assigned"].includes(ticket.status) &&
@@ -477,15 +471,14 @@ export default function TicketPage(props: Props) {
                                                 })
                                             }
                                         >
-                                            Pick up this ticket
-                                        </Button>
+                                            {translate("Pick up this ticket")}</Button>
                                     )}
                                 {props.allowedStatuses.length > 0 ? (
                                     <form
                                         onSubmit={submit(status)}
                                         className="space-y-2"
                                     >
-                                        <Field label="Move to">
+                                        <Field label={translate("Move to")}>
                                             <Select
                                                 required
                                                 options={props.allowedStatuses}
@@ -498,7 +491,7 @@ export default function TicketPage(props: Props) {
                                                 }
                                             />
                                         </Field>
-                                        <Field label="Note (optional)">
+                                        <Field label={translate("Note (optional)")}>
                                             <textarea
                                                 className="hr-input w-full"
                                                 rows={2}
@@ -513,22 +506,19 @@ export default function TicketPage(props: Props) {
                                             />
                                         </Field>
                                         <Button disabled={status.processing}>
-                                            Update status
-                                        </Button>
+                                            {translate("Update status")}</Button>
                                     </form>
                                 ) : (
                                     !props.canAssign &&
                                     !props.canPickUp &&
                                     ticket.status !== "Resolved" && (
                                         <p className="text-sm text-muted-foreground">
-                                            Assigned to{" "}
+                                            {translate("Assigned to")}{" "}
                                             {String(
                                                 ticket.assignee_name ||
                                                     "someone else",
                                             )}
-                                            . Only they or a department head can
-                                            update it.
-                                        </p>
+                                            {translate(". Only they or a department head can update it.")}</p>
                                     )
                                 )}
                                 {props.resourceRequest &&
@@ -546,8 +536,7 @@ export default function TicketPage(props: Props) {
                                                             }
                                                             href={`/log1/logistics/inventory?tab=requests&helpdesk_id=${encodeURIComponent(ticket.ticket_id)}`}
                                                         >
-                                                            Request stock
-                                                        </a>
+                                                            {translate("Request stock")}</a>
                                                     )}
                                                 {props.canCreatePurchaseRequest &&
                                                     !props.purchaseRequest && (
@@ -557,16 +546,11 @@ export default function TicketPage(props: Props) {
                                                             }
                                                             href={`/log1/logistics/requests?new=1&helpdesk_id=${encodeURIComponent(ticket.ticket_id)}`}
                                                         >
-                                                            Raise a purchase
-                                                            request
-                                                        </a>
+                                                            {translate("Raise a purchase request")}</a>
                                                     )}
                                             </div>
                                             <small className="text-muted-foreground">
-                                                A purchase request goes through
-                                                the usual department head and
-                                                Finance budget approval.
-                                            </small>
+                                                {translate("A purchase request goes through the usual department head and Finance budget approval.")}</small>
                                         </div>
                                     )}
                             </Panel>
@@ -576,8 +560,8 @@ export default function TicketPage(props: Props) {
                                 <Panel
                                     title={
                                         ticket.status === "Resolved"
-                                            ? "Is it fixed?"
-                                            : "Your request"
+                                            ? translate("Is it fixed?")
+                                            : translate("Your request")
                                     }
                                 >
                                     <div className="flex flex-wrap gap-2">
@@ -590,8 +574,7 @@ export default function TicketPage(props: Props) {
                                                         })
                                                     }
                                                 >
-                                                    Yes, close it
-                                                </Button>
+                                                    {translate("Yes, close it")}</Button>
                                                 <Button
                                                     variant="secondary"
                                                     onClick={() =>
@@ -600,36 +583,34 @@ export default function TicketPage(props: Props) {
                                                         })
                                                     }
                                                 >
-                                                    No, reopen it
-                                                </Button>
+                                                    {translate("No, reopen it")}</Button>
                                             </>
                                         ) : (
                                             <Button
                                                 variant="destructive"
                                                 onClick={() =>
                                                     window.confirm(
-                                                        "Cancel this request?",
+                                                        translate("Cancel this request?"),
                                                     ) &&
                                                     post(ticket.ticket_id, {
                                                         action: "cancel",
                                                     })
                                                 }
                                             >
-                                                Cancel request
-                                            </Button>
+                                                {translate("Cancel request")}</Button>
                                         )}
                                     </div>
                                 </Panel>
                             )}
                         {(isRequester || isHandler) && open && (
-                            <Panel title="Add a comment">
+                            <Panel title={translate("Add a comment")}>
                                 <form
                                     onSubmit={submit(comment, () =>
                                         comment.reset("comment", "internal"),
                                     )}
                                     className="space-y-2"
                                 >
-                                    <Field label="Message">
+                                    <Field label={translate("Message")}>
                                         <textarea
                                             className="hr-input w-full"
                                             rows={3}
@@ -661,13 +642,10 @@ export default function TicketPage(props: Props) {
                                                     )
                                                 }
                                             />
-                                            Internal note: only your department
-                                            sees it
-                                        </label>
+                                            {translate("Internal note: only your department sees it")}</label>
                                     )}
                                     <Button disabled={comment.processing}>
-                                        Post
-                                    </Button>
+                                        {translate("Post")}</Button>
                                 </form>
                             </Panel>
                         )}

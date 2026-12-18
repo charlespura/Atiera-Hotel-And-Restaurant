@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useForm, usePage } from '@inertiajs/react';
 
 /** The Claims pages' "Verify it's you" box (claims show money): one look on every Claims tab. */
@@ -7,8 +8,8 @@ export function ClaimsVerifyCard() {
 
     return (
         <section className="hr-card">
-            <div className="hr-card-title">Verify it&apos;s you</div>
-            <p className="hr-muted -mt-3 mb-4">Claims show money, so confirm your identity first. The check lasts five minutes.</p>
+            <div className="hr-card-title">{translate("Verify it's you")}</div>
+            <p className="hr-muted -mt-3 mb-4">{translate("Claims show money, so confirm your identity first. The check lasts five minutes.")}</p>
             <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
@@ -17,7 +18,7 @@ export function ClaimsVerifyCard() {
                 }}
             >
                 <label className="hr-field min-w-64">
-                    <span>Your password</span>
+                    <span>{translate("Your password")}</span>
                     <input
                         type="password"
                         className="hr-input"
@@ -31,12 +32,10 @@ export function ClaimsVerifyCard() {
                     )}
                 </label>
                 <button type="submit" className="ui-button ui-button-primary" disabled={form.processing}>
-                    Verify
-                </button>
+                    {translate("Verify")}</button>
             </form>
             <a className="hr-link mt-3 inline-block text-sm" href="/shared/user/forgot-password.php" data-reload="">
-                Forgot your password?
-            </a>
+                {translate("Forgot your password?")}</a>
         </section>
     );
 }

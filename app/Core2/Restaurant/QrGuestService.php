@@ -140,17 +140,17 @@ final class QrGuestService
             }
         }
         if (! $wanted) {
-            throw new RuleViolation('Choose at least one dish.');
+            throw new RuleViolation(__('Choose at least one dish.'));
         }
         if (count($wanted) > self::MAX_DISHES) {
-            throw new RuleViolation('Please order up to '.self::MAX_DISHES.' different dishes at a time.');
+            throw new RuleViolation(__('Please order up to :value1 different dishes at a time.', ['value1' => self::MAX_DISHES]));
         }
         $marks = implode(', ', array_fill(0, count($wanted), '?'));
         $menu = array_column(Db::all("SELECT menu_item_id, name, kind, price FROM rest_menu_items WHERE is_available = 1 AND menu_item_id IN ($marks)", array_map('strval', array_keys($wanted))), null, 'menu_item_id');
         $lines = [];
         foreach ($wanted as $id => $n) {
             if (! isset($menu[$id])) {
-                throw new RuleViolation('A dish you chose is no longer available. Please check the menu again.');
+                throw new RuleViolation(__('A dish you chose is no longer available. Please check the menu again.'));
             }
             $note = mb_substr(trim((string) ($notes[$id] ?? '')), 0, 255);
             $lines[] = ['menu_item_id' => (string) $id, 'name' => $menu[$id]['name'], 'kind' => $menu[$id]['kind'], 'qty' => $n,
@@ -188,22 +188,22 @@ final class QrGuestService
     public function placeOrder(array $target, array $lines, string $guestName, string $note, ?string $reservationId = null): array
     {
         if (! $this->enabled()) {
-            throw new RuleViolation('Ordering by QR code is turned off right now. Please ask our staff.');
+            throw new RuleViolation(__('Ordering by QR code is turned off right now. Please ask our staff.'));
         }
         if (! self::outletOpen($target['outlet'])) {
-            throw new RuleViolation($target['outlet']['name'].' is closed right now ('.BookingSite::hours($target['outlet']).').');
+            throw new RuleViolation(__(':value1 is closed right now (:value2).', ['value1' => $target['outlet']['name'], 'value2' => BookingSite::hours($target['outlet'])]));
         }
         $type = $target['kind'] === 'room' ? 'Room service' : 'Dine-in';
         if ($type === 'Room service') {
             $stay = $this->roomStay((string) $target['room_id']);
             if (! $stay || $stay['reservation_id'] !== $reservationId) {
-                throw new RuleViolation('Please confirm your last name again before ordering.');
+                throw new RuleViolation(__('Please confirm your last name again before ordering.'));
             }
         }
         $where = $type === 'Room service' ? 'room_id = ?' : 'table_id = ?';
         $pending = (int) Db::val("SELECT COUNT(*) FROM rest_qr_orders WHERE $where AND status = 'Pending'", [$target['kind'] === 'room' ? $target['room_id'] : $target['table_id']]);
         if ($pending >= self::MAX_PENDING) {
-            throw new RuleViolation('There are already '.$pending.' orders waiting here. Please wait until our staff accepts them.');
+            throw new RuleViolation(__('There are already :value1 orders waiting here. Please wait until our staff accepts them.', ['value1' => $pending]));
         }
         $id = (string) Str::uuid();
         $totals = $this->totals($lines, $type);

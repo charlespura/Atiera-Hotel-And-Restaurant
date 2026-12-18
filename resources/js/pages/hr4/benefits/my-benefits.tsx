@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -34,7 +35,7 @@ function PlanCard({ plan }: { plan: Plan }) {
         if (
             action === 'cancel' &&
             !window.confirm(
-                'Cancel this enrollment? The payroll deduction stops from the next payroll.',
+                translate("Cancel this enrollment? The payroll deduction stops from the next payroll."),
             )
         ) {
             return;
@@ -55,23 +56,21 @@ function PlanCard({ plan }: { plan: Plan }) {
             }
         >
             <p className="text-sm text-muted-foreground">
-                {plan.type} · {plan.provider}
+                {plan.type}  {translate("·")} {plan.provider}
             </p>
             <p className="text-sm">{plan.coverage}</p>
             <p className="text-sm">
-                Your share: <strong>{money(plan.employee_share)}/month</strong>{' '}
-                (deducted from payroll) · company pays{' '}
+                {translate("Your share:")} <strong>{money(plan.employee_share)}{translate("/month")}</strong>{' '}
+                {translate("(deducted from payroll) · company pays")}{' '}
                 {money(plan.employer_share)}
             </p>
             {enrolled ? (
                 <Button variant="outline" onClick={() => send('cancel')}>
-                    Cancel enrollment
-                </Button>
+                    {translate("Cancel enrollment")}</Button>
             ) : (
                 <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-2 text-sm">
-                        Dependents
-                        <Input
+                        {translate("Dependents")}<Input
                             className="w-20"
                             type="number"
                             min="0"
@@ -81,8 +80,7 @@ function PlanCard({ plan }: { plan: Plan }) {
                         />
                     </label>
                     <Button onClick={() => send('request')}>
-                        Request enrollment
-                    </Button>
+                        {translate("Request enrollment")}</Button>
                 </div>
             )}
         </Panel>
@@ -92,9 +90,9 @@ function PlanCard({ plan }: { plan: Plan }) {
 export default function MyBenefits({ plans }: { plans: Plan[] }) {
     return (
         <>
-            <Head title="My benefits" />
+            <Head title={translate("My benefits")} />
             <div className="space-y-4">
-                <PageTitle title="My benefits" fallback />
+                <PageTitle title={translate("My benefits")} fallback />
                 <FlashMessage />
                 <div className="grid gap-4 md:grid-cols-2">
                     {plans.map((plan) => (
@@ -103,8 +101,7 @@ export default function MyBenefits({ plans }: { plans: Plan[] }) {
                 </div>
                 {plans.length === 0 && (
                     <p className="rounded-md border p-4 text-sm text-muted-foreground">
-                        No benefit plans are open right now.
-                    </p>
+                        {translate("No benefit plans are open right now.")}</p>
                 )}
             </div>
         </>

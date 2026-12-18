@@ -110,10 +110,10 @@ final class GuestKiosk
             return;
         }
         if (! Db::val('SELECT 1 FROM rest_menu_items WHERE menu_item_id = ? AND is_available = 1', [$menuItemId])) {
-            throw new RuleViolation('That dish is not available right now.');
+            throw new RuleViolation(__('That dish is not available right now.'));
         }
         if (! isset($cart[$menuItemId]) && count($cart) >= QrGuestService::MAX_DISHES) {
-            throw new RuleViolation('Please order up to '.QrGuestService::MAX_DISHES.' different dishes at a time.');
+            throw new RuleViolation(__('Please order up to :value1 different dishes at a time.', ['value1' => QrGuestService::MAX_DISHES]));
         }
         $cart[$menuItemId] = ['qty' => min(QrGuestService::MAX_QTY, $qty),
             'note' => $note !== null ? mb_substr(trim($note), 0, 120) : ($cart[$menuItemId]['note'] ?? '')];
@@ -152,25 +152,25 @@ final class GuestKiosk
     public function placeOrder(array $kiosk, string $orderType, string $guestName, string $note = ''): array
     {
         if (! $this->enabled()) {
-            throw new RuleViolation('The kiosk is paused right now. Please order at the counter.');
+            throw new RuleViolation(__('The kiosk is paused right now. Please order at the counter.'));
         }
         if (! $kiosk['takes_food']) {
-            throw new RuleViolation('This kiosk does not take food orders. Please ask our staff.');
+            throw new RuleViolation(__('This kiosk does not take food orders. Please ask our staff.'));
         }
         $outlet = $kiosk['outlet'];
         if (! QrGuestService::outletOpen($outlet)) {
-            throw new RuleViolation($outlet['name'].' is closed right now ('.BookingSite::hours($outlet).').');
+            throw new RuleViolation(__(':value1 is closed right now (:value2).', ['value1' => $outlet['name'], 'value2' => BookingSite::hours($outlet)]));
         }
         $guestName = mb_substr(trim($guestName), 0, 60);
         if ($guestName === '') {
-            throw new RuleViolation('Please type a name so we can call you when your order is ready.');
+            throw new RuleViolation(__('Please type a name so we can call you when your order is ready.'));
         }
         $type = self::orderType($orderType);
         $cart = $this->cart();
         $lines = $this->qr->cartLines(array_map(static fn ($c) => $c['qty'], $cart), array_map(static fn ($c) => $c['note'], $cart));
         $pending = (int) Db::val("SELECT COUNT(*) FROM rest_qr_orders WHERE kiosk_id = ? AND status = 'Pending'", [$kiosk['kiosk_id']]);
         if ($pending >= self::MAX_PENDING) {
-            throw new RuleViolation('Our staff are busy with '.$pending.' kiosk orders. Please order at the counter.');
+            throw new RuleViolation(__('Our staff are busy with :value1 kiosk orders. Please order at the counter.', ['value1' => $pending]));
         }
         $id = (string) Str::uuid();
         $totals = $this->qr->totals($lines, $type);
@@ -198,22 +198,22 @@ final class GuestKiosk
         $a = DateTime::createFromFormat('!Y-m-d', $arrival);
         $d = DateTime::createFromFormat('!Y-m-d', $departure);
         if (! $a || $a->format('Y-m-d') !== $arrival || ! $d || $d->format('Y-m-d') !== $departure) {
-            throw new RuleViolation('Choose your arrival and departure dates.');
+            throw new RuleViolation(__('Choose your arrival and departure dates.'));
         }
         if ($arrival < date('Y-m-d')) {
-            throw new RuleViolation('The arrival date cannot be in the past.');
+            throw new RuleViolation(__('The arrival date cannot be in the past.'));
         }
         if ($departure <= $arrival) {
-            throw new RuleViolation('The departure date must be after the arrival date.');
+            throw new RuleViolation(__('The departure date must be after the arrival date.'));
         }
         if ($this->hotel->nights($arrival, $departure) > self::MAX_NIGHTS) {
-            throw new RuleViolation('The kiosk books up to '.self::MAX_NIGHTS.' nights. For a longer stay, please ask the front desk.');
+            throw new RuleViolation(__('The kiosk books up to :value1 nights. For a longer stay, please ask the front desk.', ['value1' => self::MAX_NIGHTS]));
         }
         if ($arrival > date('Y-m-d', strtotime('+365 days'))) {
-            throw new RuleViolation('Rooms can be requested up to a year ahead.');
+            throw new RuleViolation(__('Rooms can be requested up to a year ahead.'));
         }
         if ($guests < 1 || $guests > self::MAX_GUESTS) {
-            throw new RuleViolation('Choose 1 to '.self::MAX_GUESTS.' guests. For a bigger group, please ask the front desk.');
+            throw new RuleViolation(__('Choose 1 to :value1 guests. For a bigger group, please ask the front desk.', ['value1' => self::MAX_GUESTS]));
         }
 
         return [$arrival, $departure, $guests];
@@ -249,10 +249,10 @@ final class GuestKiosk
     public function requestRoom(array $kiosk, array $in): array
     {
         if (! $this->enabled()) {
-            throw new RuleViolation('The kiosk is paused right now. Please ask the front desk.');
+            throw new RuleViolation(__('The kiosk is paused right now. Please ask the front desk.'));
         }
         if (! $kiosk['takes_rooms']) {
-            throw new RuleViolation('This kiosk does not take room requests. Please ask the front desk.');
+            throw new RuleViolation(__('This kiosk does not take room requests. Please ask the front desk.'));
         }
         [$arrival, $departure, $guests] = $this->stay((string) ($in['arrival'] ?? ''), (string) ($in['departure'] ?? ''), (int) ($in['guests'] ?? 0));
         $type = Db::one('SELECT * FROM hotel_room_types WHERE type_id = ? AND is_active = 1', [(string) ($in['type_id'] ?? '')]);
@@ -261,22 +261,22 @@ final class GuestKiosk
         $email = mb_strtolower(trim((string) ($in['email'] ?? '')));
         $phone = BookingSite::mobile((string) ($in['phone'] ?? ''));
         if (! $type) {
-            throw new RuleViolation('Choose a room.');
+            throw new RuleViolation(__('Choose a room.'));
         }
         if ($first === '' || $last === '') {
-            throw new RuleViolation('Type your first and last name.');
+            throw new RuleViolation(__('Type your first and last name.'));
         }
         if ($phone === null) {
-            throw new RuleViolation('Type a mobile number such as 09171234567, or + and the country code for a number abroad.');
+            throw new RuleViolation(__('Type a mobile number such as 09171234567, or + and the country code for a number abroad.'));
         }
         if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('That email does not look right. You can also leave it empty.');
+            throw new RuleViolation(__('That email does not look right. You can also leave it empty.'));
         }
         if (empty($in['consent'])) {
-            throw new RuleViolation('Please agree to how we use your details.');
+            throw new RuleViolation(__('Please agree to how we use your details.'));
         }
         if ($guests > (int) $type['max_guests']) {
-            throw new RuleViolation($type['name'].' sleeps up to '.(int) $type['max_guests'].' guests.');
+            throw new RuleViolation(__(':value1 sleeps up to :value2 guests.', ['value1' => $type['name'], 'value2' => (int) $type['max_guests']]));
         }
         $requests = mb_substr(trim((string) ($in['requests'] ?? '')), 0, 400);
         $saved = $this->roomRequests->submit($type, $first, $last, $email !== '' ? $email : null, $phone, $arrival, $departure, $guests, 'Kiosk', (string) $kiosk['name'],

@@ -402,3 +402,14 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 
 /* Notes inside edit modals that components.js shows or hides per record (hr_edit_attrs __show). */
 [data-edit-show][hidden] { display: none !important; }
+
+/* English / Filipino switch on the pages before sign-in (resources/js/components/language-toggle.tsx). */
+.language-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border, #d8dee8); border-radius: 999px; background: var(--surface, #fff); color: var(--text, #1f2937); font-size: 12px; line-height: 1; box-shadow: 0 1px 2px rgba(23, 36, 59, .06); }
+.language-toggle-icon { width: 14px; height: 14px; margin: 0 4px 0 6px; color: var(--muted, #6b7280); }
+.language-toggle-option { min-width: 34px; min-height: 26px; padding: 5px 8px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.language-toggle-option:hover { background: var(--surface-muted, #f3f4f6); }
+.language-toggle-option[aria-pressed="true"] { background: var(--accent, #1f2937); color: #fff; }
+.language-toggle-option:focus-visible { outline: 2px solid var(--accent, #1f2937); outline-offset: 1px; }
+
+/* Public pages without the login toolbar keep language controls in normal flow. */
+.public-language-setting { display: flex; justify-content: flex-end; padding: 0.75rem; border-radius: 0.5rem; background: var(--surface, #fff); color: var(--text, #172033); box-shadow: 0 1px 6px #0002; }

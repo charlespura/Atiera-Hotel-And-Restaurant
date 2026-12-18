@@ -29,8 +29,8 @@ final class NotificationPreferencesController
             $byDepartment = is_array($d = $request->input('dept')) ? $d : [];
 
             return $preferences->save($userId, $all, $byDepartment)
-                ? redirect(self::BASE)->with('success', 'Your notification preferences are saved.')
-                : redirect(self::BASE)->with('warning', 'Your switches for everything are saved. The per-department switches need the 20261206_notification_upgrade.sql migration.');
+                ? redirect(self::BASE)->with('success', __('Your notification preferences are saved.'))
+                : redirect(self::BASE)->with('warning', __('Your switches for everything are saved. The per-department switches need the 20261206_notification_upgrade.sql migration.'));
         }
         [$discordConnected, $discordUsername] = $preferences->discord($preferences->employeeId($userId));
         $departments = [];

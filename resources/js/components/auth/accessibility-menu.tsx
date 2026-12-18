@@ -1,3 +1,5 @@
+import { switchLocale } from '@/lib/locale-switch';
+import { currentLocale, tk, t as translate } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import '../../../css/accessibility.css';
 
@@ -91,7 +93,6 @@ function apply(settings: Settings) {
             ? String(500 + settings.fontWeight * 100)
             : 'inherit',
     );
-    root.setAttribute('lang', settings.language || 'en');
     root.classList.toggle('a11y-highlight-titles', settings.highlightTitles);
     root.classList.toggle('a11y-highlight-links', settings.highlightLinks);
     root.classList.toggle('a11y-dyslexia', settings.dyslexia);
@@ -154,7 +155,7 @@ export default function AccessibilityMenu() {
             aria-pressed={settings[key]}
             onClick={() => toggle(key)}
         >
-            {label}
+            {translate(label)}
         </button>
     );
     const contrastButton = (value: string, label: string) => (
@@ -166,17 +167,17 @@ export default function AccessibilityMenu() {
                 set({ contrast: settings.contrast === value ? '' : value })
             }
         >
-            {label}
+            {translate(label)}
         </button>
     );
     const stepRow = (key: Step, title: string, value: string, noun: string) => (
         <div className="a11y-group">
-            <p className="a11y-group-title">{title}</p>
+            <p className="a11y-group-title">{translate(title)}</p>
             <div className="a11y-step-row">
                 <button
                     className="a11y-step"
                     type="button"
-                    aria-label={`Decrease ${noun}`}
+                    aria-label={translate('Decrease :setting', { setting: translate(noun) })}
                     onClick={() => step(key, -1)}
                 >
                     -
@@ -185,7 +186,7 @@ export default function AccessibilityMenu() {
                 <button
                     className="a11y-step"
                     type="button"
-                    aria-label={`Increase ${noun}`}
+                    aria-label={translate('Increase :setting', { setting: translate(noun) })}
                     onClick={() => step(key, 1)}
                 >
                     +
@@ -193,7 +194,7 @@ export default function AccessibilityMenu() {
             </div>
         </div>
     );
-    const level = (value: number) => (value === 0 ? 'Normal' : '+' + value);
+    const level = (value: number) => (value === 0 ? translate('Normal') : '+' + value);
 
     return (
         <>
@@ -210,7 +211,7 @@ export default function AccessibilityMenu() {
                     className="a11y-toggle"
                     id="a11yToggle"
                     type="button"
-                    aria-label="Open accessibility menu"
+                    aria-label={translate("Open accessibility menu")}
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
@@ -233,13 +234,13 @@ export default function AccessibilityMenu() {
                         ></path>
                     </svg>
                 </button>
-                <section className="a11y-panel" aria-label="Accessibility Menu">
+                <section className="a11y-panel" aria-label={translate("Accessibility Menu")}>
                     <div className="a11y-header">
-                        <h2 className="a11y-title">Accessibility Menu</h2>
+                        <h2 className="a11y-title">{translate("Accessibility Menu")}</h2>
                         <button
                             className="a11y-close"
                             type="button"
-                            aria-label="Close accessibility menu"
+                            aria-label={translate("Close accessibility menu")}
                             onClick={() => setOpen(false)}
                         >
                             X
@@ -251,84 +252,81 @@ export default function AccessibilityMenu() {
                                 className="a11y-group-title"
                                 htmlFor="a11yLanguage"
                             >
-                                Language
-                            </label>
+                                {translate("Language")}</label>
                             <select
                                 className="a11y-select"
                                 id="a11yLanguage"
-                                value={settings.language || 'en'}
+                                value={currentLocale()}
                                 onChange={(event) =>
-                                    set({ language: event.target.value })
+                                    switchLocale(event.target.value === 'fil' ? 'fil' : 'en')
                                 }
                             >
-                                <option value="en">English</option>
-                                <option value="fil">Filipino</option>
+                                <option value="en">{translate("English")}</option>
+                                <option value="fil">{translate("Filipino")}</option>
                             </select>
                         </div>
                         <div className="a11y-group">
                             <p className="a11y-group-title">
-                                Content Adjustments
-                            </p>
+                                {translate("Content Adjustments")}</p>
                             <div className="a11y-grid">
                                 {switchButton(
                                     'highlightTitles',
-                                    'Highlight Title',
+                                    tk('Highlight Title'),
                                 )}
                                 {switchButton(
                                     'highlightLinks',
-                                    'Highlight Links',
+                                    tk('Highlight Links'),
                                 )}
-                                {switchButton('dyslexia', 'Dyslexia Font')}
-                                {switchButton('bigCursor', 'Big Cursor')}
+                                {switchButton('dyslexia', tk('Dyslexia Font'))}
+                                {switchButton('bigCursor', tk('Big Cursor'))}
                             </div>
                         </div>
                         {stepRow(
                             'fontSize',
-                            'Adjust Font Size',
+                            tk('Adjust Font Size'),
                             Math.round((1 + settings.fontSize * 0.1) * 100) +
                                 '%',
-                            'font size',
+                            tk('font size'),
                         )}
                         {stepRow(
                             'letterSpacing',
-                            'Letter Spacing',
+                            tk('Letter Spacing'),
                             settings.letterSpacing === 0
                                 ? '0'
                                 : '+' + settings.letterSpacing,
-                            'letter spacing',
+                            tk('letter spacing'),
                         )}
                         {stepRow(
                             'lineHeight',
-                            'Line Height',
+                            tk('Line Height'),
                             level(settings.lineHeight),
-                            'line height',
+                            tk('line height'),
                         )}
                         {stepRow(
                             'fontWeight',
-                            'Font Weight',
+                            tk('Font Weight'),
                             level(settings.fontWeight),
-                            'font weight',
+                            tk('font weight'),
                         )}
                         <div className="a11y-group">
                             <p className="a11y-group-title">
-                                Color Adjustments
-                            </p>
+                                {translate("Color Adjustments")}</p>
                             <div className="a11y-grid">
-                                {contrastButton('dark', 'Dark Contrast')}
-                                {contrastButton('light', 'Light Contrast')}
-                                {contrastButton('high', 'High Contrast')}
-                                {contrastButton('mono', 'Monochrome')}
-                                {contrastButton('highSat', 'High Saturation')}
-                                {contrastButton('lowSat', 'Low Saturation')}
+                                {contrastButton('dark', tk('Dark Contrast'))}
+                                {contrastButton('light', tk('Light Contrast'))}
+                                {contrastButton('high', tk('High Contrast'))}
+                                {contrastButton('mono', tk('Monochrome'))}
+                                {contrastButton('highSat', tk('High Saturation'))}
+                                {contrastButton('lowSat', tk('Low Saturation'))}
                             </div>
                         </div>
                         <div className="a11y-group">
-                            <p className="a11y-group-title">Tools</p>
+                            <p className="a11y-group-title">{translate("Tools")}</p>
                             <div className="a11y-grid">
-                                {switchButton('readingGuide', 'Reading Guide')}
+                                {switchButton('readingGuide', tk('Reading Guide'))}
                                 {switchButton(
                                     'stopAnimations',
-                                    'Stop Animations',
+                                    tk('Stop Animations'),
                                 )}
                             </div>
                         </div>
@@ -337,8 +335,7 @@ export default function AccessibilityMenu() {
                             type="button"
                             onClick={() => setSettings({ ...defaults })}
                         >
-                            Reset Accessibility
-                        </button>
+                            {translate("Reset Accessibility")}</button>
                     </div>
                 </section>
             </div>

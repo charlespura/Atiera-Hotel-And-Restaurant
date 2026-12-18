@@ -125,7 +125,7 @@ final class SystemController
             }
             $newest = Backup::all()[0] ?? null;
             if (! $newest) {
-                return redirect($back)->with('danger', 'There is no backup to download yet.');
+                return redirect($back)->with('danger', __('There is no backup to download yet.'));
             }
             $this->audit->log('system.backup.download', ['file' => $newest['folder'].'/'.$newest['name'], 'bytes' => $newest['bytes']],
                 ['module' => 'settings', 'description' => 'Downloaded the encrypted backup '.$newest['name']]);
@@ -154,10 +154,10 @@ final class SystemController
             $key = (string) $request->input('job');
             $job = CronJobs::JOBS[$key] ?? null;
             if (! $this->access->can($user, 'system.settings.manage')) {
-                return redirect($back.'#scheduled-jobs')->with('danger', 'Only the Super Admin can run a scheduled job from here.');
+                return redirect($back.'#scheduled-jobs')->with('danger', __('Only the Super Admin can run a scheduled job from here.'));
             }
             if (! $job || ! $job['run_now']) {
-                return redirect($back.'#scheduled-jobs')->with('danger', 'That job cannot be run from this page.');
+                return redirect($back.'#scheduled-jobs')->with('danger', __('That job cannot be run from this page.'));
             }
             $result = CronJobs::runNow($key, $who);
             $this->audit->log('system.cron.run', ['job' => $key, 'seconds' => $result['seconds'], 'message' => $result['message']], ['module' => 'settings',
@@ -167,19 +167,17 @@ final class SystemController
         }
         if (in_array($action, ['face_on', 'face_off'], true)) {
             if (! $this->access->can($user, 'system.settings.manage')) {
-                return redirect($back.'#face-service')->with('danger', 'Only the Super Admin can turn face recognition on or off.');
+                return redirect($back.'#face-service')->with('danger', __('Only the Super Admin can turn face recognition on or off.'));
             }
             $on = $action === 'face_on';
             try {
                 $face->setEnabled($on, (string) $user->user_id);
                 $this->audit->log('system.face_service.'.($on ? 'on' : 'off'), [], ['module' => 'settings', 'description' => 'Turned face recognition '.($on ? 'on' : 'off')]);
             } catch (Throwable $error) {
-                return redirect($back.'#face-service')->with('danger', 'Could not save the switch: '.$error->getMessage());
+                return redirect($back.'#face-service')->with('danger', __('Could not save the switch: :value1', ['value1' => $error->getMessage()]));
             }
 
-            return redirect($back.'#face-service')->with('success', $on
-                ? 'Face recognition turned on. It is ready in a few seconds (the very first start takes a few minutes).'
-                : 'Face recognition turned off. Staff clock-ins go through HR until you turn it on again.');
+            return redirect($back.'#face-service')->with('success', ($on ? __('Face recognition turned on. It is ready in a few seconds (the very first start takes a few minutes).') : __('Face recognition turned off. Staff clock-ins go through HR until you turn it on again.')));
         }
 
         return redirect($back);

@@ -44,7 +44,7 @@ final class RosterController
             ], static fn ($value) => is_scalar($value) && (string) $value !== '');
 
             return redirect(self::BASE.($calendarQuery !== [] ? '?'.http_build_query($calendarQuery) : ''))
-                ->with('success', 'Your calendar link was reset. Add it to your calendar again: the old link no longer works.');
+                ->with('success', __('Your calendar link was reset. Add it to your calendar again: the old link no longer works.'));
         }
 
         if ($request->isMethod('post')) {
@@ -70,7 +70,7 @@ final class RosterController
                 $employees = array_map('strval', array_filter((array) $request->input('employees', []), 'is_scalar'));
                 if ($employees === [] || $dayIndexes === []) {
                     return redirect($this->backUrl($department, $position, $monday, $ownDepartment))
-                        ->with('warning', 'Tick at least one employee and one day first.');
+                        ->with('warning', __('Tick at least one employee and one day first.'));
                 }
                 $fillValue = $request->input('fill_value', '');
                 $value = is_scalar($fillValue) ? (string) $fillValue : '__invalid__';
@@ -97,7 +97,7 @@ final class RosterController
             $redirect = redirect($this->backUrl($department, $position, $monday, $ownDepartment));
             if ($result['errors'] !== []) {
                 $errors = $result['errors'];
-                $redirect->with('danger', count($errors).' cell(s) not saved: '.implode(' · ', array_slice($errors, 0, 6)).(count($errors) > 6 ? ' …' : ''));
+                $redirect->with('danger', __(':value1 cell(s) not saved: :value2:value3', ['value1' => count($errors), 'value2' => implode(' · ', array_slice($errors, 0, 6)), 'value3' => count($errors) > 6 ? ' …' : '']));
             }
             if ($result['warnings'] !== []) {
                 $redirect->with('warning', implode(' ', array_keys($result['warnings'])));
@@ -191,6 +191,7 @@ final class RosterController
         /** @var User $user */
         $user = $request->user();
         abort_unless(($access->for($user)['employee_id'] ?? null) !== null, 403);
+
         return redirect()->away($discord->start(self::BASE));
     }
 

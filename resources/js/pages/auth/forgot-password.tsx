@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import PasswordLayout from '@/components/auth/password-layout';
 import NewPassword from '@/components/auth/new-password';
 type Props = {
@@ -17,7 +18,7 @@ export default function ForgotPassword({
     resetToken,
 }: Props) {
     return (
-        <PasswordLayout title="Password Recovery">
+        <PasswordLayout title={translate("Password Recovery")}>
             {message && (
                 <div
                     className={
@@ -37,8 +38,7 @@ export default function ForgotPassword({
                         href="/shared/user/forgot-password.php"
                         className="mt-4 block text-center"
                     >
-                        Request new link
-                    </a>
+                        {translate("Request new link")}</a>
                 </>
             )}
             {showRequestForm && (
@@ -46,16 +46,13 @@ export default function ForgotPassword({
                     <input type="hidden" name="_token" value={csrf} />
                     <div className="mb-4">
                         <p className="mb-4 text-gray-600 dark:text-gray-400">
-                            Enter your email address and we'll send you a
-                            password reset link.
-                        </p>
+                            {translate("Enter your email address and we'll send you a password reset link.")}</p>
 
                         <label
                             htmlFor="email"
                             className="mb-2 block font-semibold text-gray-900 dark:text-gray-300"
                         >
-                            Email address
-                        </label>
+                            {translate("Email address")}</label>
                         <div className="ui-field ui-field-has-icon relative">
                             <div className="ui-field-icon" aria-hidden="true">
                                 <svg
@@ -85,7 +82,7 @@ export default function ForgotPassword({
                                 autoComplete="email"
                                 aria-describedby="recovery-email-help"
                                 className="ui-input w-full rounded-xl border border-gray-300 bg-white py-3 pr-4 pl-10 text-black placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-white dark:placeholder-gray-400"
-                                placeholder="Enter your registered email"
+                                placeholder={translate("Enter your registered email")}
                                 required
                             />
                         </div>
@@ -94,8 +91,7 @@ export default function ForgotPassword({
                             id="recovery-email-help"
                             className="mt-2 text-xs text-gray-500 dark:text-gray-400"
                         >
-                            Check your spam folder if you don't see the email
-                        </p>
+                            {translate("Check your spam folder if you don't see the email")}</p>
                     </div>
 
                     <button
@@ -103,8 +99,7 @@ export default function ForgotPassword({
                         name="send_reset"
                         className="ui-button ui-button-primary w-full"
                     >
-                        Send Reset Link
-                    </button>
+                        {translate("Send Reset Link")}</button>
                 </form>
             )}
         </PasswordLayout>

@@ -1,3 +1,5 @@
+import { currentLocale, t } from '@/lib/i18n';
+import { switchLocale } from '@/lib/locale-switch';
 import { Head } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { screenScope } from '@/lib/screen-scope';
@@ -27,7 +29,7 @@ export default function Guest(props: Props) {
     const [generation, restart] = useState(0);
     return (
         <>
-            <Head title="ATIÉRA · Self-service" />
+            <Head title={t('ATIÉRA · Self-service')} />
             <div
                 className="k-app"
                 id="kiosk"
@@ -45,7 +47,7 @@ export default function Guest(props: Props) {
 function Session({ api, logo, brand, renew }: Props & { renew: () => void }) {
     const [data, setData] = useState<Data>();
     const [invalid, setInvalid] = useState(false);
-    const [language, change] = useState<keyof typeof words>('en');
+    const language: keyof typeof words = currentLocale();
     const w = words[language];
     const [screen, setScreen] = useState<Screen>('home');
     const [receipt, finish] = useState<Receipt>();
@@ -210,7 +212,7 @@ function Session({ api, logo, brand, renew }: Props & { renew: () => void }) {
         return (
             <div className="k-loading">
                 <img src={logo} alt="" width={44} height={56} />
-                <p>{error || 'Starting…'}</p>
+                <p>{error || t('Starting…')}</p>
             </div>
         );
     const controls = { data, w, go, busy, send };
@@ -247,12 +249,12 @@ function Session({ api, logo, brand, renew }: Props & { renew: () => void }) {
                         {w.start_over}
                     </button>
                 )}
-                <span className="k-lang" role="group" aria-label="Language">
+                <span className="k-lang" role="group" aria-label={t('Language')}>
                     {(['en', 'fil'] as const).map((lang) => (
                         <button
                             key={lang}
                             aria-pressed={language === lang}
-                            onClick={() => change(lang)}
+                            onClick={() => { if (lang !== language) switchLocale(lang); }}
                         >
                             {lang.toUpperCase()}
                         </button>

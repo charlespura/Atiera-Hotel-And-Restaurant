@@ -14,15 +14,13 @@ use Illuminate\Support\Str;
 
 final class LegalService
 {
-    public function __construct(private Access $access, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private Access $access, private AuditTrail $audit) {}
 
     public function items(User $user, string $type, bool $showClosed): array
     {
         return $this->visible($user)
             ->when($type !== '', fn (Builder $query) => $query->where('m.type', $type))
-            ->when(!$showClosed, fn (Builder $query) => $query->where('m.status', 'Open'))
+            ->when(! $showClosed, fn (Builder $query) => $query->where('m.status', 'Open'))
             ->orderByRaw("CASE m.status WHEN 'Open' THEN 0 ELSE 1 END, m.end_date IS NULL")
             ->orderBy('m.end_date')->orderBy('m.title')
             ->get(['m.*', 'd.name as department_name', 't.behavior_key'])
@@ -49,7 +47,7 @@ final class LegalService
         return [
             'departments' => Db::all('SELECT department_id AS id, name AS label FROM departments ORDER BY name'),
             'documents' => array_map(static fn (array $row): array => [
-                'id' => $row['document_id'], 'label' => $row['category'] . ': ' . $row['title'],
+                'id' => $row['document_id'], 'label' => $row['category'].': '.$row['title'],
             ], Db::all("SELECT document_id, category, title FROM records_documents
                 WHERE (status = 'Active' AND category IN ('Contract', 'Permit', 'Other')) OR document_id = ? ORDER BY title", [$editing['document_id'] ?? ''])),
             'suppliers' => Db::all("SELECT supplier_id AS id, name AS label FROM suppliers
@@ -65,11 +63,11 @@ final class LegalService
     public function save(?array $existing, array $input, ?string $note, array $actor): array
     {
         $type = LaravelDB::table('hr_configurable_types')->where('group_key', 'legal_type')->where('name', $input['type'])->first();
-        if ((!$type || !$type->is_active) && ($existing['type'] ?? null) !== $input['type']) {
-            throw new RuleViolation('Choose an active legal item type.');
+        if ((! $type || ! $type->is_active) && ($existing['type'] ?? null) !== $input['type']) {
+            throw new RuleViolation(__('Choose an active legal item type.'));
         }
         $isCase = ($type->behavior_key ?? null) === 'case';
-        $supplier = !$isCase && !empty($input['supplier_id'])
+        $supplier = ! $isCase && ! empty($input['supplier_id'])
             ? LaravelDB::table('suppliers')->where('supplier_id', $input['supplier_id'])->first(['supplier_id', 'name'])
             : null;
         $input['supplier_id'] = $supplier?->supplier_id;
@@ -117,7 +115,7 @@ final class LegalService
                 ->update(['status' => $status]);
             if ($changed) {
                 $this->addNote($id, $message, $author);
-                $this->audit->log('adm.legal.' . ($closed ? 'close' : 'reopen'), ['matter_id' => $id]);
+                $this->audit->log('adm.legal.'.($closed ? 'close' : 'reopen'), ['matter_id' => $id]);
             }
 
             return $message;
@@ -153,7 +151,7 @@ final class LegalService
                 $matter['status_tone'] = 'danger';
             } elseif ($days <= 30) {
                 $word = $isCase ? 'Deadline' : 'Expires';
-                $matter['status_label'] = $days === 0 ? "$word today" : "$word in $days day" . ($days === 1 ? '' : 's');
+                $matter['status_label'] = $days === 0 ? "$word today" : "$word in $days day".($days === 1 ? '' : 's');
                 $matter['status_tone'] = 'warning';
             }
         }

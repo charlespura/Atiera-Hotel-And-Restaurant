@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
@@ -100,7 +101,7 @@ export default function Cutoff(props: Props) {
         event.preventDefault();
         if (
             !window.confirm(
-                `Close the cut-off ${label}? Its HR3 records become final.`,
+                translate("Close the cut-off :value1? Its HR3 records become final.", { value1: label }),
             )
         )
             return;
@@ -111,7 +112,7 @@ export default function Cutoff(props: Props) {
         event.preventDefault();
         if (
             !window.confirm(
-                `Reopen the cut-off ${label}? Payroll is told to wait.`,
+                translate("Reopen the cut-off :value1? Payroll is told to wait.", { value1: label }),
             )
         )
             return;
@@ -135,21 +136,19 @@ export default function Cutoff(props: Props) {
 
     return (
         <>
-            <Head title="Close the cut-off" />
+            <Head title={translate("Close the cut-off")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Close the cut-off" fallback />
+                    <PageTitle title={translate("Close the cut-off")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Hand the attendance of a 15-day period to payroll
-                    </p>
+                        {translate("Hand the attendance of a 15-day period to payroll")}</p>
                 </header>
 
                 <FlashMessage />
 
                 <section className="hr-card flex flex-wrap gap-4">
                     <label className="text-sm font-medium">
-                        Cut-off
-                        <select
+                        {translate("Cut-off")}<select
                             className={input}
                             value={props.start}
                             onChange={(event) =>
@@ -158,15 +157,14 @@ export default function Cutoff(props: Props) {
                         >
                             {props.periods.map((period) => (
                                 <option key={period.start} value={period.start}>
-                                    {period.label} · {period.state}
+                                    {period.label}  {translate("·")} {period.state}
                                 </option>
                             ))}
                         </select>
                     </label>
                     {props.departments.length > 0 && (
                         <label className="text-sm font-medium">
-                            Department
-                            <select
+                            {translate("Department")}<select
                                 className={input}
                                 value={props.departmentId ?? ''}
                                 onChange={(event) =>
@@ -176,7 +174,7 @@ export default function Cutoff(props: Props) {
                                     )
                                 }
                             >
-                                <option value="">Everyone</option>
+                                <option value="">{translate("Everyone")}</option>
                                 {props.departments.map((department) => (
                                     <option
                                         key={department.department_id}
@@ -192,35 +190,35 @@ export default function Cutoff(props: Props) {
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <Stat
-                        label="Cut-off"
+                        label={translate("Cut-off")}
                         value={label}
-                        note={`${props.year} · same dates as payroll`}
+                        note={translate(":value1 · same dates as payroll", { value1: props.year })}
                     />
-                    <Stat label="Status" value={status} note={statusNote} />
+                    <Stat label={translate("Status")} value={status} note={statusNote} />
                     <Stat
-                        label="Open items"
+                        label={translate("Open items")}
                         value={String(props.blocking)}
                         note={
                             props.departmentId
-                                ? 'In this department'
-                                : 'Company-wide'
+                                ? translate("In this department")
+                                : translate("Company-wide")
                         }
                     />
                     <Stat
-                        label="Payroll"
+                        label={translate("Payroll")}
                         value={payroll?.status ?? 'Not created'}
-                        note={payroll?.name ?? 'HR4 creates the period'}
+                        note={payroll?.name ?? translate("HR4 creates the period")}
                     />
                 </section>
 
                 {closed && cutoff?.override_reason ? (
                     <p className="hr-alert hr-alert-info" role="status">
-                        Closed with open items: {cutoff.override_reason}
+                        {translate("Closed with open items:")} {cutoff.override_reason}
                     </p>
                 ) : (
                     cutoff?.status === 'Reopened' && (
                         <p className="hr-alert hr-alert-info" role="status">
-                            Reopened by {cutoff.reopened_by ?? 'HR'} on{' '}
+                            {translate("Reopened by")} {cutoff.reopened_by ?? translate("HR")}  {translate("on")}{' '}
                             {cutoff.reopened_at}: {cutoff.reopen_reason}
                         </p>
                     )
@@ -229,11 +227,9 @@ export default function Cutoff(props: Props) {
                 <section className="hr-card space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 className="font-semibold">Checklist</h2>
+                            <h2 className="font-semibold">{translate("Checklist")}</h2>
                             <p className="text-sm text-muted-foreground">
-                                Everything here must be decided before payroll
-                                can trust the period
-                            </p>
+                                {translate("Everything here must be decided before payroll can trust the period")}</p>
                         </div>
                         {!closed && props.canRefresh && (
                             <button
@@ -241,12 +237,11 @@ export default function Cutoff(props: Props) {
                                 className="ui-button ui-button-secondary"
                                 onClick={() => post('refresh')}
                             >
-                                Check again
-                            </button>
+                                {translate("Check again")}</button>
                         )}
                     </div>
-                    <DataTable label="Checklist" rows={props.checklist} rowKey={(item) => String(item.label)} empty="Nothing to show." columns={[
-    { label: 'Item', cell: (item) => <><strong>{item.label}</strong>
+                    <DataTable label={translate("Checklist")} rows={props.checklist} rowKey={(item) => String(item.label)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Item"), cell: (item) => <><strong>{item.label}</strong>
                                             {item.hint !== '' && (
                                                 <>
                                                     <br />
@@ -255,19 +250,18 @@ export default function Cutoff(props: Props) {
                                                     </small>
                                                 </>
                                             )}</> },
-    { label: 'Count', numeric: true, cell: (item) => item.count },
-    { label: 'Stops the cut-off?', cell: (item) => item.blocking
+    { label: translate("Count"), numeric: true, cell: (item) => item.count },
+    { label: translate("Stops the cut-off?"), cell: (item) => item.blocking
                                                 ? item.count
                                                     ? 'Yes'
                                                     : 'Clear'
                                                 : 'No, a warning' },
-    { label: 'Actions', cell: (item) => item.count > 0 && (
+    { label: translate("Actions"), cell: (item) => item.count > 0 && (
                                                 <a
                                                     className="underline"
                                                     href={item.link}
                                                 >
-                                                    Open
-                                                </a>
+                                                    {translate("Open")}</a>
                                             ) },
 ]} />
                 </section>
@@ -276,37 +270,26 @@ export default function Cutoff(props: Props) {
                     <section className="hr-card space-y-3">
                         {!closed && props.payrollFinal ? (
                             <p className="text-sm text-muted-foreground">
-                                The payroll for {label} is already{' '}
-                                {payroll?.status.toLowerCase()}, so its HR3
-                                records are final. Nothing to close.
-                            </p>
+                                {translate("The payroll for")} {label}  {translate("is already")}{' '}
+                                {payroll?.status.toLowerCase()}{translate(", so its HR3 records are final. Nothing to close.")}</p>
                         ) : !closed ? (
                             <>
                                 <h2 className="font-semibold">
-                                    Close the cut-off{' '}
+                                    {translate("Close the cut-off")}{' '}
                                     <small className="font-normal text-muted-foreground">
-                                        Company-wide, by HR
-                                    </small>
+                                        {translate("Company-wide, by HR")}</small>
                                 </h2>
                                 {!props.ended ? (
                                     <p className="text-sm text-muted-foreground">
-                                        The period is still running. It can be
-                                        closed from {props.closableFrom}.
+                                        {translate("The period is still running. It can be closed from")} {props.closableFrom}.
                                     </p>
                                 ) : (
                                     <>
                                         <p className="text-sm">
-                                            Closing makes {label} final in HR3:
-                                            attendance, schedules, leave,
-                                            absences and requests on these dates
-                                            no longer change, and payroll is
-                                            told it can compute.{' '}
+                                            {translate("Closing makes")} {label}  {translate("final in HR3: attendance, schedules, leave, absences and requests on these dates no longer change, and payroll is told it can compute.")}{' '}
                                             {props.departmentId && (
                                                 <strong>
-                                                    The list above is one
-                                                    department: closing checks
-                                                    everyone.
-                                                </strong>
+                                                    {translate("The list above is one department: closing checks everyone.")}</strong>
                                             )}
                                         </p>
                                         <form
@@ -316,14 +299,12 @@ export default function Cutoff(props: Props) {
                                             {(props.blocking > 0 ||
                                                 props.departmentId) && (
                                                 <label className="block text-sm font-medium">
-                                                    Reason to close with open
-                                                    items
-                                                    <textarea
+                                                    {translate("Reason to close with open items")}<textarea
                                                         className={input}
                                                         rows={2}
                                                         maxLength={500}
                                                         value={override}
-                                                        placeholder="Only when items cannot wait, for example: payroll must be released today; the 2 overtime requests go to the next period"
+                                                        placeholder={translate("Only when items cannot wait, for example: payroll must be released today; the 2 overtime requests go to the next period")}
                                                         onChange={(event) =>
                                                             setOverride(
                                                                 event.target
@@ -332,18 +313,14 @@ export default function Cutoff(props: Props) {
                                                         }
                                                     />
                                                     <small className="font-normal text-muted-foreground">
-                                                        Pending timesheets are
-                                                        then not paid in this
-                                                        payroll.
-                                                    </small>
+                                                        {translate("Pending timesheets are then not paid in this payroll.")}</small>
                                                 </label>
                                             )}
                                             <button
                                                 type="submit"
                                                 className="ui-button ui-button-primary"
                                             >
-                                                Close the cut-off
-                                            </button>
+                                                {translate("Close the cut-off")}</button>
                                         </form>
                                     </>
                                 )}
@@ -351,25 +328,22 @@ export default function Cutoff(props: Props) {
                         ) : (
                             <>
                                 <h2 className="font-semibold">
-                                    Reopen the cut-off{' '}
+                                    {translate("Reopen the cut-off")}{' '}
                                     <small className="font-normal text-muted-foreground">
-                                        Only until the payroll for these dates
-                                        is approved
-                                    </small>
+                                        {translate("Only until the payroll for these dates is approved")}</small>
                                 </h2>
                                 <form
                                     className="max-w-xl space-y-3"
                                     onSubmit={reopen}
                                 >
                                     <label className="block text-sm font-medium">
-                                        Reason
-                                        <textarea
+                                        {translate("Reason")}<textarea
                                             className={input}
                                             rows={2}
                                             maxLength={500}
                                             required
                                             value={reason}
-                                            placeholder="For example: a sick leave certificate came in late"
+                                            placeholder={translate("For example: a sick leave certificate came in late")}
                                             onChange={(event) =>
                                                 setReason(event.target.value)
                                             }
@@ -379,8 +353,7 @@ export default function Cutoff(props: Props) {
                                         type="submit"
                                         className="ui-button ui-button-secondary"
                                     >
-                                        Reopen
-                                    </button>
+                                        {translate("Reopen")}</button>
                                 </form>
                             </>
                         )}

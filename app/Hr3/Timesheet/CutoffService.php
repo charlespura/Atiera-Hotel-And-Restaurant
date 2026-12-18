@@ -150,17 +150,17 @@ final class CutoffService
     public function close(User $user, string $start, string $end, string $override = ''): array
     {
         if ($this->access->scope($user, 'timesheet.approve') !== 'all') {
-            return ['ok' => false, 'message' => 'Only HR closes the cut-off.'];
+            return ['ok' => false, 'message' => __('Only HR closes the cut-off.')];
         }
         if (TimeRules::halfMonth($start) !== [$start, $end]) {
-            return ['ok' => false, 'message' => 'Choose a cut-off period.'];
+            return ['ok' => false, 'message' => __('Choose a cut-off period.')];
         }
         if ($end >= now()->toDateString()) {
             return ['ok' => false, 'message' => 'The period is not over yet. It can be closed from '.self::date(self::dayAfter($end)).'.'];
         }
         $existing = $this->get($start, $end);
         if ($existing && $existing['status'] === 'Closed') {
-            return ['ok' => false, 'message' => 'This cut-off is already closed.'];
+            return ['ok' => false, 'message' => __('This cut-off is already closed.')];
         }
         $this->refresh($start, $end);
         $checklist = $this->checklist($start, $end);
@@ -215,16 +215,16 @@ final class CutoffService
         $existing = $this->get($start, $end);
         $reason = mb_substr(trim($reason), 0, 500);
         if ($this->access->scope($user, 'timesheet.approve') !== 'all') {
-            return ['ok' => false, 'message' => 'Only HR reopens the cut-off.'];
+            return ['ok' => false, 'message' => __('Only HR reopens the cut-off.')];
         }
         if (! $existing || $existing['status'] !== 'Closed') {
-            return ['ok' => false, 'message' => 'This cut-off is not closed.'];
+            return ['ok' => false, 'message' => __('This cut-off is not closed.')];
         }
         if ($reason === '') {
-            return ['ok' => false, 'message' => 'Give the reason for reopening.'];
+            return ['ok' => false, 'message' => __('Give the reason for reopening.')];
         }
         if ($this->payrollApproved($start, $end)) {
-            return ['ok' => false, 'message' => 'The payroll for these dates is already approved. Correct it with an adjustment in the next payroll.'];
+            return ['ok' => false, 'message' => __('The payroll for these dates is already approved. Correct it with an adjustment in the next payroll.')];
         }
         DB::table('timesheet_cutoffs')->where('cutoff_id', $existing['cutoff_id'])->update([
             'status' => 'Reopened',

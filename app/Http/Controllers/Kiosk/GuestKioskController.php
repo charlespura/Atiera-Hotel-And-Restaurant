@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kiosk;
 
 use App\Core1\Booking\BookingSite;
 use App\Core1\Booking\GuestKiosk;
+use App\Core1\Kiosk\KioskAssistant;
 use App\Core2\Restaurant\QrGuestService;
 use App\Core2\Restaurant\RestaurantQueries;
 use App\Exceptions\RuleViolation;
@@ -13,13 +14,13 @@ use App\Http\Controllers\StandalonePage;
 use App\Shared\Chatbot\ChatbotProviderBudget;
 use App\Shared\Chatbot\GroqClient;
 use App\Shared\Chatbot\GroqRateLimitException;
-use App\Core1\Kiosk\KioskAssistant;
 use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -30,7 +31,7 @@ use Throwable;
 final class GuestKioskController
 {
     /** GET /kiosk/: the full-screen page; the React kiosk reads api.php. */
-    public function page(): \Symfony\Component\HttpFoundation\Response
+    public function page(): Response
     {
         $response = StandalonePage::render('kiosk/guest', 'standalone.kiosk', [
             'api' => url('/kiosk/api.php'), 'logo' => asset('picture/logo2.png'), 'brand' => BookingSite::asset('picture/logo.png'),
@@ -41,7 +42,7 @@ final class GuestKioskController
     }
 
     /** GET /kiosk/status.php?o=<guest_token>: a kiosk food order on the guest's own phone. */
-    public function status(Request $request, QrGuestService $qr, RestaurantQueries $restaurant): \Symfony\Component\HttpFoundation\Response
+    public function status(Request $request, QrGuestService $qr, RestaurantQueries $restaurant): Response
     {
         $token = QrGuestService::cleanKey($request->input('o'));
         $order = $token !== '' ? $restaurant->kioskOrder($token) : null;
@@ -118,7 +119,7 @@ final class GuestKioskController
             switch ($action) {
                 case 'cart':
                     if (! $kiosk['takes_food']) {
-                        throw new RuleViolation('This kiosk does not take food orders.');
+                        throw new RuleViolation(__('This kiosk does not take food orders.'));
                     }
                     $kiosks->cartSet($in('id'), (int) $in('qty'), $request->has('note') ? $in('note') : null);
 
@@ -130,16 +131,16 @@ final class GuestKioskController
                     return $this->json(['ok' => true] + $cartBody());
                 case 'rooms':
                     if (! $kiosk['takes_rooms']) {
-                        throw new RuleViolation('This kiosk does not take room requests.');
+                        throw new RuleViolation(__('This kiosk does not take room requests.'));
                     }
 
                     return $this->json(['ok' => true, 'rooms' => $kiosks->rooms($in('arrival'), $in('departure'), (int) $in('guests'))]);
                 case 'order':
                     if ($in('website') !== '') {
-                        throw new RuleViolation('Your order could not be sent.');
+                        throw new RuleViolation(__('Your order could not be sent.'));
                     }
                     if ($site->rateLimited('kiosk_order', 20, 600)) {
-                        throw new RuleViolation('Many orders were sent from this kiosk just now. Please order at the counter.');
+                        throw new RuleViolation(__('Many orders were sent from this kiosk just now. Please order at the counter.'));
                     }
                     $order = $kiosks->placeOrder($kiosk, $type, $in('name'), $in('note'));
                     $kiosks->reset();
@@ -148,10 +149,10 @@ final class GuestKioskController
                         'total' => $order['total'], 'outlet' => $kiosk['outlet']['name'], 'status_url' => url('/kiosk/status.php?o='.$order['guest_token'])]] + $cartBody());
                 case 'room':
                     if ($in('website') !== '') {
-                        throw new RuleViolation('Your request could not be sent.');
+                        throw new RuleViolation(__('Your request could not be sent.'));
                     }
                     if ($site->rateLimited('kiosk_room', 8, 900)) {
-                        throw new RuleViolation('Many room requests were sent from this kiosk just now. Please ask the front desk.');
+                        throw new RuleViolation(__('Many room requests were sent from this kiosk just now. Please ask the front desk.'));
                     }
                     $done = $kiosks->requestRoom($kiosk, $request->all());
                     $kiosks->reset();

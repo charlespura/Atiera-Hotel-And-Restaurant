@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { DataTable } from '@/components/erp';
 import { Head, Link } from '@inertiajs/react';
@@ -24,29 +25,28 @@ export default function EmployeeClaimsList({
 }) {
     return (
         <>
-            <Head title="Employees with claims" />
+            <Head title={translate("Employees with claims")} />
             <div className="space-y-6">
                 <header className="space-y-3">
-                    <PageTitle title="Employees with claims" fallback />
+                    <PageTitle title={translate("Employees with claims")} fallback />
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                 </header>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Employees with claims</CardTitle>
+                        <CardTitle>{translate("Employees with claims")}</CardTitle>
                         <p className="text-sm text-muted-foreground">
-                            Click a name to see their claims.
-                        </p>
+                            {translate("Click a name to see their claims.")}</p>
                     </CardHeader>
                     <CardContent>
-                        <DataTable label="Employees" rows={employees} rowKey={(e) => String(e.employee_id)} empty="Nothing to show." columns={[
-    { label: 'Employee', cell: (e) => <Link className="font-medium underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{e.employee_name}</Link> },
-    { label: 'Department', cell: (e) => e.department_name ?? 'No Department' },
-    { label: 'Pending', numeric: true, cell: (e) => e.pending_claims },
-    { label: 'Approved', numeric: true, cell: (e) => e.approved_claims },
-    { label: 'Paid', numeric: true, cell: (e) => e.paid_claims },
-    { label: 'Rejected', numeric: true, cell: (e) => e.rejected_claims },
-    { label: 'Total claims', numeric: true, cell: (e) => e.total_claims },
-    { label: 'Total amount', numeric: true, cell: (e) => <>₱{Number(e.total_amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</> },
+                        <DataTable label={translate("Employees")} rows={employees} rowKey={(e) => String(e.employee_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Employee"), cell: (e) => <Link className="font-medium underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{e.employee_name}</Link> },
+    { label: translate("Department"), cell: (e) => e.department_name ?? 'No Department' },
+    { label: translate("Pending"), numeric: true, cell: (e) => e.pending_claims },
+    { label: translate("Approved"), numeric: true, cell: (e) => e.approved_claims },
+    { label: translate("Paid"), numeric: true, cell: (e) => e.paid_claims },
+    { label: translate("Rejected"), numeric: true, cell: (e) => e.rejected_claims },
+    { label: translate("Total claims"), numeric: true, cell: (e) => e.total_claims },
+    { label: translate("Total amount"), numeric: true, cell: (e) => <>₱{Number(e.total_amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</> },
 ]} />
                     </CardContent>
                 </Card>

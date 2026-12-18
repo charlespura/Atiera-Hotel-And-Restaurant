@@ -23,8 +23,12 @@
         return validTheme(value) || value === 'system';
     }
 
+    function say(english, filipino) {
+        return String(document.documentElement.getAttribute('lang') || 'en').toLowerCase().startsWith('fil') ? filipino : english;
+    }
+
     function preferenceLabel(value) {
-        return value === 'dark' ? 'Dark mode' : value === 'light' ? 'Light mode' : 'System';
+        return value === 'dark' ? say('Dark mode', 'Madilim') : value === 'light' ? say('Light mode', 'Maliwanag') : say('System', 'System');
     }
 
     function systemTheme() {
@@ -95,7 +99,7 @@
     function refreshControls() {
         var dark = currentTheme === 'dark';
         var next = dark ? 'light' : 'dark';
-        var nextLabel = dark ? 'Light mode' : 'Dark mode';
+        var nextLabel = dark ? say('Light mode', 'Maliwanag') : say('Dark mode', 'Madilim');
         var preference = explicitPreference ? currentTheme : 'system';
         document.querySelectorAll('[data-theme-select]').forEach(function (control) {
             control.value = preference;
@@ -105,19 +109,19 @@
             var current = picker.querySelector('[data-theme-current]');
             var label = preferenceLabel(preference);
             if (current) current.textContent = label;
-            if (trigger) trigger.setAttribute('aria-label', 'Color theme: ' + label);
+            if (trigger) trigger.setAttribute('aria-label', say('Color theme: ', 'Tema ng kulay: ') + label);
             picker.querySelectorAll('[data-theme-choice]').forEach(function (choice) {
                 choice.setAttribute('aria-selected', String(choice.getAttribute('data-theme-choice') === preference));
             });
         });
         document.querySelectorAll(CONTROL_SELECTOR).forEach(function (control) {
             control.setAttribute('aria-pressed', String(dark));
-            control.setAttribute('aria-label', 'Switch to ' + next + ' mode');
-            control.setAttribute('title', 'Switch to ' + next + ' mode');
+            control.setAttribute('aria-label', say('Switch to ' + next + ' mode', dark ? 'Lumipat sa maliwanag na tema' : 'Lumipat sa madilim na tema'));
+            control.setAttribute('title', say('Switch to ' + next + ' mode', dark ? 'Lumipat sa maliwanag na tema' : 'Lumipat sa madilim na tema'));
         });
         document.querySelectorAll('[data-theme-label]').forEach(function (label) {
             label.textContent = label.getAttribute('data-theme-label') === 'short' ?
-                (dark ? 'Light' : 'Dark') : nextLabel;
+                (dark ? say('Light', 'Maliwanag') : say('Dark', 'Madilim')) : nextLabel;
         });
         document.querySelectorAll('[data-theme-icon]').forEach(function (icon) {
             var kind = icon.getAttribute('data-theme-icon');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LegacyAddressController;
+use App\Http\Controllers\Shared\LocaleController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,3 +44,8 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
 foreach (require resource_path('data/legacy-addresses.php') as $from => $to) {
     Route::match(['get', 'head', 'post'], '/'.$from, LegacyAddressController::class)->defaults('to', $to);
 }
+
+// English / Filipino switch, for guests and staff alike (App\Support\Locale).
+Route::post('/locale', [LocaleController::class, 'update'])
+    ->middleware('throttle:30,1')
+    ->name('locale.update');

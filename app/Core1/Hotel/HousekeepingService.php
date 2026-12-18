@@ -24,8 +24,7 @@ final class HousekeepingService
         private Notifier $notifier,
         private Settings $settings,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     /** @return ?array<string, mixed> */
     public function task(string $id): ?array
@@ -41,22 +40,22 @@ final class HousekeepingService
     {
         $employee = $employeeId !== '' ? Lookups::employee($employeeId) : null;
         $availability = $employee
-            ? $this->availability->check((string) $employee['employee_id'], $task['task_date'] . ' 07:00:00', $task['task_date'] . ' 17:00:00', (string) $employee['full_name'])
+            ? $this->availability->check((string) $employee['employee_id'], $task['task_date'].' 07:00:00', $task['task_date'].' 17:00:00', (string) $employee['full_name'])
             : ['block' => null, 'warn' => null];
-        if (!empty($availability['block'])) {
-            throw new RuleViolation($availability['block'] . ' Assign someone else.');
+        if (! empty($availability['block'])) {
+            throw new RuleViolation(__(':value1 Assign someone else.', ['value1' => $availability['block']]));
         }
 
         Db::exec('UPDATE hotel_hk_tasks SET employee_id = ? WHERE task_id = ?', [$employee['employee_id'] ?? null, $task['task_id']]);
-        if ($employee && !empty($employee['user_id'])) {
+        if ($employee && ! empty($employee['user_id'])) {
             $this->notifier->user(
                 'employee',
                 (string) $employee['user_id'],
                 null,
                 'hotel_hk_tasks',
                 (string) $task['task_id'],
-                'Room ' . $task['room_no'] . ' to clean',
-                $task['kind'] . ' on ' . Format::date((string) $task['task_date']) . '.',
+                'Room '.$task['room_no'].' to clean',
+                $task['kind'].' on '.Format::date((string) $task['task_date']).'.',
             );
         }
 
@@ -78,8 +77,8 @@ final class HousekeepingService
 
     public function finish(array $task, string $notes): void
     {
-        if (!in_array($task['status'], ['Pending', 'In progress'], true)) {
-            throw new RuleViolation('This task is already finished.');
+        if (! in_array($task['status'], ['Pending', 'In progress'], true)) {
+            throw new RuleViolation(__('This task is already finished.'));
         }
         $notes = mb_substr(trim($notes), 0, 255);
         Db::tx(function () use ($task, $notes): void {
@@ -96,20 +95,20 @@ final class HousekeepingService
             null,
             'hotel_hk_tasks',
             (string) $task['task_id'],
-            'Room ' . $task['room_no'] . ' ready to inspect',
-            $task['kind'] . ' finished.',
+            'Room '.$task['room_no'].' ready to inspect',
+            $task['kind'].' finished.',
         );
     }
 
     public function inspect(array $task, bool $passed, string $notes, string $userId): void
     {
         if ($task['status'] !== 'Done') {
-            throw new RuleViolation('Only a finished room can be inspected.');
+            throw new RuleViolation(__('Only a finished room can be inspected.'));
         }
-        if (!$passed) {
+        if (! $passed) {
             Db::exec(
                 "UPDATE hotel_hk_tasks SET status = 'In progress', notes = ? WHERE task_id = ?",
-                ['Redo: ' . mb_substr(trim($notes), 0, 240), $task['task_id']],
+                ['Redo: '.mb_substr(trim($notes), 0, 240), $task['task_id']],
             );
 
             return;
@@ -130,11 +129,11 @@ final class HousekeepingService
     public function plan(string $roomId, string $kind, string $date, string $notes): array
     {
         $room = Db::one('SELECT * FROM hotel_rooms WHERE room_id = ? AND is_active = 1', [$roomId]);
-        if (!$room) {
-            throw new RuleViolation('Choose the room.');
+        if (! $room) {
+            throw new RuleViolation(__('Choose the room.'));
         }
-        if (!Lookups::typeIsActive('housekeeping_task', $kind)) {
-            throw new RuleViolation('Choose an active housekeeping task type.');
+        if (! Lookups::typeIsActive('housekeeping_task', $kind)) {
+            throw new RuleViolation(__('Choose an active housekeeping task type.'));
         }
         $this->hotel->createHousekeepingTask((string) $room['room_id'], $date, $kind, mb_substr(trim($notes), 0, 255) ?: null);
         if (Lookups::typeBehavior('housekeeping_task', $kind) === 'deep_clean') {
@@ -155,15 +154,15 @@ final class HousekeepingService
         $room = Db::one('SELECT * FROM hotel_rooms WHERE room_id = ?', [$roomId]);
         $status = in_array($status, ['Clean', 'Dirty', 'Inspected', 'Out of order'], true) ? $status : null;
         $note = mb_substr(trim($note), 0, 255);
-        if (!$room || !$status) {
-            throw new RuleViolation('Choose the room and its status.');
+        if (! $room || ! $status) {
+            throw new RuleViolation(__('Choose the room and its status.'));
         }
         if ($status === 'Out of order') {
             if ($note === '') {
-                throw new RuleViolation('Write why the room is out of order.');
+                throw new RuleViolation(__('Write why the room is out of order.'));
             }
             if (Db::val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in'", [$room['room_id']])) {
-                throw new RuleViolation('A guest is in this room. Move the guest at the front desk first.');
+                throw new RuleViolation(__('A guest is in this room. Move the guest at the front desk first.'));
             }
         }
         Db::exec(
@@ -179,7 +178,7 @@ final class HousekeepingService
                     null,
                     'hotel_reservations',
                     (string) $room['room_id'],
-                    'Room ' . $room['room_no'] . ' out of order',
+                    'Room '.$room['room_no'].' out of order',
                     "$future reservation(s) lost their room assignment: $note",
                 );
             }
@@ -193,8 +192,8 @@ final class HousekeepingService
     {
         $room = Db::one('SELECT * FROM hotel_rooms WHERE room_id = ?', [$roomId]);
         $issue = mb_substr(trim($issue), 0, 500);
-        if (!$room || $issue === '' || !$employeeId) {
-            throw new RuleViolation('Choose the room and describe the problem.');
+        if (! $room || $issue === '' || ! $employeeId) {
+            throw new RuleViolation(__('Choose the room and describe the problem.'));
         }
         $woId = (string) Str::uuid();
         $woNo = Db::tx(function () use ($woId, $room, $issue, $employeeId, $priority): string {
@@ -202,7 +201,7 @@ final class HousekeepingService
             Db::exec(
                 'INSERT INTO maintenance_orders (wo_id, wo_no, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 [
-                    $woId, $no, 'Room ' . $room['room_no'], $this->folio->department(), $employeeId, 'Repair',
+                    $woId, $no, 'Room '.$room['room_no'], $this->folio->department(), $employeeId, 'Repair',
                     in_array($priority, ['Low', 'Medium', 'High', 'Urgent'], true) ? $priority : 'Medium', $issue,
                 ],
             );
@@ -214,7 +213,7 @@ final class HousekeepingService
             null,
             'maintenance_orders',
             $woId,
-            'Room ' . $room['room_no'] . ' repair ' . $woNo,
+            'Room '.$room['room_no'].' repair '.$woNo,
             $issue,
         );
 
@@ -246,13 +245,13 @@ final class HousekeepingService
         $hkDepartment = trim((string) $this->settings->get('staffing_dept_housekeeping', ''));
         $rows = Db::all(
             "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2)"
-            . ($hkDepartment !== '' ? ' AND department_id = ?' : '')
-            . ' ORDER BY name',
+            .($hkDepartment !== '' ? ' AND department_id = ?' : '')
+            .' ORDER BY name',
             $hkDepartment !== '' ? [$hkDepartment] : [],
         );
         $names = array_column($rows, 'name', 'employee_id');
 
-        return $this->availability->options($names, $date . ' 07:00:00', $date . ' 17:00:00');
+        return $this->availability->options($names, $date.' 07:00:00', $date.' 17:00:00');
     }
 
     /** @return list<array{room_id: string, room_no: string}> */

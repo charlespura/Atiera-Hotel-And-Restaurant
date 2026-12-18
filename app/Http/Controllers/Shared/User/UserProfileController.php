@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Shared\User;
 
-use App\Hr3\TimeCheck\Hr3Files;
 use App\Exceptions\RuleViolation;
+use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Requests\Shared\User\ManageUserRequest;
 use App\Shared\Navigation\PageAccess;
 use App\Shared\User\ProfileService;
@@ -94,7 +94,7 @@ final class UserProfileController
         $targetId = $request->validated('user_id');
         $name = $service->username($targetId);
         if ($name === '') {
-            return redirect(self::BASE)->with('danger', 'That account no longer exists.');
+            return redirect(self::BASE)->with('danger', __('That account no longer exists.'));
         }
         if ($blocked = $service->manageBlockReason($me, $action === 'update' ? 'edit' : $action, $targetId)) {
             return redirect(self::BASE)->with('danger', $blocked);
@@ -110,8 +110,8 @@ final class UserProfileController
                     [$url, $emailed] = $accounts->sendInvite($targetId);
 
                     return $emailed
-                        ? redirect(self::BASE)->with('success', "A new invite was emailed to $name.")
-                        : redirect(self::BASE)->with('warning', "The email could not be sent from this computer. Give $name this link (valid ".UserAccounts::INVITE_HOURS.' hours): '.$url);
+                        ? redirect(self::BASE)->with('success', __('A new invite was emailed to :value1.', ['value1' => $name]))
+                        : redirect(self::BASE)->with('warning', __('The email could not be sent from this computer. Give :value1 this link (valid :value2 hours): :value3', ['value1' => $name, 'value2' => UserAccounts::INVITE_HOURS, 'value3' => $url]));
                 case 'otp':
                     $password = $accounts->issueOneTimePassword($targetId);
 
@@ -124,7 +124,7 @@ final class UserProfileController
                 case 'delete':
                     $service->delete($targetId);
 
-                    return redirect(self::BASE)->with('success', "Deleted the account $name.");
+                    return redirect(self::BASE)->with('success', __('Deleted the account :value1.', ['value1' => $name]));
                 default:
                     return $this->update($request, $service, $targetId, $name);
             }
@@ -133,9 +133,7 @@ final class UserProfileController
         } catch (Throwable $error) {
             Log::error('User accounts action failed: '.$error->getMessage());
 
-            return redirect(self::BASE)->with('danger', $action === 'delete'
-                ? "$name could not be deleted: other records still point to this account. Turn it off instead."
-                : 'Something went wrong. Please try again.');
+            return redirect(self::BASE)->with('danger', (($action === 'delete' ? __(':value1 could not be deleted: other records still point to this account. Turn it off instead.', ['value1' => $name]) : __('Something went wrong. Please try again.'))));
         }
     }
 
@@ -150,6 +148,6 @@ final class UserProfileController
             return back()->withErrors([($photo ? 'reference_image' : 'edit') => $error->getMessage()])->withInput();
         }
 
-        return redirect(self::BASE)->with('success', "Saved $name's details.");
+        return redirect(self::BASE)->with('success', __('Saved :value1\'s details.', ['value1' => $name]));
     }
 }

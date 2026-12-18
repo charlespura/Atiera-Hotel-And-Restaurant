@@ -1,3 +1,4 @@
+import { tk, t as translate  } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, KeyRound, LockKeyhole } from 'lucide-react';
@@ -14,9 +15,9 @@ type Field = 'current_password' | 'new_password' | 'confirm_password';
 
 const base = '/shared/user/change-password';
 const labels: Record<Field, string> = {
-    current_password: 'current password',
-    new_password: 'new password',
-    confirm_password: 'confirmed password',
+    current_password: tk('current password'),
+    new_password: tk('new password'),
+    confirm_password: tk('confirmed password'),
 };
 
 /** The legacy strength meter: one point each for 8+ and 12+ characters, upper, lower, digit and symbol. */
@@ -33,9 +34,9 @@ function passwordStrength(password: string): {
     if (/[0-9]/.test(password)) strength++;
     if (/[^A-Za-z0-9]/.test(password)) strength++;
     const percent = (strength / 6) * 100;
-    if (strength <= 2) return { percent, label: 'Weak', tone: 'red' };
-    if (strength <= 4) return { percent, label: 'Medium', tone: 'yellow' };
-    return { percent, label: 'Strong', tone: 'green' };
+    if (strength <= 2) return { percent, label: translate("Weak"), tone: 'red' };
+    if (strength <= 4) return { percent, label: translate("Medium"), tone: 'yellow' };
+    return { percent, label: translate("Strong"), tone: 'green' };
 }
 
 /** Generate Strong Password: one of each kind, 12 to 16 characters, shuffled (as the legacy page). */
@@ -105,27 +106,23 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
     if (mismatchOnSubmit && password !== confirm) {
         confirmMessage = (
             <span className="font-medium text-red-600">
-                ✗ Please ensure passwords match before submitting
-            </span>
+                {translate("✗ Please ensure passwords match before submitting")}</span>
         );
     } else if (password || confirm) {
         if (!confirm)
             confirmMessage = (
                 <span className="text-yellow-600">
-                    Please confirm your password
-                </span>
+                    {translate("Please confirm your password")}</span>
             );
         else if (password === confirm)
             confirmMessage = (
                 <span className="font-medium text-green-600">
-                    ✓ Passwords match
-                </span>
+                    {translate("✓ Passwords match")}</span>
             );
         else
             confirmMessage = (
                 <span className="font-medium text-red-600">
-                    ✗ Passwords do not match
-                </span>
+                    {translate("✗ Passwords do not match")}</span>
             );
     }
 
@@ -194,7 +191,7 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
                 <button
                     type="button"
                     className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-primary"
-                    aria-label={`${visible[name] ? 'Hide' : 'Show'} ${labels[name]}`}
+                    aria-label={`${visible[name] ? 'Hide' : 'Show'} ${translate(labels[name])}`}
                     aria-pressed={visible[name]}
                     aria-controls={name}
                     onClick={() =>
@@ -213,22 +210,19 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
 
     return (
         <>
-            <Head title="Change Password" />
+            <Head title={translate("Change Password")} />
             <div className="space-y-4">
-                <PageTitle title="Change Password" fallback />
+                <PageTitle title={translate("Change Password")} fallback />
                 {mustChange && (
                     <Notice tone="info">
-                        <strong>Welcome!</strong> You signed in with a one-time
-                        password from HR. Set your own password to continue.
-                        Type the one-time password as your current password.
-                    </Notice>
+                        <strong>{translate("Welcome!")}</strong>  {translate("You signed in with a one-time password from HR. Set your own password to continue. Type the one-time password as your current password.")}</Notice>
                 )}
                 <FlashMessage />
                 <Panel>
                     <form className="space-y-6" onSubmit={submit}>
                         {field('current_password', 'Current Password', {
                             autoComplete: 'current-password',
-                            placeholder: 'Enter your current password',
+                            placeholder: translate("Enter your current password"),
                         })}
                         <div className="space-y-3">
                             <div className="flex flex-wrap items-center justify-end gap-3">
@@ -251,24 +245,23 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
                                     }}
                                 >
                                     <KeyRound aria-hidden="true" />
-                                    Generate Strong Password
-                                </Button>
+                                    {translate("Generate Strong Password")}</Button>
                             </div>
                             {field('new_password', 'New Password', {
                                 autoComplete: 'new-password',
-                                placeholder: 'Enter secure password',
+                                placeholder: translate("Enter secure password"),
                                 describedBy: 'strengthText password-tips',
                             })}
                             <div className="space-y-2">
                                 <div className="flex justify-between text-sm text-muted-foreground">
-                                    <span>Password Strength</span>
+                                    <span>{translate("Password Strength")}</span>
                                     <span
                                         id="strengthText"
                                         className={`font-medium ${password ? toneText[strength.tone] : ''}`}
                                     >
                                         {password
                                             ? strength.label
-                                            : 'Very Weak'}
+                                            : translate("Very Weak")}
                                     </span>
                                 </div>
                                 <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -285,20 +278,19 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
                                 className="rounded-md border p-4 text-sm"
                             >
                                 <p className="mb-2 font-semibold">
-                                    Tips for a secure password
-                                </p>
+                                    {translate("Tips for a secure password")}</p>
                                 <ul className="grid list-disc gap-1 pl-5 sm:grid-cols-2">
-                                    <li>Uppercase &amp; lowercase letters</li>
-                                    <li>At least one symbol (# $ ! % &amp;)</li>
-                                    <li>No dictionary words</li>
-                                    <li>Minimum 12 characters</li>
+                                    <li>{translate("Uppercase & lowercase letters")}</li>
+                                    <li>{translate("At least one symbol (# $ ! % &)")}</li>
+                                    <li>{translate("No dictionary words")}</li>
+                                    <li>{translate("Minimum 12 characters")}</li>
                                 </ul>
                             </div>
                         </div>
                         <div>
                             {field('confirm_password', 'Confirm New Password', {
                                 autoComplete: 'new-password',
-                                placeholder: 'Confirm your new password',
+                                placeholder: translate("Confirm your new password"),
                                 describedBy: 'confirmMessage',
                             })}
                             <div
@@ -330,15 +322,14 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
                                     <Eye aria-hidden="true" />
                                 )}
                                 {allVisible
-                                    ? 'Hide all passwords'
-                                    : 'Show all passwords'}
+                                    ? translate("Hide all passwords")
+                                    : translate("Show all passwords")}
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={form.processing || signOut}
                             >
-                                Change Password
-                            </Button>
+                                {translate("Change Password")}</Button>
                         </div>
                     </form>
                 </Panel>

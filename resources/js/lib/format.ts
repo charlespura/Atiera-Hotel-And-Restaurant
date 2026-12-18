@@ -1,14 +1,50 @@
-// Number and date formats the legacy pages used (hr_money, hr_date, log_qty, number_format).
+// Number and date formats the legacy pages used (hr_money, hr_date, log_qty, number_format), in the chosen language:
+// en-PH or fil-PH (resources/js/lib/i18n.ts). The layout stays the same in both ("Mar 5, 2026" in English, with
+// Filipino month names: "Ene 5, 2026"), so tables line up whichever language a person picks.
+import { intlLocale } from '@/lib/i18n';
+
 export type Amount = number | string | null | undefined;
 
-const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
-const quantity = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
-const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const cache = new Map<string, Intl.NumberFormat>();
+function numbers(kind: 'currency' | 'quantity' | 'integer'): Intl.NumberFormat {
+    const locale = intlLocale();
+    const key = locale + kind;
+    let format = cache.get(key);
+    if (!format) {
+        format = new Intl.NumberFormat(
+            locale,
+            kind === 'currency'
+                ? { style: 'currency', currency: 'PHP' }
+                : { maximumFractionDigits: kind === 'quantity' ? 3 : 0 },
+        );
+        cache.set(key, format);
+    }
+    return format;
+}
 
-export const money = (amount: Amount) => currency.format(Number(amount ?? 0));
-export const qty = (amount: Amount) => quantity.format(Number(amount ?? 0));
-export const whole = (amount: Amount) => integer.format(Number(amount ?? 0));
+const monthNames = new Map<string, string[]>();
+function months(): string[] {
+    const locale = intlLocale();
+    let names = monthNames.get(locale);
+    if (!names) {
+        const format = new Intl.DateTimeFormat(locale, {
+            month: 'short',
+            timeZone: 'UTC',
+        });
+        names = Array.from({ length: 12 }, (_, month) =>
+            format.format(Date.UTC(2026, month, 15)).replace('.', ''),
+        );
+        monthNames.set(locale, names);
+    }
+    return names;
+}
+
+export const money = (amount: Amount) =>
+    numbers('currency').format(Number(amount ?? 0));
+export const qty = (amount: Amount) =>
+    numbers('quantity').format(Number(amount ?? 0));
+export const whole = (amount: Amount) =>
+    numbers('integer').format(Number(amount ?? 0));
 
 /** hr_date(): "Mar 5, 2026", or "—" when empty. Reads the date part as written, with no time zone shift. */
 export function date(value: string | null | undefined): string {
@@ -16,7 +52,7 @@ export function date(value: string | null | undefined): string {
     if (!match || match[1] === '0000') {
         return '—';
     }
-    return months[Number(match[2]) - 1] + ' ' + Number(match[3]) + ', ' + match[1];
+    return months()[Number(match[2]) - 1] + ' ' + Number(match[3]) + ', ' + match[1];
 }
 
 /** hr_date($value, 'M j, Y g:i A') */

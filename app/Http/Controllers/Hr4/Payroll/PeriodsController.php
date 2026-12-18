@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Hr4\Payroll;
 
-use App\Http\Requests\Hr4\Payroll\PayrollPeriodRequest;
 use App\Hr3\Timesheet\CutoffService;
 use App\Hr4\Payroll\PayrollPeriodService;
 use App\Hr4\Payroll\PayrollRules;
+use App\Http\Requests\Hr4\Payroll\PayrollPeriodRequest;
 use App\Support\Access;
 use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
@@ -45,9 +45,7 @@ final class PeriodsController
                     $year = (int) $request->validated('year');
                     $newId = $payroll->create($thirteenth, $year, $request->validated('start_date'), $request->validated('end_date'), $request->validated('pay_date'), (string) $request->validated('name'));
 
-                    return redirect(self::BASE.'?id='.rawurlencode($newId))->with('success', $thirteenth
-                        ? "13th-month run for $year created. Compute it after the last regular payroll you want included is released."
-                        : 'Payroll period created. Compute it when HR3 timesheets are approved.');
+                    return redirect(self::BASE.'?id='.rawurlencode($newId))->with('success', (($thirteenth ? __('13th-month run for :value1 created. Compute it after the last regular payroll you want included is released.', ['value1' => $year]) : __('Payroll period created. Compute it when HR3 timesheets are approved.'))));
                 }
                 if (! $period) {
                     throw new RuntimeException('Payroll period not found.');
@@ -66,7 +64,7 @@ final class PeriodsController
                             rtrim(rtrim(number_format($totals['unapproved_ot_hours'], 2), '0'), '.')
                         );
                     }
-                    $redirect = $this->back($period)->with('success', sprintf('Computed %d payslip(s): gross %s, net %s. Ask an approver (not you) to review.', $totals['count'], Format::money($totals['gross']), Format::money($totals['net'])));
+                    $redirect = $this->back($period)->with('success', sprintf(__('Computed %d payslip(s): gross %s, net %s. Ask an approver (not you) to review.'), $totals['count'], Format::money($totals['gross']), Format::money($totals['net'])));
 
                     return $warnings ? $redirect->with('warning', implode(' ', $warnings)) : $redirect;
                 }
@@ -150,7 +148,7 @@ final class PeriodsController
             return $this->back($period)->with('danger', $error->getMessage());
         }
 
-        return $this->back($period)->with('success', 'Payroll approved. Finance releases it in FIN → Payments; employees see their payslips after that.');
+        return $this->back($period)->with('success', __('Payroll approved. Finance releases it in FIN → Payments; employees see their payslips after that.'));
     }
 
     /** POST reopen (route: payroll.approve + step-up "send payroll back"). */
@@ -166,7 +164,7 @@ final class PeriodsController
             return $this->back($period)->with('danger', $error->getMessage());
         }
 
-        return $this->back($period)->with('info', 'Sent back to Computed for corrections. The FIN payment voucher was cancelled.');
+        return $this->back($period)->with('info', __('Sent back to Computed for corrections. The FIN payment voucher was cancelled.'));
     }
 
     /**
@@ -195,5 +193,4 @@ final class PeriodsController
 
         return is_string($value) ? trim($value) : '';
     }
-
 }

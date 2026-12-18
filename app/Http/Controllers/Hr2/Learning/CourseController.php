@@ -38,7 +38,7 @@ final class CourseController
                 if ($action === 'add_lesson') {
                     $request->validate(['title' => ['nullable', 'string', 'max:200'], 'content' => ['nullable', 'string'], 'sort_order' => ['nullable', 'integer']]);
                     if ($courses->addLesson($courseId, $request->string('title')->toString(), $request->string('content')->toString(), (int) $request->input('sort_order', 0))) {
-                        return redirect($self)->with('success', 'Lesson added.');
+                        return redirect($self)->with('success', __('Lesson added.'));
                     }
                 }
                 if ($action === 'add_question') {
@@ -47,7 +47,7 @@ final class CourseController
                         $courses->addQuestion($courseId, $request->string('question')->toString(), $request->string('choices')->toString(),
                             (int) $request->input('correct', 0), count($courses->questions($courseId)) + 1);
 
-                        return redirect($self)->with('success', 'Question added.');
+                        return redirect($self)->with('success', __('Question added.'));
                     } catch (RuleViolation $exception) {
                         return redirect($self)->with('danger', $exception->getMessage());
                     }

@@ -38,7 +38,7 @@ final class LiveOfficeController
         } catch (Throwable $error) {
             Log::error('Live Office feed failed: '.$error->getMessage());
 
-            return response()->json(['ok' => false, 'message' => 'The Live Office feed could not be loaded.'], 500);
+            return response()->json(['ok' => false, 'message' => __('The Live Office feed could not be loaded.')], 500);
         }
     }
 }

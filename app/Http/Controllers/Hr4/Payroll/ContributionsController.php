@@ -29,7 +29,7 @@ final class ContributionsController
             abort_unless($canEdit, 403);
             $rates->save((array) $request->input('setting', []), (array) $request->input('bracket', []), (array) $request->input('annual', []));
 
-            return redirect(self::BASE)->with('success', 'Rates saved. Recompute open payroll periods to apply them.');
+            return redirect(self::BASE)->with('success', __('Rates saved. Recompute open payroll periods to apply them.'));
         }
         $example = $rates->example(PayrollRateService::EXAMPLE_SALARY);
         // The page shows values as the legacy page printed them: settings without trailing zeros, rates in percent.

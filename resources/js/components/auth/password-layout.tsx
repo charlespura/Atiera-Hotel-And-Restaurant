@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
 import '../../../css/reset-password.css';
@@ -30,8 +31,7 @@ export default function PasswordLayout({
                             </span>
                         </h1>
                         <p className="mt-4 text-lg text-white/90">
-                            Secure • Fast • Intuitive
-                        </p>
+                            {translate("Secure • Fast • Intuitive")}</p>
                     </div>
                 </section>
 
@@ -46,9 +46,9 @@ export default function PasswordLayout({
                                 data-theme-toggle
                                 className="ui-button ui-button-secondary"
                                 aria-pressed="false"
-                                title="Toggle dark mode"
+                                title={translate("Toggle dark mode")}
                             >
-                                <span data-theme-label>Dark mode</span>
+                                <span data-theme-label>{translate("Dark mode")}</span>
                             </button>
                         </div>
                         {children}
@@ -57,8 +57,7 @@ export default function PasswordLayout({
                                 href="/index.php"
                                 className="block w-full py-2 text-center font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                             >
-                                ← Back to sign in
-                            </a>
+                                {translate("← Back to sign in")}</a>
                         </div>
                         <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
                             © {new Date().getFullYear()} ATIERA Hotel &amp;

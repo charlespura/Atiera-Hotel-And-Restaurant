@@ -46,7 +46,7 @@ final class DocumentsController
                     return back()->withInput()->with('danger', $error->getMessage());
                 }
 
-                return back()->with('success', DocumentRequestService::TYPES[$input['doc_type']].' requested. You will get a notification when it is ready.');
+                return back()->with('success', __(':value1 requested. You will get a notification when it is ready.', ['value1' => DocumentRequestService::TYPES[$input['doc_type']]]));
             }
             if ($action === 'cancel') {
                 $cancelled = $documents->cancel($request->string('request_id')->toString(), $me['employee_id']);
@@ -56,7 +56,7 @@ final class DocumentsController
             if (in_array($action, ['issue', 'reject'], true)) {
                 $record = $documents->find($request->string('request_id')->toString());
                 if (! $record || $record['status'] !== 'Pending') {
-                    return back()->with('warning', 'This request is no longer pending.');
+                    return back()->with('warning', __('This request is no longer pending.'));
                 }
                 Gate::authorize('document.manage', $record);
                 $input = $request->validate(['note' => ['nullable', 'string', 'max:500'], 'file' => ['nullable', 'file', 'max:5120', 'mimes:pdf']]);

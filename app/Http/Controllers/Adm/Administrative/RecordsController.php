@@ -17,9 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class RecordsController
 {
-    public function __construct(private RecordService $records)
-    {
-    }
+    public function __construct(private RecordService $records) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -52,15 +50,15 @@ final class RecordsController
             'canManage' => $canManage,
             'canManageCategories' => $access->scope($user, 'records.manage') === 'all',
             'categories' => $categories,
-            'uploadCategories' => $canManage && !$view ? $this->records->categories() : [],
+            'uploadCategories' => $canManage && ! $view ? $this->records->categories() : [],
             'accessLevels' => RecordService::ACCESS,
-            'departments' => $canManage && !$view ? array_map(static fn (array $d): array => ['id' => $d['department_id'], 'name' => $d['name']], Lookups::departments()) : [],
+            'departments' => $canManage && ! $view ? array_map(static fn (array $d): array => ['id' => $d['department_id'], 'name' => $d['name']], Lookups::departments()) : [],
             'status' => $status,
             'states' => $states,
             'category' => $category,
             'search' => $search,
             'items' => $view ? [] : $this->records->list($user, $status, $category, $search),
-            'due' => $canManage && !$view ? $this->records->due($user) : [],
+            'due' => $canManage && ! $view ? $this->records->due($user) : [],
             'view' => $view,
             'disposalDue' => $view && $view->status !== 'Disposed' && $view->dispose_after && $view->dispose_after <= now()->toDateString(),
             'versions' => $view ? $this->records->versions($view) : [],
@@ -84,7 +82,7 @@ final class RecordsController
         unset($input['file']);
         $id = $this->records->upload($file, $input, Me::of($request->user()));
 
-        return to_route('adm.records.index', ['id' => $id])->with('success', 'Document saved to the records.');
+        return to_route('adm.records.index', ['id' => $id])->with('success', __('Document saved to the records.'));
     }
 
     public function version(Request $request, string $document): RedirectResponse
@@ -97,7 +95,7 @@ final class RecordsController
         ]);
         $next = $this->records->addVersion($document, $input['file'], $input['note'] ?? null, Me::of($request->user()));
 
-        return back()->with('success', "Version $next saved.");
+        return back()->with('success', __('Version :value1 saved.', ['value1' => $next]));
     }
 
     public function archive(Request $request, string $document): RedirectResponse
@@ -107,7 +105,7 @@ final class RecordsController
         $archive = $request->validate(['archive' => ['required', 'boolean']])['archive'];
         $this->records->setArchived($document, (bool) $archive);
 
-        return back()->with('info', $archive ? 'Archived. It stays in the records but is marked inactive.' : 'Restored.');
+        return back()->with('info', ($archive ? __('Archived. It stays in the records but is marked inactive.') : __('Restored.')));
     }
 
     public function dispose(Request $request, string $document): RedirectResponse
@@ -116,7 +114,7 @@ final class RecordsController
         $this->find($request, $document);
         $this->records->dispose($document);
 
-        return back()->with('success', 'Disposed. The register keeps the record of disposal.');
+        return back()->with('success', __('Disposed. The register keeps the record of disposal.'));
     }
 
     public function download(Request $request, string $version, AuditTrail $audit): BinaryFileResponse
@@ -126,7 +124,7 @@ final class RecordsController
         [$document, $file, $path] = $download;
         $extension = pathinfo($path, PATHINFO_EXTENSION);
         $name = preg_replace('/[^A-Za-z0-9._-]/', '_', preg_replace('/\s+/', '-', $document->title)) ?: 'document';
-        $name .= '-v' . (int) $file->version_no . '.' . $extension;
+        $name .= '-v'.(int) $file->version_no.'.'.$extension;
         $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$extension] ?? null;
         $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
         if ($mime !== null) {

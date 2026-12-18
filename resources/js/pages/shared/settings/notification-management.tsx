@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -88,21 +89,17 @@ export default function NotificationManagement(props: Props) {
     const filtered = Object.values(props.filters).some(Boolean);
     return (
         <>
-            <Head title="Notification management" />
+            <Head title={translate("Notification management")} />
             <div className="space-y-4">
-                <PageTitle title="Notification management" fallback />
-                <Panel title="Alerts by department">
+                <PageTitle title={translate("Notification management")} fallback />
+                <Panel title={translate("Alerts by department")}>
                     <p className="mb-3 text-sm text-muted-foreground">
-                        Alerts are the email, Discord and browser pop-up
-                        messages. The bell inside ATIERA always shows every
-                        notification. Each person can also choose per department
-                        in{" "}
+                        {translate("Alerts are the email, Discord and browser pop-up messages. The bell inside ATIERA always shows every notification. Each person can also choose per department in")}{" "}
                         <Link
                             className="font-medium underline underline-offset-4"
                             href="/shared/settings/notification-preferences"
                         >
-                            Notification preferences
-                        </Link>
+                            {translate("Notification preferences")}</Link>
                         .
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -129,7 +126,7 @@ export default function NotificationManagement(props: Props) {
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            aria-label={`Turn ${on ? "off" : "on"} alerts for ${label}`}
+                                            aria-label={on ? translate('Turn off alerts for :name', { name: label }) : translate('Turn on alerts for :name', { name: label })}
                                             onClick={() =>
                                                 toggleDepartment(
                                                     code,
@@ -138,7 +135,7 @@ export default function NotificationManagement(props: Props) {
                                                 )
                                             }
                                         >
-                                            Turn {on ? "off" : "on"}
+                                            {on ? translate('Turn off') : translate('Turn on')}
                                         </Button>
                                     </div>
                                 );
@@ -147,30 +144,30 @@ export default function NotificationManagement(props: Props) {
                     </div>
                 </Panel>
                 <Panel
-                    title={`Notifications · ${props.total.toLocaleString()} · newest first`}
+                    title={translate("Notifications · :value1 · newest first", { value1: props.total.toLocaleString() })}
                 >
                     <form
                         onSubmit={filter}
                         className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"
                     >
-                        <Field label="Search" className="xl:col-span-2">
+                        <Field label={translate("Search")} className="xl:col-span-2">
                             <Input
                                 value={f.q}
-                                placeholder="Title or message"
+                                placeholder={translate("Title or message")}
                                 onChange={set("q")}
                             />
                         </Field>
-                        <Field label="Type">
+                        <Field label={translate("Type")}>
                             <Select
-                                blank="All types"
+                                blank={translate("All types")}
                                 options={props.types}
                                 value={f.type}
                                 onChange={set("type")}
                             />
                         </Field>
-                        <Field label="Department">
+                        <Field label={translate("Department")}>
                             <Select
-                                blank="All departments"
+                                blank={translate("All departments")}
                                 options={Object.entries(props.departments).map(
                                     ([value, label]) => ({ value, label }),
                                 )}
@@ -178,58 +175,58 @@ export default function NotificationManagement(props: Props) {
                                 onChange={set("department")}
                             />
                         </Field>
-                        <Field label="Alerts">
+                        <Field label={translate("Alerts")}>
                             <Select
-                                blank="On and off"
+                                blank={translate("On and off")}
                                 options={[
-                                    { value: "on", label: "Alerts on" },
-                                    { value: "off", label: "Alerts off" },
+                                    { value: "on", label: translate("Alerts on") },
+                                    { value: "off", label: translate("Alerts off") },
                                 ]}
                                 value={f.alerts}
                                 onChange={set("alerts")}
                             />
                         </Field>
-                        <Field label="Read">
+                        <Field label={translate("Read")}>
                             <Select
-                                blank="Read and unread"
+                                blank={translate("Read and unread")}
                                 options={[
-                                    { value: "unread", label: "Unread" },
-                                    { value: "read", label: "Read" },
+                                    { value: "unread", label: translate("Unread") },
+                                    { value: "read", label: translate("Read") },
                                 ]}
                                 value={f.read}
                                 onChange={set("read")}
                             />
                         </Field>
-                        <Field label="Date">
+                        <Field label={translate("Date")}>
                             <Select
-                                blank="Any time"
+                                blank={translate("Any time")}
                                 options={[
-                                    { value: "7", label: "Last 7 days" },
-                                    { value: "30", label: "Last 30 days" },
-                                    { value: "90", label: "Last 90 days" },
+                                    { value: "7", label: translate("Last 7 days") },
+                                    { value: "30", label: translate("Last 30 days") },
+                                    { value: "90", label: translate("Last 90 days") },
                                 ]}
                                 value={f.days}
                                 onChange={set("days")}
                             />
                         </Field>
                         <div className="flex items-end gap-2">
-                            <Button>Apply</Button>
+                            <Button>{translate("Apply")}</Button>
                             {filtered && (
                                 <Button asChild variant="outline">
-                                    <Link href={base}>Clear</Link>
+                                    <Link href={base}>{translate("Clear")}</Link>
                                 </Button>
                             )}
                         </div>
                     </form>
                     <DataTable server={{ page: props.page, pages: props.pages, total: props.total, href: (page) =>
                                 base + query({ ...props.filters, page }) }}
-                        label="Notifications"
+                        label={translate("Notifications")}
                         rows={props.rows}
                         rowKey={(r) => String(r.notification_id)}
-                        empty="No notifications match these filters."
+                        empty={translate("No notifications match these filters.")}
                         columns={[
                             {
-                                label: "Notification",
+                                label: translate("Notification"),
                                 cell: (r) => (
                                     <div
                                         className={`max-w-md ${r.is_enabled ? "" : "opacity-60"}`}
@@ -247,7 +244,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Type",
+                                label: translate("Type"),
                                 cell: (r) => (
                                     <>
                                         {r.type}
@@ -258,7 +255,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "About",
+                                label: translate("About"),
                                 cell: (r) =>
                                     r.about ? (
                                         <>
@@ -275,9 +272,9 @@ export default function NotificationManagement(props: Props) {
                                         </span>
                                     ),
                             },
-                            { label: "Sent to", cell: (r) => r.sent_to },
+                            { label: translate("Sent to"), cell: (r) => r.sent_to },
                             {
-                                label: "Date",
+                                label: translate("Date"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {date(r.created_at)}
@@ -288,7 +285,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Read",
+                                label: translate("Read"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={r.is_read ? "Read" : "Unread"}
@@ -296,7 +293,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Alerts",
+                                label: translate("Alerts"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={r.is_enabled ? "On" : "Off"}
@@ -304,16 +301,16 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Action",
+                                label: translate("Action"),
                                 cell: (r) => (
                                     <Button
                                         size="sm"
                                         variant="outline"
                                         className="whitespace-nowrap"
-                                        aria-label={`Turn ${r.is_enabled ? "off" : "on"} alerts for: ${r.title}`}
+                                        aria-label={r.is_enabled ? translate('Turn off alerts for :name', { name: r.title }) : translate('Turn on alerts for :name', { name: r.title })}
                                         onClick={() => toggleOne(r)}
                                     >
-                                        Turn {r.is_enabled ? "off" : "on"}
+                                        {r.is_enabled ? translate('Turn off') : translate('Turn on')}
                                     </Button>
                                 ),
                             },

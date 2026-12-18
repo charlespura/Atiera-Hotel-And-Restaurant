@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { Icon } from './icon';
 import {
@@ -111,7 +112,7 @@ export function Home({
                 )}
                 {!!k.takes_rooms && (
                     <span>
-                        Check-in {time12(h.checkin)} · Check-out{' '}
+                        {t('Check-in')} {time12(h.checkin)} {t('· Check-out')}{' '}
                         {time12(h.checkout)}
                     </span>
                 )}
@@ -187,7 +188,7 @@ export function Food({ screen, ...controls }: Controls & { screen: Screen }) {
         return (
             <>
                 <div className="k-menu">
-                    <nav className="k-cats" aria-label="Menu">
+                    <nav className="k-cats" aria-label={t('Menu')}>
                         {cats.map((v) => (
                             <button
                                 key={v}

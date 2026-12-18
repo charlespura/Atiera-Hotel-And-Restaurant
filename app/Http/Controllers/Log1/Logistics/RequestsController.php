@@ -19,16 +19,14 @@ use Inertia\Response;
 
 final class RequestsController extends Controller
 {
-    public function __construct(private RequestService $requests, private Access $access)
-    {
-    }
+    public function __construct(private RequestService $requests, private Access $access) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('log1.logistics.requests.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response|RedirectResponse
@@ -47,7 +45,7 @@ final class RequestsController extends Controller
         $user = $request->user();
         $tabs = $this->requests->tabs($user);
         $tab = (string) $request->query('tab', array_key_first($tabs));
-        if (!array_key_exists($tab, $tabs) || $tab === 'new') {
+        if (! array_key_exists($tab, $tabs) || $tab === 'new') {
             $tab = array_key_first($tabs) ?? 'list';
         }
         $rows = $this->requests->listForTab($tab, $user);
@@ -113,7 +111,7 @@ final class RequestsController extends Controller
             $request->validated('helpdesk_ticket_id'),
         );
 
-        return to_route('log1.logistics.requests.show', ['pr' => $id])->with('success', "$number sent to your department head for approval.");
+        return to_route('log1.logistics.requests.show', ['pr' => $id])->with('success', __(':value1 sent to your department head for approval.', ['value1' => $number]));
     }
 
     public function show(Request $request, string $pr): Response
@@ -128,7 +126,7 @@ final class RequestsController extends Controller
         return Inertia::render('log1/logistics/requests/show', [
             'pr' => $row,
             'lines' => $this->requests->lines($pr),
-            'helpdeskUrl' => $ticket ? '/shared/helpdesk/ticket.php?id=' . rawurlencode($ticketId) : null,
+            'helpdeskUrl' => $ticket ? '/shared/helpdesk/ticket.php?id='.rawurlencode($ticketId) : null,
             'purchaseOrder' => $this->requests->latestOrder($row),
             'approverNames' => $this->requests->approverNames($row),
             'check' => $row['status'] === 'Budget check' && Gate::allows('budget.check', [Target::of($row)])
@@ -136,8 +134,8 @@ final class RequestsController extends Controller
                 : null,
             'mine' => $mine,
             'can' => [
-                'review' => $row['status'] === 'Pending' && !$mine && Gate::allows('purchase.approve', [Target::of($row)]),
-                'budget' => $row['status'] === 'Budget check' && !$mine && Gate::allows('budget.check', [Target::of($row)]),
+                'review' => $row['status'] === 'Pending' && ! $mine && Gate::allows('purchase.approve', [Target::of($row)]),
+                'budget' => $row['status'] === 'Budget check' && ! $mine && Gate::allows('budget.check', [Target::of($row)]),
                 'override' => Gate::allows('budget.override', [Target::of($row)]),
                 'order' => $row['status'] === 'Approved' && Gate::allows('purchase.order', [Target::of($row)]),
                 'documents' => Gate::allows('logistics.documents.view'),
@@ -163,11 +161,13 @@ final class RequestsController extends Controller
         Gate::authorize('budget.check', [Target::of($row)]);
         if ($request->validated('decision') === 'reject') {
             $this->requests->budgetReject($row, (string) $request->validated('note', ''), Me::of($request->user()));
-            return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('info', $row['pr_no'] . ' returned to the requester.');
+
+            return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('info', __(':value1 returned to the requester.', ['value1' => $row['pr_no']]));
         }
 
         $this->requests->budgetApprove($row, (int) date('Y'), false, (string) $request->validated('note', ''), Me::of($request->user()), $request->user());
-        return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('success', $row['pr_no'] . ' approved and the budget is committed.');
+
+        return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('success', __(':value1 approved and the budget is committed.', ['value1' => $row['pr_no']]));
     }
 
     public function override(Request $request, string $pr): RedirectResponse
@@ -178,7 +178,7 @@ final class RequestsController extends Controller
         Gate::authorize('budget.override', [Target::of($row)]);
         $this->requests->budgetApprove($row, (int) date('Y'), true, $note, Me::of($request->user()), $request->user());
 
-        return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('success', $row['pr_no'] . ' approved over budget. The reason is saved in the audit trail.');
+        return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('success', __(':value1 approved over budget. The reason is saved in the audit trail.', ['value1' => $row['pr_no']]));
     }
 
     public function cancel(Request $request, string $pr): RedirectResponse
@@ -190,7 +190,7 @@ final class RequestsController extends Controller
         $this->requests->cancel($row);
 
         return to_route('log1.logistics.requests.show', ['pr' => $pr])
-            ->with('info', $row['pr_no'] . ' cancelled' . ($wasApproved ? '; its budget is free again.' : '.'));
+            ->with('info', __(':value1 cancelled:value2', ['value1' => $row['pr_no'], 'value2' => $wasApproved ? '; its budget is free again.' : '.']));
     }
 
     /** @return array<string, mixed> */
@@ -199,10 +199,10 @@ final class RequestsController extends Controller
         $row = $this->requests->find($id);
         abort_if($row === null, 404, 'Purchase request not found.');
         $target = Target::of($row);
-        if (!$this->access->can($request->user(), 'purchase.request', $target)
-            && !$this->access->can($request->user(), 'purchase.approve', $target)
-            && !$this->access->can($request->user(), 'budget.check', $target)
-            && !$this->access->can($request->user(), 'purchase.order', $target)) {
+        if (! $this->access->can($request->user(), 'purchase.request', $target)
+            && ! $this->access->can($request->user(), 'purchase.approve', $target)
+            && ! $this->access->can($request->user(), 'budget.check', $target)
+            && ! $this->access->can($request->user(), 'purchase.order', $target)) {
             abort(403);
         }
 

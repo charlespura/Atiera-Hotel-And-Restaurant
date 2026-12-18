@@ -272,28 +272,28 @@ final class LostFoundService
         $finder = $canManage && ! empty($in['found_by_employee_id']) ? (string) $in['found_by_employee_id'] : ($me['employee_id'] ?? null);
 
         if (! Lookups::typeIsActive('lost_item_category', $category)) {
-            throw new RuleViolation('Choose what kind of item it is.');
+            throw new RuleViolation(__('Choose what kind of item it is.'));
         }
         if ($description === '') {
-            throw new RuleViolation('Describe the item: colour, brand, what is inside.');
+            throw new RuleViolation(__('Describe the item: colour, brand, what is inside.'));
         }
         if (! $foundAt || strtotime($foundAt) > time() + 300) {
-            throw new RuleViolation('Enter when the item was found (not in the future).');
+            throw new RuleViolation(__('Enter when the item was found (not in the future).'));
         }
         if (strtotime($foundAt) < strtotime('-60 days')) {
-            throw new RuleViolation('Items found more than 60 days ago: ask the Lost & Found desk to log them.');
+            throw new RuleViolation(__('Items found more than 60 days ago: ask the Lost & Found desk to log them.'));
         }
         if ($area === 'Room' && ! $room) {
-            throw new RuleViolation('Choose the room where the item was found.');
+            throw new RuleViolation(__('Choose the room where the item was found.'));
         }
         if ($area === 'Restaurant' && ! $outlet) {
-            throw new RuleViolation('Choose the restaurant or bar where the item was found.');
+            throw new RuleViolation(__('Choose the restaurant or bar where the item was found.'));
         }
         if ($area === 'Other' && trim((string) ($in['found_place'] ?? '')) === '') {
-            throw new RuleViolation('Say where the item was found (lobby, pool, parking…).');
+            throw new RuleViolation(__('Say where the item was found (lobby, pool, parking…).'));
         }
         if ($finder && $finder !== ($me['employee_id'] ?? null) && ! Db::val('SELECT 1 FROM employees WHERE employee_id = ?', [$finder])) {
-            throw new RuleViolation('Choose the employee who found the item.');
+            throw new RuleViolation(__('Choose the employee who found the item.'));
         }
 
         $photoPath = $photo ? $this->uploads->store($photo, 'lostfound', ['jpg', 'jpeg', 'png'], 8 * 1048576) : null;
@@ -342,17 +342,17 @@ final class LostFoundService
 
         if ($item['behavior'] === 'cash') {
             if ($cash === null || $cash <= 0) {
-                throw new RuleViolation('Count the cash and enter the amount.');
+                throw new RuleViolation(__('Count the cash and enter the amount.'));
             }
             if ($receipt === '') {
-                throw new RuleViolation('Turn the cash over to the FIN cashier and enter their receipt number.');
+                throw new RuleViolation(__('Turn the cash over to the FIN cashier and enter their receipt number.'));
             }
             $location = $location !== '' ? $location : 'FIN cashier';
         } elseif ($location === '') {
-            throw new RuleViolation('Enter where the item is kept (shelf, bin, safe, fridge).');
+            throw new RuleViolation(__('Enter where the item is kept (shelf, bin, safe, fridge).'));
         }
         if ($item['behavior'] === 'valuable' && ($seal === '' || $second === '')) {
-            throw new RuleViolation('Valuables go in the safe in a sealed bag: enter the seal number and the second person who checked it.');
+            throw new RuleViolation(__('Valuables go in the safe in a sealed bag: enter the seal number and the second person who checked it.'));
         }
 
         $hold = self::holdUntil(
@@ -397,7 +397,7 @@ final class LostFoundService
         $this->expect($item, ['In storage', 'Matched']);
         $location = mb_substr(trim($location), 0, 64);
         if ($location === '' || $location === $item['storage_location']) {
-            throw new RuleViolation('Enter the new storage place.');
+            throw new RuleViolation(__('Enter the new storage place.'));
         }
         Db::exec('UPDATE lost_items SET storage_location = ? WHERE item_id = ?', [$location, $item['item_id']]);
         $this->event((string) $item['item_id'], 'Moved', 'From '.$item['storage_location'].' to '.$location.'.', (string) $me['user_id']);
@@ -430,25 +430,25 @@ final class LostFoundService
         $reservation = $resNo !== '' ? Db::one('SELECT reservation_id, guest_id FROM hotel_reservations WHERE res_no = ?', [$resNo]) : null;
 
         if ($name === '' || $description === '') {
-            throw new RuleViolation("Enter the guest's name and describe the item.");
+            throw new RuleViolation(__("Enter the guest's name and describe the item."));
         }
         if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+            throw new RuleViolation(__('Enter a valid email address.'));
         }
         if ($source === 'Guest website' && $email === '') {
-            throw new RuleViolation('Enter your email address so we can reach you.');
+            throw new RuleViolation(__('Enter your email address so we can reach you.'));
         }
         if ($email === '' && $phone === '') {
-            throw new RuleViolation('Enter an email address or a phone number to reach the guest.');
+            throw new RuleViolation(__('Enter an email address or a phone number to reach the guest.'));
         }
         if ($category !== '' && ! Lookups::typeIsActive('lost_item_category', $category)) {
-            throw new RuleViolation('Choose what kind of item it is.');
+            throw new RuleViolation(__('Choose what kind of item it is.'));
         }
         if ($lostOn && ($lostOn > date('Y-m-d') || $lostOn < date('Y-m-d', strtotime('-1 year')))) {
-            throw new RuleViolation('Enter the day the item was lost (within the last year).');
+            throw new RuleViolation(__('Enter the day the item was lost (within the last year).'));
         }
         if ($source === 'Guest website' && $resNo !== '' && ! $reservation) {
-            throw new RuleViolation('We could not find that booking number. Check it, or leave it empty.');
+            throw new RuleViolation(__('We could not find that booking number. Check it, or leave it empty.'));
         }
 
         $id = (string) Str::uuid();
@@ -495,7 +495,7 @@ final class LostFoundService
             }
         }
         if (! $stay) {
-            throw new RuleViolation('Choose one of the guests who stayed in the room.');
+            throw new RuleViolation(__('Choose one of the guests who stayed in the room.'));
         }
 
         $open = ! empty($item['category'])
@@ -521,7 +521,7 @@ final class LostFoundService
     {
         $this->expect($item, ['In storage']);
         if (! $inquiry || $inquiry['status'] !== 'Open') {
-            throw new RuleViolation('That inquiry is no longer open.');
+            throw new RuleViolation(__('That inquiry is no longer open.'));
         }
         $code = self::newClaimCode();
         Db::tx(function () use ($item, $inquiry, $me, $code): void {
@@ -552,7 +552,7 @@ final class LostFoundService
     {
         $this->expect($item, ['Matched']);
         if (trim($reason) === '') {
-            throw new RuleViolation('Say why the match is wrong.');
+            throw new RuleViolation(__('Say why the match is wrong.'));
         }
         Db::tx(function () use ($item, $me, $reason): void {
             Db::exec("UPDATE lost_inquiries SET status = 'Open', item_id = NULL WHERE inquiry_id = ?", [$item['inquiry_id']]);
@@ -588,7 +588,7 @@ final class LostFoundService
     public function closeInquiry(?array $inquiry, string $note): void
     {
         if (! $inquiry || $inquiry['status'] !== 'Open') {
-            throw new RuleViolation('Only open inquiries can be closed.');
+            throw new RuleViolation(__('Only open inquiries can be closed.'));
         }
         Db::exec(
             "UPDATE lost_inquiries SET status = 'Not found', close_note = ?, closed_at = ? WHERE inquiry_id = ?",
@@ -615,18 +615,18 @@ final class LostFoundService
         if ($method === 'Pickup') {
             $claimant = mb_substr(trim((string) ($in['claimant_name'] ?? '')), 0, 128);
             if (empty($item['claim_code_hash']) || ! hash_equals((string) $item['claim_code_hash'], self::claimCodeHash((string) $item['item_id'], (string) ($in['claim_code'] ?? '')))) {
-                throw new RuleViolation('The claim code does not match. Ask the guest for the code from their email, or send a new code.');
+                throw new RuleViolation(__('The claim code does not match. Ask the guest for the code from their email, or send a new code.'));
             }
             if ($claimant === '') {
-                throw new RuleViolation('Enter the name of the person picking up the item.');
+                throw new RuleViolation(__('Enter the name of the person picking up the item.'));
             }
             if (! Lookups::typeIsActive('visitor_id_type', (string) ($in['claimant_id_type'] ?? ''))) {
-                throw new RuleViolation('Choose the type of ID they showed.');
+                throw new RuleViolation(__('Choose the type of ID they showed.'));
             }
             $isOwner = $inquiry && mb_strtolower((string) preg_replace('/\s+/', ' ', $claimant)) === mb_strtolower((string) preg_replace('/\s+/', ' ', (string) $inquiry['guest_name']));
             if (! $isOwner) {
                 if (! $letter) {
-                    throw new RuleViolation($claimant.' is not the owner ('.($inquiry['guest_name'] ?? '').'): upload the signed authorization letter.');
+                    throw new RuleViolation(__(':value1 is not the owner (:value2): upload the signed authorization letter.', ['value1' => $claimant, 'value2' => $inquiry['guest_name'] ?? '']));
                 }
                 $letterPath = $this->uploads->store($letter, 'lostfound', ['pdf', 'jpg', 'jpeg', 'png'], 8 * 1048576);
             }
@@ -636,10 +636,10 @@ final class LostFoundService
             $courier = in_array($in['courier'] ?? '', self::COURIERS, true) ? (string) $in['courier'] : '';
             $tracking = mb_substr(trim((string) ($in['tracking_no'] ?? '')), 0, 60);
             if ($item['behavior'] === 'cash' || $item['behavior'] === 'perishable') {
-                throw new RuleViolation('Cash and perishables are not sent by courier: the guest picks them up.');
+                throw new RuleViolation(__('Cash and perishables are not sent by courier: the guest picks them up.'));
             }
             if ($address === '' || $courier === '' || $tracking === '') {
-                throw new RuleViolation('Enter the address, the courier and the tracking number.');
+                throw new RuleViolation(__('Enter the address, the courier and the tracking number.'));
             }
             $claimant = (string) ($inquiry['guest_name'] ?? '');
             $note = 'Sent by '.$courier.' (COD), tracking '.$tracking.', to '.$address.'.';
@@ -717,7 +717,7 @@ final class LostFoundService
         $this->expect($item, ['In storage']);
         $byJob = $me === null;
         if (! $byJob && trim($reason) === '') {
-            throw new RuleViolation('Say why the item should be disposed of before its hold date.');
+            throw new RuleViolation(__('Say why the item should be disposed of before its hold date.'));
         }
         $reason = $byJob ? 'Not claimed by '.Format::date((string) $item['hold_until']).'.' : mb_substr(trim($reason), 0, 255);
         Db::exec(
@@ -740,7 +740,7 @@ final class LostFoundService
     {
         $this->expect($item, ['For disposal']);
         if (! empty($item['disposal_proposed_by']) && $item['disposal_proposed_by'] === $me['user_id']) {
-            throw new RuleViolation('You proposed this disposal: another approver decides it.');
+            throw new RuleViolation(__('You proposed this disposal: another approver decides it.'));
         }
         if ($keep) {
             $hold = date('Y-m-d', strtotime('+'.self::KEEP_MORE_DAYS.' days'));
@@ -755,10 +755,10 @@ final class LostFoundService
 
         $witness = mb_substr(trim($witness), 0, 128);
         if (! in_array($method, self::disposalMethods($item), true)) {
-            throw new RuleViolation('Choose how the item is disposed of.');
+            throw new RuleViolation(__('Choose how the item is disposed of.'));
         }
         if ($witness === '' || mb_strtolower($witness) === mb_strtolower((string) ($me['name'] ?? ''))) {
-            throw new RuleViolation('Enter the witness: another person who sees the item disposed of.');
+            throw new RuleViolation(__('Enter the witness: another person who sees the item disposed of.'));
         }
 
         Db::tx(function () use ($item, $me, $method, $witness, $note): void {
@@ -778,10 +778,10 @@ final class LostFoundService
     private function expect(?array $item, array $statuses): void
     {
         if (! $item) {
-            throw new RuleViolation('Item not found.');
+            throw new RuleViolation(__('Item not found.'));
         }
         if (! in_array($item['status'], $statuses, true)) {
-            throw new RuleViolation('This item is '.strtolower((string) $item['status']).': that step is not possible any more. Reload the page.');
+            throw new RuleViolation(__('This item is :value1: that step is not possible any more. Reload the page.', ['value1' => strtolower((string) $item['status'])]));
         }
     }
 

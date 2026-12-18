@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import { BellOff, CheckCheck, SlidersHorizontal } from "lucide-react";
@@ -182,17 +183,16 @@ export default function ViewNotification() {
     let lastHeading: string | null = null;
     return (
         <>
-            <Head title="Notifications" />
+            <Head title={translate("Notifications")} />
             <div className="space-y-3.5">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <PageTitle title="Notifications" fallback />
+                        <PageTitle title={translate("Notifications")} fallback />
                         <p className="text-sm text-muted-foreground">
                             <strong className="text-foreground">
                                 {unread}
                             </strong>{" "}
-                            unread
-                        </p>
+                            {translate("unread")}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <button
@@ -209,21 +209,19 @@ export default function ViewNotification() {
                                     className={`absolute top-[3px] left-[3px] size-3 rounded-full bg-background transition-transform ${unreadOnly ? "translate-x-3" : ""}`}
                                 />
                             </span>
-                            Unread only
-                        </button>
+                            {translate("Unread only")}</button>
                         <Button
                             variant="outline"
                             disabled={unread === 0}
                             onClick={() => void markAll()}
                         >
                             <CheckCheck aria-hidden />
-                            Mark all as read
-                        </Button>
+                            {translate("Mark all as read")}</Button>
                         <Button asChild variant="outline" size="icon">
                             <Link
                                 href="/shared/settings/notification-preferences"
-                                aria-label="Notification preferences"
-                                title="Notification preferences"
+                                aria-label={translate("Notification preferences")}
+                                title={translate("Notification preferences")}
                             >
                                 <SlidersHorizontal aria-hidden />
                             </Link>
@@ -233,7 +231,7 @@ export default function ViewNotification() {
 
                 <div
                     role="toolbar"
-                    aria-label="Filter by department"
+                    aria-label={translate("Filter by department")}
                     className="flex gap-1.5 overflow-x-auto pb-0.5"
                 >
                     {["all", ...codes].map((code) => {
@@ -248,16 +246,16 @@ export default function ViewNotification() {
                                 aria-pressed={department === code}
                                 title={
                                     code === "all"
-                                        ? "All departments"
+                                        ? translate("All departments")
                                         : departments?.[code]?.label
                                 }
                                 onClick={() => setDepartment(code)}
                                 className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${department === code ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`}
                             >
-                                {code === "all" ? "All" : code}
+                                {code === "all" ? translate("All") : code}
                                 {count > 0 && (
                                     <span
-                                        aria-label={`${count} unread`}
+                                        aria-label={translate(":value1 unread", { value1: count })}
                                         className="min-w-[18px] rounded-full bg-red-100 px-1 text-[11px] leading-[18px] text-red-700 dark:bg-red-950 dark:text-red-300"
                                     >
                                         {count > 99 ? "99+" : count}
@@ -277,8 +275,8 @@ export default function ViewNotification() {
                                 <BellOff className="size-5" aria-hidden />
                             </span>
                             {codes.length > 0
-                                ? "No notifications match this filter"
-                                : "No notifications yet"}
+                                ? translate("No notifications match this filter")
+                                : translate("No notifications yet")}
                         </div>
                     ) : (
                         items.map((item) => {
@@ -341,7 +339,7 @@ export default function ViewNotification() {
                                             {isUnread && (
                                                 <span
                                                     role="img"
-                                                    aria-label="Unread"
+                                                    aria-label={translate("Unread")}
                                                     className="size-[9px] rounded-full bg-primary"
                                                 />
                                             )}
@@ -364,8 +362,7 @@ export default function ViewNotification() {
                                 )
                             }
                         >
-                            Load more
-                        </Button>
+                            {translate("Load more")}</Button>
                     </div>
                 )}
             </div>

@@ -162,10 +162,10 @@ final class AccountCreationService
     public function createMany(User $creator, array $employeeIds, array $roleIds, string $method): array
     {
         if (! $employeeIds) {
-            throw new RuleViolation('Tick at least one employee.');
+            throw new RuleViolation(__('Tick at least one employee.'));
         }
         if (count($employeeIds) > self::BULK_LIMIT) {
-            throw new RuleViolation('Create at most '.self::BULK_LIMIT.' accounts at a time.');
+            throw new RuleViolation(__('Create at most :value1 accounts at a time.', ['value1' => self::BULK_LIMIT]));
         }
         $results = [];
         $failures = [];

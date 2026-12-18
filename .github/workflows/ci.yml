@@ -44,6 +44,7 @@ jobs:
           npm ci
           npm run build
           npm run types:check
+          npm run i18n:check
 
       - name: Run Laravel tests
         run: |

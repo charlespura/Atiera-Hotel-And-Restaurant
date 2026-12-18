@@ -111,10 +111,10 @@ final class TaskService
     {
         $title = trim($title);
         if ($title === '') {
-            throw new RuleViolation('Enter a task title.');
+            throw new RuleViolation(__('Enter a task title.'));
         }
         if (! $this->employee($employeeId)) {
-            throw new RuleViolation('Employee not found.');
+            throw new RuleViolation(__('Employee not found.'));
         }
 
         $taskId = (string) Str::uuid();

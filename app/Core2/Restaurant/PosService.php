@@ -21,6 +21,7 @@ use Throwable;
 final class PosService
 {
     public const ORDER_TYPES = ['Dine-in', 'Take-out', 'Room service'];
+
     public const PAY_METHODS = ['Cash', 'Card', 'E-wallet'];
 
     public function __construct(
@@ -31,8 +32,7 @@ final class PosService
         private Settings $settings,
         private AuditTrail $audit,
         private Notifier $notifier,
-    ) {
-    }
+    ) {}
 
     /** @return list<array<string, mixed>> */
     public function outlets(): array
@@ -56,14 +56,14 @@ final class PosService
             : null;
         $res = $type === 'Room service' ? $this->hotel->findReservation((string) ($in['reservation_id'] ?? '')) : null;
 
-        if (!$outlet) {
-            throw new RuleViolation('Choose the outlet.');
+        if (! $outlet) {
+            throw new RuleViolation(__('Choose the outlet.'));
         }
-        if ($type === 'Dine-in' && !$table) {
-            throw new RuleViolation('Choose the table.');
+        if ($type === 'Dine-in' && ! $table) {
+            throw new RuleViolation(__('Choose the table.'));
         }
-        if ($type === 'Room service' && (!$res || $res['status'] !== 'Checked in')) {
-            throw new RuleViolation('Choose the in-house guest for room service.');
+        if ($type === 'Room service' && (! $res || $res['status'] !== 'Checked in')) {
+            throw new RuleViolation(__('Choose the in-house guest for room service.'));
         }
         if ($table && ($open = Db::val("SELECT order_id FROM rest_orders WHERE table_id = ? AND status = 'Open'", [$table['table_id']]))) {
             return [(string) $open, false];
@@ -117,8 +117,8 @@ final class PosService
     {
         $menu = Db::one('SELECT * FROM rest_menu_items WHERE menu_item_id = ? AND is_available = 1', [$menuItemId]);
         $qty = max(1, min(50, $qty));
-        if (!$menu) {
-            throw new RuleViolation('That dish is not available.');
+        if (! $menu) {
+            throw new RuleViolation(__('That dish is not available.'));
         }
         Db::exec(
             'INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -162,7 +162,7 @@ final class PosService
     {
         $reason = mb_substr(trim($reason), 0, 255);
         if ($reason === '') {
-            throw new RuleViolation('Write why the dish is voided.');
+            throw new RuleViolation(__('Write why the dish is voided.'));
         }
         $manager = $this->overrides->require('pos.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
 
@@ -174,8 +174,8 @@ final class PosService
                 'SELECT name, qty, unit_price, sent_at, kitchen_status FROM rest_order_lines WHERE line_id = ? AND order_id = ?',
                 [$lineId, $order['order_id']],
             );
-            if (!$line || empty($line['sent_at']) || $line['kitchen_status'] === 'Void') {
-                throw new RuleViolation('Only a dish already sent to the kitchen can be voided.');
+            if (! $line || empty($line['sent_at']) || $line['kitchen_status'] === 'Void') {
+                throw new RuleViolation(__('Only a dish already sent to the kitchen can be voided.'));
             }
             Db::exec(
                 "UPDATE rest_order_lines SET kitchen_status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = ?
@@ -194,8 +194,8 @@ final class PosService
             'reason' => $reason,
             'approved_by' => $manager['username'],
         ]);
-        $this->tellManagers($order, 'Voided dish on ' . $order['order_no'],
-            $line['name'] . ' x' . (int) $line['qty'] . ' (' . Format::money((float) $line['qty'] * (float) $line['unit_price']) . ') on ' . $order['order_no'],
+        $this->tellManagers($order, 'Voided dish on '.$order['order_no'],
+            $line['name'].' x'.(int) $line['qty'].' ('.Format::money((float) $line['qty'] * (float) $line['unit_price']).') on '.$order['order_no'],
             $reason, $userId, $manager, false);
     }
 
@@ -203,13 +203,13 @@ final class PosService
     {
         $reason = mb_substr(trim($reason), 0, 255);
         if (Db::val('SELECT status FROM rest_orders WHERE order_id = ?', [$order['order_id']]) !== 'Open') {
-            throw new RuleViolation('This order is already closed.');
+            throw new RuleViolation(__('This order is already closed.'));
         }
         $totals = $this->closer->recalculate((string) $order['order_id']);
         $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
 
         if ($reason === '' || $amount <= 0 || $amount > $totals['subtotal']) {
-            throw new RuleViolation('Write the reason, and enter a positive discount within the bill.');
+            throw new RuleViolation(__('Write the reason, and enter a positive discount within the bill.'));
         }
 
         $limitPercent = (float) $this->settings->get('pos_discount_manager_percent', 10);
@@ -224,10 +224,10 @@ final class PosService
             $totals = $this->closer->recalculate((string) $order['order_id']);
             $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
             if ($amount <= 0 || $amount > $totals['subtotal']) {
-                throw new RuleViolation('Write the reason, and enter a positive discount within the bill.');
+                throw new RuleViolation(__('Write the reason, and enter a positive discount within the bill.'));
             }
             if ($manager === null && $amount > $totals['subtotal'] * $limitPercent / 100) {
-                throw new RuleViolation('The bill changed. This discount now needs a manager PIN.');
+                throw new RuleViolation(__('The bill changed. This discount now needs a manager PIN.'));
             }
             Db::exec(
                 'UPDATE rest_orders SET discount = ?, discount_reason = ?, discount_requested_by = ?, discount_approved_by = ?, discount_requested_at = ? WHERE order_id = ?',
@@ -245,8 +245,8 @@ final class PosService
             'approved_by' => $manager['username'] ?? null,
         ]);
         if ($manager !== null) {
-            $this->tellManagers($order, 'Discount approved on ' . $order['order_no'],
-                'A ' . Format::money($amount) . ' discount on ' . $order['order_no'] . ' (bill ' . Format::money($totals['subtotal']) . ')',
+            $this->tellManagers($order, 'Discount approved on '.$order['order_no'],
+                'A '.Format::money($amount).' discount on '.$order['order_no'].' (bill '.Format::money($totals['subtotal']).')',
                 $reason, $userId, $manager, false);
         }
 
@@ -265,7 +265,7 @@ final class PosService
     {
         $reason = mb_substr(trim($reason), 0, 255);
         if ($reason === '') {
-            throw new RuleViolation('Write why the order is voided.');
+            throw new RuleViolation(__('Write why the order is voided.'));
         }
         $manager = $this->overrides->require('pos.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
 
@@ -288,8 +288,8 @@ final class PosService
             'reason' => $reason,
             'approved_by' => $manager['username'],
         ]);
-        $this->tellManagers($order, 'Voided order ' . $order['order_no'],
-            $order['order_no'] . ' (' . Format::money((float) $order['total']) . ')', $reason, $userId, $manager, true);
+        $this->tellManagers($order, 'Voided order '.$order['order_no'],
+            $order['order_no'].' ('.Format::money((float) $order['total']).')', $reason, $userId, $manager, true);
     }
 
     private function discountAmount(string $kind, float $value, float $subtotal): float
@@ -308,7 +308,7 @@ final class PosService
     {
         $row = LaravelDB::table('rest_orders')->where('order_id', $orderId)->lockForUpdate()->first();
         if ($row === null || $row->status !== 'Open') {
-            throw new RuleViolation('This order is already closed.');
+            throw new RuleViolation(__('This order is already closed.'));
         }
 
         return (array) $row;
@@ -336,14 +336,14 @@ final class PosService
         $departmentId = Db::val('SELECT department_id FROM rest_outlets WHERE outlet_id = ?', [$order['outlet_id'] ?? '']);
         $departmentId = $departmentId !== null && $departmentId !== false ? (string) $departmentId : null;
         $who = Db::one('SELECT u.username, e.first_name, e.last_name FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.user_id = ?', [$userId]);
-        $by = $who ? (trim($who['first_name'] . ' ' . $who['last_name']) ?: (string) $who['username']) : 'a cashier';
-        $message = $what . ' was ' . (str_starts_with($title, 'Discount') ? 'given' : 'voided') . ' by ' . $by
-            . ' with ' . $manager['username'] . "'s manager PIN. Reason: " . $reason;
+        $by = $who ? (trim($who['first_name'].' '.$who['last_name']) ?: (string) $who['username']) : 'a cashier';
+        $message = $what.' was '.(str_starts_with($title, 'Discount') ? 'given' : 'voided').' by '.$by
+            .' with '.$manager['username']."'s manager PIN. Reason: ".$reason;
         $this->notifier->permission('pos.supervise', $departmentId, 'rest_orders', (string) $order['order_id'], $title, $message,
             ['action' => false, 'alerts' => $email, 'except' => [$manager['user_id'], $userId]]);
         if ((string) $manager['user_id'] !== $userId) {
             $this->notifier->user('employee', (string) $manager['user_id'], $departmentId, 'rest_orders', (string) $order['order_id'], $title,
-                'You approved this. ' . $message, $email);
+                'You approved this. '.$message, $email);
         }
     }
 

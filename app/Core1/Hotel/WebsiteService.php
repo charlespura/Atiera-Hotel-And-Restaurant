@@ -19,8 +19,7 @@ final class WebsiteService
     public function __construct(
         private Settings $settings,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     /** @return array{tagline: string, intro: string, highlights: list<string>, events: string, address: string, phone: string, email: string, max_party: int, sample: bool} */
     public function info(): array
@@ -64,10 +63,10 @@ final class WebsiteService
             'site_table_max_party' => (string) max(1, min(40, (int) ($in['max_party'] ?? 12))),
         ];
         if ($values['site_tagline'] === '' || $values['site_address'] === '' || $values['site_phone'] === '') {
-            throw new RuleViolation('Enter the headline, address and phone number.');
+            throw new RuleViolation(__('Enter the headline, address and phone number.'));
         }
-        if ($values['site_email'] !== '' && !filter_var($values['site_email'], FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+        if ($values['site_email'] !== '' && ! filter_var($values['site_email'], FILTER_VALIDATE_EMAIL)) {
+            throw new RuleViolation(__('Enter a valid email address.'));
         }
 
         foreach ($values + ['site_info_is_sample' => '0'] as $key => $value) {

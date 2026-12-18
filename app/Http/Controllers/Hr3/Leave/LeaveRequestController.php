@@ -64,25 +64,25 @@ final class LeaveRequestController
                     }
                     $newId = $leaves->file($data + ['employee_id' => $target], (string) $user->user_id, $employeeId, $target !== $employeeId, $stored);
 
-                    return redirect('/hr3/leave/assign-leave?id='.$newId)->with('success', $target === $employeeId ? 'Leave request sent to your approver.' : 'Leave filed and approved.');
+                    return redirect('/hr3/leave/assign-leave?id='.$newId)->with('success', ($target === $employeeId ? __('Leave request sent to your approver.') : __('Leave filed and approved.')));
                 }
                 if (in_array($action, ['approve', 'reject'], true)) {
                     $request->validate(['review_note' => ['nullable', 'string', 'max:500']]);
                     $leaves->decide($id, $action === 'approve', (string) $request->input('review_note', ''), $employeeId, $user, $access);
 
-                    return $this->backTo($request, $id)->with('success', $action === 'approve' ? 'Leave request approved.' : 'Leave request rejected.');
+                    return $this->backTo($request, $id)->with('success', ($action === 'approve' ? __('Leave request approved.') : __('Leave request rejected.')));
                 }
                 if ($action === 'cancel') {
                     $request->validate(['cancel_reason' => ['nullable', 'string', 'max:500']]);
                     $leaves->cancel($id, (string) $request->input('cancel_reason', ''), $employeeId, $user, $access);
 
-                    return $this->backTo($request, $id)->with('success', 'Leave request cancelled.');
+                    return $this->backTo($request, $id)->with('success', __('Leave request cancelled.'));
                 }
             } catch (RuleViolation $exception) {
                 return back()->withInput()->with('danger', $exception->getMessage());
             }
 
-            return back()->with('danger', 'Choose a valid leave action.');
+            return back()->with('danger', __('Choose a valid leave action.'));
         }
 
         $id = (int) $request->query('id', 0);

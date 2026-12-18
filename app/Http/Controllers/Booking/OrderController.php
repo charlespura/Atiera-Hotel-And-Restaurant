@@ -41,28 +41,28 @@ final class OrderController
             $back = ['k' => $key];
             try {
                 if (! $target) {
-                    throw new RuleViolation('This QR code is not valid any more. Please ask our staff.');
+                    throw new RuleViolation(__('This QR code is not valid any more. Please ask our staff.'));
                 }
                 if ($action === 'verify') {
                     if ($site->rateLimited('qr_verify', 5, 600)) {
-                        throw new RuleViolation('Too many tries. Please wait a few minutes or call the front desk.');
+                        throw new RuleViolation(__('Too many tries. Please wait a few minutes or call the front desk.'));
                     }
                     $stay = $target['kind'] === 'room' ? $qr->roomStay((string) $target['room_id']) : null;
                     if (! $stay || ! QrGuestService::sameLastName($in('last_name'), (string) $stay['last_name'])) {
-                        throw new RuleViolation('That last name does not match the guest checked in to '.$target['label'].'.');
+                        throw new RuleViolation(__('That last name does not match the guest checked in to :value1.', ['value1' => $target['label']]));
                     }
                     $session->regenerate();
                     $session->put('qr_stay.'.$key, $stay['reservation_id']);
                     $site->flash('success', 'Welcome, '.$stay['first_name'].'. What would you like?');
                 } elseif ($action === 'order') {
                     if ($in('website') !== '') {
-                        throw new RuleViolation('Your order could not be sent.');
+                        throw new RuleViolation(__('Your order could not be sent.'));
                     }
                     if ($site->rateLimited('qr_order', 6, 600)) {
-                        throw new RuleViolation('Too many orders in a short time. Please wait a few minutes or ask our staff.');
+                        throw new RuleViolation(__('Too many orders in a short time. Please wait a few minutes or ask our staff.'));
                     }
                     if ($target['kind'] === 'room' && ! $stayId) {
-                        throw new RuleViolation('Please confirm your last name first.');
+                        throw new RuleViolation(__('Please confirm your last name first.'));
                     }
                     $qty = is_array($request->input('qty')) ? $request->input('qty') : [];
                     $notes = is_array($request->input('notes')) ? $request->input('notes') : [];
@@ -75,7 +75,7 @@ final class OrderController
                     $token = QrGuestService::cleanKey($request->input('o'));
                     $back['o'] = $token;
                     if (! $qr->cancelPending($token)) {
-                        throw new RuleViolation('The restaurant already took this order. Please ask our staff to change it.');
+                        throw new RuleViolation(__('The restaurant already took this order. Please ask our staff to change it.'));
                     }
                     $audit->log('core2.qr_order.cancel', ['token_tail' => substr($token, -6)]);
                     $site->flash('info', 'Your order was cancelled.');

@@ -56,15 +56,15 @@ final class EmployeeController
     public function delete(Request $request, Access $access, AuditTrail $audit, EmployeeService $staff): RedirectResponse
     {
         if ($access->scope($request->user(), 'employee.edit') !== 'all') {
-            return redirect(self::BASE)->with('danger', 'You do not have permission to delete employees');
+            return redirect(self::BASE)->with('danger', __('You do not have permission to delete employees'));
         }
         $raw = $request->input('ids', $request->input('id'));
         if (! is_string($raw)) {
-            return redirect(self::BASE)->with('danger', 'No employee ID provided');
+            return redirect(self::BASE)->with('danger', __('No employee ID provided'));
         }
         $ids = array_values(array_filter(array_map('trim', explode(',', $raw))));
         if (! $ids) {
-            return redirect(self::BASE)->with('danger', 'No employees selected for deletion');
+            return redirect(self::BASE)->with('danger', __('No employees selected for deletion'));
         }
         // Audit trail: keep the names, because the rows are about to be removed.
         $deleted = $staff->namesOf($ids);
@@ -73,10 +73,10 @@ final class EmployeeController
         } catch (QueryException $error) {
             Log::error('Deleting employees failed: '.$error->getMessage());
 
-            return redirect(self::BASE)->with('danger', 'Error deleting employees: they still have linked records (attendance, payroll, accounts). Set them to Terminated instead.');
+            return redirect(self::BASE)->with('danger', __('Error deleting employees: they still have linked records (attendance, payroll, accounts). Set them to Terminated instead.'));
         }
         $audit->log('employee.employee.delete', ['employees' => $deleted], ['description' => 'Deleted '.$count.' employee(s): '.implode(', ', array_column($deleted, 'name'))]);
 
-        return redirect(self::BASE)->with('success', $count.' employee(s) deleted successfully');
+        return redirect(self::BASE)->with('success', __(':value1 employee(s) deleted successfully', ['value1' => $count]));
     }
 }

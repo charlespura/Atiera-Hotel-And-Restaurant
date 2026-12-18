@@ -4,11 +4,13 @@ namespace App\Shared\Notifications;
 
 use App\Mail\NotificationMail;
 use App\Shared\Settings\NotificationPreferenceService;
+use App\Shared\User\LocalePreference;
 use App\Support\Db;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Traits\Localizable;
 use Throwable;
 
 /**
@@ -25,6 +27,8 @@ use Throwable;
  */
 final class EmailDelivery
 {
+    use Localizable;
+
     public const QUEUED = 'Queued for sending';
 
     /** Minutes after which a queued email that was never sent goes to the every-minute job. */
@@ -225,13 +229,23 @@ final class EmailDelivery
     /** sendEmailNotification(): null when sent, else the error (both logged). */
     public function send(array $recipient, array $notification): ?string
     {
+        $locale = app(LocalePreference::class)->forRecipient((string) ($recipient['user_id'] ?? ''));
+
+        return $this->withLocale($locale, fn (): ?string => $this->sendLocalized($recipient, $notification));
+    }
+
+    /** @param array<string, mixed> $recipient
+     * @param  array<string, mixed>  $notification
+     */
+    private function sendLocalized(array $recipient, array $notification): ?string
+    {
         if (empty($recipient['email'])) {
             $this->log((int) $notification['notification_id'], $recipient, 'pending', 'No email address provided');
 
             return 'No email address provided';
         }
         try {
-            $mail = new NotificationMail($recipient, $notification);
+            $mail = (new NotificationMail($recipient, $notification))->locale(app()->getLocale());
             Mail::to($recipient['email'], (string) ($recipient['name'] ?? ''))->send($mail);
             $this->log((int) $notification['notification_id'], $recipient, 'sent', null, $mail->envelope()->subject);
 
@@ -246,7 +260,18 @@ final class EmailDelivery
     /** Subject, HTML and plain text of a notification email (preview on Email settings and the tests). */
     public function content(array $recipient, array $notification): array
     {
-        $mail = new NotificationMail($recipient, $notification);
+        $locale = app(LocalePreference::class)->forRecipient((string) ($recipient['user_id'] ?? ''));
+
+        return $this->withLocale($locale, fn (): array => $this->localizedContent($recipient, $notification));
+    }
+
+    /** @param array<string, mixed> $recipient
+     * @param  array<string, mixed>  $notification
+     * @return array{subject: string, html: string, plain: string}
+     */
+    private function localizedContent(array $recipient, array $notification): array
+    {
+        $mail = (new NotificationMail($recipient, $notification))->locale(app()->getLocale());
         $details = $mail->details();
 
         return [

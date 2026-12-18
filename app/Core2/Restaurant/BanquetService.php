@@ -25,8 +25,7 @@ final class BanquetService
         private Notifier $notifier,
         private Settings $settings,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     /** @return ?array<string, mixed> */
     public function find(string $eventId): ?array
@@ -60,14 +59,14 @@ final class BanquetService
         $eventId = (string) ($in['event_id'] ?? '');
         $oldEventType = $eventId !== '' ? Db::val('SELECT event_type FROM rest_events WHERE event_id = ?', [$eventId]) : null;
 
-        if (!$hall || !$date || !$start || !$end || $end <= $start || $name === '') {
-            throw new RuleViolation('Enter the event name, the hall, the date and a start time before the end time.');
+        if (! $hall || ! $date || ! $start || ! $end || $end <= $start || $name === '') {
+            throw new RuleViolation(__('Enter the event name, the hall, the date and a start time before the end time.'));
         }
-        if (!Lookups::typeIsActive('banquet_event_type', $eventType) && ($oldEventType === null || $eventType !== $oldEventType)) {
-            throw new RuleViolation('Choose an active banquet event type.');
+        if (! Lookups::typeIsActive('banquet_event_type', $eventType) && ($oldEventType === null || $eventType !== $oldEventType)) {
+            throw new RuleViolation(__('Choose an active banquet event type.'));
         }
-        if (!empty($hall['capacity']) && $pax > (int) $hall['capacity']) {
-            throw new RuleViolation($hall['name'] . ' holds up to ' . (int) $hall['capacity'] . ' guests.');
+        if (! empty($hall['capacity']) && $pax > (int) $hall['capacity']) {
+            throw new RuleViolation(__(':value1 holds up to :value2 guests.', ['value1' => $hall['name'], 'value2' => (int) $hall['capacity']]));
         }
 
         $pph = JournalPoster::round(max(0.0, (float) ($in['price_per_head'] ?? 0)));
@@ -81,8 +80,8 @@ final class BanquetService
             'facility_id' => $hall['facility_id'],
             'hall' => $hall['name'],
             'event_date' => $date,
-            'start_time' => $start . ':00',
-            'end_time' => $end . ':00',
+            'start_time' => $start.':00',
+            'end_time' => $end.':00',
             'pax' => $pax,
             'event_name' => $name,
             'event_type' => $eventType,
@@ -99,15 +98,15 @@ final class BanquetService
     public function create(array $f, array $in, array $me): array
     {
         if ($f['event_date'] < date('Y-m-d')) {
-            throw new RuleViolation('The event date is in the past.');
+            throw new RuleViolation(__('The event date is in the past.'));
         }
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($f, $in, $id, $me): string {
             $customerId = trim((string) ($in['customer_id'] ?? ''));
-            if ($customerId === '' || !Db::val('SELECT 1 FROM fin_customers WHERE customer_id = ?', [$customerId])) {
+            if ($customerId === '' || ! Db::val('SELECT 1 FROM fin_customers WHERE customer_id = ?', [$customerId])) {
                 $cname = mb_substr(trim((string) ($in['new_customer'] ?? '')), 0, 160);
                 if ($cname === '') {
-                    throw new RuleViolation('Choose the customer or type the name of a new one.');
+                    throw new RuleViolation(__('Choose the customer or type the name of a new one.'));
                 }
                 $customerId = (string) (Db::val('SELECT customer_id FROM fin_customers WHERE name = ?', [$cname]) ?: '');
                 if ($customerId === '') {
@@ -149,17 +148,17 @@ final class BanquetService
             return $no;
         });
 
-        $clash = FacilityService::clash((string) $f['facility_id'], $f['event_date'] . ' ' . $f['start_time'], $f['event_date'] . ' ' . $f['end_time']);
+        $clash = FacilityService::clash((string) $f['facility_id'], $f['event_date'].' '.$f['start_time'], $f['event_date'].' '.$f['end_time']);
 
         return [$id, $no, $clash];
     }
 
     public function update(array $evt, array $f): void
     {
-        $fStart = $f['event_date'] . ' ' . $f['start_time'];
-        $fEnd = $f['event_date'] . ' ' . $f['end_time'];
+        $fStart = $f['event_date'].' '.$f['start_time'];
+        $fEnd = $f['event_date'].' '.$f['end_time'];
         if ($evt['status'] === 'Confirmed' && ($clash = FacilityService::clash((string) $f['facility_id'], $fStart, $fEnd, (string) ($evt['facility_reservation_id'] ?? '')))) {
-            throw new RuleViolation($f['hall'] . ' is booked then: ' . $clash['purpose'] . '.');
+            throw new RuleViolation(__(':value1 is booked then: :value2.', ['value1' => $f['hall'], 'value2' => $clash['purpose']]));
         }
         Db::tx(function () use ($evt, $f, $fStart, $fEnd): void {
             Db::exec(
@@ -171,12 +170,12 @@ final class BanquetService
                     $f['service_charge'], $f['total'], $f['deposit_required'], $evt['event_id'],
                 ],
             );
-            if (!empty($evt['facility_reservation_id'])) {
+            if (! empty($evt['facility_reservation_id'])) {
                 Db::exec(
                     'UPDATE facility_reservations SET facility_id = ?, start_at = ?, end_at = ?, attendees = ?, purpose = ? WHERE reservation_id = ?',
                     [
                         $f['facility_id'], $fStart, $fEnd, $f['pax'],
-                        mb_substr('Banquet ' . $evt['event_no'] . ': ' . $f['event_name'], 0, 255),
+                        mb_substr('Banquet '.$evt['event_no'].': '.$f['event_name'], 0, 255),
                         $evt['facility_reservation_id'],
                     ],
                 );
@@ -186,23 +185,23 @@ final class BanquetService
 
     public function checkOpen(array $evt): void
     {
-        if (!in_array($evt['status'], ['Inquiry', 'Confirmed'], true)) {
-            throw new RuleViolation('Only an open event can be changed.');
+        if (! in_array($evt['status'], ['Inquiry', 'Confirmed'], true)) {
+            throw new RuleViolation(__('Only an open event can be changed.'));
         }
     }
 
     public function confirm(array $evt, array $me): void
     {
-        $start = $evt['event_date'] . ' ' . $evt['start_time'];
-        $end = $evt['event_date'] . ' ' . $evt['end_time'];
+        $start = $evt['event_date'].' '.$evt['start_time'];
+        $end = $evt['event_date'].' '.$evt['end_time'];
         if ($evt['status'] !== 'Inquiry') {
-            throw new RuleViolation('Only an inquiry can be confirmed.');
+            throw new RuleViolation(__('Only an inquiry can be confirmed.'));
         }
         if ($clash = FacilityService::clash((string) $evt['facility_id'], $start, $end)) {
-            throw new RuleViolation($evt['hall'] . ' is booked then: ' . $clash['purpose'] . ' (' . date('g:i A', strtotime((string) $clash['start_at'])) . '–' . date('g:i A', strtotime((string) $clash['end_at'])) . ').');
+            throw new RuleViolation(__(':value1 is booked then: :value2 (:value3–:value4).', ['value1' => $evt['hall'], 'value2' => $clash['purpose'], 'value3' => date('g:i A', strtotime((string) $clash['start_at'])), 'value4' => date('g:i A', strtotime((string) $clash['end_at']))]));
         }
         if (empty($me['employee_id'])) {
-            throw new RuleViolation('Your account needs an employee record to book the hall.');
+            throw new RuleViolation(__('Your account needs an employee record to book the hall.'));
         }
 
         Db::tx(function () use ($evt, $start, $end, $me): void {
@@ -212,7 +211,7 @@ final class BanquetService
                  VALUES (?, ?, ?, ?, ?, ?, ?, 'Approved', ?, ?, ?)",
                 [
                     $reservationId, $evt['facility_id'], $me['employee_id'],
-                    mb_substr('Banquet ' . $evt['event_no'] . ': ' . $evt['event_name'], 0, 255),
+                    mb_substr('Banquet '.$evt['event_no'].': '.$evt['event_name'], 0, 255),
                     $start, $end, $evt['pax'], $me['user_id'], $me['user_id'], date('Y-m-d H:i:s'),
                 ],
             );
@@ -224,8 +223,8 @@ final class BanquetService
             null,
             'facility_reservations',
             (string) $evt['event_id'],
-            $evt['hall'] . ' booked for a banquet',
-            $evt['event_no'] . ' ' . $evt['event_name'] . ' on ' . Format::date((string) $evt['event_date']) . ', ' . (int) $evt['pax'] . ' guests.',
+            $evt['hall'].' booked for a banquet',
+            $evt['event_no'].' '.$evt['event_name'].' on '.Format::date((string) $evt['event_date']).', '.(int) $evt['pax'].' guests.',
         );
         $this->audit->log('core2.event.confirm', ['event_no' => $evt['event_no'], 'hall' => $evt['hall']]);
     }
@@ -236,14 +235,14 @@ final class BanquetService
         $amount = JournalPoster::round($amount);
         $method = in_array($method, self::DEPOSIT_METHODS, true) ? $method : 'Cash';
         $cash = $cashAccount !== '' ? $cashAccount : ($method === 'Cash' ? '1000' : '1010');
-        if (!in_array($evt['status'], ['Inquiry', 'Confirmed'], true) || $amount <= 0) {
-            throw new RuleViolation('Enter the deposit received.');
+        if (! in_array($evt['status'], ['Inquiry', 'Confirmed'], true) || $amount <= 0) {
+            throw new RuleViolation(__('Enter the deposit received.'));
         }
-        if (!Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cash])) {
-            throw new RuleViolation('Choose the cash or bank account.');
+        if (! Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cash])) {
+            throw new RuleViolation(__('Choose the cash or bank account.'));
         }
         if ($method !== 'Cash' && trim($reference) === '') {
-            throw new RuleViolation('Enter the check, transfer or card reference.');
+            throw new RuleViolation(__('Enter the check, transfer or card reference.'));
         }
 
         $receipt = Db::tx(function () use ($evt, $amount, $method, $cash, $reference, $me): string {
@@ -256,14 +255,14 @@ final class BanquetService
                 [
                     $collectionId, $receipt, $evt['customer_id'], $today, $amount, $method,
                     mb_substr(trim($reference), 0, 64) ?: null, $cash,
-                    'Deposit ' . $evt['event_no'], $me['user_id'],
+                    'Deposit '.$evt['event_no'], $me['user_id'],
                 ],
             );
             $this->journals->post(
                 'Collection',
                 $collectionId,
                 $today,
-                "$receipt deposit for " . $evt['event_no'] . ' ' . $evt['event_name'],
+                "$receipt deposit for ".$evt['event_no'].' '.$evt['event_name'],
                 [
                     JournalPoster::debit($cash, $amount, null, $method),
                     JournalPoster::credit('2300', $amount, null, (string) $evt['customer']),
@@ -286,7 +285,7 @@ final class BanquetService
     {
         $today = date('Y-m-d');
         if ($evt['status'] !== 'Confirmed' || (string) $evt['event_date'] > $today) {
-            throw new RuleViolation('Bill a confirmed event on or after its date.');
+            throw new RuleViolation(__('Bill a confirmed event on or after its date.'));
         }
         $pax = max(1, $finalPax);
         $other = JournalPoster::round(max(0.0, $finalOther ?? (float) $evt['other_charges']));
@@ -307,13 +306,13 @@ final class BanquetService
                  VALUES (?, ?, ?, ?, ?, ?, 'Banquet', ?, ?, ?, ?, ?)",
                 [
                     $invoiceId, $invoiceNo, $evt['customer_id'], $today, $today,
-                    $evt['event_no'] . ' ' . $evt['event_name'] . ' (' . Format::date((string) $evt['event_date']) . ')',
+                    $evt['event_no'].' '.$evt['event_name'].' ('.Format::date((string) $evt['event_date']).')',
                     $evt['event_id'], JournalPoster::round($net + $scNet), JournalPoster::round($vat + $scVat), $total, $me['user_id'],
                 ],
             );
             Db::exec(
                 'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                [(string) Str::uuid(), $invoiceId, "Banquet package: $pax guests × " . Format::money($evt['price_per_head']), '4200', $dept, $packageNet],
+                [(string) Str::uuid(), $invoiceId, "Banquet package: $pax guests × ".Format::money($evt['price_per_head']), '4200', $dept, $packageNet],
             );
             if ($other > 0) {
                 Db::exec(
@@ -326,7 +325,7 @@ final class BanquetService
                     'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
                     [
                         (string) Str::uuid(), $invoiceId,
-                        'Service charge ' . rtrim(rtrim(number_format($this->serviceChargeRate() * 100, 2), '0'), '.') . '% (for staff, RA 11360)',
+                        'Service charge '.rtrim(rtrim(number_format($this->serviceChargeRate() * 100, 2), '0'), '.').'% (for staff, RA 11360)',
                         '2170', null, $scNet,
                     ],
                 );
@@ -336,7 +335,7 @@ final class BanquetService
                 'Sales invoice',
                 $invoiceId,
                 $today,
-                "$invoiceNo banquet " . $evt['event_no'] . ' to ' . $evt['customer'],
+                "$invoiceNo banquet ".$evt['event_no'].' to '.$evt['customer'],
                 [
                     JournalPoster::debit('1110', $total, null, (string) $evt['customer']),
                     JournalPoster::credit('4200', $net, $dept, (string) $evt['event_name']),
@@ -353,7 +352,7 @@ final class BanquetService
                     'Deposit applied',
                     (string) $evt['event_id'],
                     $today,
-                    $evt['event_no'] . ': deposit applied to ' . $invoiceNo,
+                    $evt['event_no'].': deposit applied to '.$invoiceNo,
                     [
                         JournalPoster::debit('2300', $applied),
                         JournalPoster::credit('1110', $applied, null, (string) $evt['customer']),
@@ -383,16 +382,16 @@ final class BanquetService
     public function cancel(array $evt, string $reason, bool $refund, string $cashAccount, array $me): bool
     {
         $reason = mb_substr(trim($reason), 0, 255);
-        if (!in_array($evt['status'], ['Inquiry', 'Confirmed'], true) || $reason === '') {
-            throw new RuleViolation('Write why the event is cancelled.');
+        if (! in_array($evt['status'], ['Inquiry', 'Confirmed'], true) || $reason === '') {
+            throw new RuleViolation(__('Write why the event is cancelled.'));
         }
-        $keep = !$refund;
+        $keep = ! $refund;
 
         Db::tx(function () use ($evt, $keep, $reason, $cashAccount, $me): void {
-            if (!empty($evt['facility_reservation_id'])) {
+            if (! empty($evt['facility_reservation_id'])) {
                 Db::exec(
                     "UPDATE facility_reservations SET status = 'Cancelled', review_note = ? WHERE reservation_id = ?",
-                    ['Banquet cancelled: ' . $reason, $evt['facility_reservation_id']],
+                    ['Banquet cancelled: '.$reason, $evt['facility_reservation_id']],
                 );
             }
             $held = (float) $evt['deposit_paid'];
@@ -401,7 +400,7 @@ final class BanquetService
                     $keep ? 'Cancellation fee' : 'Refund',
                     (string) $evt['event_id'],
                     date('Y-m-d'),
-                    $evt['event_no'] . ($keep ? ': deposit kept as cancellation fee' : ': deposit refunded'),
+                    $evt['event_no'].($keep ? ': deposit kept as cancellation fee' : ': deposit refunded'),
                     [
                         JournalPoster::debit('2300', $held),
                         $keep
@@ -412,7 +411,7 @@ final class BanquetService
                     $me['user_id'],
                 );
             }
-            $notes = trim(((string) ($evt['notes'] ?? '')) . "\nCancelled: " . $reason);
+            $notes = trim(((string) ($evt['notes'] ?? ''))."\nCancelled: ".$reason);
             Db::exec("UPDATE rest_events SET status = 'Cancelled', notes = ? WHERE event_id = ?", [$notes, $evt['event_id']]);
         });
 
@@ -427,7 +426,7 @@ final class BanquetService
         return array_map(
             static fn (array $f): array => [
                 'value' => $f['facility_id'],
-                'label' => $f['name'] . ($f['capacity'] ? ' · ' . $f['capacity'] . ' guests' : ''),
+                'label' => $f['name'].($f['capacity'] ? ' · '.$f['capacity'].' guests' : ''),
             ],
             Db::all("SELECT facility_id, name, capacity FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY name"),
         );
@@ -468,7 +467,7 @@ final class BanquetService
                JOIN fin_customers c ON c.customer_id = e.customer_id
                JOIN facilities f ON f.facility_id = e.facility_id
               WHERE $where
-              ORDER BY " . ($tab === 'all' ? 'e.event_date DESC' : 'e.event_date, e.start_time'),
+              ORDER BY ".($tab === 'all' ? 'e.event_date DESC' : 'e.event_date, e.start_time'),
             $params,
         );
     }

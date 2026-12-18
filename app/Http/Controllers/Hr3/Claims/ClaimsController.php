@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Hr3\Claims\ClaimService;
-use App\Hr3\Claims\ClaimWorkflow;
 use App\Hr3\Claims\ClaimsLock;
+use App\Hr3\Claims\ClaimWorkflow;
 use App\Http\Requests\Hr3\Claims\ClaimFilingRequest;
 use App\Support\Access;
-use App\Support\Lookups;
-use App\Support\Settings;
 use App\Support\Audit\AuditTrail;
+use App\Support\Lookups;
 use App\Support\PrivateFile;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -30,31 +30,36 @@ final class ClaimsController
         $canManage = $access->scope($request->user(), 'claims.approve') === 'all';
         if ($request->boolean('reset')) {
             $lock->resetDraft($request);
+
             return redirect(self::BASE);
         }
         if ($request->isMethod('post')) {
             if ($request->has('verify_password')) {
                 $error = $lock->verify($request, (string) $request->validated('user_password'), 'open the claims page');
-                return $error ? back()->withErrors(['user_password' => $error]) : back()->with('success', 'Identity confirmed for five minutes.');
+
+                return $error ? back()->withErrors(['user_password' => $error]) : back()->with('success', __('Identity confirmed for five minutes.'));
             }
-            if (!$lock->open($request)) {
-                return back()->with('danger', 'Verify your password before opening claims.');
+            if (! $lock->open($request)) {
+                return back()->with('danger', __('Verify your password before opening claims.'));
             }
             if ($request->has('amounts')) {
                 if ($request->validated('amounts') === 'hide') {
                     $lock->showAmounts($request, false);
-                    return back()->with('info', 'Amounts are hidden.');
+
+                    return back()->with('info', __('Amounts are hidden.'));
                 }
                 $error = $lock->verify($request, (string) $request->validated('money_password'), 'show claim amounts');
-                if (!$error) {
+                if (! $error) {
                     $lock->showAmounts($request, true);
                     app(AuditTrail::class)->log('claims.amounts.reveal', [], ['description' => 'Showed claim amounts']);
                 }
-                return $error ? back()->withErrors(['money_password' => $error]) : back()->with('success', 'Amounts are shown until you hide them or sign out.');
+
+                return $error ? back()->withErrors(['money_password' => $error]) : back()->with('success', __('Amounts are shown until you hide them or sign out.'));
             }
+
             return $this->action($request, $workflow, $employeeId);
         }
-        $props = ['locked' => !$lock->open($request), 'revealed' => $lock->revealed($request), 'canManage' => $canManage];
+        $props = ['locked' => ! $lock->open($request), 'revealed' => $lock->revealed($request), 'canManage' => $canManage];
         if ($props['locked']) {
             return Inertia::render('hr3/claims/claims', $props);
         }
@@ -69,13 +74,14 @@ final class ClaimsController
             'claim' => $claim ? array_merge($data->find($id), $claim) : null,
             'editable' => $claim && $workflow->hr3c_can_edit($claim), 'actions' => $claim ? $workflow->hr3c_actions($claim) : [],
             'expenses' => $claim ? $data->expenses($id) : [], 'attachments' => $claim ? $data->attachments($id) : [],
-            'deciderNames' => $claim ? $data->deciderNames($claim) : [], 'myClaims' => !$claim ? $data->claimsOf($employeeId) : [],
-            'events' => !$claim ? $data->activeEvents() : [], 'currencies' => !$claim ? $data->activeCurrencies() : [],
+            'deciderNames' => $claim ? $data->deciderNames($claim) : [], 'myClaims' => ! $claim ? $data->claimsOf($employeeId) : [],
+            'events' => ! $claim ? $data->activeEvents() : [], 'currencies' => ! $claim ? $data->activeCurrencies() : [],
             'expenseTypes' => $claim ? $data->activeExpenseTypes() : [], 'filingDays' => $days,
             'today' => date('Y-m-d'), 'earliestExpenseDate' => date('Y-m-d', strtotime('-'.$days.' days')),
-            'people' => !$claim && $canManage ? Lookups::employeeNames() : [],
+            'people' => ! $claim && $canManage ? Lookups::employeeNames() : [],
             'selfEmployeeId' => $employeeId,
         ];
+
         return Inertia::render('hr3/claims/claims', $lock->mask($props, $request));
     }
 
@@ -111,5 +117,4 @@ final class ClaimsController
 
         return PrivateFile::send(substr($stored, 8), pathinfo((string) $file['file_name'], PATHINFO_FILENAME));
     }
-
 }

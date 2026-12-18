@@ -103,36 +103,36 @@ final class TicketService
             ['department_id', 'category_id', 'priority', 'title', 'description', 'location', 'estimated_cost', 'room_id', 'lost_item_id']);
         $markRoomOutOfOrder = ($input['mark_room_out_of_order'] ?? '') === '1';
         if ($departmentId === '' || $categoryId === '' || $title === '' || $description === '' || mb_strlen($title) > 200 || mb_strlen($description) > 12000 || mb_strlen($location) > 160) {
-            throw new RuleViolation('Choose a department and category, and enter a title and a description of up to 12,000 characters.');
+            throw new RuleViolation(__('Choose a department and category, and enter a title and a description of up to 12,000 characters.'));
         }
         if (! in_array($priority, SlaService::PRIORITIES, true)) {
-            throw new RuleViolation('Choose a valid priority.');
+            throw new RuleViolation(__('Choose a valid priority.'));
         }
         if ($estimatedCostInput !== '' && (! is_numeric($estimatedCostInput) || (float) $estimatedCostInput < 0 || (float) $estimatedCostInput > 9999999999.99)) {
-            throw new RuleViolation('Enter an estimated cost from 0 to 9,999,999,999.99.');
+            throw new RuleViolation(__('Enter an estimated cost from 0 to 9,999,999,999.99.'));
         }
         $estimatedCost = $estimatedCostInput === '' ? null : round((float) $estimatedCostInput, 2);
         if (! Db::one('SELECT category_id FROM helpdesk_categories WHERE category_id = ? AND department_id = ? AND is_active = 1', [$categoryId, $departmentId])
             || ! Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])) {
-            throw new RuleViolation('Choose an active category in the selected department.');
+            throw new RuleViolation(__('Choose an active category in the selected department.'));
         }
         if ($markRoomOutOfOrder && $roomId === '') {
-            throw new RuleViolation('Choose a hotel room before marking it Out of Order.');
+            throw new RuleViolation(__('Choose a hotel room before marking it Out of Order.'));
         }
         // Taking a room out of service also takes it off confirmed reservations: the same people as on Rooms and Housekeeping.
         if ($markRoomOutOfOrder && ! $this->canMarkRoomOutOfOrder($user)) {
-            throw new RuleViolation('Only housekeeping or room managers can mark a room Out of Order. Send the request without it and the department will decide.');
+            throw new RuleViolation(__('Only housekeeping or room managers can mark a room Out of Order. Send the request without it and the department will decide.'));
         }
         $room = $roomId !== '' ? Db::one('SELECT room_id, room_no FROM hotel_rooms WHERE room_id = ? AND is_active = 1', [$roomId]) : null;
         if ($roomId !== '' && ! $room) {
-            throw new RuleViolation('Choose an active hotel room.');
+            throw new RuleViolation(__('Choose an active hotel room.'));
         }
         $lostItem = null;
         if ($lostItemId !== '') {
             abort_unless($this->access->can($user, 'lostfound.manage'), 403);
             $lostItem = Db::one('SELECT item_id, tag_no FROM lost_items WHERE item_id = ?', [$lostItemId]);
             if (! $lostItem) {
-                throw new RuleViolation('The linked Lost & Found item could not be found.');
+                throw new RuleViolation(__('The linked Lost & Found item could not be found.'));
             }
         }
         if ($room && $location === '') {
@@ -148,14 +148,14 @@ final class TicketService
             if ($roomId !== '') {
                 $room = LaravelDB::table('hotel_rooms')->where('room_id', $roomId)->where('is_active', 1)->lockForUpdate()->first();
                 if (! $room) {
-                    throw new RuleViolation('Choose an active hotel room.');
+                    throw new RuleViolation(__('Choose an active hotel room.'));
                 }
                 if ($markRoomOutOfOrder) {
                     if ($room->housekeeping_status === 'Out of order') {
-                        throw new RuleViolation('This room is already Out of Order.');
+                        throw new RuleViolation(__('This room is already Out of Order.'));
                     }
                     if (Db::val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in' LIMIT 1", [$roomId])) {
-                        throw new RuleViolation('A guest is in this room. Move the guest at the front desk before marking it Out of Order.');
+                        throw new RuleViolation(__('A guest is in this room. Move the guest at the front desk before marking it Out of Order.'));
                     }
                     $previousStatus = $room->housekeeping_status;
                     $previousNote = $room->status_note;
@@ -265,28 +265,28 @@ final class TicketService
         $this->assertHandler($user, $ticket);
         $me = Me::of($user);
         if (! in_array($ticket['status'], ['Open', 'Assigned'], true)) {
-            throw new RuleViolation('Only Open or Assigned tickets can be assigned.');
+            throw new RuleViolation(__('Only Open or Assigned tickets can be assigned.'));
         }
         $myEmployeeId = (string) ($me['employee_id'] ?? '');
         if ($employeeId === null || $employeeId === '') {
             $employeeId = $myEmployeeId;
             if ($employeeId === '') {
-                throw new RuleViolation('Your account is not linked to an employee record.');
+                throw new RuleViolation(__('Your account is not linked to an employee record.'));
             }
         }
         if (! $this->canAssign($user, $ticket)) {
             // Without assignment permission a handler may only pick up an unassigned ticket for themselves.
             if ($employeeId !== $myEmployeeId) {
-                throw new RuleViolation('You need assignment permission to choose another staff member.');
+                throw new RuleViolation(__('You need assignment permission to choose another staff member.'));
             }
             if (! empty($ticket['assigned_employee_id']) && $ticket['assigned_employee_id'] !== $myEmployeeId) {
-                throw new RuleViolation('This ticket is already assigned. Ask your department head to reassign it.');
+                throw new RuleViolation(__('This ticket is already assigned. Ask your department head to reassign it.'));
             }
         }
         $person = Db::one('SELECT e.employee_id, e.user_id FROM employees e JOIN users u ON u.user_id = e.user_id AND u.is_active = 1
                             WHERE e.employee_id = ? AND e.department_id = ? AND e.status IN (1, 2)', [$employeeId, $ticket['department_id']]);
         if (! $person) {
-            throw new RuleViolation('Choose an active staff member from the receiving department.');
+            throw new RuleViolation(__('Choose an active staff member from the receiving department.'));
         }
         $oldStatus = $ticket['status'];
         $newStatus = $oldStatus === 'Open' ? 'Assigned' : $oldStatus;
@@ -299,7 +299,7 @@ final class TicketService
                                    AND '.($current === null ? 'assigned_employee_id IS NULL' : 'assigned_employee_id = ?'),
                 array_merge([$person['employee_id'], $newStatus, $ticket['ticket_id'], $oldStatus], $current === null ? [] : [$current]));
             if (! $changed) {
-                throw new RuleViolation('This ticket changed while you were viewing it. Refresh and try again.');
+                throw new RuleViolation(__('This ticket changed while you were viewing it. Refresh and try again.'));
             }
             if ($oldStatus !== $newStatus) {
                 $this->history($ticket['ticket_id'], $me['user_id'], 'status', $oldStatus, $newStatus, null, false);
@@ -320,14 +320,14 @@ final class TicketService
         $this->assertHandler($user, $ticket);
         $me = Me::of($user);
         if (! $this->canWork($user, $ticket)) {
-            throw new RuleViolation('Only the assigned handler or a department head can update this ticket.');
+            throw new RuleViolation(__('Only the assigned handler or a department head can update this ticket.'));
         }
         if (! in_array($newStatus, self::nextStatuses((string) $ticket['status']), true)) {
-            throw new RuleViolation('That status change is not allowed. Follow the ticket workflow.');
+            throw new RuleViolation(__('That status change is not allowed. Follow the ticket workflow.'));
         }
         $note = trim($note);
         if (mb_strlen($note) > 2000) {
-            throw new RuleViolation('The status note must be 2,000 characters or fewer.');
+            throw new RuleViolation(__('The status note must be 2,000 characters or fewer.'));
         }
         Db::tx(function () use ($ticket, $newStatus, $note, $me): void {
             $now = $this->now();
@@ -351,7 +351,7 @@ final class TicketService
             }
             array_push($params, $ticket['ticket_id'], $ticket['status']);
             if (! Db::exec('UPDATE helpdesk_tickets SET '.implode(', ', $sets).' WHERE ticket_id = ? AND status = ?', $params)) {
-                throw new RuleViolation('This ticket changed while you were viewing it. Refresh and try again.');
+                throw new RuleViolation(__('This ticket changed while you were viewing it. Refresh and try again.'));
             }
             if ($newStatus === 'Resolved') {
                 $this->restoreRoom($ticket, $me['user_id']);
@@ -369,14 +369,14 @@ final class TicketService
         $me = Me::of($user);
         $body = trim($body);
         if ($body === '' || mb_strlen($body) > 5000) {
-            throw new RuleViolation('Enter a comment of up to 5,000 characters.');
+            throw new RuleViolation(__('Enter a comment of up to 5,000 characters.'));
         }
         $handler = $this->canHandle($user, $ticket);
         $requester = $ticket['requester_user_id'] === $me['user_id'];
         abort_if(! $handler && ! $requester, 403);
         abort_if($internal && ! $handler, 403, 'Only the receiving department can write internal notes.');
         if (in_array($ticket['status'], ['Closed', 'Cancelled'], true)) {
-            throw new RuleViolation('Closed or cancelled tickets cannot receive comments.');
+            throw new RuleViolation(__('Closed or cancelled tickets cannot receive comments.'));
         }
         Db::tx(function () use ($ticket, $body, $internal, $handler, $requester, $me): void {
             $this->history($ticket['ticket_id'], $me['user_id'], $internal ? 'note' : 'comment', null, null, $body, $internal);
@@ -398,11 +398,11 @@ final class TicketService
     {
         $me = Me::of($user);
         if ($ticket['requester_user_id'] !== $me['user_id'] || $ticket['status'] !== 'Open') {
-            throw new RuleViolation('You can cancel only your own Open tickets.');
+            throw new RuleViolation(__('You can cancel only your own Open tickets.'));
         }
         Db::tx(function () use ($ticket, $me): void {
             if (! Db::exec("UPDATE helpdesk_tickets SET status = 'Cancelled' WHERE ticket_id = ? AND status = 'Open'", [$ticket['ticket_id']])) {
-                throw new RuleViolation('This ticket changed while you were viewing it. Refresh and try again.');
+                throw new RuleViolation(__('This ticket changed while you were viewing it. Refresh and try again.'));
             }
             $this->restoreRoom($ticket, $me['user_id']);
             $this->history($ticket['ticket_id'], $me['user_id'], 'status', 'Open', 'Cancelled', 'Cancelled by requester', false);
@@ -417,11 +417,11 @@ final class TicketService
     {
         $me = Me::of($user);
         if ($ticket['requester_user_id'] !== $me['user_id'] || $ticket['status'] !== 'Resolved') {
-            throw new RuleViolation('Only the requester can confirm a Resolved ticket.');
+            throw new RuleViolation(__('Only the requester can confirm a Resolved ticket.'));
         }
         Db::tx(function () use ($ticket, $me): void {
             if (! Db::exec("UPDATE helpdesk_tickets SET status = 'Closed', closed_at = ? WHERE ticket_id = ? AND status = 'Resolved'", [$this->now(), $ticket['ticket_id']])) {
-                throw new RuleViolation('This ticket changed while you were viewing it. Refresh and try again.');
+                throw new RuleViolation(__('This ticket changed while you were viewing it. Refresh and try again.'));
             }
             $this->history($ticket['ticket_id'], $me['user_id'], 'status', 'Resolved', 'Closed', 'Confirmed by requester', false);
             $this->audit->log('helpdesk.ticket.confirm', ['ticket_no' => $ticket['ticket_no']]);
@@ -437,11 +437,11 @@ final class TicketService
     {
         $me = Me::of($user);
         if ($ticket['requester_user_id'] !== $me['user_id'] || $ticket['status'] !== 'Resolved') {
-            throw new RuleViolation('Only the requester can reopen a Resolved ticket.');
+            throw new RuleViolation(__('Only the requester can reopen a Resolved ticket.'));
         }
         Db::tx(function () use ($ticket, $me): void {
             if (! Db::exec("UPDATE helpdesk_tickets SET status = 'In Progress', resolved_at = NULL WHERE ticket_id = ? AND status = 'Resolved'", [$ticket['ticket_id']])) {
-                throw new RuleViolation('This ticket changed while you were viewing it. Refresh and try again.');
+                throw new RuleViolation(__('This ticket changed while you were viewing it. Refresh and try again.'));
             }
             $this->markRoomOutOfOrderAgain($ticket, $me['user_id']);
             $this->history($ticket['ticket_id'], $me['user_id'], 'status', 'Resolved', 'In Progress', 'Reopened by requester', false);
@@ -523,18 +523,18 @@ final class TicketService
         abort_unless($this->access->can($user, 'helpdesk.admin'), 403);
         $name = trim($name);
         if ($departmentId === '' || $name === '' || mb_strlen($name) > 100) {
-            throw new RuleViolation('Choose a department and enter a category name up to 100 characters.');
+            throw new RuleViolation(__('Choose a department and enter a category name up to 100 characters.'));
         }
         if (! Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])) {
-            throw new RuleViolation('Choose a valid department.');
+            throw new RuleViolation(__('Choose a valid department.'));
         }
         if ($id) {
             $current = Db::one('SELECT department_id FROM helpdesk_categories WHERE category_id = ?', [$id]);
             if (! $current) {
-                throw new RuleViolation('Category not found.');
+                throw new RuleViolation(__('Category not found.'));
             }
             if ($current['department_id'] !== $departmentId && Db::val('SELECT 1 FROM helpdesk_tickets WHERE category_id = ? LIMIT 1', [$id])) {
-                throw new RuleViolation('A category already used by tickets cannot be moved to another department.');
+                throw new RuleViolation(__('A category already used by tickets cannot be moved to another department.'));
             }
             Db::exec('UPDATE helpdesk_categories SET department_id = ?, name = ?, is_active = ? WHERE category_id = ?', [$departmentId, $name, $active ? 1 : 0, $id]);
             $this->audit->log('helpdesk.category.update', ['category_id' => $id, 'name' => $name, 'department_id' => $departmentId]);
@@ -548,7 +548,7 @@ final class TicketService
     {
         abort_unless($this->access->can($user, 'helpdesk.admin'), 403);
         if (! in_array($priority, SlaService::PRIORITIES, true) || $responseHours < 1 || $responseHours > 720 || $resolveHours < $responseHours || $resolveHours > 2160) {
-            throw new RuleViolation('Set response hours from 1 to 720 and resolution hours from response time up to 2,160.');
+            throw new RuleViolation(__('Set response hours from 1 to 720 and resolution hours from response time up to 2,160.'));
         }
         LaravelDB::table('helpdesk_sla_rules')->updateOrInsert(['priority' => $priority], ['response_hours' => $responseHours, 'resolve_hours' => $resolveHours]);
         $this->audit->log('helpdesk.sla.update', ['priority' => $priority, 'response_hours' => $responseHours, 'resolve_hours' => $resolveHours]);
@@ -585,7 +585,7 @@ final class TicketService
             return;
         }
         if (Db::val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in' LIMIT 1", [$ticket['room_id']])) {
-            throw new RuleViolation('A guest is currently in the room. Move the guest before reopening this maintenance ticket.');
+            throw new RuleViolation(__('A guest is currently in the room. Move the guest before reopening this maintenance ticket.'));
         }
         Db::exec('UPDATE helpdesk_tickets SET room_previous_status = ?, room_previous_note = ? WHERE ticket_id = ?', [$room->housekeeping_status, $room->status_note, $ticket['ticket_id']]);
         Db::exec("UPDATE hotel_rooms SET housekeeping_status = 'Out of order', status_note = ? WHERE room_id = ?", ['Helpdesk '.$ticket['ticket_no'].': '.mb_substr((string) $ticket['title'], 0, 200), $ticket['room_id']]);

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -83,7 +84,7 @@ function TypeDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {type ? `Edit type: ${type.name}` : 'Add type'}
+                        {type ? translate("Edit type: :value1", { value1: type.name }) : translate("Add type")}
                     </DialogTitle>
                 </DialogHeader>
                 {error && (
@@ -92,7 +93,7 @@ function TypeDialog({
                     </p>
                 )}
                 <form className="space-y-3" onSubmit={submit}>
-                    <Field label="Type name">
+                    <Field label={translate("Type name")}>
                         <Input
                             required
                             maxLength={spec.maxLength}
@@ -104,7 +105,7 @@ function TypeDialog({
                         />
                     </Field>
                     {spec.description && (
-                        <Field label="Description">
+                        <Field label={translate("Description")}>
                             <textarea
                                 className="hr-input min-h-16 w-full"
                                 maxLength={255}
@@ -117,7 +118,7 @@ function TypeDialog({
                         </Field>
                     )}
                     {spec.behaviors && (
-                        <Field label="Classification">
+                        <Field label={translate("Classification")}>
                             <Select
                                 disabled={lockedBehavior}
                                 options={behaviors.map(([value, label]) => ({
@@ -133,12 +134,9 @@ function TypeDialog({
                     )}
                     {type && type.used > 0 && !type.system && (
                         <p className="text-sm text-muted-foreground">
-                            This type is in use. Renaming it updates the linked
-                            records, while its classification stays locked. You
-                            can also deactivate it for new records.
-                        </p>
+                            {translate("This type is in use. Renaming it updates the linked records, while its classification stays locked. You can also deactivate it for new records.")}</p>
                     )}
-                    <Field label="Display order">
+                    <Field label={translate("Display order")}>
                         <Input
                             type="number"
                             min={0}
@@ -151,14 +149,10 @@ function TypeDialog({
                     </Field>
                     {type?.system ? (
                         <p className="text-sm text-muted-foreground">
-                            This built-in type is needed by a system workflow
-                            and stays active.
-                        </p>
+                            {translate("This built-in type is needed by a system workflow and stays active.")}</p>
                     ) : inactive ? (
                         <p className="text-sm text-muted-foreground">
-                            This workflow is handled in Leave and cannot be
-                            offered as a shift request, so it stays inactive.
-                        </p>
+                            {translate("This workflow is handled in Leave and cannot be offered as a shift request, so it stays inactive.")}</p>
                     ) : (
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -168,16 +162,13 @@ function TypeDialog({
                                     form.setData('is_active', e.target.checked)
                                 }
                             />
-                            Active (offered in new records)
-                        </label>
+                            {translate("Active (offered in new records)")}</label>
                     )}
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" onClick={close}>
-                            Cancel
-                        </Button>
+                            {translate("Cancel")}</Button>
                         <Button type="submit" disabled={form.processing}>
-                            Save type
-                        </Button>
+                            {translate("Save type")}</Button>
                     </div>
                 </form>
             </DialogContent>
@@ -208,14 +199,13 @@ export default function ConfigurableTypes(props: Props) {
     }
     const columns = [
         {
-            label: 'Type name',
+            label: translate("Type name"),
             cell: (t: Type) => (
                 <>
                     <strong>{t.name}</strong>
                     {t.system && (
                         <small className="ml-1.5 text-muted-foreground">
-                            Built in
-                        </small>
+                            {translate("Built in")}</small>
                     )}
                 </>
             ),
@@ -223,7 +213,7 @@ export default function ConfigurableTypes(props: Props) {
         ...(spec.description
             ? [
                   {
-                      label: 'Description',
+                      label: translate("Description"),
                       cell: (t: Type) => t.description || '—',
                   },
               ]
@@ -231,7 +221,7 @@ export default function ConfigurableTypes(props: Props) {
         ...(spec.behaviors
             ? [
                   {
-                      label: 'Classification',
+                      label: translate("Classification"),
                       cell: (t: Type) =>
                           (t.behavior_key &&
                               spec.behaviors?.[t.behavior_key]) ||
@@ -240,23 +230,23 @@ export default function ConfigurableTypes(props: Props) {
               ]
             : []),
         {
-            label: 'Status',
+            label: translate("Status"),
             sort: (t: Type) => (t.is_active ? 'Active' : 'Inactive'),
             cell: (t: Type) => (
                 <StatusBadge status={t.is_active ? 'Active' : 'Inactive'} />
             ),
         },
-        { label: 'Usage', numeric: true, cell: (t: Type) => t.used },
-        { label: 'Sort order', numeric: true, cell: (t: Type) => t.sort_order },
+        { label: translate("Usage"), numeric: true, cell: (t: Type) => t.used },
+        { label: translate("Sort order"), numeric: true, cell: (t: Type) => t.sort_order },
         {
-            label: 'Actions',
+            label: translate("Actions"),
             cell: (t: Type) => (
                 <div className="flex gap-1.5">
                     <button
                         type="button"
                         className={`${iconButton} ui-action-edit`}
-                        aria-label={`Edit ${t.name}`}
-                        title={`Edit ${t.name}`}
+                        aria-label={translate("Edit :value1", { value1: t.name })}
+                        title={translate("Edit :value1", { value1: t.name })}
                         onClick={() => setEditing(t)}
                     >
                         <Pencil className="size-4" />
@@ -267,7 +257,7 @@ export default function ConfigurableTypes(props: Props) {
                             type="button"
                             className={`${iconButton} ui-action-delete`}
                             aria-label={`${t.used > 0 ? 'Deactivate' : 'Delete'} ${t.name}`}
-                            title={t.used > 0 ? 'Deactivate' : 'Delete'}
+                            title={t.used > 0 ? translate("Deactivate") : translate("Delete")}
                             onClick={() => remove(t)}
                         >
                             <Trash2 className="size-4" />
@@ -280,27 +270,26 @@ export default function ConfigurableTypes(props: Props) {
     return (
         <>
             <Head title={spec.label} />
-            <PageTitle title="Configurable Types" fallback />
+            <PageTitle title={translate("Configurable Types")} fallback />
             <Panel
                 title={spec.label}
                 actions={
                     <Button onClick={() => setEditing('new')}>
                         <Plus className="size-4" />
-                        Add type
-                    </Button>
+                        {translate("Add type")}</Button>
                 }
             >
                 <DataTable
                     filters={
                         <select
                             className="hr-input"
-                            aria-label="Filter by status"
+                            aria-label={translate("Filter by status")}
                             value={status}
                             onChange={(e) => setStatus(e.target.value)}
                         >
-                            <option value="">All statuses</option>
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
+                            <option value="">{translate("All statuses")}</option>
+                            <option value="active">{translate("Active")}</option>
+                            <option value="inactive">{translate("Inactive")}</option>
                         </select>
                     }
                     label={spec.label}
@@ -308,8 +297,8 @@ export default function ConfigurableTypes(props: Props) {
                     rowKey={(t) => t.type_id}
                     empty={
                         props.types.length
-                            ? 'No matching types. Try changing your filters.'
-                            : 'Choose Add type to create the first option.'
+                            ? translate("No matching types. Try changing your filters.")
+                            : translate("Choose Add type to create the first option.")
                     }
                     columns={columns}
                 />
@@ -318,10 +307,10 @@ export default function ConfigurableTypes(props: Props) {
                 related.length > 0 && (
                     <details className="rounded-xl border bg-card p-4 text-sm">
                         <summary className="cursor-pointer font-medium">
-                            Related HR3 settings ({related.length})
+                            {translate("Related HR3 settings (")}{related.length})
                         </summary>
                         <nav
-                            aria-label="HR3 configuration pages"
+                            aria-label={translate("HR3 configuration pages")}
                             className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
                         >
                             {related.map((r) => (

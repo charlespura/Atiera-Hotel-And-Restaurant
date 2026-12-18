@@ -174,7 +174,7 @@ final class SignInLinkController
             return response()->json(['success' => false, 'message' => $kind === 'qr' ? 'Missing id' : 'Missing code ID']);
         }
         $row = $this->records->request($table, $tokenColumn, $id);
-        $expired = $kind === 'qr' ? ['success' => true, 'approved' => false, 'expired' => true] : ['success' => false, 'approved' => false, 'expired' => true, 'message' => 'Code expired'];
+        $expired = $kind === 'qr' ? ['success' => true, 'approved' => false, 'expired' => true] : ['success' => false, 'approved' => false, 'expired' => true, 'message' => __('Code expired')];
         $body = match (true) {
             ! $row || $row['consumed_at'] !== null => $expired,
             $row['denied_at'] !== null => ['success' => true, 'approved' => false, 'denied' => true],
@@ -236,7 +236,7 @@ final class SignInLinkController
                 $misses = array_values(array_filter((array) $session->get('quick_misses', []), static fn ($t) => $t > time() - 600));
                 $session->put('quick_misses', $misses);
                 if (count($misses) >= self::LOOKUP_LIMIT) {
-                    return back()->with('danger', 'Too many codes that did not match. Wait 10 minutes and try again.');
+                    return back()->with('danger', __('Too many codes that did not match. Wait 10 minutes and try again.'));
                 }
                 if ($action === 'lookup_code') {
                     $code = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $request->input('code', '')));
@@ -261,14 +261,14 @@ final class SignInLinkController
                 $review = $this->review($request);
                 $session->forget('quick_review');
                 if (! $review) {
-                    return back()->with('warning', 'That request expired. Ask for a new code on the other screen.');
+                    return back()->with('warning', __('That request expired. Ask for a new code on the other screen.'));
                 }
                 $table = self::KINDS[$review['type']][0];
                 $changed = $action === 'approve'
                     ? $this->records->approve($table, (string) $review['id'], (string) $me)
                     : $this->records->deny($table, (string) $review['id']);
                 if (! $changed) {
-                    return back()->with('warning', 'That request expired or was already answered.');
+                    return back()->with('warning', __('That request expired or was already answered.'));
                 }
                 $what = $review['type'] === 'qr' ? 'QR' : 'Quick';
                 $this->audit->log('auth.quick_signin.'.($action === 'approve' ? 'approved' : 'denied'), [], ['module' => 'auth', 'target_user_id' => $me,
@@ -279,7 +279,7 @@ final class SignInLinkController
         } catch (Throwable $error) {
             Log::warning('Approve a sign-in failed: '.$error->getMessage());
 
-            return back()->with('danger', 'Something went wrong. Please try again.');
+            return back()->with('danger', __('Something went wrong. Please try again.'));
         }
 
         return back();

@@ -74,7 +74,7 @@ final class AbsenceManagementController
                         $user,
                     );
 
-                    return redirect($back)->with('success', 'Absence recorded (unexcused until it is excused or covered by leave).');
+                    return redirect($back)->with('success', __('Absence recorded (unexcused until it is excused or covered by leave).'));
                 }
 
                 abort_unless($canDetect, 403);
@@ -84,9 +84,7 @@ final class AbsenceManagementController
                 ]);
                 $result = $absences->detect($user, $detectionData['start_date'], $detectionData['end_date']);
 
-                return redirect($back)->with('success', $result['count'] > 0
-                    ? "Absence detection completed: {$result['count']} absences found."
-                    : 'Absence detection completed. No new absences found.');
+                return redirect($back)->with('success', (($result['count'] > 0 ? __('Absence detection completed: :value1 absences found.', ['value1' => $result['count']]) : __('Absence detection completed. No new absences found.'))));
             } catch (RuleViolation $exception) {
                 return redirect($back)->withInput()->with('danger', $exception->getMessage());
             }

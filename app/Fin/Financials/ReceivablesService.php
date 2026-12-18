@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 final class ReceivablesService
 {
     public const COLLECTION_METHODS = ['Cash', 'Check', 'Bank transfer', 'Card', 'E-wallet'];
+
     public const CUSTOMER_FIELDS = ['name', 'type', 'contact_person', 'email', 'phone', 'address', 'tin', 'credit_limit', 'terms_days', 'is_active'];
 
     public function __construct(
@@ -26,8 +27,7 @@ final class ReceivablesService
         private BudgetGuard $budgets,
         private PayablesService $payables,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     /** An invoice with its customer. */
     public function invoice(string $invoiceId): ?array
@@ -57,16 +57,16 @@ final class ReceivablesService
         $oldCustomer = $id !== '' ? Db::one('SELECT customer_id, type FROM fin_customers WHERE customer_id = ?', [$id]) : null;
         $customerType = $in['type'];
         if ($name === '') {
-            throw new RuleViolation('Enter the customer name.');
+            throw new RuleViolation(__('Enter the customer name.'));
         }
-        if (!Lookups::typeIsActive('customer_type', $customerType) && (!$oldCustomer || $customerType !== $oldCustomer['type'])) {
-            throw new RuleViolation('Choose an active customer type.', field: 'type');
+        if (! Lookups::typeIsActive('customer_type', $customerType) && (! $oldCustomer || $customerType !== $oldCustomer['type'])) {
+            throw new RuleViolation(__('Choose an active customer type.'), field: 'type');
         }
         if (Db::val('SELECT 1 FROM fin_customers WHERE name = ? AND customer_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A customer with that name already exists.', field: 'name');
+            throw new RuleViolation(__('A customer with that name already exists.'), field: 'name');
         }
-        if ($in['email'] !== '' && !filter_var($in['email'], FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+        if ($in['email'] !== '' && ! filter_var($in['email'], FILTER_VALIDATE_EMAIL)) {
+            throw new RuleViolation(__('Enter a valid email address.'));
         }
         $values = [$name, $customerType, mb_substr($in['contact_person'], 0, 128) ?: null,
             $in['email'] ?: null, mb_substr($in['phone'], 0, 40) ?: null, mb_substr($in['address'], 0, 255) ?: null,
@@ -93,25 +93,25 @@ final class ReceivablesService
     {
         $customer = Db::one('SELECT * FROM fin_customers WHERE customer_id = ? AND is_active = 1', [$customerId]);
         $description = mb_substr($description, 0, 255);
-        if (!$customer || !$date || $description === '') {
-            throw new RuleViolation('Choose the customer, the invoice date and a description.');
+        if (! $customer || ! $date || $description === '') {
+            throw new RuleViolation(__('Choose the customer, the invoice date and a description.'));
         }
-        $due = $dueDate ?: date('Y-m-d', strtotime($date . ' +' . (int) $customer['terms_days'] . ' days'));
+        $due = $dueDate ?: date('Y-m-d', strtotime($date.' +'.(int) $customer['terms_days'].' days'));
         $revenue = array_column(Db::all("SELECT account_code FROM fin_accounts WHERE is_active = 1 AND type = 'Revenue'"), 'account_code');
         $lines = [];
         foreach (array_slice($rows, 0, 10) as $row) {
             $row = array_map(static fn ($value): string => is_string($value) ? trim($value) : '', array_replace(['description' => '', 'account' => '', 'department_id' => '', 'amount' => ''], (array) $row));
             $amount = PayablesService::number($row['amount']);
-            if ($row['description'] === '' && !$amount) {
+            if ($row['description'] === '' && ! $amount) {
                 continue;
             }
-            if ($row['description'] === '' || $amount <= 0 || !in_array($row['account'], $revenue, true)) {
-                throw new RuleViolation('Each line needs a description, a revenue account and an amount before VAT.');
+            if ($row['description'] === '' || $amount <= 0 || ! in_array($row['account'], $revenue, true)) {
+                throw new RuleViolation(__('Each line needs a description, a revenue account and an amount before VAT.'));
             }
             $lines[] = [mb_substr($row['description'], 0, 255), $row['account'], $row['department_id'] ?: null, JournalPoster::round($amount)];
         }
-        if (!$lines) {
-            throw new RuleViolation('Add at least one line.', field: 'lines');
+        if (! $lines) {
+            throw new RuleViolation(__('Add at least one line.'), field: 'lines');
         }
         $net = JournalPoster::round(array_sum(array_column($lines, 3)));
         $vat = $this->payables->vat($net, $withVat);
@@ -129,7 +129,7 @@ final class ReceivablesService
                 $journal[] = JournalPoster::credit($l[1], $l[3], $l[2], $l[0]);
             }
             $journal[] = JournalPoster::credit('2200', $vat, null, 'Output VAT');
-            $this->journal->post('Sales invoice', $id, $date, "$no to " . $customer['name'] . ": $description", $journal, 'Posted', $me['user_id']);
+            $this->journal->post('Sales invoice', $id, $date, "$no to ".$customer['name'].": $description", $journal, 'Posted', $me['user_id']);
 
             return $no;
         });
@@ -141,21 +141,21 @@ final class ReceivablesService
     /** Voids an unpaid manual invoice with a reason, reversing its entry. */
     public function voidInvoice(?array $invoice, string $reason): void
     {
-        if (!$invoice || $invoice['status'] !== 'Unpaid' || (float) $invoice['paid_amount'] > 0) {
-            throw new RuleViolation('Only an invoice with no payments can be voided.');
+        if (! $invoice || $invoice['status'] !== 'Unpaid' || (float) $invoice['paid_amount'] > 0) {
+            throw new RuleViolation(__('Only an invoice with no payments can be voided.'));
         }
         if ($invoice['source'] !== 'Manual') {
-            throw new RuleViolation('This invoice came from ' . $invoice['source'] . '; its revenue was posted there. Correct it in that module (folio or banquet), not here.');
+            throw new RuleViolation(__('This invoice came from :value1; its revenue was posted there. Correct it in that module (folio or banquet), not here.', ['value1' => $invoice['source']]));
         }
         $reason = mb_substr($reason, 0, 200);
         if ($reason === '') {
-            throw new RuleViolation('Write why the invoice is voided.');
+            throw new RuleViolation(__('Write why the invoice is voided.'));
         }
         Db::tx(function () use ($invoice, $reason): void {
             Db::exec("UPDATE fin_invoices SET status = 'Void' WHERE invoice_id = ?", [$invoice['invoice_id']]);
             $entry = Db::val("SELECT entry_id FROM fin_journal WHERE source = 'Sales invoice' AND source_id = ?", [$invoice['invoice_id']]);
             if ($entry) {
-                $this->journal->reverse($entry, date('Y-m-d'), 'Void ' . $invoice['invoice_no'] . ': ' . $reason);
+                $this->journal->reverse($entry, date('Y-m-d'), 'Void '.$invoice['invoice_no'].': '.$reason);
             }
         });
         $this->audit->log('fin.invoice.void', ['invoice_no' => $invoice['invoice_no'], 'reason' => $reason]);
@@ -180,20 +180,20 @@ final class ReceivablesService
         if ($invoice) {
             $customer = Db::one('SELECT * FROM fin_customers WHERE customer_id = ?', [$invoice['customer_id']]);
         }
-        if (!$customer || $amount <= 0) {
-            throw new RuleViolation('Choose the customer and enter the amount received.');
+        if (! $customer || $amount <= 0) {
+            throw new RuleViolation(__('Choose the customer and enter the amount received.'));
         }
         if ($date > date('Y-m-d')) {
-            throw new RuleViolation('The date received cannot be in the future.');
+            throw new RuleViolation(__('The date received cannot be in the future.'));
         }
-        if (!VoucherRelease::isCashAccount($deposit)) {
-            throw new RuleViolation('Choose the cash or bank account the money went into.', field: 'deposit_account');
+        if (! VoucherRelease::isCashAccount($deposit)) {
+            throw new RuleViolation(__('Choose the cash or bank account the money went into.'), field: 'deposit_account');
         }
-        if ($invoice && (!in_array($invoice['status'], ['Unpaid', 'Partially paid'], true) || $amount > JournalPoster::round($invoice['total'] - $invoice['paid_amount']) + 0.004)) {
-            throw new RuleViolation('The amount is more than the invoice balance of ' . Format::money($invoice['total'] - $invoice['paid_amount']) . '.', field: 'amount');
+        if ($invoice && (! in_array($invoice['status'], ['Unpaid', 'Partially paid'], true) || $amount > JournalPoster::round($invoice['total'] - $invoice['paid_amount']) + 0.004)) {
+            throw new RuleViolation(__('The amount is more than the invoice balance of :value1.', ['value1' => Format::money($invoice['total'] - $invoice['paid_amount'])]), field: 'amount');
         }
         if ($method !== 'Cash' && $in['reference_no'] === '') {
-            throw new RuleViolation('Enter the check, transfer or card reference number.');
+            throw new RuleViolation(__('Enter the check, transfer or card reference number.'));
         }
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $customer, $invoice, $amount, $date, $method, $deposit, $in, $me): string {
@@ -202,10 +202,8 @@ final class ReceivablesService
                 // so without this both receipts pass the balance check above and the invoice is paid twice.
                 $now = (array) LaravelDB::table('fin_invoices')->where('invoice_id', $invoice['invoice_id'])->lockForUpdate()->first();
                 $open = JournalPoster::round((float) ($now['total'] ?? 0) - (float) ($now['paid_amount'] ?? 0));
-                if (!in_array($now['status'] ?? '', ['Unpaid', 'Partially paid'], true) || $amount > $open + 0.004) {
-                    throw new RuleViolation($open > 0
-                        ? 'The amount is more than the invoice balance of ' . Format::money($open) . '.'
-                        : 'This invoice is already paid.');
+                if (! in_array($now['status'] ?? '', ['Unpaid', 'Partially paid'], true) || $amount > $open + 0.004) {
+                    throw new RuleViolation((($open > 0 ? __('The amount is more than the invoice balance of :value1.', ['value1' => Format::money($open)]) : __('This invoice is already paid.'))));
                 }
             }
             $no = $this->budgets->nextNumber('OR');
@@ -218,7 +216,7 @@ final class ReceivablesService
                 'Collection',
                 $id,
                 $date,
-                "$no from " . $customer['name'] . ($invoice ? ' for ' . $invoice['invoice_no'] : ' (advance payment)'),
+                "$no from ".$customer['name'].($invoice ? ' for '.$invoice['invoice_no'] : ' (advance payment)'),
                 [JournalPoster::debit($deposit, $amount, null, $method), JournalPoster::credit($invoice ? '1110' : '2300', $amount, null, $customer['name'])],
                 'Posted',
                 $me['user_id'],

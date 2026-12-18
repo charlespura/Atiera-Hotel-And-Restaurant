@@ -1,3 +1,5 @@
+import { LanguageToggle } from '@/components/language-toggle';
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
 import LoginForm, { type LoginProps } from '@/components/auth/login-form';
@@ -37,13 +39,13 @@ export default function Login(props: LoginProps) {
         };
     }, [kind]);
     return (
-        <AuthLayout title="Secure Login">
+        <AuthLayout title={translate("Secure Login")} showLanguageToggle={false}>
             <div className="auth-shell" inert={!!props.loginStep || !!kind}>
                 <section className="auth-brand" aria-labelledby="brandHeading">
                     <a
                         className="auth-brand-logo"
                         href="index.php"
-                        aria-label="ATIERA home"
+                        aria-label={translate("ATIERA home")}
                     >
                         <img
                             src="/picture/logo.png"
@@ -54,18 +56,14 @@ export default function Login(props: LoginProps) {
                     </a>
                     <div className="auth-brand-copy reveal">
                         <span className="auth-eyebrow">
-                            ATIERA TEAM WORKSPACE
-                        </span>
+                            {translate("ATIERA TEAM WORKSPACE")}</span>
                         <h1 id="brandHeading">
-                            Great hospitality.
-                            <br />
-                            <span>Exceptional people.</span>
+                            {translate("Great hospitality.")}<br />
+                            <span>{translate("Exceptional people.")}</span>
                         </h1>
                         <p>
-                            Your people, your workplace, and your day.
-                            <br />
-                            All connected in one secure space.
-                        </p>
+                            {translate("Your people, your workplace, and your day.")}<br />
+                            {translate("All connected in one secure space.")}</p>
                         <button
                             type="button"
                             className="ui-button ui-button-hero demo-launch"
@@ -79,10 +77,9 @@ export default function Login(props: LoginProps) {
                             >
                                 &#9654;
                             </span>
-                            <span>Watch the HR3 walkthrough</span>
+                            <span>{translate("Watch the HR3 walkthrough")}</span>
                             <span className="demo-launch-note">
-                                With narration
-                            </span>
+                                {translate("With narration")}</span>
                         </button>
                         <div
                             className="auth-brand-rule"
@@ -101,12 +98,12 @@ export default function Login(props: LoginProps) {
                                 <path d="M12 3 4 6v6c0 4.5 8 9 8 9s8-4.5 8-9V6l-8-3Z" />
                                 <path d="m8.5 11.5 2.5 2.5 4.5-4.5" />
                             </svg>
-                            <span>Protected access. A trusted workspace.</span>
+                            <span>{translate("Protected access. A trusted workspace.")}</span>
                         </div>
                     </div>
                     <div className="auth-brand-footer">
                         ATIERA HOTEL &amp; RESTAURANT{' '}
-                        <span>People first. Always.</span>
+                        <span>{translate("People first. Always.")}</span>
                     </div>
                     <div className="auth-brand-art" aria-hidden="true">
                         <span></span>
@@ -120,13 +117,12 @@ export default function Login(props: LoginProps) {
                         <a
                             className="auth-mobile-brand"
                             href="index.php"
-                            aria-label="ATIERA home"
+                            aria-label={translate("ATIERA home")}
                         >
                             <img src="/picture/logo.png" alt="ATIERA" />
                         </a>
                         <span className="auth-portal-label">
-                            ATIERA WORKSPACE
-                        </span>
+                            {translate("ATIERA WORKSPACE")}</span>
                         <div className="auth-toolbar-actions">
                             <button
                                 id="modeBtn"
@@ -134,27 +130,25 @@ export default function Login(props: LoginProps) {
                                 className="auth-theme-toggle ui-button ui-button-secondary"
                                 data-theme-toggle
                                 aria-pressed="false"
-                                aria-label="Switch color theme"
-                                title="Switch color theme"
+                                aria-label={translate("Switch color theme")}
+                                title={translate("Switch color theme")}
                             >
                                 <span data-theme-icon aria-hidden="true">
                                     ☾
                                 </span>
-                                <span data-theme-label>Dark mode</span>
+                                <span data-theme-label>{translate("Dark mode")}</span>
                             </button>
+                            <LanguageToggle />
                             <AccessibilityMenu />
                         </div>
                     </div>
                     <div className="auth-card-wrap">
                         <div id="card" className="card auth-card reveal">
                             <span className="auth-eyebrow auth-card-eyebrow">
-                                WELCOME TO ATIERA
-                            </span>
-                            <h2>Sign in to your workspace</h2>
+                                {translate("WELCOME TO ATIERA")}</span>
+                            <h2>{translate("Sign in to your workspace")}</h2>
                             <p className="auth-subtitle">
-                                Enter your assigned account credentials to
-                                continue.
-                            </p>
+                                {translate("Enter your assigned account credentials to continue.")}</p>
                             <button
                                 type="button"
                                 className="ui-button ui-button-secondary demo-launch demo-launch-mobile"
@@ -168,10 +162,9 @@ export default function Login(props: LoginProps) {
                                 >
                                     &#9654;
                                 </span>
-                                <span>Watch the HR3 walkthrough</span>
+                                <span>{translate("Watch the HR3 walkthrough")}</span>
                                 <span className="demo-launch-note">
-                                    With narration
-                                </span>
+                                    {translate("With narration")}</span>
                             </button>
                             <LoginForm {...props} open={setKind} />
                         </div>

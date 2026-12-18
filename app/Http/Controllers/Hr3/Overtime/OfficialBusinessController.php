@@ -66,7 +66,7 @@ final class OfficialBusinessController
                     ]);
                     $pending = $business->findPending($data['request_id']);
                     if (! $pending) {
-                        throw new RuleViolation('This request is no longer pending.');
+                        throw new RuleViolation(__('This request is no longer pending.'));
                     }
                     $message = $business->decide($user, $pending, $action, (string) ($data['review_note'] ?? ''));
                 }

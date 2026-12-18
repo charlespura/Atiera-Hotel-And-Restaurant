@@ -97,10 +97,10 @@ final class ProfileRequestService
     public function decide(array $request, bool $approve, array $me): void
     {
         if ($request['employee_id'] === $me['employee_id']) {
-            throw new RuleViolation('You cannot approve your own request.');
+            throw new RuleViolation(__('You cannot approve your own request.'));
         }
         if (! isset(self::FIELDS[$request['field_name']])) {
-            throw new RuleViolation('This profile detail can no longer be changed.');
+            throw new RuleViolation(__('This profile detail can no longer be changed.'));
         }
         LaravelDB::transaction(function () use ($request, $approve, $me): void {
             if ($approve) {

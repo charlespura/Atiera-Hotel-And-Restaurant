@@ -75,7 +75,7 @@ function browser(options = {}) {
         observe() { this.active = true; }
         disconnect() { this.active = false; }
     };
-    document.documentElement = new Element('html');
+    document.documentElement = new Element('html', { lang: options.locale || 'en' });
     document.body = options.noBody ? null : new Element('body');
     document.readyState = options.noBody ? 'loading' : 'complete';
     document.querySelectorAll = selector => {
@@ -359,4 +359,17 @@ test('invalid saved and event themes are ignored while the operating system rema
     assert.equal(page.storage.get('theme'), 'invalid');
     page.media.dispatchEvent({ type: 'change', matches: false });
     assert.equal(page.window.HRTheme.get(), 'light');
+});
+
+test('Filipino theme controls remain Filipino after changing modes', () => {
+    const page = browser({ locale: 'fil', storage: { theme: 'dark' } });
+    const control = new Element('button', { 'data-theme-toggle': '' });
+    const label = new Element('span', { 'data-theme-label': '' });
+    page.controls.push(control);
+    page.labels.push(label);
+    page.window.HRTheme.refresh();
+    assert.equal(label.textContent, 'Maliwanag');
+    assert.equal(control.getAttribute('aria-label'), 'Lumipat sa maliwanag na tema');
+    page.window.HRTheme.set('light');
+    assert.equal(label.textContent, 'Madilim');
 });

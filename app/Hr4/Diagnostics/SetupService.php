@@ -29,13 +29,13 @@ final class SetupService
         $fields = ['code' => strtoupper(mb_substr($in['code'], 0, 20)), 'name' => mb_substr($in['name'], 0, 120), 'region' => mb_substr($in['region'], 0, 80),
             'contact_no' => mb_substr($in['contact_no'], 0, 40), 'email' => mb_substr(strtolower($in['email']), 0, 160), 'address' => mb_substr($in['address'], 0, 255)];
         if (in_array('', $fields, true)) {
-            throw new RuleViolation('All branch fields are required: code, name, region, contact number, recipient email and address.');
+            throw new RuleViolation(__('All branch fields are required: code, name, region, contact number, recipient email and address.'));
         }
         if (! preg_match('/^[A-Z0-9][A-Z0-9-]*$/', $fields['code'])) {
-            throw new RuleViolation('Use letters, numbers and dashes for the branch code, e.g. CF-CUBAO.');
+            throw new RuleViolation(__('Use letters, numbers and dashes for the branch code, e.g. CF-CUBAO.'));
         }
         if (! filter_var($fields['email'], FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid recipient email; the referral slip is sent there.');
+            throw new RuleViolation(__('Enter a valid recipient email; the referral slip is sent there.'));
         }
         $active = $in['is_active'] === '0' ? 0 : 1;
         $existing = $in['branch_id'] !== '' ? $this->branch($in['branch_id']) : null;
@@ -52,7 +52,7 @@ final class SetupService
                 );
             }
         } catch (QueryException) {
-            throw new RuleViolation('Another branch already uses the code '.$fields['code'].'.');
+            throw new RuleViolation(__('Another branch already uses the code :value1.', ['value1' => $fields['code']]));
         }
         $this->audit->log(
             $existing ? 'diagnostics.branch.update' : 'diagnostics.branch.create',
@@ -84,7 +84,7 @@ final class SetupService
         $package = Db::one('SELECT * FROM diag_packages WHERE package_id = ?', [$packageId]);
         $tests = implode("\n", Diagnostics::tests(mb_substr($tests, 0, 4000)));
         if (! $package || $name === '' || $tests === '') {
-            throw new RuleViolation('Enter the package name and at least one test.');
+            throw new RuleViolation(__('Enter the package name and at least one test.'));
         }
         Db::exec(
             'UPDATE diag_packages SET name = ?, tests = ?, is_active = ? WHERE package_id = ?',
@@ -102,11 +102,11 @@ final class SetupService
     {
         $signatory = $in['signatory_employee'];
         if ($signatory !== '' && ! $this->diagnostics->employee($signatory)) {
-            throw new RuleViolation('Choose the signatory from the employee list.');
+            throw new RuleViolation(__('Choose the signatory from the employee list.'));
         }
         $cc = Diagnostics::emailList($in['cc_emails']);
         if (! $cc) {
-            throw new RuleViolation('Enter at least one HR email to copy on referral emails.');
+            throw new RuleViolation(__('Enter at least one HR email to copy on referral emails.'));
         }
         foreach (['signature' => 'signatory_signature', 'alt_signature' => 'alt_signature'] as $field => $key) {
             if (($files[$field] ?? null) instanceof UploadedFile) {

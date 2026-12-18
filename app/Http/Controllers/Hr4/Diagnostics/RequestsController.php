@@ -42,7 +42,7 @@ final class RequestsController
         if ($this->text($request, 'id') !== '' || $this->text($request, 'ref') !== '') {
             $view = $this->text($request, 'id') !== '' ? $diagnostics->request($this->text($request, 'id')) : $diagnostics->requestByRef($this->text($request, 'ref'));
             if (! $view || ! $diagnostics->canView($user, $view)) {
-                return redirect(self::BASE)->with('danger', 'That request was not found, or it is not yours to view.');
+                return redirect(self::BASE)->with('danger', __('That request was not found, or it is not yours to view.'));
             }
         }
         $canRequest = $access->can($user, 'diagnostic.request');
@@ -102,7 +102,7 @@ final class RequestsController
         $action = $this->text($request, 'action');
         $row = $diagnostics->request($this->text($request, 'request_id'));
         if (! $row || ! $diagnostics->canView($user, $row)) {
-            return redirect(self::BASE)->with('danger', 'That request was not found.');
+            return redirect(self::BASE)->with('danger', __('That request was not found.'));
         }
         $back = redirect(self::BASE.'?id='.rawurlencode($row['request_id']));
         $target = Target::of($row);
@@ -137,13 +137,13 @@ final class RequestsController
                 case 'complete':
                     $file = $request->file('routing_slip');
                     $requests->complete($row, $this->date($request, 'actual_date'), $file instanceof UploadedFile ? $file : null, $user);
-                    $back->with('success', 'Thank you! Your check-up is recorded as completed. HR will handle the clinic\'s billing.');
+                    $back->with('success', __('Thank you! Your check-up is recorded as completed. HR will handle the clinic\'s billing.'));
                     break;
                 case 'bill':
                     $back->with('success', $requests->bill($row, $this->text($request, 'soa_ref'), $this->date($request, 'soa_date'), $this->number($request, 'soa_amount'), $this->date($request, 'soa_due_date'), $user));
                     break;
                 default:
-                    $back->with('warning', 'Unknown action.');
+                    $back->with('warning', __('Unknown action.'));
             }
         } catch (RuleViolation $error) {
             $back->with('danger', $error->getMessage());

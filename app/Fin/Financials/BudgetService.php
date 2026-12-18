@@ -10,9 +10,7 @@ use Illuminate\Support\Str;
 
 final class BudgetService
 {
-    public function __construct(private BudgetGuard $guard, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private BudgetGuard $guard, private AuditTrail $audit) {}
 
     public function accounts(): array
     {
@@ -27,9 +25,9 @@ final class BudgetService
 
     public function save(int $year, string $department, string $account, float $amount, ?string $notes, string $actor): float
     {
-        if (!Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$department])
-            || !in_array($account, array_column($this->accounts(), 'account_code'), true)) {
-            throw new RuleViolation('Choose the department and an expense or asset account.');
+        if (! Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$department])
+            || ! in_array($account, array_column($this->accounts(), 'account_code'), true)) {
+            throw new RuleViolation(__('Choose the department and an expense or asset account.'));
         }
 
         $amount = max(0, $this->guard->round($amount));
@@ -54,8 +52,8 @@ final class BudgetService
     {
         $previous = $year - 1;
         $copied = Db::exec(
-            "INSERT IGNORE INTO fin_budgets (budget_id, fiscal_year, department_id, account_code, amount, notes, updated_by)
-             SELECT UUID(), ?, department_id, account_code, amount, ?, ? FROM fin_budgets WHERE fiscal_year = ?",
+            'INSERT IGNORE INTO fin_budgets (budget_id, fiscal_year, department_id, account_code, amount, notes, updated_by)
+             SELECT UUID(), ?, department_id, account_code, amount, ?, ? FROM fin_budgets WHERE fiscal_year = ?',
             [$year, "Copied from $previous", $actor, $previous],
         );
         $this->audit->log('fin.budget.copy', ['from' => $previous, 'to' => $year, 'lines' => $copied]);
@@ -101,7 +99,7 @@ final class BudgetService
                LEFT JOIN departments d ON d.department_id = o.department_id
                LEFT JOIN users u ON u.user_id = o.approved_by
               WHERE o.created_at >= ? AND o.created_at < ?$where ORDER BY o.created_at DESC",
-            ["$year-01-01", ($year + 1) . '-01-01', ...$params],
+            ["$year-01-01", ($year + 1).'-01-01', ...$params],
         ));
     }
 
@@ -119,8 +117,8 @@ final class BudgetService
         $number = $numberSql === null ? null : Db::val($numberSql, [$id]);
 
         return $row + [
-            'source_label' => trim($label . ' ' . $number),
-            'source_url' => $url . rawurlencode($id),
+            'source_label' => trim($label.' '.$number),
+            'source_url' => $url.rawurlencode($id),
         ];
     }
 }

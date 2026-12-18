@@ -12,9 +12,7 @@ use Illuminate\Support\Str;
 
 final class RoomService
 {
-    public function __construct(private AuditTrail $audit)
-    {
-    }
+    public function __construct(private AuditTrail $audit) {}
 
     public function board(string $today): array
     {
@@ -108,7 +106,7 @@ final class RoomService
         $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $input['code'] ?? ''));
         $base = round((float) ($input['base_rate'] ?? 0), 2);
         if ($name === '' || $code === '' || $base <= 0) {
-            throw new RuleViolation('Enter the code, name and base rate per night.');
+            throw new RuleViolation(__('Enter the code, name and base rate per night.'));
         }
         $values = [
             'code' => $code, 'name' => $name, 'description' => $input['description'] ?? null,
@@ -125,7 +123,7 @@ final class RoomService
                 $types->insert($values + ['type_id' => (string) Str::uuid()]);
             }
         } catch (UniqueConstraintViolationException) {
-            throw new RuleViolation('Another room type already uses that code or name.');
+            throw new RuleViolation(__('Another room type already uses that code or name.'));
         }
         $this->audit->log('core1.room_type.save', ['code' => $code, 'base_rate' => $base]);
 
@@ -136,8 +134,8 @@ final class RoomService
     {
         $number = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $input['room_no'] ?? ''));
         $type = $input['type_id'] ?? '';
-        if ($number === '' || !$this->typeExists($type)) {
-            throw new RuleViolation('Enter the room number and choose its type.');
+        if ($number === '' || ! $this->typeExists($type)) {
+            throw new RuleViolation(__('Enter the room number and choose its type.'));
         }
         $values = [
             'room_no' => $number, 'type_id' => $type, 'floor' => max(0, (int) ($input['floor'] ?? 1)),
@@ -151,7 +149,7 @@ final class RoomService
                 $rooms->insert($values + ['room_id' => (string) Str::uuid()]);
             }
         } catch (UniqueConstraintViolationException) {
-            throw new RuleViolation("Room $number already exists.");
+            throw new RuleViolation(__('Room :value1 already exists.', ['value1' => $number]));
         }
 
         return $number;
@@ -164,8 +162,8 @@ final class RoomService
         $from = $input['start_date'] ?? null;
         $to = $input['end_date'] ?? null;
         $rate = round((float) ($input['rate'] ?? 0), 2);
-        if (!$this->typeExists($type) || !$from || !$to || $to < $from || $rate <= 0 || $name === '') {
-            throw new RuleViolation('Choose the room type, a name (for example Holy Week), the dates and the rate.');
+        if (! $this->typeExists($type) || ! $from || ! $to || $to < $from || $rate <= 0 || $name === '') {
+            throw new RuleViolation(__('Choose the room type, a name (for example Holy Week), the dates and the rate.'));
         }
         LaravelDB::table('hotel_rates')->insert([
             'rate_id' => (string) Str::uuid(), 'type_id' => $type, 'name' => $name,
@@ -188,8 +186,8 @@ final class RoomService
 
     public function setRevenueDepartment(string $department): void
     {
-        if ($department !== '' && !Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$department])) {
-            throw new RuleViolation('Choose a department.');
+        if ($department !== '' && ! Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$department])) {
+            throw new RuleViolation(__('Choose a department.'));
         }
 
         LaravelDB::table('erp_settings')->upsert([[

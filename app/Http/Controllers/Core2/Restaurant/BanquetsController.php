@@ -19,15 +19,14 @@ final class BanquetsController
     public function __construct(
         private BanquetService $banquets,
         private HotelOperations $hotel,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core2.banquets.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -74,9 +73,9 @@ final class BanquetsController
         [$id, $no, $clash] = $this->banquets->create($f, $extra, Me::of($request->user()));
 
         $redirect = redirect()->route('core2.banquets.index', ['id' => $id])
-            ->with('success', "$no saved as an inquiry (" . Format::money($f['total']) . '). Confirm it to book ' . $f['hall'] . '.');
+            ->with('success', __(':value1 saved as an inquiry (:value2). Confirm it to book :value3.', ['value1' => $no, 'value2' => Format::money($f['total']), 'value3' => $f['hall']]));
         if ($clash) {
-            $redirect->with('warning', $f['hall'] . ' is already booked then: ' . $clash['purpose'] . '. Change the time or hall before confirming.');
+            $redirect->with('warning', __(':value1 is already booked then: :value2. Change the time or hall before confirming.', ['value1' => $f['hall'], 'value2' => $clash['purpose']]));
         }
 
         return $redirect;
@@ -90,7 +89,7 @@ final class BanquetsController
         $this->banquets->update($evt, $f);
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
-            ->with('success', 'Event updated: ' . Format::money($f['total']) . '.');
+            ->with('success', __('Event updated: :value1.', ['value1' => Format::money($f['total'])]));
     }
 
     public function confirm(Request $request, string $event): RedirectResponse
@@ -99,7 +98,7 @@ final class BanquetsController
         $this->banquets->confirm($evt, Me::of($request->user()));
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
-            ->with('success', $evt['event_no'] . ' confirmed and ' . $evt['hall'] . ' is booked in ADM Facilities.');
+            ->with('success', __(':value1 confirmed and :value2 is booked in ADM Facilities.', ['value1' => $evt['event_no'], 'value2' => $evt['hall']]));
     }
 
     public function deposit(Request $request, string $event): RedirectResponse
@@ -121,7 +120,7 @@ final class BanquetsController
         );
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
-            ->with('success', "Official receipt $receipt: deposit of " . Format::money($amount) . ' (held in 2300 until the event is billed).');
+            ->with('success', __('Official receipt :value1: deposit of :value2 (held in 2300 until the event is billed).', ['value1' => $receipt, 'value2' => Format::money($amount)]));
     }
 
     public function complete(Request $request, string $event): RedirectResponse
@@ -139,9 +138,9 @@ final class BanquetsController
         );
         $applied = min((float) $evt['deposit_paid'], $total);
         $redirect = redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
-            ->with('success', "Billed as FIN invoice $invoiceNo: " . Format::money($total) . ', less the deposit of ' . Format::money($applied) . '.');
+            ->with('success', __('Billed as FIN invoice :value1: :value2, less the deposit of :value3.', ['value1' => $invoiceNo, 'value2' => Format::money($total), 'value3' => Format::money($applied)]));
         if ((float) $evt['deposit_paid'] > $total) {
-            $redirect->with('warning', 'The deposit is more than the final bill. Refund the difference of ' . Format::money((float) $evt['deposit_paid'] - $total) . ' from FIN.');
+            $redirect->with('warning', __('The deposit is more than the final bill. Refund the difference of :value1 from FIN.', ['value1' => Format::money((float) $evt['deposit_paid'] - $total)]));
         }
 
         return $redirect;
@@ -167,7 +166,7 @@ final class BanquetsController
             : '';
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
-            ->with('info', $evt['event_no'] . ' cancelled and the hall released.' . $depMsg);
+            ->with('info', __(':value1 cancelled and the hall released.:value2', ['value1' => $evt['event_no'], 'value2' => $depMsg]));
     }
 
     /** @return array<string, mixed> */
@@ -195,8 +194,8 @@ final class BanquetsController
     private function requireEvent(string $id): array
     {
         $evt = $this->banquets->find($id);
-        if (!$evt) {
-            throw new RuleViolation('Event not found.');
+        if (! $evt) {
+            throw new RuleViolation(__('Event not found.'));
         }
 
         return $evt;

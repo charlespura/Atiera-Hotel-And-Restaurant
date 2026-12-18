@@ -93,7 +93,7 @@ final class CronJobs
     {
         $job = self::JOBS[$key] ?? null;
         if (! $job || ! $job['run_now']) {
-            return ['ok' => false, 'message' => 'This job cannot be run from the page.', 'seconds' => 0.0];
+            return ['ok' => false, 'message' => __('This job cannot be run from the page.'), 'seconds' => 0.0];
         }
         $started = microtime(true);
         $output = new BufferedOutput;

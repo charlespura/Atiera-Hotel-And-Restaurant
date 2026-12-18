@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
-use App\Http\Requests\Fin\Financials\PayablesRequest;
 use App\Fin\Financials\HrVoucherSync;
-use App\Fin\Financials\LedgerService;
 use App\Fin\Financials\PayablesQueries;
 use App\Fin\Financials\PayablesService;
 use App\Fin\Financials\VoucherRelease;
+use App\Http\Requests\Fin\Financials\PayablesRequest;
 use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -19,15 +18,13 @@ use Inertia\Response;
 
 final class PayablesController
 {
-    public function __construct(private PayablesService $payables, private PayablesQueries $queries)
-    {
-    }
+    public function __construct(private PayablesService $payables, private PayablesQueries $queries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('fin.payables.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('fin.payables.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, HrVoucherSync $sync): Response
@@ -66,7 +63,7 @@ final class PayablesController
         }
 
         $data = [];
-        if (!$voucher && $tab === 'bills') {
+        if (! $voucher && $tab === 'bills') {
             $unbilled = $this->queries->unbilledDeliveries();
             $poPick = null;
             if ($request->filled('po') && ($po = $this->queries->purchaseOrder($request->string('po')->toString()))) {
@@ -80,16 +77,16 @@ final class PayablesController
                 'bill' => $billId !== '' ? $this->payables->bill($billId) : null,
                 'poPick' => $poPick,
                 'tolerance' => $this->payables->amountSetting('invoice_tolerance', 1.0),
-                'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'] . ' · ' . $s['category']],
+                'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'].' · '.$s['category']],
                     $this->queries->suppliers()),
                 'departments' => Lookups::departments(),
-                'accounts' => array_map(static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'] . ' · ' . $a['name']],
+                'accounts' => array_map(static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'].' · '.$a['name']],
                     $this->queries->expenseAccounts()),
-                'trainingSessions' => array_map(static fn (array $s): array => ['value' => $s['session_id'], 'label' => $s['title'] . ' · ' . date('M j', strtotime($s['starts_at'])) . ' · est. ' . number_format((float) $s['estimated_cost'], 2)],
+                'trainingSessions' => array_map(static fn (array $s): array => ['value' => $s['session_id'], 'label' => $s['title'].' · '.date('M j', strtotime($s['starts_at'])).' · est. '.number_format((float) $s['estimated_cost'], 2)],
                     $this->queries->unbilledTrainingSessions()),
                 'canOverride' => Gate::allows('budget.override'),
             ];
-        } elseif (!$voucher) {
+        } elseif (! $voucher) {
             $pending = $this->queries->pendingVouchers();
             $data = [
                 'pending' => array_map(static fn (array $v): array => $v + ['canApprove' => $canActOn($v)], $pending),
@@ -116,7 +113,7 @@ final class PayablesController
         [$no, $poNo] = $this->payables->billPurchaseOrder((string) $request->validated('po_id'), trim((string) $request->validated('supplier_invoice_no')), $this->date($request->validated('invoice_date')),
             (string) $request->validated('net_amount'), $this->payables->amountSetting('invoice_tolerance', 1.0), Me::of($request->user()));
 
-        return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', "$no recorded and matched to " . $poNo . '. The payment voucher waits for the Finance Manager.');
+        return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', __(':value1 recorded and matched to :value2. The payment voucher waits for the Finance Manager.', ['value1' => $no, 'value2' => $poNo]));
     }
 
     public function billDirect(PayablesRequest $request): RedirectResponse
@@ -126,7 +123,7 @@ final class PayablesController
         $in['invoice_date'] = $this->date($request->validated('invoice_date')) ?? '';
         $no = $this->payables->billDirect($in, Gate::allows('budget.override'), Me::of($request->user()));
 
-        return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', "$no recorded. The payment voucher waits for the Finance Manager.");
+        return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', __(':value1 recorded. The payment voucher waits for the Finance Manager.', ['value1' => $no]));
     }
 
     public function voidBill(PayablesRequest $request, string $bill): RedirectResponse
@@ -136,7 +133,7 @@ final class PayablesController
         $this->payables->voidBill($row, trim((string) $request->validated('reason')));
 
         return to_route('fin.payables.index', ['tab' => 'bills', 'id' => $bill])
-            ->with('info', $row['bill_no'] . ' voided and reversed. Deliveries on its PO are waiting for an invoice again.');
+            ->with('info', __(':value1 voided and reversed. Deliveries on its PO are waiting for an invoice again.', ['value1' => $row['bill_no']]));
     }
 
     public function approve(Request $request, string $voucher): RedirectResponse
@@ -145,9 +142,9 @@ final class PayablesController
         $v = $this->payables->voucher($voucher);
         [$result, $threshold] = $this->payables->approve($v, $request->user()->user_id);
 
-        return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'] . match ($result) {
+        return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'].match ($result) {
             'second' => ' received its second approval. The cashier can release it.',
-            'first' => ' is waiting for a second approver because it is at least ' . Format::money($threshold) . '.',
+            'first' => ' is waiting for a second approver because it is at least '.Format::money($threshold).'.',
             default => ' approved. The cashier can release it.',
         });
     }
@@ -159,7 +156,7 @@ final class PayablesController
         $this->payables->reject($v, trim((string) $request->validated('note')));
 
         return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('info', $v['voucher_no']
-            . ($v['source_type'] === 'fin_bills' ? ' rejected. The bill stays open until it is corrected or voided.' : ' rejected: it will not be paid through FIN.'));
+            .($v['source_type'] === 'fin_bills' ? ' rejected. The bill stays open until it is corrected or voided.' : ' rejected: it will not be paid through FIN.'));
     }
 
     public function resubmit(PayablesRequest $request, string $voucher): RedirectResponse
@@ -168,7 +165,7 @@ final class PayablesController
         $v = $this->payables->voucher($voucher);
         $this->payables->resubmit($v, trim((string) $request->validated('note')), $request->user()->user_id);
 
-        return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'] . ' sent for approval again.');
+        return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', __(':value1 sent for approval again.', ['value1' => $v['voucher_no']]));
     }
 
     public function release(PayablesRequest $request, string $voucher): RedirectResponse
@@ -178,8 +175,7 @@ final class PayablesController
         $v = $this->payables->voucher($voucher);
         $this->payables->release($v, (string) $request->validated('method'), trim((string) $request->validated('reference_no')), (string) $request->validated('cash_account'), $user->user_id, $user->displayName());
 
-        return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'] . ' released: ' . Format::money($v['net_amount']) . ' to ' . $v['payee_name'] . '.'
-            . ($v['source_type'] === 'payroll_periods' ? ' Employees can now see their payslips.' : ''));
+        return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', __(':value1 released: :value2 to :value3.:value4', ['value1' => $v['voucher_no'], 'value2' => Format::money($v['net_amount']), 'value3' => $v['payee_name'], 'value4' => $v['source_type'] === 'payroll_periods' ? ' Employees can now see their payslips.' : '']));
     }
 
     private function date(mixed $value): ?string

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -66,25 +67,24 @@ function ReportView({ report }: { report: Report }) {
         <>
             <p>
                 <Link className={linkClass} href={base}>
-                    ← Announcements
-                </Link>
+                    {translate("← Announcements")}</Link>
             </p>
             <Panel
-                title={`${report.title} · ${acked} of ${report.people.length} acknowledged · ${report.forEveryone ? "everyone" : "department"}`}
+                title={translate(":value1 · :value2 of :value3 acknowledged · :value4", { value1: report.title, value2: acked, value3: report.people.length, value4: report.forEveryone ? "everyone" : "department" })}
             >
                 <DataTable
-                    label="Acknowledgments"
+                    label={translate("Acknowledgments")}
                     rows={report.people}
                     rowKey={(p) => p.employee_id}
-                    empty="No active employees in this audience."
+                    empty={translate("No active employees in this audience.")}
                     columns={[
-                        { label: "Employee", cell: (p) => p.name },
+                        { label: translate("Employee"), cell: (p) => p.name },
                         {
-                            label: "Department",
+                            label: translate("Department"),
                             cell: (p) => p.department_name ?? "—",
                         },
                         {
-                            label: "Read and acknowledged",
+                            label: translate("Read and acknowledged"),
                             cell: (p) =>
                                 p.acknowledged_at ? (
                                     <>
@@ -141,7 +141,7 @@ function PostForm({
     }
     return (
         <form onSubmit={submit} className="space-y-3">
-            <Field label="Title">
+            <Field label={translate("Title")}>
                 <Input
                     required
                     maxLength={200}
@@ -152,16 +152,14 @@ function PostForm({
             <Field
                 label={
                     <>
-                        Type
-                        {manageScope === "all" && (
+                        {translate("Type")}{manageScope === "all" && (
                             <>
-                                {" · "}
+                                {translate(" · ")}
                                 <a
                                     className={linkClass}
                                     href="/shared/announcements/types"
                                 >
-                                    Manage types
-                                </a>
+                                    {translate("Manage types")}</a>
                             </>
                         )}
                     </>
@@ -173,11 +171,11 @@ function PostForm({
                     onChange={(e) => form.setData("category", e.target.value)}
                 />
             </Field>
-            <Field label="For">
+            <Field label={translate("For")}>
                 {manageScope === "all" ? (
                     <Select
                         options={[
-                            { value: "", label: "Everyone" },
+                            { value: "", label: translate("Everyone") },
                             ...departments.map((d) => ({
                                 value: d.department_id,
                                 label: d.name,
@@ -192,7 +190,7 @@ function PostForm({
                     <Input value="My department only" disabled />
                 )}
             </Field>
-            <Field label="Show until (optional)">
+            <Field label={translate("Show until (optional)")}>
                 <Input
                     type="date"
                     min={today}
@@ -200,7 +198,7 @@ function PostForm({
                     onChange={(e) => form.setData("expires_on", e.target.value)}
                 />
             </Field>
-            <Field label="Message">
+            <Field label={translate("Message")}>
                 <textarea
                     className="hr-input w-full"
                     rows={5}
@@ -210,7 +208,7 @@ function PostForm({
                     onChange={(e) => form.setData("body", e.target.value)}
                 />
             </Field>
-            <Field label="Attachment (optional)">
+            <Field label={translate("Attachment (optional)")}>
                 <Input
                     type="file"
                     accept=".pdf"
@@ -219,8 +217,7 @@ function PostForm({
                     }
                 />
                 <small className="text-muted-foreground">
-                    PDF, up to 5 MB. For example the full policy.
-                </small>
+                    {translate("PDF, up to 5 MB. For example the full policy.")}</small>
             </Field>
             <label className="flex items-start gap-2 text-sm">
                 <input
@@ -234,10 +231,9 @@ function PostForm({
                     }
                 />
                 <span>
-                    Employees must click "I have read this" (use for policies)
-                </span>
+                    {translate("Employees must click \"I have read this\" (use for policies)")}</span>
             </label>
-            <Button disabled={form.processing}>Post and notify</Button>
+            <Button disabled={form.processing}>{translate("Post and notify")}</Button>
         </form>
     );
 }
@@ -248,9 +244,9 @@ export default function Board(props: Props) {
     ).length;
     return (
         <>
-            <Head title={props.report ? "Acknowledgments" : "Announcements"} />
+            <Head title={props.report ? translate("Acknowledgments") : translate("Announcements")} />
             <div className="space-y-4">
-                <PageTitle title="Announcements" fallback />
+                <PageTitle title={translate("Announcements")} fallback />
                 <FlashMessage />
                 {props.report ? (
                     <ReportView report={props.report} />
@@ -264,7 +260,7 @@ export default function Board(props: Props) {
                     >
                         <div className="space-y-4">
                             <Panel
-                                title={`For you · ${pending} to acknowledge`}
+                                title={translate("For you · :value1 to acknowledge", { value1: pending })}
                             >
                                 <div className="space-y-3">
                                     {props.feed.map((a) => {
@@ -290,10 +286,10 @@ export default function Board(props: Props) {
                                                     </span>
                                                 </div>
                                                 <p className="mt-1 mb-2 text-sm text-muted-foreground">
-                                                    {a.posted_by_name} ·{" "}
-                                                    {dateTime(a.published_at)} ·{" "}
+                                                    {a.posted_by_name}  {translate("·")}{" "}
+                                                    {dateTime(a.published_at)}  {translate("·")}{" "}
                                                     {a.department_name ??
-                                                        "Everyone"}
+                                                        translate("Everyone")}
                                                     {a.expires_on &&
                                                         ` · until ${date(a.expires_on)}`}
                                                 </p>
@@ -310,9 +306,7 @@ export default function Board(props: Props) {
                                                             target="_blank"
                                                             rel="noopener"
                                                         >
-                                                            Open attachment
-                                                            (PDF)
-                                                        </a>
+                                                            {translate("Open attachment (PDF)")}</a>
                                                     )}
                                                     {mustAck ? (
                                                         <Button
@@ -324,14 +318,11 @@ export default function Board(props: Props) {
                                                                 )
                                                             }
                                                         >
-                                                            I have read and
-                                                            understood this
-                                                        </Button>
+                                                            {translate("I have read and understood this")}</Button>
                                                     ) : (
                                                         a.acknowledged_at && (
                                                             <span className="text-sm text-muted-foreground">
-                                                                You acknowledged
-                                                                this on{" "}
+                                                                {translate("You acknowledged this on")}{" "}
                                                                 {dateTime(
                                                                     a.acknowledged_at,
                                                                 )}
@@ -345,58 +336,56 @@ export default function Board(props: Props) {
                                     })}
                                     {props.feed.length === 0 && (
                                         <p className="text-sm text-muted-foreground">
-                                            No announcements right now.
-                                        </p>
+                                            {translate("No announcements right now.")}</p>
                                     )}
                                 </div>
                             </Panel>
                             {props.manageScope && (
                                 <Panel
-                                    title={`Posted · ${props.manageScope === "all" ? "all announcements" : "your department"}`}
+                                    title={translate("Posted · :value1", { value1: props.manageScope === "all" ? "all announcements" : "your department" })}
                                 >
                                     <DataTable
-                                        label="Posted announcements"
+                                        label={translate("Posted announcements")}
                                         rows={props.managed}
                                         rowKey={(a) => a.announcement_id}
-                                        empty="Nothing posted yet."
+                                        empty={translate("Nothing posted yet.")}
                                         columns={[
                                             {
-                                                label: "Title",
+                                                label: translate("Title"),
                                                 cell: (a) => (
                                                     <>
                                                         {a.title}
                                                         <br />
                                                         <small className="text-muted-foreground">
-                                                            {a.category} ·{" "}
+                                                            {a.category}  {translate("·")}{" "}
                                                             {a.posted_by_name}
                                                         </small>
                                                     </>
                                                 ),
                                             },
                                             {
-                                                label: "For",
+                                                label: translate("For"),
                                                 cell: (a) =>
                                                     a.department_name ??
                                                     "Everyone",
                                             },
                                             {
-                                                label: "Posted",
+                                                label: translate("Posted"),
                                                 cell: (a) =>
                                                     date(a.published_at),
                                             },
                                             {
-                                                label: "Acknowledged",
+                                                label: translate("Acknowledged"),
                                                 cell: (a) =>
                                                     a.requires_ack ? (
                                                         `${a.acks} of ${a.audience}`
                                                     ) : (
                                                         <span className="text-muted-foreground">
-                                                            Not required
-                                                        </span>
+                                                            {translate("Not required")}</span>
                                                     ),
                                             },
                                             {
-                                                label: "Status",
+                                                label: translate("Status"),
                                                 cell: (a) => (
                                                     <StatusBadge
                                                         status={a.status}
@@ -414,8 +403,7 @@ export default function Board(props: Props) {
                                                                 }
                                                                 href={`${base}?report=${encodeURIComponent(a.announcement_id)}`}
                                                             >
-                                                                Who read it
-                                                            </Link>
+                                                                {translate("Who read it")}</Link>
                                                         ) : null}
                                                         {a.status ===
                                                             "Published" && (
@@ -424,7 +412,7 @@ export default function Board(props: Props) {
                                                                 variant="destructive"
                                                                 onClick={() =>
                                                                     window.confirm(
-                                                                        "Archive this announcement? Employees will no longer see it. Acknowledgments are kept.",
+                                                                        translate("Archive this announcement? Employees will no longer see it. Acknowledgments are kept."),
                                                                     ) &&
                                                                     act(
                                                                         "archive",
@@ -432,8 +420,7 @@ export default function Board(props: Props) {
                                                                     )
                                                                 }
                                                             >
-                                                                Archive
-                                                            </Button>
+                                                                {translate("Archive")}</Button>
                                                         )}
                                                     </span>
                                                 ),
@@ -444,7 +431,7 @@ export default function Board(props: Props) {
                             )}
                         </div>
                         {props.manageScope && (
-                            <Panel title="Post an announcement or policy">
+                            <Panel title={translate("Post an announcement or policy")}>
                                 <PostForm
                                     manageScope={props.manageScope}
                                     departments={props.departments}

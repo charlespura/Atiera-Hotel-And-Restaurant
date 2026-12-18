@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -93,10 +94,10 @@ function Result({ status }: { status: string }) {
 
 function Value({ value, names }: { value: unknown; names: Entry["names"] }) {
     if (value === null || value === undefined || value === "") {
-        return <span className="text-muted-foreground">empty</span>;
+        return <span className="text-muted-foreground">{translate("empty")}</span>;
     }
     if (typeof value === "boolean") {
-        return <>{value ? "Yes" : "No"}</>;
+        return <>{value ? translate("Yes") : translate("No")}</>;
     }
     if (typeof value === "object") {
         return (
@@ -152,8 +153,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                     className={linkClass}
                     href={base + query({ ...props.filters })}
                 >
-                    ← Back to the audit trail
-                </Link>
+                    {translate("← Back to the audit trail")}</Link>
             </p>
             <Panel title={entry.description}>
                 <Details
@@ -169,7 +169,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                                         <>
                                             <br />
                                             <small className="text-muted-foreground">
-                                                Account:{" "}
+                                                {translate("Account:")}{" "}
                                                 {
                                                     entry.names.user[
                                                         entry.actor_user_id
@@ -236,8 +236,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                                               })
                                           }
                                       >
-                                          Everything this user did that day
-                                      </Link>,
+                                          {translate("Everything this user did that day")}</Link>,
                                   ],
                               ] as [ReactNode, ReactNode][])
                             : []),
@@ -245,21 +244,21 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                 />
             </Panel>
             {Object.keys(changes).length > 0 && (
-                <Panel title="What changed">
+                <Panel title={translate("What changed")}>
                     <DataTable
-                        label="What changed"
+                        label={translate("What changed")}
                         rows={Object.entries(changes)}
                         rowKey={([field]) => field}
                         empty=""
                         columns={[
                             {
-                                label: "Field",
+                                label: translate("Field"),
                                 cell: ([field]) => (
                                     <strong>{humanize(field)}</strong>
                                 ),
                             },
                             {
-                                label: "Before",
+                                label: translate("Before"),
                                 cell: ([, c]) => (
                                     <Value
                                         value={c?.from}
@@ -268,7 +267,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                                 ),
                             },
                             {
-                                label: "After",
+                                label: translate("After"),
                                 cell: ([, c]) => (
                                     <Value value={c?.to} names={entry.names} />
                                 ),
@@ -285,7 +284,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                         key={key}
                         title={
                             key === "fields"
-                                ? `${title} · passwords, codes and tokens are never stored; ID numbers show only the last 4 characters`
+                                ? translate(":value1 · passwords, codes and tokens are never stored; ID numbers show only the last 4 characters", { value1: title })
                                 : title
                         }
                     >
@@ -321,19 +320,15 @@ export default function AuditTrail(props: Props) {
     const current = { ...props.filters };
     return (
         <>
-            <Head title="Audit trail" />
+            <Head title={translate("Audit trail")} />
             <div className="space-y-4">
-                <PageTitle title="Audit trail" fallback />
+                <PageTitle title={translate("Audit trail")} fallback />
                 {!props.ready ? (
                     <Notice>
-                        The audit trail database update is not imported yet.
-                        Import{" "}
+                        {translate("The audit trail database update is not imported yet. Import")}{" "}
                         <strong>
-                            database/migrations/20261124_audit_trail.sql
-                        </strong>{" "}
-                        into MySQL. Actions are already being recorded in the
-                        meantime.
-                    </Notice>
+                            {translate("database/migrations/20261124_audit_trail.sql")}</strong>{" "}
+                        {translate("into MySQL. Actions are already being recorded in the meantime.")}</Notice>
                 ) : props.entry ? (
                     <EntryView entry={props.entry} props={props} />
                 ) : (
@@ -341,24 +336,24 @@ export default function AuditTrail(props: Props) {
                         {props.stats && (
                             <Stats>
                                 <Stat
-                                    label="Actions"
+                                    label={translate("Actions")}
                                     value={props.stats.total.toLocaleString()}
                                     detail={`${date(props.filters.from)} – ${date(props.filters.to)}`}
                                 />
                                 <Stat
-                                    label="Sign-ins"
+                                    label={translate("Sign-ins")}
                                     value={props.stats.logins.toLocaleString()}
-                                    detail="Successful"
+                                    detail={translate("Successful")}
                                 />
                                 <Stat
-                                    label="Approvals and rejections"
+                                    label={translate("Approvals and rejections")}
                                     value={props.stats.decisions.toLocaleString()}
-                                    detail="Leave, claims, timesheets, requests…"
+                                    detail={translate("Leave, claims, timesheets, requests…")}
                                 />
                                 <Stat
-                                    label="Failed or denied"
+                                    label={translate("Failed or denied")}
                                     value={props.stats.failed.toLocaleString()}
-                                    detail="Wrong passwords, errors, no permission"
+                                    detail={translate("Wrong passwords, errors, no permission")}
                                 />
                             </Stats>
                         )}
@@ -367,32 +362,32 @@ export default function AuditTrail(props: Props) {
                                 onSubmit={filter}
                                 className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                             >
-                                <Field label="Search">
+                                <Field label={translate("Search")}>
                                     <Input
                                         value={f.q}
-                                        placeholder="Name, action, page or IP"
+                                        placeholder={translate("Name, action, page or IP")}
                                         onChange={set("q")}
                                     />
                                 </Field>
-                                <Field label="User">
+                                <Field label={translate("User")}>
                                     <Select
-                                        blank="Everyone"
+                                        blank={translate("Everyone")}
                                         options={options(props.users)}
                                         value={f.actor}
                                         onChange={set("actor")}
                                     />
                                 </Field>
-                                <Field label="Module">
+                                <Field label={translate("Module")}>
                                     <Select
-                                        blank="All modules"
+                                        blank={translate("All modules")}
                                         options={options(props.modules)}
                                         value={f.module}
                                         onChange={set("module")}
                                     />
                                 </Field>
-                                <Field label="Action type">
+                                <Field label={translate("Action type")}>
                                     <Select
-                                        blank="All types"
+                                        blank={translate("All types")}
                                         options={options({
                                             ...props.groups,
                                             other: "Other",
@@ -401,9 +396,9 @@ export default function AuditTrail(props: Props) {
                                         onChange={set("group")}
                                     />
                                 </Field>
-                                <Field label="Result">
+                                <Field label={translate("Result")}>
                                     <Select
-                                        blank="Any result"
+                                        blank={translate("Any result")}
                                         options={options({
                                             success: "Success",
                                             failed: "Failed or denied",
@@ -412,22 +407,22 @@ export default function AuditTrail(props: Props) {
                                         onChange={set("status")}
                                     />
                                 </Field>
-                                <Field label="Channel">
+                                <Field label={translate("Channel")}>
                                     <Select
-                                        blank="Any channel"
+                                        blank={translate("Any channel")}
                                         options={options(props.channels)}
                                         value={f.channel}
                                         onChange={set("channel")}
                                     />
                                 </Field>
-                                <Field label="From">
+                                <Field label={translate("From")}>
                                     <Input
                                         type="date"
                                         value={f.from}
                                         onChange={set("from")}
                                     />
                                 </Field>
-                                <Field label="To">
+                                <Field label={translate("To")}>
                                     <Input
                                         type="date"
                                         value={f.to}
@@ -435,15 +430,15 @@ export default function AuditTrail(props: Props) {
                                     />
                                 </Field>
                                 <div className="flex gap-2">
-                                    <Button>Filter</Button>
+                                    <Button>{translate("Filter")}</Button>
                                     <Button asChild variant="outline">
-                                        <Link href={base}>Reset</Link>
+                                        <Link href={base}>{translate("Reset")}</Link>
                                     </Button>
                                 </div>
                             </form>
                         </Panel>
                         <Panel
-                            title={`Audit trail · ${(props.stats?.total ?? 0).toLocaleString()} entries · newest first · entries cannot be edited or deleted`}
+                            title={translate("Audit trail · :value1 entries · newest first · entries cannot be edited or deleted", { value1: (props.stats?.total ?? 0).toLocaleString() })}
                             actions={
                                 <span className="flex gap-3 text-sm">
                                     {(["pdf", "xlsx", "csv"] as const).map(
@@ -472,13 +467,13 @@ export default function AuditTrail(props: Props) {
                         >
                             <DataTable server={{ page: props.page, pages: props.pages, total: props.stats?.total ?? 0, href: (page) =>
                                         base + query({ ...current, page }) }}
-                                label="Audit trail"
+                                label={translate("Audit trail")}
                                 rows={props.rows}
                                 rowKey={(r) => r.audit_id}
-                                empty="No actions match these filters."
+                                empty={translate("No actions match these filters.")}
                                 columns={[
                                     {
-                                        label: "When",
+                                        label: translate("When"),
                                         cell: (r) => (
                                             <span className="whitespace-nowrap">
                                                 {dateTime(r.created_at)}
@@ -486,13 +481,13 @@ export default function AuditTrail(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: "User",
+                                        label: translate("User"),
                                         cell: (r) => (
                                             <>
                                                 {r.actor_user_id ? (
                                                     <Link
                                                         className={linkClass}
-                                                        title="Show everything this user did"
+                                                        title={translate("Show everything this user did")}
                                                         href={
                                                             base +
                                                             query({
@@ -527,15 +522,15 @@ export default function AuditTrail(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: "Action",
+                                        label: translate("Action"),
                                         cell: (r) => <GroupBadge row={r} />,
                                     },
                                     {
-                                        label: "Module",
+                                        label: translate("Module"),
                                         cell: (r) => r.module_label,
                                     },
                                     {
-                                        label: "What happened",
+                                        label: translate("What happened"),
                                         cell: (r) => (
                                             <Link
                                                 className={linkClass}
@@ -552,13 +547,13 @@ export default function AuditTrail(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: "Result",
+                                        label: translate("Result"),
                                         cell: (r) => (
                                             <Result status={r.status} />
                                         ),
                                     },
                                     {
-                                        label: "IP",
+                                        label: translate("IP"),
                                         cell: (r) => (
                                             <small>{r.ip_address || "—"}</small>
                                         ),

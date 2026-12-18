@@ -85,6 +85,24 @@ final class RealtimeEmailTest extends TestCase
         return DB::table('email_log')->where('notification_id', $id)->orderBy('log_id')->pluck('status')->all();
     }
 
+    public function test_notification_email_uses_the_recipients_saved_language_and_restores_the_worker_locale(): void
+    {
+        Schema::table('users', fn (Blueprint $table) => $table->string('locale')->default('en'));
+        DB::table('users')->where('user_id', 'u-ana')->update(['locale' => 'fil']);
+        app()->setLocale('en');
+        $notification = ['notification_id' => 41, 'source_table' => 'leave_requests', 'title' => 'Custom title',
+            'message' => 'A personal message stays as written.', 'created_at' => '2026-12-15 13:30:00', 'needs_action' => 1];
+        $content = app(EmailDelivery::class)->content(['user_id' => 'u-ana', 'name' => 'Ana Cruz'], $notification);
+        $this->assertStringContainsString('lang="fil"', $content['html']);
+        $this->assertStringContainsString('Tingnan ang request sa leave', $content['html']);
+        $this->assertStringContainsString('Kumusta Ana Cruz,', $content['plain']);
+        $this->assertStringContainsString('A personal message stays as written.', $content['plain']);
+        $this->assertSame('en', app()->getLocale());
+        $english = app(EmailDelivery::class)->content(['user_id' => 'u-hr', 'name' => 'HR'], $notification);
+        $this->assertStringContainsString('View leave request', $english['html']);
+        $this->assertSame('en', app()->getLocale());
+    }
+
     public function test_a_notification_queues_its_email_at_once(): void
     {
         Queue::fake();

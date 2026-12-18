@@ -1,3 +1,4 @@
+import { tk, t as translate  } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -103,19 +104,19 @@ const base = "/shared/executive/dashboard";
 const SERIES = [
     {
         key: "rooms",
-        label: "Rooms",
+        label: tk("Rooms"),
         className: "fill-[#2a78d6] dark:fill-[#3987e5]",
         swatch: "bg-[#2a78d6] dark:bg-[#3987e5]",
     },
     {
         key: "fnb",
-        label: "Food and beverage",
+        label: tk("Food and beverage"),
         className: "fill-[#eb6834] dark:fill-[#d95926]",
         swatch: "bg-[#eb6834] dark:bg-[#d95926]",
     },
     {
         key: "other",
-        label: "Banquets and other",
+        label: tk("Banquets and other"),
         className: "fill-[#1baf7a] dark:fill-[#199e70]",
         swatch: "bg-[#1baf7a] dark:bg-[#199e70]",
     },
@@ -164,10 +165,9 @@ function Tile({
                     {note}
                     {href && (
                         <>
-                            {" · "}
+                            {translate(" · ")}
                             <a className={linkClass} href={href}>
-                                Open
-                            </a>
+                                {translate("Open")}</a>
                         </>
                     )}
                 </>
@@ -201,7 +201,7 @@ function RevenueChart({ trend }: { trend: Trend }) {
                 viewBox={`0 0 ${W} ${H}`}
                 className="h-60 w-full"
                 role="img"
-                aria-label="Stacked bar chart of daily revenue by stream for the last 30 days"
+                aria-label={translate("Stacked bar chart of daily revenue by stream for the last 30 days")}
                 onMouseLeave={() => setHover(null)}
             >
                 {[0, 0.5, 1].map((f) => (
@@ -219,7 +219,7 @@ function RevenueChart({ trend }: { trend: Trend }) {
                             textAnchor="end"
                             className="fill-muted-foreground text-[10px]"
                         >
-                            {`₱${whole(Math.round((max * f) / 1000))}k`}
+                            {translate("₱:value1k", { value1: whole(Math.round((max * f) / 1000)) })}
                         </text>
                     </g>
                 ))}
@@ -281,11 +281,11 @@ function RevenueChart({ trend }: { trend: Trend }) {
                             <i
                                 className={`inline-block size-2.5 rounded-sm ${s.swatch}`}
                             />
-                            {s.label}: {money(trend[s.key][hover])}
+                            {translate(s.label)}: {money(trend[s.key][hover])}
                         </div>
                     ))}
                     <div className="mt-1 font-medium">
-                        Total: {money(totals[hover])}
+                        {translate("Total:")} {money(totals[hover])}
                     </div>
                 </div>
             )}
@@ -313,7 +313,7 @@ function OccupancyChart({ trend }: { trend: Trend }) {
                 viewBox={`0 0 ${W} ${H}`}
                 className="h-60 w-full"
                 role="img"
-                aria-label="Line chart of daily occupancy percent for the last 30 days"
+                aria-label={translate("Line chart of daily occupancy percent for the last 30 days")}
                 onMouseLeave={() => setHover(null)}
             >
                 {[0, 0.5, 1].map((f) => (
@@ -386,7 +386,7 @@ function OccupancyChart({ trend }: { trend: Trend }) {
             {hover !== null && (
                 <div className="pointer-events-none absolute top-1 right-1 rounded-md border bg-popover px-3 py-2 text-xs shadow">
                     <span className="font-semibold">{trend.labels[hover]}</span>{" "}
-                    · Occupancy: {trend.occupancy[hover]}%
+                    {translate("· Occupancy:")} {trend.occupancy[hover]}%
                 </div>
             )}
         </div>
@@ -403,23 +403,22 @@ function TrendTable({
     return (
         <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground">
-                Show as table
-            </summary>
+                {translate("Show as table")}</summary>
             <div className="mt-2 max-h-72 overflow-auto rounded border">
                 <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
                         <tr>
-                            <th>Day</th>
+                            <th>{translate("Day")}</th>
                             {occupancy ? (
-                                <th className="text-right">Occupancy</th>
+                                <th className="text-right">{translate("Occupancy")}</th>
                             ) : (
                                 <>
                                     {SERIES.map((s) => (
                                         <th key={s.key} className="text-right">
-                                            {s.label}
+                                            {translate(s.label)}
                                         </th>
                                     ))}
-                                    <th className="text-right">Total</th>
+                                    <th className="text-right">{translate("Total")}</th>
                                 </>
                             )}
                         </tr>
@@ -471,31 +470,28 @@ export default function ExecutiveDashboard(props: Props) {
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm [&_dt]:text-muted-foreground [&_dd]:text-right";
     return (
         <>
-            <Head title="GM dashboard" />
+            <Head title={translate("GM dashboard")} />
             <div className="space-y-4">
-                <PageTitle title="GM dashboard" fallback />
+                <PageTitle title={translate("GM dashboard")} fallback />
                 {f.highSecurityAlerts > 0 && (
                     <Notice tone="danger">
                         <strong>
-                            {f.highSecurityAlerts} unchecked High security alert
-                            {f.highSecurityAlerts === 1 ? "" : "s"}.
+                            {f.highSecurityAlerts}  {translate("unchecked High security alert")}{f.highSecurityAlerts === 1 ? "" : "s"}.
                         </strong>{" "}
                         <a
                             className={linkClass}
                             href="/shared/settings/security-alerts"
                         >
-                            Review security alerts
-                        </a>
+                            {translate("Review security alerts")}</a>
                     </Notice>
                 )}
                 <form
                     onSubmit={show}
-                    aria-label="Period"
+                    aria-label={translate("Period")}
                     className="flex flex-wrap items-center gap-2 text-sm"
                 >
                     <label htmlFor="gm-month" className="text-muted-foreground">
-                        Period
-                    </label>
+                        {translate("Period")}</label>
                     <Input
                         id="gm-month"
                         type="month"
@@ -505,71 +501,70 @@ export default function ExecutiveDashboard(props: Props) {
                         onChange={(e) => setMonth(e.target.value)}
                     />
                     <Button variant="outline" type="submit">
-                        Show
-                    </Button>
+                        {translate("Show")}</Button>
                     <span className="text-muted-foreground">
-                        {props.periodLabel} · compared with {props.compareLabel}
+                        {props.periodLabel}  {translate("· compared with")} {props.compareLabel}
                     </span>
                 </form>
 
-                <h2 className="text-base font-semibold">Hotel and revenue</h2>
+                <h2 className="text-base font-semibold">{translate("Hotel and revenue")}</h2>
                 <Stats>
                     <Tile
-                        label="Occupancy"
+                        label={translate("Occupancy")}
                         value={pct(f.rooms.occupancy)}
-                        note={`${f.rooms.sold} of ${whole(f.rooms.available)} room nights · ${delta(f.rooms.occupancy, f.roomsBefore.occupancy, "points")}`}
+                        note={translate(":value1 of :value2 room nights · :value3", { value1: f.rooms.sold, value2: whole(f.rooms.available), value3: delta(f.rooms.occupancy, f.roomsBefore.occupancy, "points") })}
                         href="/core1/hotel/rooms"
                     />
                     <Tile
-                        label="ADR (average daily rate)"
+                        label={translate("ADR (average daily rate)")}
                         value={money(f.rooms.adr)}
                         note={delta(f.rooms.adr, f.roomsBefore.adr, "money")}
                     />
                     <Tile
-                        label="RevPAR"
+                        label={translate("RevPAR")}
                         value={money(f.rooms.revpar)}
-                        note={`Room revenue per available room night · ${delta(f.rooms.revpar, f.roomsBefore.revpar, "money")}`}
+                        note={translate("Room revenue per available room night · :value1", { value1: delta(f.rooms.revpar, f.roomsBefore.revpar, "money") })}
                     />
                     <Tile
-                        label="Total revenue"
+                        label={translate("Total revenue")}
                         value={money(f.revenue.total)}
-                        note={`Without VAT · ${delta(f.revenue.total, f.revenueBefore.total, "money")}`}
+                        note={translate("Without VAT · :value1", { value1: delta(f.revenue.total, f.revenueBefore.total, "money") })}
                         href="/fin/financials/reports"
                     />
                 </Stats>
                 <Stats>
                     <Tile
-                        label="Food and beverage"
+                        label={translate("Food and beverage")}
                         value={money(f.revenue.fnb)}
-                        note={`${f.restaurant.bills} bills · ${whole(f.restaurant.covers)} covers · average check ${money(f.restaurant.average_check)}`}
+                        note={translate(":value1 bills · :value2 covers · average check :value3", { value1: f.restaurant.bills, value2: whole(f.restaurant.covers), value3: money(f.restaurant.average_check) })}
                         href="/core2/restaurant/pos"
                     />
                     <Tile
-                        label="Banquets and events"
+                        label={translate("Banquets and events")}
                         value={money(f.revenue.banquets)}
-                        note={`${f.today.events_week.events} event(s) in the next 7 days · ${whole(f.today.events_week.guests)} guests`}
+                        note={translate(":value1 event(s) in the next 7 days · :value2 guests", { value1: f.today.events_week.events, value2: whole(f.today.events_week.guests) })}
                         href="/core2/restaurant/banquets"
                     />
                     <Tile
-                        label="Labor cost"
+                        label={translate("Labor cost")}
                         value={pct(f.laborPct)}
-                        note={`${money(f.labor)} payroll for work in the period (incl. employer share) of revenue`}
+                        note={translate(":value1 payroll for work in the period (incl. employer share) of revenue", { value1: money(f.labor) })}
                     />
                     <Tile
-                        label="Waiting for a decision"
+                        label={translate("Waiting for a decision")}
                         value={String(f.waitingTotal)}
                         note={
                             f.waitingTotal
-                                ? "Across all departments, see below"
-                                : "Nothing waiting anywhere"
+                                ? translate("Across all departments, see below")
+                                : translate("Nothing waiting anywhere")
                         }
                     />
                 </Stats>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Panel title="Revenue, last 30 days · without VAT, by day, from the general ledger">
+                    <Panel title={translate("Revenue, last 30 days · without VAT, by day, from the general ledger")}>
                         <ul
                             className="mb-2 flex flex-wrap gap-4 text-sm text-muted-foreground"
-                            aria-label="Legend"
+                            aria-label={translate("Legend")}
                         >
                             {SERIES.map((s) => (
                                 <li
@@ -580,7 +575,7 @@ export default function ExecutiveDashboard(props: Props) {
                                         className={`inline-block size-2.5 rounded-sm ${s.swatch}`}
                                         aria-hidden
                                     />
-                                    {s.label}
+                                    {translate(s.label)}
                                 </li>
                             ))}
                         </ul>
@@ -588,89 +583,87 @@ export default function ExecutiveDashboard(props: Props) {
                         <TrendTable trend={f.trend} />
                     </Panel>
                     <Panel
-                        title={`Occupancy, last 30 days · room nights sold ÷ ${f.rooms.rooms} rooms`}
+                        title={translate("Occupancy, last 30 days · room nights sold ÷ :value1 rooms", { value1: f.rooms.rooms })}
                     >
                         <OccupancyChart trend={f.trend} />
                         <TrendTable trend={f.trend} occupancy />
                     </Panel>
                 </div>
 
-                <h2 className="text-base font-semibold">Today</h2>
+                <h2 className="text-base font-semibold">{translate("Today")}</h2>
                 <Stats>
                     <Tile
-                        label="In-house tonight"
+                        label={translate("In-house tonight")}
                         value={`${f.today.in_house} room(s)`}
-                        note={`${pct(f.today.occupancy_tonight)} occupancy · ${f.today.arrivals} arrival(s), ${f.today.departures} departure(s)`}
+                        note={translate(":value1 occupancy · :value2 arrival(s), :value3 departure(s)", { value1: pct(f.today.occupancy_tonight), value2: f.today.arrivals, value3: f.today.departures })}
                         href="/core1/hotel/frontdesk"
                     />
                     <Tile
-                        label="Staff"
+                        label={translate("Staff")}
                         value={`${f.today.clocked_in} clocked in`}
-                        note={`${f.today.headcount} active · ${f.today.on_leave} on leave today`}
+                        note={translate(":value1 active · :value2 on leave today", { value1: f.today.headcount, value2: f.today.on_leave })}
                         href="/hr3/time-attendance/time"
                     />
                     <Tile
-                        label="Restaurant"
+                        label={translate("Restaurant")}
                         value={`${f.today.open_tables} open bill(s)`}
-                        note={`${f.today.table_bookings} table booking(s) today`}
+                        note={translate(":value1 table booking(s) today", { value1: f.today.table_bookings })}
                         href="/core2/restaurant/tables"
                     />
                     <Tile
-                        label="Rooms out of order"
+                        label={translate("Rooms out of order")}
                         value={String(f.today.out_of_order)}
-                        note={`${f.today.trips} vehicle trip(s) today`}
+                        note={translate(":value1 vehicle trip(s) today", { value1: f.today.trips })}
                         href="/core1/hotel/housekeeping"
                     />
                 </Stats>
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <Panel title="Money today · from the general ledger">
+                    <Panel title={translate("Money today · from the general ledger")}>
                         <dl className={kv}>
-                            <dt>Cash and bank</dt>
+                            <dt>{translate("Cash and bank")}</dt>
                             <dd>
                                 <strong>{money(f.money.cash)}</strong>
                             </dd>
-                            <dt>Owed by guests and companies</dt>
+                            <dt>{translate("Owed by guests and companies")}</dt>
                             <dd>{money(f.money.receivables)}</dd>
-                            <dt>Owed to suppliers</dt>
+                            <dt>{translate("Owed to suppliers")}</dt>
                             <dd>{money(f.money.payables)}</dd>
-                            <dt>Service charge for staff</dt>
+                            <dt>{translate("Service charge for staff")}</dt>
                             <dd>
                                 {money(f.money.service_charge)}{" "}
                                 <small className="text-muted-foreground">
-                                    collected, waiting for the next payroll
-                                </small>
+                                    {translate("collected, waiting for the next payroll")}</small>
                             </dd>
-                            <dt>Budget used in {f.money.year}</dt>
+                            <dt>{translate("Budget used in")} {f.money.year}</dt>
                             <dd>
                                 {f.money.budget_pct === null
-                                    ? "No budget set"
-                                    : `${pct(f.money.budget_pct)} · ${money(f.money.budget_used)} of ${money(f.money.budget)}`}
+                                    ? translate("No budget set")
+                                    : translate(":value1 · :value2 of :value3", { value1: pct(f.money.budget_pct), value2: money(f.money.budget_used), value3: money(f.money.budget) })}
                             </dd>
                         </dl>
                         <h3 className="mt-4 mb-2 text-sm font-semibold">
-                            Logistics
-                        </h3>
+                            {translate("Logistics")}</h3>
                         <dl className={kv}>
-                            <dt>Items at or below reorder level</dt>
+                            <dt>{translate("Items at or below reorder level")}</dt>
                             <dd>{f.logistics.low_stock}</dd>
-                            <dt>Open purchase orders</dt>
+                            <dt>{translate("Open purchase orders")}</dt>
                             <dd>
-                                {f.logistics.open_pos} ·{" "}
+                                {f.logistics.open_pos}  {translate("·")}{" "}
                                 {money(f.logistics.open_po_value)}
                             </dd>
-                            <dt>Open work orders</dt>
+                            <dt>{translate("Open work orders")}</dt>
                             <dd>{f.logistics.work_orders}</dd>
                         </dl>
                     </Panel>
-                    <Panel title="Waiting for a decision · company-wide, by department · oldest in days">
+                    <Panel title={translate("Waiting for a decision · company-wide, by department · oldest in days")}>
                         <div className="ui-table-scroll overflow-x-auto rounded-lg border">
                             <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                 <thead className="border-b bg-muted/40">
                                     <tr>
-                                        <th>Department</th>
-                                        <th>Kind</th>
-                                        <th className="text-right">Waiting</th>
-                                        <th className="text-right">Oldest</th>
+                                        <th>{translate("Department")}</th>
+                                        <th>{translate("Kind")}</th>
+                                        <th className="text-right">{translate("Waiting")}</th>
+                                        <th className="text-right">{translate("Oldest")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -698,8 +691,7 @@ export default function ExecutiveDashboard(props: Props) {
                                                                 props.escalationDays && (
                                                                 <StatusBadge status="Overdue" />
                                                             )}{" "}
-                                                            {oldest} d
-                                                        </td>
+                                                            {oldest}  {translate("d")}</td>
                                                     </tr>
                                                 ),
                                             ),
@@ -710,9 +702,7 @@ export default function ExecutiveDashboard(props: Props) {
                                                 colSpan={4}
                                                 className="text-muted-foreground"
                                             >
-                                                Nothing is waiting for a
-                                                decision.
-                                            </td>
+                                                {translate("Nothing is waiting for a decision.")}</td>
                                         </tr>
                                     )}
                                 </tbody>

@@ -83,7 +83,7 @@ final class SecurityController
             switch ($action) {
                 case '2fa_start':
                     if (LoginSecurity::isDemoAccount((string) $user['username'])) {
-                        return back()->with('info', 'Demo accounts are shared by everyone who tries the system, so two-factor authentication stays off for them.');
+                        return back()->with('info', __('Demo accounts are shared by everyone who tries the system, so two-factor authentication stays off for them.'));
                     }
                     if (! $user['two_factor_enabled']) {
                         $this->records->storePendingSecret($me, $this->auth->secretStore(LoginSecurity::newSecret()));
@@ -99,7 +99,7 @@ final class SecurityController
                 case '2fa_confirm':
                     $step = ! $user['two_factor_enabled'] && $user['two_factor_secret'] ? $this->auth->totpStep($this->auth->secretRead((string) $user['two_factor_secret']), (string) $request->input('code', '')) : null;
                     if ($step === null) {
-                        return back()->with('danger', 'That code did not match. Make sure you scanned the code on this page and use the newest 6 digits.');
+                        return back()->with('danger', __('That code did not match. Make sure you scanned the code on this page and use the newest 6 digits.'));
                     }
                     $this->records->turnOnTwoFactor($me, $step);
                     $request->session()->put('security_recovery_codes', $this->auth->newRecoveryCodes($me));
@@ -107,32 +107,32 @@ final class SecurityController
                     $this->audit->log('auth.2fa.enabled', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned on two-factor authentication']);
                     $this->auth->notify($me, '2fa-on-'.bin2hex(random_bytes(4)), 'Two-factor authentication is on', 'Your account now asks for a code from your authenticator app when you sign in with your password.');
 
-                    return back()->with('success', 'Two-factor authentication is on. Save your recovery codes below now: they are shown only once.');
+                    return back()->with('success', __('Two-factor authentication is on. Save your recovery codes below now: they are shown only once.'));
                 case '2fa_recovery':
                     if (! $user['two_factor_enabled'] || ! $codeOk()) {
-                        return back()->with('danger', 'Enter a current code from your authenticator app to make new recovery codes.');
+                        return back()->with('danger', __('Enter a current code from your authenticator app to make new recovery codes.'));
                     }
                     $request->session()->put('security_recovery_codes', $this->auth->newRecoveryCodes($me));
                     $this->audit->log('auth.2fa.recovery_codes', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Made new 2FA recovery codes (the old ones stopped working)']);
 
-                    return back()->with('success', 'New recovery codes are below. The old ones no longer work.');
+                    return back()->with('success', __('New recovery codes are below. The old ones no longer work.'));
                 case '2fa_disable':
                     if ($roles = $this->auth->twoFactorRequiredRoles($me)) {
-                        return back()->with('danger', 'Your role ('.implode(', ', $roles).') must use two-factor authentication, so it cannot be turned off.');
+                        return back()->with('danger', __('Your role (:value1) must use two-factor authentication, so it cannot be turned off.', ['value1' => implode(', ', $roles)]));
                     }
                     if (! $user['two_factor_enabled'] || ! $codeOk()) {
-                        return back()->with('danger', 'Enter a current code from your authenticator app (or a recovery code) to turn 2FA off.');
+                        return back()->with('danger', __('Enter a current code from your authenticator app (or a recovery code) to turn 2FA off.'));
                     }
                     $this->records->turnOffTwoFactor($me);
                     $this->audit->log('auth.2fa.disabled', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned off two-factor authentication']);
                     $this->auth->notify($me, '2fa-off-'.bin2hex(random_bytes(4)), 'Two-factor authentication was turned off',
                         'Your account no longer asks for an authenticator code. If you did not do this, change your password and turn it back on.');
 
-                    return back()->with('success', 'Two-factor authentication is off.');
+                    return back()->with('success', __('Two-factor authentication is off.'));
                 case 'passkey_rename':
                     $name = mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) $request->input('name', ''))), 0, 80);
                     if ($name !== '' && $this->records->renamePasskey($me, (string) $request->input('passkey_id'), $name)) {
-                        return back()->with('success', 'Passkey renamed.');
+                        return back()->with('success', __('Passkey renamed.'));
                     }
 
                     return back();
@@ -142,7 +142,7 @@ final class SecurityController
                     if ($passkey && $this->records->deletePasskey($me, $id)) {
                         $this->audit->log('auth.passkey.removed', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed the passkey "'.$passkey['name'].'"']);
 
-                        return back()->with('success', 'Passkey "'.$passkey['name'].'" removed. Also remove it from that device\'s password manager.');
+                        return back()->with('success', __('Passkey ":value1" removed. Also remove it from that device\'s password manager.', ['value1' => $passkey['name']]));
                     }
 
                     return back();
@@ -151,7 +151,7 @@ final class SecurityController
                     if ($hash !== $this->auth->sessionHash() && $this->records->endOtherSession($me, $hash)) {
                         $this->audit->log('auth.session.ended', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Signed out another session']);
 
-                        return back()->with('success', 'That session is signed out. It goes back to the sign-in page on its next click.');
+                        return back()->with('success', __('That session is signed out. It goes back to the sign-in page on its next click.'));
                     }
 
                     return back();
@@ -159,14 +159,14 @@ final class SecurityController
                     $count = $this->auth->endSessions($me, 'signed_out_remotely', $this->auth->sessionHash());
                     $this->audit->log('auth.session.ended', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => "Signed out all other sessions ($count)"]);
 
-                    return back()->with('success', $count ? "Signed out $count other session".($count === 1 ? '' : 's').'.' : 'There were no other sessions.');
+                    return back()->with('success', (($count ? __('Signed out :value1 other session:value2.', ['value1' => $count, 'value2' => $count === 1 ? '' : 's']) : __('There were no other sessions.'))));
                 case 'device_remove':
                     $id = (string) $request->input('device');
                     $device = $this->records->device($me, $id);
                     if ($device && $this->auth->removeDevice($me, $id)) {
                         $this->audit->log('auth.device.removed', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed trusted browser: '.$device['label']]);
 
-                        return back()->with('success', $device['label'].' is no longer trusted. It needs an email code next time and was signed out.');
+                        return back()->with('success', __(':value1 is no longer trusted. It needs an email code next time and was signed out.', ['value1' => $device['label']]));
                     }
 
                     return back();
@@ -177,14 +177,14 @@ final class SecurityController
                     }
                     $this->setPin($me, (string) $request->input('manager_pin', ''));
 
-                    return back()->with('success', 'Your manager override PIN is saved.');
+                    return back()->with('success', __('Your manager override PIN is saved.'));
             }
         } catch (RuntimeException $error) {
             return back()->with('danger', $error->getMessage());
         } catch (Throwable $error) {
             report($error);
 
-            return back()->with('danger', 'Something went wrong. Please try again.');
+            return back()->with('danger', __('Something went wrong. Please try again.'));
         }
 
         return back();

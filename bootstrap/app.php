@@ -10,6 +10,7 @@ use App\Http\Middleware\RecordPresence;
 use App\Http\Middleware\RequireAnyPermission;
 use App\Http\Middleware\RequireStepUp;
 use App\Http\Middleware\RequireVerifiedApplicant;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/index.php');
 
         $middleware->web(append: [
+            SetLocale::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

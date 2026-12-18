@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -79,7 +80,7 @@ function SlotPhotos({
                         <div key={photo.id} className="overflow-hidden rounded-md border">
                             <img src={photo.url} alt={photo.caption ?? title} className="h-36 w-full object-cover" />
                             <div className="flex flex-wrap items-center justify-between gap-2 p-2 text-xs">
-                                <span className={muted}>{photo.caption || `Photo ${idx + 1}`}</span>
+                                <span className={muted}>{photo.caption || translate("Photo :value1", { value1: idx + 1 })}</span>
                                 <div className="flex gap-1">
                                     {idx > 0 && (
                                         <Button
@@ -87,10 +88,9 @@ function SlotPhotos({
                                             variant="outline"
                                             onClick={() => router.post(`${base}/photos/${slot}/${photo.id}/first`)}
                                         >
-                                            Show first
-                                        </Button>
+                                            {translate("Show first")}</Button>
                                     )}
-                                    <RowAction kind="delete" label="Remove" onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)} />
+                                    <RowAction kind="delete" label={translate("Remove")} onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)} />
                                 </div>
                             </div>
                         </div>
@@ -107,7 +107,7 @@ function SlotPhotos({
                             });
                         }}
                     >
-                        <Field label="Add photo (JPG/PNG, ≥ 800×500)" error={form.errors.photo}>
+                        <Field label={translate("Add photo (JPG/PNG, ≥ 800×500)")} error={form.errors.photo}>
                             <Input
                                 type="file"
                                 accept=".jpg,.jpeg,.png"
@@ -115,7 +115,7 @@ function SlotPhotos({
                                 onChange={(e) => form.setData('photo', e.target.files?.[0] ?? null)}
                             />
                         </Field>
-                        <Field label="Caption (optional)" error={form.errors.caption}>
+                        <Field label={translate("Caption (optional)")} error={form.errors.caption}>
                             <Input
                                 maxLength={160}
                                 value={form.data.caption}
@@ -123,8 +123,7 @@ function SlotPhotos({
                             />
                         </Field>
                         <Button type="submit" variant="secondary" disabled={form.processing}>
-                            Upload
-                        </Button>
+                            {translate("Upload")}</Button>
                     </form>
                 )}
             </CardContent>
@@ -146,12 +145,11 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
 
     return (
         <AppLayout>
-            <Head title="Website" />
+            <Head title={translate("Website")} />
             <div className="space-y-4">
                 {info.sample && (
                     <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                        The website still shows <strong>sample</strong> details (address, phone, email and text). Replace them with ATIERA&apos;s real details below.
-                    </p>
+                        {translate("The website still shows")} <strong>{translate("sample")}</strong>  {translate("details (address, phone, email and text). Replace them with ATIERA's real details below.")}</p>
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -161,26 +159,26 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        <div className={muted}>Guest website</div>
-                        <div className="text-lg font-semibold">Open /booking/</div>
-                        <div className={muted}>Opens in a new tab</div>
+                        <div className={muted}>{translate("Guest website")}</div>
+                        <div className="text-lg font-semibold">{translate("Open /booking/")}</div>
+                        <div className={muted}>{translate("Opens in a new tab")}</div>
                     </a>
                     <Link
                         className="rounded-lg border bg-card p-3 transition hover:bg-muted/40"
                         href="/core1/hotel/reservations?tab=requests"
                     >
-                        <div className={muted}>Room requests waiting</div>
+                        <div className={muted}>{translate("Room requests waiting")}</div>
                         <div className="text-lg font-semibold">{waiting.rooms}</div>
-                        <div className={muted}>Reservations → Online requests</div>
+                        <div className={muted}>{translate("Reservations → Online requests")}</div>
                     </Link>
                     {canManageTables && (
                         <Link
                             className="rounded-lg border bg-card p-3 transition hover:bg-muted/40"
                             href="/core2/restaurant/tables.php?tab=requests"
                         >
-                            <div className={muted}>Table requests waiting</div>
+                            <div className={muted}>{translate("Table requests waiting")}</div>
                             <div className="text-lg font-semibold">{waiting.tables}</div>
-                            <div className={muted}>Restaurant → Tables</div>
+                            <div className={muted}>{translate("Restaurant → Tables")}</div>
                         </Link>
                     )}
                 </div>
@@ -189,42 +187,41 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                     <div className="space-y-4">
                         <SlotPhotos
                             slot="hero"
-                            title="Landing page photos"
+                            title={translate("Landing page photos")}
                             subtitle="The first three show next to the headline"
                             photos={slots.hero}
                             photoLimit={photoLimit}
                         />
                         <SlotPhotos
                             slot="events"
-                            title="Events photos"
+                            title={translate("Events photos")}
                             subtitle="The first two show in the events section"
                             photos={slots.events}
                             photoLimit={photoLimit}
                         />
                         <Card>
                             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                                <CardTitle>Restaurants on the website</CardTitle>
+                                <CardTitle>{translate("Restaurants on the website")}</CardTitle>
                                 <span className={muted}>
-                                    Edit them in{' '}
+                                    {translate("Edit them in")}{' '}
                                     {canManageMenu ? (
                                         <Link className={linkClass} href="/core2/restaurant/menu.php?tab=outlets">
-                                            Menu → Outlets
-                                        </Link>
+                                            {translate("Menu → Outlets")}</Link>
                                     ) : (
                                         'CORE2 Menu → Outlets'
                                     )}
                                 </span>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Restaurants on the website" rows={outlets} rowKey={(o) => String(o.name)} empty="Nothing to show." columns={[
-    { label: 'Outlet', cell: (o) => o.name },
-    { label: 'On the website', cell: (o) => <><Badge variant={o.show_online ? 'default' : 'outline'}>
-                                                            {o.show_online ? 'Yes' : 'No'}
+                                <DataTable label={translate("Restaurants on the website")} rows={outlets} rowKey={(o) => String(o.name)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Outlet"), cell: (o) => o.name },
+    { label: translate("On the website"), cell: (o) => <><Badge variant={o.show_online ? 'default' : 'outline'}>
+                                                            {o.show_online ? translate("Yes") : translate("No")}
                                                         </Badge></> },
-    { label: 'Table requests', cell: (o) => <><Badge variant={o.takes_bookings ? 'default' : 'outline'}>
-                                                            {o.takes_bookings ? 'Yes' : 'No'}
+    { label: translate("Table requests"), cell: (o) => <><Badge variant={o.takes_bookings ? 'default' : 'outline'}>
+                                                            {o.takes_bookings ? translate("Yes") : translate("No")}
                                                         </Badge></> },
-    { label: 'Hours', cell: (o) => o.opens_at && o.closes_at
+    { label: translate("Hours"), cell: (o) => o.opens_at && o.closes_at
                                                             ? `${o.opens_at.slice(0, 5)} – ${o.closes_at.slice(0, 5)}`
                                                             : '—' },
 ]} />
@@ -234,7 +231,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
 
                     <Card className="h-fit">
                         <CardHeader>
-                            <CardTitle>Hotel details</CardTitle>
+                            <CardTitle>{translate("Hotel details")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <form
@@ -244,7 +241,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                     form.post(base);
                                 }}
                             >
-                                <Field label="Headline (a comma starts the gold italic part)" error={form.errors.tagline}>
+                                <Field label={translate("Headline (a comma starts the gold italic part)")} error={form.errors.tagline}>
                                     <Input
                                         required
                                         maxLength={80}
@@ -252,7 +249,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                         onChange={(e) => form.setData('tagline', e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Introduction" error={form.errors.intro}>
+                                <Field label={translate("Introduction")} error={form.errors.intro}>
                                     <textarea
                                         className="w-full rounded-md border bg-background p-2 text-sm"
                                         rows={3}
@@ -261,7 +258,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                         onChange={(e) => form.setData('intro', e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Highlights (one per line, up to 6)" error={form.errors.highlights}>
+                                <Field label={translate("Highlights (one per line, up to 6)")} error={form.errors.highlights}>
                                     <textarea
                                         className="w-full rounded-md border bg-background p-2 text-sm"
                                         rows={4}
@@ -269,7 +266,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                         onChange={(e) => form.setData('highlights', e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Events section" error={form.errors.events_text}>
+                                <Field label={translate("Events section")} error={form.errors.events_text}>
                                     <textarea
                                         className="w-full rounded-md border bg-background p-2 text-sm"
                                         rows={3}
@@ -278,7 +275,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                         onChange={(e) => form.setData('events_text', e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Address" error={form.errors.address}>
+                                <Field label={translate("Address")} error={form.errors.address}>
                                     <Input
                                         required
                                         maxLength={200}
@@ -287,7 +284,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                     />
                                 </Field>
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Phone" error={form.errors.phone}>
+                                    <Field label={translate("Phone")} error={form.errors.phone}>
                                         <Input
                                             required
                                             maxLength={40}
@@ -295,7 +292,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                             onChange={(e) => form.setData('phone', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Email" error={form.errors.email}>
+                                    <Field label={translate("Email")} error={form.errors.email}>
                                         <Input
                                             type="email"
                                             maxLength={128}
@@ -304,7 +301,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                         />
                                     </Field>
                                 </div>
-                                <Field label="Largest party that can request a table online" error={form.errors.max_party}>
+                                <Field label={translate("Largest party that can request a table online")} error={form.errors.max_party}>
                                     <Input
                                         type="number"
                                         min={1}
@@ -314,11 +311,9 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                     />
                                 </Field>
                                 <p className={muted}>
-                                    Check-in and check-out times and the deposit come from the hotel settings used by the front desk.
-                                </p>
+                                    {translate("Check-in and check-out times and the deposit come from the hotel settings used by the front desk.")}</p>
                                 <Button type="submit" disabled={form.processing}>
-                                    Save details
-                                </Button>
+                                    {translate("Save details")}</Button>
                             </form>
                         </CardContent>
                     </Card>

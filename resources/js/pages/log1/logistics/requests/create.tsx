@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -29,30 +30,30 @@ export default function CreatePurchaseRequest({ departmentId, departments, accou
 
     return (
         <>
-            <Head title="New purchase request" />
+            <Head title={translate("New purchase request")} />
             <div className="space-y-6">
-                <header><Link href={base} className="text-sm text-muted-foreground hover:underline">Purchase requests</Link><PageTitle title="New purchase request" fallback /></header>
-                {helpdeskTicket && <p className="rounded-md border bg-muted/40 p-3 text-sm">Related ticket {helpdeskTicket.ticket_no}: {helpdeskTicket.title}</p>}
+                <header><Link href={base} className="text-sm text-muted-foreground hover:underline">{translate("Purchase requests")}</Link><PageTitle title={translate("New purchase request")} fallback /></header>
+                {helpdeskTicket && <p className="rounded-md border bg-muted/40 p-3 text-sm">{translate("Related ticket")} {helpdeskTicket.ticket_no}: {helpdeskTicket.title}</p>}
                 <form onSubmit={(event) => { event.preventDefault(); form.post(base); }} className="space-y-5">
-                    <Card><CardHeader><CardTitle>Request details</CardTitle></CardHeader><CardContent className="grid gap-4 md:grid-cols-2">
-                        {departments.length > 0 && <label className="space-y-1 text-sm">Department<select className="hr-input h-9 w-full" value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}><option value="">Choose department</option>{departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}</select>{form.errors.department_id && <span className="text-destructive">{form.errors.department_id}</span>}</label>}
-                        <label className="space-y-1 text-sm">Needed by<Input type="date" value={form.data.needed_by} onChange={(event) => form.setData('needed_by', event.target.value)} />{form.errors.needed_by && <span className="text-destructive">{form.errors.needed_by}</span>}</label>
-                        <label className="space-y-1 text-sm md:col-span-2">Purpose<Input maxLength={255} value={form.data.purpose} onChange={(event) => form.setData('purpose', event.target.value)} placeholder="What is being purchased and why?" />{form.errors.purpose && <span className="text-destructive">{form.errors.purpose}</span>}</label>
+                    <Card><CardHeader><CardTitle>{translate("Request details")}</CardTitle></CardHeader><CardContent className="grid gap-4 md:grid-cols-2">
+                        {departments.length > 0 && <label className="space-y-1 text-sm">{translate("Department")}<select className="hr-input h-9 w-full" value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}><option value="">{translate("Choose department")}</option>{departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}</select>{form.errors.department_id && <span className="text-destructive">{form.errors.department_id}</span>}</label>}
+                        <label className="space-y-1 text-sm">{translate("Needed by")}<Input type="date" value={form.data.needed_by} onChange={(event) => form.setData('needed_by', event.target.value)} />{form.errors.needed_by && <span className="text-destructive">{form.errors.needed_by}</span>}</label>
+                        <label className="space-y-1 text-sm md:col-span-2">{translate("Purpose")}<Input maxLength={255} value={form.data.purpose} onChange={(event) => form.setData('purpose', event.target.value)} placeholder={translate("What is being purchased and why?")} />{form.errors.purpose && <span className="text-destructive">{form.errors.purpose}</span>}</label>
                     </CardContent></Card>
-                    <Card><CardHeader><CardTitle>Items and estimates</CardTitle></CardHeader><CardContent className="space-y-4">
+                    <Card><CardHeader><CardTitle>{translate("Items and estimates")}</CardTitle></CardHeader><CardContent className="space-y-4">
                         {form.data.lines.map((line, index) => <div key={index} className="grid gap-3 rounded-md border p-4 md:grid-cols-12">
-                            <label className="space-y-1 text-sm md:col-span-4">Stock item (optional)<select className="hr-input h-9 w-full" value={line.item_id} onChange={(event) => selectItem(index, event.target.value)}><option value="">Not a stock item</option>{items.map((item) => <option key={item.item_id} value={item.item_id}>{item.name} ({item.unit}) · {item.sku}</option>)}</select></label>
-                            <label className="space-y-1 text-sm md:col-span-4">Description<Input maxLength={255} value={line.description} onChange={(event) => updateLine(index, 'description', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm md:col-span-2">Quantity<Input type="number" min="0.001" step="0.001" value={line.qty} onChange={(event) => updateLine(index, 'qty', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm md:col-span-2">Unit cost<Input type="number" min="0.01" step="0.01" value={line.cost} onChange={(event) => updateLine(index, 'cost', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm md:col-span-10">Expense / asset account<select className="hr-input h-9 w-full" value={line.account} onChange={(event) => updateLine(index, 'account', event.target.value)}>{accounts.map((account) => <option key={account.account_code} value={account.account_code}>{account.account_code} · {account.name}</option>)}</select></label>
-                            <div className="flex items-end justify-end md:col-span-2"><RowAction kind="delete" label="Remove line" onClick={() => removeLine(index)} /></div>
+                            <label className="space-y-1 text-sm md:col-span-4">{translate("Stock item (optional)")}<select className="hr-input h-9 w-full" value={line.item_id} onChange={(event) => selectItem(index, event.target.value)}><option value="">{translate("Not a stock item")}</option>{items.map((item) => <option key={item.item_id} value={item.item_id}>{item.name} ({item.unit}) · {item.sku}</option>)}</select></label>
+                            <label className="space-y-1 text-sm md:col-span-4">{translate("Description")}<Input maxLength={255} value={line.description} onChange={(event) => updateLine(index, 'description', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm md:col-span-2">{translate("Quantity")}<Input type="number" min="0.001" step="0.001" value={line.qty} onChange={(event) => updateLine(index, 'qty', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm md:col-span-2">{translate("Unit cost")}<Input type="number" min="0.01" step="0.01" value={line.cost} onChange={(event) => updateLine(index, 'cost', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm md:col-span-10">{translate("Expense / asset account")}<select className="hr-input h-9 w-full" value={line.account} onChange={(event) => updateLine(index, 'account', event.target.value)}>{accounts.map((account) => <option key={account.account_code} value={account.account_code}>{account.account_code}  {translate("·")} {account.name}</option>)}</select></label>
+                            <div className="flex items-end justify-end md:col-span-2"><RowAction kind="delete" label={translate("Remove line")} onClick={() => removeLine(index)} /></div>
                             {Object.entries(form.errors).filter(([key]) => key.startsWith(`lines.${index}.`)).map(([key, message]) => <p key={key} className="text-sm text-destructive md:col-span-12">{message}</p>)}
                         </div>)}
                         {form.errors.lines && <p className="text-sm text-destructive">{form.errors.lines}</p>}
-                        <Button type="button" variant="outline" onClick={addLine}><Plus /> Add line</Button>
+                        <Button type="button" variant="outline" onClick={addLine}><Plus />  {translate("Add line")}</Button>
                     </CardContent></Card>
-                    <div className="flex justify-end gap-3"><Button asChild variant="outline"><Link href={base}>Cancel</Link></Button><Button type="submit" disabled={form.processing}>Send for approval</Button></div>
+                    <div className="flex justify-end gap-3"><Button asChild variant="outline"><Link href={base}>{translate("Cancel")}</Link></Button><Button type="submit" disabled={form.processing}>{translate("Send for approval")}</Button></div>
                 </form>
             </div>
         </>

@@ -1,3 +1,5 @@
+import { LanguageToggle } from '@/components/language-toggle';
+import { t as translate } from '@/lib/i18n';
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -53,7 +55,7 @@ export default function GuestLayout({
     return (
         <>
             <Head>
-                <title>{`${title} · ATIÉRA Hotel & Restaurant`}</title>
+                <title>{translate(":value1 · ATIÉRA Hotel & Restaurant", { value1: title })}</title>
                 <meta name="description" content={description} />
                 {noindex && <meta name="robots" content="noindex" />}
                 {refresh && (
@@ -61,8 +63,7 @@ export default function GuestLayout({
                 )}
             </Head>
             <a className="site-skip" href="#main">
-                Skip to content
-            </a>
+                {translate("Skip to content")}</a>
             <header
                 className={'site-header' + (scrolled ? ' is-scrolled' : '')}
             >
@@ -79,6 +80,7 @@ export default function GuestLayout({
                             Hotel &amp; Restaurant
                         </span>
                     </a>
+                    <LanguageToggle />
                     <button
                         className="ui-icon-button site-menu-button"
                         type="button"
@@ -87,12 +89,12 @@ export default function GuestLayout({
                         onClick={() => setMenu(!menu)}
                     >
                         <span></span>
-                        <span className="sr-only">Menu</span>
+                        <span className="sr-only">{translate("Menu")}</span>
                     </button>
                     <nav
                         className={'site-nav' + (menu ? ' is-open' : '')}
                         id="site-nav"
-                        aria-label="Main"
+                        aria-label={translate("Main")}
                         onClick={(event) => {
                             if ((event.target as Element).closest('a'))
                                 setMenu(false);
@@ -112,14 +114,13 @@ export default function GuestLayout({
                             className="ui-button ui-button-primary site-nav-pill"
                             href="/booking/account.php"
                         >
-                            My booking
-                        </a>
+                            {translate("My booking")}</a>
                         <button
                             type="button"
                             className="ui-icon-button site-theme"
                             data-theme-toggle
                             aria-pressed="false"
-                            title="Light or dark"
+                            title={translate("Light or dark")}
                         >
                             <svg
                                 className="site-theme-moon"
@@ -137,8 +138,7 @@ export default function GuestLayout({
                                 <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
                             </svg>
                             <span className="sr-only" data-theme-label>
-                                Dark mode
-                            </span>
+                                {translate("Dark mode")}</span>
                         </button>
                     </nav>
                 </div>
@@ -156,7 +156,7 @@ export default function GuestLayout({
                             >
                                 {flash.type === 'dev' && (
                                     <>
-                                        <strong>Local dev mode:</strong>{' '}
+                                        <strong>{translate("Local dev mode:")}</strong>{' '}
                                     </>
                                 )}
                                 {flash.message}
@@ -192,7 +192,7 @@ export default function GuestLayout({
                         <p>{info.tagline}</p>
                     </div>
                     <div>
-                        <h2>Visit</h2>
+                        <h2>{translate("Visit")}</h2>
                         <p>{info.address}</p>
                         <p>
                             {info.phone !== '' && (
@@ -211,29 +211,24 @@ export default function GuestLayout({
                         </p>
                     </div>
                     <div>
-                        <h2>Stay</h2>
+                        <h2>{translate("Stay")}</h2>
                         <p>
-                            Check-in {info.checkin_text} · Check-out{' '}
+                            {translate("Check-in")} {info.checkin_text}  {translate("· Check-out")}{' '}
                             {info.checkout_text}
                         </p>
                         <p>
-                            Bookings are requests: nothing is charged online. We
-                            confirm by email and ask for a deposit of{' '}
-                            {info.deposit_nights} night(s).
-                        </p>
+                            {translate("Bookings are requests: nothing is charged online. We confirm by email and ask for a deposit of")}{' '}
+                            {info.deposit_nights}  {translate("night(s).")}</p>
                         <p>
                             <a href="/booking/lost-found.php">
-                                Lost something? Tell us
-                            </a>
+                                {translate("Lost something? Tell us")}</a>
                         </p>
                     </div>
                 </div>
                 <div className="site-wrap site-footer-base">
                     <span>© {year} ATIÉRA Hotel &amp; Restaurant</span>
                     <span>
-                        Your details are handled under the Data Privacy Act of
-                        2012 (RA 10173).
-                    </span>
+                        {translate("Your details are handled under the Data Privacy Act of 2012 (RA 10173).")}</span>
                 </div>
             </footer>
         </>

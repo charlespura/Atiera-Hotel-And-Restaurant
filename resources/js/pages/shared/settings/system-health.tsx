@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useEffect, useState } from "react";
@@ -126,13 +127,12 @@ export default function SystemHealth(props: Props) {
     const { backups, face } = props;
     return (
         <>
-            <Head title="Monitoring & Maintenance" />
+            <Head title={translate("Monitoring & Maintenance")} />
             <div className="space-y-4">
                 <div>
-                    <PageTitle title="Monitoring & Maintenance" fallback />
+                    <PageTitle title={translate("Monitoring & Maintenance")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Real-time system health · refreshes in {countdown} s ·
-                        checked {props.checkedAt}
+                        {translate("Real-time system health · refreshes in")} {countdown}  {translate("s · checked")} {props.checkedAt}
                     </p>
                 </div>
                 {props.alerts.map((alert) => (
@@ -140,21 +140,21 @@ export default function SystemHealth(props: Props) {
                 ))}
                 <Stats>
                     <Meter
-                        label="Disk usage"
+                        label={translate("Disk usage")}
                         percent={props.disk.percent}
-                        detail={`Total: ${props.disk.total}`}
+                        detail={translate("Total: :value1", { value1: props.disk.total })}
                         warn={70}
                         bad={90}
                     />
                     <Meter
-                        label="PHP memory"
+                        label={translate("PHP memory")}
                         percent={props.memory.percent}
-                        detail={`Limit: ${props.memory.limit}`}
+                        detail={translate("Limit: :value1", { value1: props.memory.limit })}
                         warn={60}
                         bad={85}
                     />
                     <Stat
-                        label="Database"
+                        label={translate("Database")}
                         value={
                             <StatusBadge
                                 status={
@@ -162,10 +162,10 @@ export default function SystemHealth(props: Props) {
                                 }
                             />
                         }
-                        detail={`${props.database.name} · every department · ${props.database.text}`}
+                        detail={translate(":value1 · every department · :value2", { value1: props.database.name, value2: props.database.text })}
                     />
                     <Stat
-                        label="Backups"
+                        label={translate("Backups")}
                         value={
                             <StatusBadge
                                 status={
@@ -177,22 +177,20 @@ export default function SystemHealth(props: Props) {
                                 }
                             />
                         }
-                        detail={`Newest copy: ${backups.newest ?? "none"} · ${backups.daily} daily, ${backups.weekly} weekly · Restore test: ${backups.test ?? "none"}`}
+                        detail={translate("Newest copy: :value1 · :value2 daily, :value3 weekly · Restore test: :value4", { value1: backups.newest ?? "none", value2: backups.daily, value3: backups.weekly, value4: backups.test ?? "none" })}
                     />
                 </Stats>
 
-                <Panel title="Backups">
+                <Panel title={translate("Backups")}>
                     <div className="flex flex-wrap gap-2">
                         <Button onClick={() => post({ action: "backup" })}>
-                            Back up now
-                        </Button>
+                            {translate("Back up now")}</Button>
                         <Button
                             variant="outline"
                             disabled={!backups.newest}
                             onClick={() => post({ action: "test" })}
                         >
-                            Test restore
-                        </Button>
+                            {translate("Test restore")}</Button>
                         <form method="post" action={base}>
                             <input
                                 type="hidden"
@@ -209,19 +207,14 @@ export default function SystemHealth(props: Props) {
                                 type="submit"
                                 disabled={!backups.newest}
                             >
-                                Download newest
-                            </Button>
+                                {translate("Download newest")}</Button>
                         </form>
                     </div>
                     <p className="mt-3 text-sm text-muted-foreground">
-                        Daily job: <code>php artisan backup:run</code>. Copies
-                        are encrypted with {backups.keySource ?? "BACKUP_KEY"};
-                        keep that key and a downloaded copy somewhere off this
-                        server.
-                    </p>
+                        {translate("Daily job:")} <code>{translate("php artisan backup:run")}</code>{translate(". Copies are encrypted with")} {backups.keySource ?? translate("BACKUP_KEY")}{translate("; keep that key and a downloaded copy somewhere off this server.")}</p>
                 </Panel>
 
-                <Panel title="Face recognition">
+                <Panel title={translate("Face recognition")}>
                     <div
                         id="face-service"
                         className="flex flex-wrap items-center gap-3"
@@ -250,69 +243,63 @@ export default function SystemHealth(props: Props) {
                                     })
                                 }
                             >
-                                {face.enabled ? "Turn off" : "Turn on"}
+                                {face.enabled ? translate("Turn off") : translate("Turn on")}
                             </Button>
                         )}
                     </div>
                     {!face.helper ? (
                         <p className="mt-3 text-sm text-muted-foreground">
                             <strong>
-                                One-time setup: the background helper is not
-                                running.
-                            </strong>{" "}
-                            The switch works through a small helper that this
-                            Mac starts by itself when you sign in. Install it
-                            once in Terminal:{" "}
+                                {translate("One-time setup: the background helper is not running.")}</strong>{" "}
+                            {translate("The switch works through a small helper that this Mac starts by itself when you sign in. Install it once in Terminal:")}{" "}
                             <code>
-                                python/face_service/install-autostart.sh
-                            </code>
+                                {translate("python/face_service/install-autostart.sh")}</code>
                             .
                         </p>
                     ) : (
                         !props.canManage && (
                             <p className="mt-3 text-sm text-muted-foreground">
-                                Only the Super Admin can turn it on or off.
-                            </p>
+                                {translate("Only the Super Admin can turn it on or off.")}</p>
                         )
                     )}
                     <p className="mt-2 text-xs text-muted-foreground">
-                        Runs on this computer only. Log:{" "}
-                        <code>storage/logs/face_service.log</code>.
+                        {translate("Runs on this computer only. Log:")}{" "}
+                        <code>{translate("storage/logs/face_service.log")}</code>.
                     </p>
                 </Panel>
 
-                <Panel title="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time">
-                    <DataTable label="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time" rows={props.jobs} rowKey={(job) => String(job.key)} empty="Nothing to show." columns={[
-    { label: 'Job', cell: (job) => <><strong>{job.label}</strong>
+                <Panel title={translate("Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time")}>
+                    <DataTable label={translate("Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time")} rows={props.jobs} rowKey={(job) => String(job.key)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Job"), cell: (job) => <><strong>{job.label}</strong>
                                             <div className="text-xs text-muted-foreground">
                                                 {job.does}
                                             </div></> },
-    { label: 'Schedule', cell: (job) => <>{job.when}
+    { label: translate("Schedule"), cell: (job) => <>{job.when}
                                             <div className="text-xs text-muted-foreground">
                                                 <code>{job.command}</code>
                                             </div></> },
-    { label: 'Status', cell: (job) => <><StatusBadge
+    { label: translate("Status"), cell: (job) => <><StatusBadge
                                                 status={JOB_BADGE[job.state]}
                                             />
                                             <div className="text-xs text-muted-foreground">
                                                 {job.text}
                                             </div></> },
-    { label: 'Last run', cell: (job) => job.last ? (
+    { label: translate("Last run"), cell: (job) => job.last ? (
                                                 <>
                                                     {job.last}
                                                     <div className="text-xs text-muted-foreground">
-                                                        {job.last_ago} ·{" "}
-                                                        {job.by ?? "cron"}
+                                                        {job.last_ago}  {translate("·")}{" "}
+                                                        {job.by ?? translate("cron")}
                                                         {job.seconds !== null
-                                                            ? ` · ${job.seconds} s`
+                                                            ? translate(" · :value1 s", { value1: job.seconds })
                                                             : ""}
                                                     </div>
                                                 </>
                                             ) : (
                                                 "Never"
                                             ) },
-    { label: 'Result', cell: (job) => job.message ?? "" },
-    ...(props.canManage ? [{ label: 'Run', cell: (job: NonNullable<typeof props.jobs>[number]) => job.run_now ? (
+    { label: translate("Result"), cell: (job) => job.message ?? "" },
+    ...(props.canManage ? [{ label: translate("Run"), cell: (job: NonNullable<typeof props.jobs>[number]) => job.run_now ? (
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
@@ -320,7 +307,7 @@ export default function SystemHealth(props: Props) {
                                                             job.state ===
                                                             "running"
                                                         }
-                                                        title={`${job.does}. It does its real work, the same as the scheduled run.`}
+                                                        title={translate(":value1. It does its real work, the same as the scheduled run.", { value1: job.does })}
                                                         onClick={() =>
                                                             post(
                                                                 {
@@ -331,26 +318,22 @@ export default function SystemHealth(props: Props) {
                                                             )
                                                         }
                                                     >
-                                                        Run now
-                                                    </Button>
+                                                        {translate("Run now")}</Button>
                                                 ) : (
                                                     <span className="text-xs text-muted-foreground">
-                                                        No Run now: sends real
-                                                        DMs
-                                                    </span>
+                                                        {translate("No Run now: sends real DMs")}</span>
                                                 ) }] : []),
 ]} />
                 </Panel>
 
                 <Panel
-                    title="Departments"
+                    title={translate("Departments")}
                     actions={
                         <Link
                             className={linkClass}
                             href="/shared/settings/system-status"
                         >
-                            Details on System status
-                        </Link>
+                            {translate("Details on System status")}</Link>
                     }
                 >
                     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -362,7 +345,7 @@ export default function SystemHealth(props: Props) {
                                 <span>
                                     <strong>{d.code}</strong> {d.name}
                                     <span className="block text-xs text-muted-foreground">
-                                        Last change {d.ago.toLowerCase()}
+                                        {translate("Last change")} {d.ago.toLowerCase()}
                                     </span>
                                 </span>
                                 <StatusBadge

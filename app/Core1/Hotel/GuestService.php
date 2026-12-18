@@ -11,9 +11,7 @@ use Illuminate\Support\Str;
 
 final class GuestService
 {
-    public function __construct(private FieldCrypto $crypto, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private FieldCrypto $crypto, private AuditTrail $audit) {}
 
     public function listing(string $search): array
     {
@@ -100,11 +98,11 @@ final class GuestService
         $blacklisted = (bool) ($data['blacklisted'] ?? false);
         $reason = $data['blacklist_reason'] ?? '';
         if ($blacklisted && $reason === '') {
-            throw new RuleViolation('Write why the guest is blacklisted.');
+            throw new RuleViolation(__('Write why the guest is blacklisted.'));
         }
         $email = $data['email'] ?? '';
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+        if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuleViolation(__('Enter a valid email address.'));
         }
         $customer = isset($data['customer_id'])
             ? Db::val('SELECT customer_id FROM fin_customers WHERE customer_id = ?', [$data['customer_id']])
@@ -137,7 +135,7 @@ final class GuestService
             ])->lockForUpdate()->first(['reservation_id']);
 
             if ($finished === null || $rating < 1 || $rating > 5) {
-                throw new RuleViolation('Choose a finished stay and a rating from 1 to 5.');
+                throw new RuleViolation(__('Choose a finished stay and a rating from 1 to 5.'));
             }
 
             LaravelDB::table('hotel_feedback')->upsert([[

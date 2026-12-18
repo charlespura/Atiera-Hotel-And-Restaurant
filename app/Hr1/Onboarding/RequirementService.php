@@ -26,9 +26,7 @@ final class RequirementService
         'Photo' => '2x2 ID photo',
     ];
 
-    public function __construct(private FieldCrypto $crypto, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private FieldCrypto $crypto, private AuditTrail $audit) {}
 
     /** @return array<string, int> */
     public function counts(): array
@@ -79,8 +77,8 @@ final class RequirementService
               WHERE d.document_id = ?',
             [$documentId],
         );
-        if (!$doc) {
-            throw new RuleViolation('Document not found.');
+        if (! $doc) {
+            throw new RuleViolation(__('Document not found.'));
         }
 
         $status = [
@@ -88,17 +86,17 @@ final class RequirementService
             'reject' => 'Rejected',
             'waive' => 'Waived',
         ][$decision] ?? null;
-        if (!$status) {
-            throw new RuleViolation('Unknown decision.');
+        if (! $status) {
+            throw new RuleViolation(__('Unknown decision.'));
         }
-        if ($status === 'Verified' && !$doc['file_path']) {
-            throw new RuleViolation('Nothing was uploaded yet. Waive it or wait for the applicant.');
+        if ($status === 'Verified' && ! $doc['file_path']) {
+            throw new RuleViolation(__('Nothing was uploaded yet. Waive it or wait for the applicant.'));
         }
         if ($status === 'Rejected' && trim($remarks) === '') {
-            throw new RuleViolation('Tell the applicant what to fix when rejecting a document.');
+            throw new RuleViolation(__('Tell the applicant what to fix when rejecting a document.'));
         }
         if ($doc['stage'] === 'Hired') {
-            throw new RuleViolation('Requirements cannot be changed after the applicant is hired.');
+            throw new RuleViolation(__('Requirements cannot be changed after the applicant is hired.'));
         }
 
         LaravelDB::transaction(function () use ($documentId, $status, $remarks, $user): void {
@@ -107,7 +105,7 @@ final class RequirementService
                 [$status, trim($remarks) !== '' ? mb_substr(trim($remarks), 0, 255) : null, $user->user_id, $documentId],
             );
         });
-        $this->audit->log('hr1.requirement.' . strtolower($status), ['document_id' => $documentId]);
+        $this->audit->log('hr1.requirement.'.strtolower($status), ['document_id' => $documentId]);
 
         return $status;
     }

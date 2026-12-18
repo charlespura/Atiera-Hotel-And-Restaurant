@@ -8,6 +8,7 @@ use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,9 +21,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class DocumentsController
 {
-    public function __construct(private DocumentService $documents, private Access $access)
-    {
-    }
+    public function __construct(private DocumentService $documents, private Access $access) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -32,7 +31,7 @@ final class DocumentsController
         }
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('log1.logistics.documents.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('log1.logistics.documents.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -41,7 +40,7 @@ final class DocumentsController
         $type = isset(DocumentService::TYPES[$request->string('type')->toString()]) ? $request->string('type')->toString() : '';
         $q = mb_substr(trim($request->string('q')->toString()), 0, 80);
         $view = $type !== '' && $request->filled('id') ? $documents->find($type, $request->string('id')->toString()) : null;
-        if (!$view && $q !== '') {
+        if (! $view && $q !== '') {
             // An exact document number opens it straight away (links from PR and PO pages).
             $view = $documents->findByNo($q);
         }
@@ -69,10 +68,10 @@ final class DocumentsController
         $doc = $documents->find((string) $request->input('doc_type'), (string) $request->input('doc_id'));
         abort_if($doc === null, 404, 'Document not found.');
         $file = $request->file('file');
-        $filed = $documents->attach($doc, trim((string) $request->input('title')), $file instanceof \Illuminate\Http\UploadedFile ? $file : null, $request->boolean('file_in_records'), Me::of($request->user()));
+        $filed = $documents->attach($doc, trim((string) $request->input('title')), $file instanceof UploadedFile ? $file : null, $request->boolean('file_in_records'), Me::of($request->user()));
 
         return to_route('log1.logistics.documents.index', ['type' => $doc['doc_type'], 'id' => $doc['doc_id']])
-            ->with('success', 'File attached to ' . $doc['doc_no'] . ($filed ? ' and filed in ADM Documents and records (kept 10 years).' : '.'));
+            ->with('success', __('File attached to :value1:value2', ['value1' => $doc['doc_no'], 'value2' => $filed ? ' and filed in ADM Documents and records (kept 10 years).' : '.']));
     }
 
     public function download(Request $request, string $attachment): BinaryFileResponse
@@ -80,7 +79,7 @@ final class DocumentsController
         $file = $this->scoped($request)->download($attachment);
         abort_if($file === null, 403, 'You cannot open this file.');
         $extension = pathinfo($file['path'], PATHINFO_EXTENSION);
-        $name = (preg_replace('/[^A-Za-z0-9._-]/', '_', preg_replace('/\s+/', '-', $file['title'])) ?: 'document') . '.' . $extension;
+        $name = (preg_replace('/[^A-Za-z0-9._-]/', '_', preg_replace('/\s+/', '-', $file['title'])) ?: 'document').'.'.$extension;
         $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$extension] ?? null;
         $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
         if ($mime !== null) {

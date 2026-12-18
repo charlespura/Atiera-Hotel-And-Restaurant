@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { ChevronDown, Settings } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
@@ -28,7 +29,7 @@ export function ModuleTabs({
     return (
         <nav
             className="module-nav relative flex flex-wrap"
-            aria-label={`${module} navigation`}
+            aria-label={translate(':module navigation', { module })}
         >
             {links.map((tab) => (
                 <TabLink key={tab.href + tab.label} tab={tab} />
@@ -47,7 +48,7 @@ export function ModuleTabs({
                         onClick={() => setOpen((value) => !value)}
                     >
                         <Settings aria-hidden="true" />
-                        <span>Configure</span>
+                        <span>{translate("Configure")}</span>
                         <ChevronDown
                             aria-hidden="true"
                             className={open ? 'rotate-180' : undefined}

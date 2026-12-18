@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable, RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -38,8 +39,8 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
             <CardHeader>
                 <CardTitle>
                     {type.expense_type_id
-                        ? 'Edit expense type'
-                        : 'Add expense type'}
+                        ? translate("Edit expense type")
+                        : translate("Add expense type")}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -51,7 +52,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                     }}
                 >
                     <label className="block space-y-1 text-sm">
-                        <span>Expense name</span>
+                        <span>{translate("Expense name")}</span>
                         <Input
                             required
                             maxLength={100}
@@ -62,7 +63,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                         />
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Description</span>
+                        <span>{translate("Description")}</span>
                         <textarea
                             className="hr-input w-full"
                             rows={3}
@@ -74,7 +75,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                         />
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Maximum per expense (blank for no limit)</span>
+                        <span>{translate("Maximum per expense (blank for no limit)")}</span>
                         <Input
                             type="number"
                             min="0"
@@ -96,8 +97,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                                 )
                             }
                         />
-                        Active
-                    </label>
+                        {translate("Active")}</label>
                     <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
@@ -109,8 +109,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                                 )
                             }
                         />
-                        Receipt required
-                    </label>
+                        {translate("Receipt required")}</label>
                     {Object.entries(form.errors).map(([key, message]) => (
                         <p
                             key={key}
@@ -122,11 +121,9 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                     ))}
                     <div className="flex items-center gap-4">
                         <Button disabled={form.processing}>
-                            Save expense type
-                        </Button>
+                            {translate("Save expense type")}</Button>
                         <Link className="text-sm underline" href={base}>
-                            Cancel
-                        </Link>
+                            {translate("Cancel")}</Link>
                     </div>
                 </form>
             </CardContent>
@@ -156,8 +153,7 @@ function DeleteType({ type }: { type: ExpenseType }) {
         >
             {used ? (
                 <Button size="sm" variant="outline" disabled={form.processing}>
-                    Switch off
-                </Button>
+                    {translate("Switch off")}</Button>
             ) : (
                 <RowAction kind="delete" type="submit" disabled={form.processing} />
             )}
@@ -168,21 +164,18 @@ function DeleteType({ type }: { type: ExpenseType }) {
 export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
     return (
         <>
-            <Head title="Claim expense types" />
+            <Head title={translate("Claim expense types")} />
             <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <PageTitle title="Claim expense types" fallback />
+                        <PageTitle title={translate("Claim expense types")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Set the expense limits and receipt requirements
-                            checked when a claim is submitted.
-                        </p>
+                            {translate("Set the expense limits and receipt requirements checked when a claim is submitted.")}</p>
                     </div>
                     {canEdit && (
                         <Button asChild>
                             <Link href={`${base}?edit=new`}>
-                                Add expense type
-                            </Link>
+                                {translate("Add expense type")}</Link>
                         </Button>
                     )}
                 </header>
@@ -196,17 +189,16 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                 )}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Expense types</CardTitle>
+                        <CardTitle>{translate("Expense types")}</CardTitle>
                         {!canEdit && (
                             <p className="text-sm text-muted-foreground">
-                                Only Finance or Admin can change expense types.
-                            </p>
+                                {translate("Only Finance or Admin can change expense types.")}</p>
                         )}
                     </CardHeader>
                     <CardContent>
                         <div className="ui-table-scroll overflow-x-auto">
-                            <DataTable label="Expense types" rows={expenses} rowKey={(type) => String(type.expense_type_id)} empty="Nothing to show." columns={[
-    { label: 'Expense', cell: (type) => canEdit ? (
+                            <DataTable label={translate("Expense types")} rows={expenses} rowKey={(type) => String(type.expense_type_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Expense"), cell: (type) => canEdit ? (
                                                     <Link
                                                         className="underline"
                                                         href={`${base}?edit=${type.expense_type_id}`}
@@ -216,31 +208,28 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                                                 ) : (
                                                     type.expense_name
                                                 ) },
-    { label: 'Description', cell: (type) => type.description || '—' },
-    { label: 'Maximum per expense', cell: (type) => type.max_amount === null
+    { label: translate("Description"), cell: (type) => type.description || '—' },
+    { label: translate("Maximum per expense"), cell: (type) => type.max_amount === null
                                                     ? 'No limit'
                                                     : `₱${Number(type.max_amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
-    { label: 'Receipt', cell: (type) => Number(type.receipt_required)
+    { label: translate("Receipt"), cell: (type) => Number(type.receipt_required)
                                                     ? 'Required'
                                                     : 'Optional' },
-    { label: 'Status', cell: (type) => Number(type.is_active)
+    { label: translate("Status"), cell: (type) => Number(type.is_active)
                                                     ? 'Active'
                                                     : 'Inactive' },
-    { label: 'Claim lines', cell: (type) => type.used },
-    ...(canEdit ? [{ label: 'Actions', cell: (type: (typeof expenses)[number]) => <><DeleteType type={type} /></> }] : []),
+    { label: translate("Claim lines"), cell: (type) => type.used },
+    ...(canEdit ? [{ label: translate("Actions"), cell: (type: (typeof expenses)[number]) => <><DeleteType type={type} /></> }] : []),
 ]} />
                             {expenses.length === 0 && (
                                 <p className="py-5 text-sm text-muted-foreground">
-                                    No expense types yet.
-                                </p>
+                                    {translate("No expense types yet.")}</p>
                             )}
                         </div>
                     </CardContent>
                 </Card>
                 <p className="text-sm text-muted-foreground">
-                    An expense type used in a claim is switched off instead of
-                    deleted, preserving the claim history.
-                </p>
+                    {translate("An expense type used in a claim is switched off instead of deleted, preserving the claim history.")}</p>
             </div>
         </>
     );

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, FormModal, DataTable, RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
@@ -123,7 +124,7 @@ function HolidayForm({
         <Card>
             <CardHeader>
                 <CardTitle>
-                    {holiday.holiday_id ? 'Edit holiday' : 'Add holiday'}
+                    {holiday.holiday_id ? translate("Edit holiday") : translate("Add holiday")}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -135,7 +136,7 @@ function HolidayForm({
                     }}
                 >
                     <label className="block space-y-1 text-sm">
-                        <span>Holiday name</span>
+                        <span>{translate("Holiday name")}</span>
                         <Input
                             required
                             maxLength={200}
@@ -147,7 +148,7 @@ function HolidayForm({
                     </label>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <label className="space-y-1 text-sm">
-                            <span>Date</span>
+                            <span>{translate("Date")}</span>
                             <Input
                                 type="date"
                                 required
@@ -159,13 +160,12 @@ function HolidayForm({
                         </label>
                         <label className="space-y-1 text-sm">
                             <span>
-                                Type ·{' '}
+                                {translate("Type ·")}{' '}
                                 <Link
                                     className="underline"
                                     href={`${base}?tab=types`}
                                 >
-                                    Manage types
-                                </Link>
+                                    {translate("Manage types")}</Link>
                             </span>
                             <select
                                 className={control}
@@ -178,7 +178,7 @@ function HolidayForm({
                                     )
                                 }
                             >
-                                <option value="">Select type…</option>
+                                <option value="">{translate("Select type…")}</option>
                                 {types.map((type) => (
                                     <option
                                         key={type.holiday_type_id}
@@ -191,7 +191,7 @@ function HolidayForm({
                         </label>
                     </div>
                     <label className="block space-y-1 text-sm">
-                        <span>Status</span>
+                        <span>{translate("Status")}</span>
                         <select
                             className={control}
                             value={form.data.status}
@@ -199,12 +199,12 @@ function HolidayForm({
                                 form.setData('status', e.target.value)
                             }
                         >
-                            <option>Active</option>
-                            <option>Inactive</option>
+                            <option>{translate("Active")}</option>
+                            <option>{translate("Inactive")}</option>
                         </select>
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Description</span>
+                        <span>{translate("Description")}</span>
                         <textarea
                             className={control}
                             rows={2}
@@ -226,8 +226,7 @@ function HolidayForm({
                                 )
                             }
                         />
-                        Same date every year (copied with Copy recurring)
-                    </label>
+                        {translate("Same date every year (copied with Copy recurring)")}</label>
                     {Object.entries(form.errors).map(([key, message]) => (
                         <p
                             key={key}
@@ -238,13 +237,12 @@ function HolidayForm({
                         </p>
                     ))}
                     <div className="flex items-center gap-4">
-                        <Button disabled={form.processing}>Save holiday</Button>
+                        <Button disabled={form.processing}>{translate("Save holiday")}</Button>
                         <Link
                             className="text-sm underline"
                             href={`${base}?year=${year}`}
                         >
-                            Cancel
-                        </Link>
+                            {translate("Cancel")}</Link>
                     </div>
                 </form>
             </CardContent>
@@ -273,8 +271,8 @@ function TypeForm({
             <CardHeader>
                 <CardTitle>
                     {type.holiday_type_id
-                        ? 'Edit holiday type'
-                        : 'Add holiday type'}
+                        ? translate("Edit holiday type")
+                        : translate("Add holiday type")}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -286,7 +284,7 @@ function TypeForm({
                     }}
                 >
                     <label className="block space-y-1 text-sm">
-                        <span>Type name</span>
+                        <span>{translate("Type name")}</span>
                         <Input
                             required
                             maxLength={100}
@@ -297,7 +295,7 @@ function TypeForm({
                         />
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Pay rule (how payroll pays work on the day)</span>
+                        <span>{translate("Pay rule (how payroll pays work on the day)")}</span>
                         <select
                             className={control}
                             value={form.data.pay_rule}
@@ -313,7 +311,7 @@ function TypeForm({
                         </select>
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Color</span>
+                        <span>{translate("Color")}</span>
                         <Input
                             type="color"
                             value={form.data.color_code}
@@ -323,7 +321,7 @@ function TypeForm({
                         />
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Description</span>
+                        <span>{translate("Description")}</span>
                         <textarea
                             className={control}
                             rows={2}
@@ -345,8 +343,7 @@ function TypeForm({
                                 )
                             }
                         />
-                        Paid holiday
-                    </label>
+                        {translate("Paid holiday")}</label>
                     {Object.entries(form.errors).map(([key, message]) => (
                         <p
                             key={key}
@@ -358,14 +355,12 @@ function TypeForm({
                     ))}
                     <div className="flex items-center gap-4">
                         <Button disabled={form.processing}>
-                            Save holiday type
-                        </Button>
+                            {translate("Save holiday type")}</Button>
                         <Link
                             className="text-sm underline"
                             href={`${base}?tab=types`}
                         >
-                            Cancel
-                        </Link>
+                            {translate("Cancel")}</Link>
                     </div>
                 </form>
             </CardContent>
@@ -402,7 +397,7 @@ function HolidayFilters({
             }}
         >
             <label className="space-y-1 text-sm">
-                <span>Year</span>
+                <span>{translate("Year")}</span>
                 <select
                     className={control}
                     value={filters.data.year}
@@ -414,13 +409,13 @@ function HolidayFilters({
                 </select>
             </label>
             <label className="space-y-1 text-sm">
-                <span>Month</span>
+                <span>{translate("Month")}</span>
                 <select
                     className={control}
                     value={filters.data.month}
                     onChange={(e) => filters.setData('month', e.target.value)}
                 >
-                    <option value="">All months</option>
+                    <option value="">{translate("All months")}</option>
                     {Array.from({ length: 12 }, (_, i) => (
                         <option key={i} value={i + 1}>
                             {new Date(2000, i, 1).toLocaleString('en-PH', {
@@ -431,8 +426,7 @@ function HolidayFilters({
                 </select>
             </label>
             <Button variant="outline" disabled={filters.processing}>
-                View
-            </Button>
+                {translate("View")}</Button>
         </form>
     );
 }
@@ -452,14 +446,13 @@ export default function Holidays(props: Props) {
     } = props;
     return (
         <>
-            <Head title="Holidays" />
+            <Head title={translate("Holidays")} />
             <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <PageTitle title="Holidays" fallback />
+                        <PageTitle title={translate("Holidays")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Holiday dates and the types used by payroll.
-                        </p>
+                            {translate("Holiday dates and the types used by payroll.")}</p>
                     </div>
                     {canEdit && (
                         <Button asChild>
@@ -467,8 +460,8 @@ export default function Holidays(props: Props) {
                                 href={`${base}?tab=${tab}&year=${year}&edit=new`}
                             >
                                 {tab === 'types'
-                                    ? 'Add holiday type'
-                                    : 'Add holiday'}
+                                    ? translate("Add holiday type")
+                                    : translate("Add holiday")}
                             </Link>
                         </Button>
                     )}
@@ -489,16 +482,15 @@ export default function Holidays(props: Props) {
                                 <p className="text-xl font-semibold">{value}</p>
                                 {label === 'Next holiday' && next && (
                                     <p className="mt-1 text-sm text-muted-foreground">
-                                        {next.holiday_name} · in {next.days}{' '}
-                                        day(s)
-                                    </p>
+                                        {next.holiday_name}  {translate("· in")} {next.days}{' '}
+                                        {translate("day(s)")}</p>
                                 )}
                             </CardContent>
                         </Card>
                     ))}
                 </div>
                 <nav
-                    aria-label="Holiday sections"
+                    aria-label={translate("Holiday sections")}
                     className="flex gap-4 text-sm"
                 >
                     <Link
@@ -506,14 +498,14 @@ export default function Holidays(props: Props) {
                         className="underline"
                         href={`${base}?year=${year}`}
                     >
-                        Holidays ({holidays.length})
+                        {translate("Holidays (")}{holidays.length})
                     </Link>
                     <Link
                         aria-current={tab === 'types' ? 'page' : undefined}
                         className="underline"
                         href={`${base}?tab=types&year=${year}`}
                     >
-                        Holiday types ({types.length})
+                        {translate("Holiday types (")}{types.length})
                     </Link>
                 </nav>
                 {canEdit &&
@@ -536,13 +528,12 @@ export default function Holidays(props: Props) {
                     <CardHeader>
                         <CardTitle>
                             {tab === 'types'
-                                ? 'Holiday types'
-                                : `Holidays of ${year}`}
+                                ? translate("Holiday types")
+                                : translate("Holidays of :value1", { value1: year })}
                         </CardTitle>
                         {!canEdit && (
                             <p className="text-sm text-muted-foreground">
-                                Only HR changes holidays.
-                            </p>
+                                {translate("Only HR changes holidays.")}</p>
                         )}
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -562,14 +553,14 @@ export default function Holidays(props: Props) {
                                                 action: 'copy_recurring',
                                                 year: String(year),
                                             }}
-                                            label={`Copy recurring to ${year + 1}`}
-                                            confirm={`Copy fixed-date recurring holidays of ${year} to ${year + 1}? Holidays already present are skipped.`}
+                                            label={translate("Copy recurring to :value1", { value1: year + 1 })}
+                                            confirm={translate("Copy fixed-date recurring holidays of :value1 to :value2? Holidays already present are skipped.", { value1: year, value2: year + 1 })}
                                         />
                                     )}
                                 </div>
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable label="Records" rows={holidays} rowKey={(h) => String(h.holiday_id)} empty="Nothing to show." columns={[
-    { label: 'Holiday', cell: (h) => <>{canEdit ? (
+                                    <DataTable label={translate("Records")} rows={holidays} rowKey={(h) => String(h.holiday_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Holiday"), cell: (h) => <>{canEdit ? (
                                                             <Link
                                                                 className="font-medium underline"
                                                                 href={`${base}?year=${year}&edit=${h.holiday_id}`}
@@ -586,7 +577,7 @@ export default function Holidays(props: Props) {
                                                                 {h.description}
                                                             </p>
                                                         )}</> },
-    { label: 'Date', cell: (h) => <>{date(h.holiday_date)}
+    { label: translate("Date"), cell: (h) => <>{date(h.holiday_date)}
                                                         <p className="text-xs text-muted-foreground">
                                                             {new Date(
                                                                 `${h.holiday_date}T00:00:00`,
@@ -598,37 +589,37 @@ export default function Holidays(props: Props) {
                                                                 },
                                                             )}
                                                         </p></> },
-    { label: 'Type', cell: (h) => <><Swatch
+    { label: translate("Type"), cell: (h) => <><Swatch
                                                             color={h.color_code}
                                                         />
                                                         {h.type_name}</> },
-    { label: 'Pay', cell: (h) => <>{payRules[h.pay_rule] ??
+    { label: translate("Pay"), cell: (h) => <>{payRules[h.pay_rule] ??
                                                             h.pay_rule}
                                                         {Number(h.type_is_paid)
                                                             ? ''
-                                                            : ' · unpaid'}</> },
-    { label: 'Recurring', cell: (h) => Number(
+                                                            : translate(" · unpaid")}</> },
+    { label: translate("Recurring"), cell: (h) => Number(
                                                             h.is_recurring_yearly,
                                                         )
                                                             ? 'Every year'
                                                             : 'This year' },
-    { label: 'Status', cell: (h) => h.status },
-    ...(canEdit ? [{ label: 'Actions', cell: (h: (typeof holidays)[number]) => <><Action
+    { label: translate("Status"), cell: (h) => h.status },
+    ...(canEdit ? [{ label: translate("Actions"), cell: (h: (typeof holidays)[number]) => <><Action
                                                                 destructive
                                                                 data={{
                                                                     action: 'delete_holiday',
                                                                     holiday_id:
                                                                         h.holiday_id,
                                                                 }}
-                                                                label="Delete"
-                                                                confirm={`Delete ${h.holiday_name} on ${date(h.holiday_date)}? Payroll no longer pays it as a holiday.`}
+                                                                label={translate("Delete")}
+                                                                confirm={translate("Delete :value1 on :value2? Payroll no longer pays it as a holiday.", { value1: h.holiday_name, value2: date(h.holiday_date) })}
                                                             /></> }] : []),
 ]} />
                                     {holidays.length === 0 && (
                                         <p className="py-5 text-sm text-muted-foreground">
-                                            No holidays in {year}
+                                            {translate("No holidays in")} {year}
                                             {month >= 1 && month <= 12
-                                                ? ' for this month'
+                                                ? translate(" for this month")
                                                 : ''}
                                             .
                                         </p>
@@ -637,8 +628,8 @@ export default function Holidays(props: Props) {
                             </>
                         ) : (
                             <div className="ui-table-scroll overflow-x-auto">
-                                <DataTable label="Records" rows={types} rowKey={(t) => String(t.holiday_type_id)} empty="Nothing to show." columns={[
-    { label: 'Type', cell: (t) => <><Swatch
+                                <DataTable label={translate("Records")} rows={types} rowKey={(t) => String(t.holiday_type_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Type"), cell: (t) => <><Swatch
                                                         color={t.color_code}
                                                     />
                                                     {canEdit ? (
@@ -658,13 +649,13 @@ export default function Holidays(props: Props) {
                                                             {t.description}
                                                         </p>
                                                     )}</> },
-    { label: 'Pay rule', cell: (t) => payRules[t.pay_rule] ??
+    { label: translate("Pay rule"), cell: (t) => payRules[t.pay_rule] ??
                                                         t.pay_rule },
-    { label: 'Paid', cell: (t) => Number(t.is_paid)
+    { label: translate("Paid"), cell: (t) => Number(t.is_paid)
                                                         ? 'Paid'
                                                         : 'Unpaid' },
-    { label: 'Holidays', cell: (t) => t.used },
-    ...(canEdit ? [{ label: 'Actions', cell: (t: (typeof types)[number]) => Number(t.used) ===
+    { label: translate("Holidays"), cell: (t) => t.used },
+    ...(canEdit ? [{ label: translate("Actions"), cell: (t: (typeof types)[number]) => Number(t.used) ===
                                                             0 && (
                                                             <Action
                                                                 destructive
@@ -673,15 +664,14 @@ export default function Holidays(props: Props) {
                                                                     type_id:
                                                                         t.holiday_type_id,
                                                                 }}
-                                                                label="Delete"
-                                                                confirm={`Delete ${t.type_name}?`}
+                                                                label={translate("Delete")}
+                                                                confirm={translate("Delete :value1?", { value1: t.type_name })}
                                                             />
                                                         ) }] : []),
 ]} />
                                 {types.length === 0 && (
                                     <p className="py-5 text-sm text-muted-foreground">
-                                        No holiday types yet.
-                                    </p>
+                                        {translate("No holiday types yet.")}</p>
                                 )}
                             </div>
                         )}
@@ -690,22 +680,16 @@ export default function Holidays(props: Props) {
                 {canEdit && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>How holidays work</CardTitle>
+                            <CardTitle>{translate("How holidays work")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <ol className="hr-timeline">
                                 <li>
-                                    A holiday&apos;s type sets how payroll pays
-                                    work on that day.
-                                </li>
+                                    {translate("A holiday's type sets how payroll pays work on that day.")}</li>
                                 <li>
-                                    Recurring holidays keep their date; copy
-                                    them to next year in one step.
-                                </li>
+                                    {translate("Recurring holidays keep their date; copy them to next year in one step.")}</li>
                                 <li>
-                                    Holidays that move each year are added from
-                                    the proclamation.
-                                </li>
+                                    {translate("Holidays that move each year are added from the proclamation.")}</li>
                             </ol>
                         </CardContent>
                     </Card>

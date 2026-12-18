@@ -92,3 +92,26 @@ test('loading, and a failed load', () => {
     expect(html).toContain('could not be loaded.');
     expect(html).not.toContain('clock-panel-section');
 });
+
+test('Filipino countdowns preserve dates and user-defined shift names', async () => {
+    const { setTranslationsForTest } = await import('@/lib/i18n');
+    const words = (await import('../../lang/fil.json')).default;
+    setTranslationsForTest('fil', words);
+    try {
+        const sections = clockSections(now, {
+            ...base,
+            shift: {
+                name: 'Custom Kitchen Shift',
+                start: '2026-12-17T18:00:00+08:00',
+                end: '2026-12-18T02:00:00+08:00',
+            },
+        });
+        expect(sections[0].value).toContain('Custom Kitchen Shift');
+        expect(sections[0].detail).toContain('Magsisimula sa loob ng');
+        expect(
+            sections.find((section) => section.key === 'cutoff')?.badge?.text,
+        ).toBe('Sa loob ng 14 araw');
+    } finally {
+        setTranslationsForTest('en', {});
+    }
+});

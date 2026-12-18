@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -108,14 +109,14 @@ export default function AttendanceLog(props: Props) {
 
     return (
         <>
-            <Head title="Attendance log" />
+            <Head title={translate("Attendance log")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Time and attendance" fallback />
+                    <PageTitle title={translate("Time and attendance")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         {own
-                            ? 'Your attendance records and break actions.'
-                            : 'Attendance records for the employees in your authorized scope.'}
+                            ? translate("Your attendance records and break actions.")
+                            : translate("Attendance records for the employees in your authorized scope.")}
                     </p>
                 </header>
 
@@ -124,60 +125,54 @@ export default function AttendanceLog(props: Props) {
                         <section className="hr-grid hr-grid-3">
                             <article className="hr-stat">
                                 <h2 className="hr-stat-label">
-                                    Today’s status
-                                </h2>
+                                    {translate("Today’s status")}</h2>
                                 <p className="hr-stat-value">
                                     {props.latest.clock_in
                                         ? props.latest.clock_out
-                                            ? 'Clocked out'
-                                            : 'Clocked in'
-                                        : 'Not clocked in'}
+                                            ? translate("Clocked out")
+                                            : translate("Clocked in")
+                                        : translate("Not clocked in")}
                                 </p>
                                 <p className="hr-stat-note">
                                     {props.latest.clock_in
-                                        ? `In at ${time(String(props.latest.clock_in))}`
-                                        : 'Latest attendance'}
+                                        ? translate("In at :value1", { value1: time(String(props.latest.clock_in)) })
+                                        : translate("Latest attendance")}
                                 </p>
                             </article>
                             <article className="hr-stat">
                                 <h2 className="hr-stat-label">
-                                    Hours worked
-                                </h2>
+                                    {translate("Hours worked")}</h2>
                                 <p className="hr-stat-value">
                                     {duration(props.workedSeconds)}
                                 </p>
                                 <p className="hr-stat-note">
-                                    Latest attendance, less the break
-                                </p>
+                                    {translate("Latest attendance, less the break")}</p>
                             </article>
                             <article className="hr-stat">
                                 <h2 className="hr-stat-label">
-                                    Break
-                                </h2>
+                                    {translate("Break")}</h2>
                                 <p className="hr-stat-value">
                                     {props.latest.break_in &&
                                     !props.latest.break_out
-                                        ? 'On break'
+                                        ? translate("On break")
                                         : props.latest.break_out
-                                          ? 'Taken'
-                                          : 'Not taken'}
+                                          ? translate("Taken")
+                                          : translate("Not taken")}
                                 </p>
                                 <p className="hr-stat-note">
                                     {props.latest.break_in &&
                                     !props.latest.break_out
-                                        ? `Since ${time(String(props.latest.break_in))}`
-                                        : 'Latest attendance'}
+                                        ? translate("Since :value1", { value1: time(String(props.latest.break_in)) })
+                                        : translate("Latest attendance")}
                                 </p>
                             </article>
                         </section>
 
                         <section className="hr-card">
                             <h2 className="mb-1 text-lg font-medium">
-                                My attendance
-                            </h2>
+                                {translate("My attendance")}</h2>
                             <p className="mb-4 text-sm text-muted-foreground">
-                                Break in and break out while you are clocked in.
-                            </p>
+                                {translate("Break in and break out while you are clocked in.")}</p>
                             <form
                                 onSubmit={submitBreak}
                                 className="mb-4 flex gap-2"
@@ -196,8 +191,7 @@ export default function AttendanceLog(props: Props) {
                                             }
                                             disabled={form.processing}
                                         >
-                                            Break in
-                                        </button>
+                                            {translate("Break in")}</button>
                                     )}
                                 {props.latest.break_in &&
                                     !props.latest.break_out &&
@@ -213,8 +207,7 @@ export default function AttendanceLog(props: Props) {
                                             }
                                             disabled={form.processing}
                                         >
-                                            Break out
-                                        </button>
+                                            {translate("Break out")}</button>
                                     )}
                             </form>
                             {form.errors.action && (
@@ -222,19 +215,19 @@ export default function AttendanceLog(props: Props) {
                                     {form.errors.action}
                                 </p>
                             )}
-                            <DataTable label="My attendance" rows={props.mine} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found." columns={[
-    { label: 'Work date', cell: (row) => row.work_date },
-    { label: 'Clock in', cell: (row) => time(row.clock_in) },
-    { label: 'Clock out', cell: (row) => time(row.clock_out) },
-    { label: 'Break in', cell: (row) => time(row.break_in) },
-    { label: 'Break out', cell: (row) => time(row.break_out) },
-    { label: 'Hours worked', cell: (row) => row.hours_worked === null
+                            <DataTable label={translate("My attendance")} rows={props.mine} rowKey={(row) => String(row.attendance_id)} empty={translate("No attendance records found.")} columns={[
+    { label: translate("Work date"), cell: (row) => row.work_date },
+    { label: translate("Clock in"), cell: (row) => time(row.clock_in) },
+    { label: translate("Clock out"), cell: (row) => time(row.clock_out) },
+    { label: translate("Break in"), cell: (row) => time(row.break_in) },
+    { label: translate("Break out"), cell: (row) => time(row.break_out) },
+    { label: translate("Hours worked"), cell: (row) => row.hours_worked === null
                                                         ? '—'
                                                         : duration(
                                                               row.hours_worked *
                                                                   3600,
                                                           ) },
-    { label: 'Remarks', cell: (row) => row.remarks || '—' },
+    { label: translate("Remarks"), cell: (row) => row.remarks || '—' },
 ]} />
                         </section>
                     </>
@@ -285,24 +278,21 @@ export default function AttendanceLog(props: Props) {
                         )}
                         {props.canEnterForOthers && (
                             <p className="hr-alert hr-alert-info">
-                                To fix clock times, use{' '}
+                                {translate("To fix clock times, use")}{' '}
                                 <a
                                     className="underline"
                                     href="/hr3/time-attendance/corrections.php?for=1#correctionForm"
                                 >
-                                    Corrections → File for an employee
-                                </a>
+                                    {translate("Corrections → File for an employee")}</a>
                                 .
                             </p>
                         )}
                         <section className="hr-card space-y-4">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <h2 className="text-lg font-medium">
-                                    Attendance records
-                                </h2>
+                                    {translate("Attendance records")}</h2>
                                 <span className="text-sm text-muted-foreground">
-                                    {props.total} record(s)
-                                </span>
+                                    {props.total}  {translate("record(s)")}</span>
                             </div>
                             <form
                                 method="get"
@@ -310,7 +300,7 @@ export default function AttendanceLog(props: Props) {
                                 className="flex flex-wrap items-end gap-3"
                             >
                                 <label className="space-y-1 text-sm">
-                                    <span className="block">From</span>
+                                    <span className="block">{translate("From")}</span>
                                     <input
                                         className="hr-input"
                                         type="date"
@@ -319,7 +309,7 @@ export default function AttendanceLog(props: Props) {
                                     />
                                 </label>
                                 <label className="space-y-1 text-sm">
-                                    <span className="block">To</span>
+                                    <span className="block">{translate("To")}</span>
                                     <input
                                         className="hr-input"
                                         type="date"
@@ -328,12 +318,12 @@ export default function AttendanceLog(props: Props) {
                                     />
                                 </label>
                                 <label className="space-y-1 text-sm">
-                                    <span className="block">Search</span>
+                                    <span className="block">{translate("Search")}</span>
                                     <input
                                         className="hr-input"
                                         name="q"
                                         defaultValue={props.search}
-                                        placeholder="Employee name or ID"
+                                        placeholder={translate("Employee name or ID")}
                                     />
                                 </label>
                                 <input
@@ -345,24 +335,21 @@ export default function AttendanceLog(props: Props) {
                                     className="ui-button ui-button-primary"
                                     type="submit"
                                 >
-                                    Show
-                                </button>
+                                    {translate("Show")}</button>
                                 <a
                                     className="ui-button ui-button-secondary"
                                     href="/hr3/time-attendance/time"
                                 >
-                                    Last 31 days
-                                </a>
+                                    {translate("Last 31 days")}</a>
                                 <a
                                     className="ui-button ui-button-secondary"
                                     href={`/hr3/time-attendance/employee-attendance-report?${new URLSearchParams({ start: props.from, end: props.to })}`}
                                 >
-                                    Export PDF
-                                </a>
+                                    {translate("Export PDF")}</a>
                             </form>
                             <nav
                                 className="hr-pills"
-                                aria-label="Filter attendance records"
+                                aria-label={translate("Filter attendance records")}
                             >
                                 {filters.map(([value, label]) => (
                                     <a
@@ -379,8 +366,8 @@ export default function AttendanceLog(props: Props) {
                                     </a>
                                 ))}
                             </nav>
-                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page), perPage: { size: props.perPage, href: (size) => filterUrl(props.filter, 1, size) } }} id="attendanceTable" label="Attendance records" rows={props.records} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found for these dates." columns={[
-    { label: 'Employee', cell: (row) => <><strong>
+                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page), perPage: { size: props.perPage, href: (size) => filterUrl(props.filter, 1, size) } }} id="attendanceTable" label={translate("Attendance records")} rows={props.records} rowKey={(row) => String(row.attendance_id)} empty={translate("No attendance records found for these dates.")} columns={[
+    { label: translate("Employee"), cell: (row) => <><strong>
                                                         {row.first_name}{' '}
                                                         {row.last_name}
                                                     </strong>
@@ -396,21 +383,20 @@ export default function AttendanceLog(props: Props) {
                                                     {row.remarks && (
                                                         <details className="mt-1">
                                                             <summary>
-                                                                Remarks
-                                                            </summary>
+                                                                {translate("Remarks")}</summary>
                                                             {row.remarks}
                                                         </details>
                                                     )}</> },
-    { label: 'Date', cell: (row) => row.work_date },
-    { label: 'Time', cell: (row) => <>{time(row.clock_in)} →{' '}
+    { label: translate("Date"), cell: (row) => row.work_date },
+    { label: translate("Time"), cell: (row) => <>{time(row.clock_in)} →{' '}
                                                     {time(row.clock_out)}</> },
-    { label: 'Break', cell: (row) => row.break_in ||
+    { label: translate("Break"), cell: (row) => row.break_in ||
                                                     row.break_out
                                                         ? `${time(row.break_in)} → ${time(row.break_out)}`
                                                         : '—' },
-    { label: 'Hours', cell: (row) => row.hours_label },
-    { label: 'Status', cell: (row) => { const tone = row.status === 'On time' ? 'success' : row.status === 'Working' ? 'info' : row.status === 'Missing out' ? 'danger' : 'warning'; return <span className={`hr-badge hr-badge-${tone}`}>{row.status}</span>; } },
-    { label: 'Photos', cell: (row) => <>{[
+    { label: translate("Hours"), cell: (row) => row.hours_label },
+    { label: translate("Status"), cell: (row) => { const tone = row.status === 'On time' ? 'success' : row.status === 'Working' ? 'info' : row.status === 'Missing out' ? 'danger' : 'warning'; return <span className={`hr-badge hr-badge-${tone}`}>{row.status}</span>; } },
+    { label: translate("Photos"), cell: (row) => <>{[
                                                         row.clock_in_photo,
                                                         row.clock_out_photo,
                                                     ]
@@ -427,8 +413,8 @@ export default function AttendanceLog(props: Props) {
                                                                 rel="noreferrer"
                                                             >
                                                                 {index === 0
-                                                                    ? 'In photo'
-                                                                    : 'Out photo'}
+                                                                    ? translate("In photo")
+                                                                    : translate("Out photo")}
                                                             </a>
                                                         ))}
                                                     {!row.clock_in_photo &&

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -65,7 +66,7 @@ function Missing({ value }: { value: string | null | undefined }) {
     return value ? (
         <>{value}</>
     ) : (
-        <span className="text-muted-foreground">missing</span>
+        <span className="text-muted-foreground">{translate("missing")}</span>
     );
 }
 
@@ -79,19 +80,19 @@ const amount = (key: string, label: string, strong = false): Column => ({
 /** The columns of each report, in the agency's layout; `total` marks the columns summed in the footer. */
 function columns(tab: string): Column[] {
     const names = [
-        { label: 'Last name', cell: (r: Row) => r.last_name },
-        { label: 'First name', cell: (r: Row) => r.first_name },
-        { label: 'M.I.', cell: (r: Row) => r.middle_initial },
+        { label: translate("Last name"), cell: (r: Row) => r.last_name },
+        { label: translate("First name"), cell: (r: Row) => r.first_name },
+        { label: translate("M.I."), cell: (r: Row) => r.middle_initial },
     ];
     switch (tab) {
         case 'sss':
             return [
                 {
-                    label: 'SS number',
+                    label: translate("SS number"),
                     cell: (r) => <Missing value={r.sss_no} />,
                 },
-                { label: 'Employee name', cell: name },
-                { label: 'MSC', numeric: true, cell: (r) => money(r.msc) },
+                { label: translate("Employee name"), cell: name },
+                { label: translate("MSC"), numeric: true, cell: (r) => money(r.msc) },
                 amount('ss_ee', 'SS EE'),
                 amount('ss_er', 'SS ER'),
                 amount('ec', 'EC ER'),
@@ -102,12 +103,12 @@ function columns(tab: string): Column[] {
         case 'philhealth':
             return [
                 {
-                    label: 'PhilHealth no. (PIN)',
+                    label: translate("PhilHealth no. (PIN)"),
                     cell: (r) => <Missing value={r.philhealth_no} />,
                 },
                 ...names,
                 {
-                    label: 'Monthly basic salary',
+                    label: translate("Monthly basic salary"),
                     numeric: true,
                     cell: (r) => money(r.monthly_salary),
                 },
@@ -118,12 +119,12 @@ function columns(tab: string): Column[] {
         case 'pagibig':
             return [
                 {
-                    label: 'Pag-IBIG MID no.',
+                    label: translate("Pag-IBIG MID no."),
                     cell: (r) => <Missing value={r.pagibig_no} />,
                 },
                 ...names,
                 {
-                    label: 'Monthly compensation',
+                    label: translate("Monthly compensation"),
                     numeric: true,
                     cell: (r) => money(r.compensation),
                 },
@@ -154,13 +155,13 @@ function columns(tab: string): Column[] {
                         />
                     ),
                 },
-                { label: 'Employee name', cell: name },
-                { label: 'Loan type', cell: (r) => r.loan_type },
+                { label: translate("Employee name"), cell: name },
+                { label: translate("Loan type"), cell: (r) => r.loan_type },
                 ...(tab === 'other_loans'
-                    ? [{ label: 'Agency', cell: (r: Row) => r.agency }]
+                    ? [{ label: translate("Agency"), cell: (r: Row) => r.agency }]
                     : []),
                 {
-                    label: 'Loan number',
+                    label: translate("Loan number"),
                     cell: (r) => r.reference_no || r.loan_no,
                 },
                 amount('amount', 'Amount deducted', true),
@@ -168,7 +169,7 @@ function columns(tab: string): Column[] {
         case 'bir':
             return [
                 { label: 'TIN', cell: (r) => <Missing value={r.tin} /> },
-                { label: 'Employee name', cell: name },
+                { label: translate("Employee name"), cell: name },
                 amount('gross', 'Compensation'),
                 amount('thirteenth_exempt', '13th month (exempt)'),
                 amount('statutory', 'SSS/PHIC/HDMF'),
@@ -179,9 +180,9 @@ function columns(tab: string): Column[] {
         default:
             return [
                 { label: 'TIN', cell: (r) => <Missing value={r.tin} /> },
-                { label: 'Employee name', cell: name },
+                { label: translate("Employee name"), cell: name },
                 {
-                    label: 'Employed',
+                    label: translate("Employed"),
                     cell: (r) => (
                         <small>
                             {date(String(r.from))} – {date(String(r.to))}
@@ -196,7 +197,7 @@ function columns(tab: string): Column[] {
                 amount('withheld', 'Withheld'),
                 amount('adjustment', 'Year-end adj.'),
                 {
-                    label: 'Difference',
+                    label: translate("Difference"),
                     numeric: true,
                     total: 'difference',
                     cell: (r) =>
@@ -217,8 +218,7 @@ function Footer({ cols, rows }: { cols: Column[]; rows: Row[] }) {
     return (
         <tr>
             <th colSpan={first} scope="row">
-                Total
-            </th>
+                {translate("Total")}</th>
             {cols.slice(first).map((c) => (
                 <th key={c.label} className="text-right tabular-nums">
                     {c.total ? money(sum(c.total)) : ''}
@@ -253,14 +253,13 @@ function PeriodPicker({
                 type={isYear ? 'number' : 'month'}
                 min={isYear ? 2020 : undefined}
                 max={isYear ? 2100 : undefined}
-                aria-label={isYear ? 'Year' : 'Month'}
+                aria-label={isYear ? translate("Year") : translate("Month")}
                 className={isYear ? 'w-28' : 'w-44'}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
             />
             <Button type="submit" variant="outline">
-                Show
-            </Button>
+                {translate("Show")}</Button>
         </form>
     );
 }
@@ -282,7 +281,7 @@ function EmployerForm({
         form.post(action, { preserveScroll: true });
     }
     return (
-        <Panel title="Employer details">
+        <Panel title={translate("Employer details")}>
             <form onSubmit={submit} className="space-y-3">
                 {Object.entries(fields).map(([key, label]) => (
                     <Field key={key} label={label}>
@@ -304,12 +303,10 @@ function EmployerForm({
                 ))}
                 {canEdit ? (
                     <Button type="submit" disabled={form.processing}>
-                        Save employer details
-                    </Button>
+                        {translate("Save employer details")}</Button>
                 ) : (
                     <p className="text-sm text-muted-foreground">
-                        Only the HR head (payroll approver) changes these.
-                    </p>
+                        {translate("Only the HR head (payroll approver) changes these.")}</p>
                 )}
             </form>
         </Panel>
@@ -369,7 +366,7 @@ export default function Remittances(props: Props) {
         ids.push([
             'TIN · RDO',
             <span key="tin">
-                <Missing value={employer.employer_tin} /> ·{' '}
+                <Missing value={employer.employer_tin} />  {translate("·")}{' '}
                 <Missing value={employer.employer_rdo} />
             </span>,
         ]);
@@ -378,11 +375,11 @@ export default function Remittances(props: Props) {
         <>
             <Head title={title} />
             <div className="space-y-4">
-                <PageTitle title={isFin ? title : 'Payroll remittances'} fallback />
+                <PageTitle title={isFin ? title : translate("Payroll remittances")} fallback />
                 <FlashMessage />
                 {/* In FIN the report tabs are main's module tabs above the page (components/shell). */}
                 {!isFin && <Tabs
-                    label="Reports"
+                    label={translate("Reports")}
                     tabs={tabs}
                     current={tab}
                     href={(key) =>
@@ -421,8 +418,7 @@ export default function Remittances(props: Props) {
                             />
                             {unreleased.length > 0 && (
                                 <Notice>
-                                    Not included because they are not released
-                                    yet:{' '}
+                                    {translate("Not included because they are not released yet:")}{' '}
                                     {unreleased
                                         .map((p) => `${p.name} (${p.status})`)
                                         .join(', ')}
@@ -431,10 +427,7 @@ export default function Remittances(props: Props) {
                             )}
                             {!showFullIds && (
                                 <p className="text-sm text-muted-foreground">
-                                    Government ID numbers are masked: only
-                                    people allowed to see them get the full
-                                    numbers.
-                                </p>
+                                    {translate("Government ID numbers are masked: only people allowed to see them get the full numbers.")}</p>
                             )}
                         </Panel>
 
@@ -442,30 +435,28 @@ export default function Remittances(props: Props) {
                             <Panel
                                 title={
                                     <>
-                                        BIR Form 1601-C · {period}{' '}
+                                        {translate("BIR Form 1601-C ·")} {period}{' '}
                                         <small className="font-normal text-muted-foreground">
-                                            Monthly remittance return of income
-                                            taxes withheld on compensation
-                                        </small>
+                                            {translate("Monthly remittance return of income taxes withheld on compensation")}</small>
                                     </>
                                 }
                             >
                                 <DataTable
-                                    label={`BIR 1601-C ${period}`}
+                                    label={translate("BIR 1601-C :value1", { value1: period })}
                                     rows={lines}
                                     rowKey={([line]) => line}
-                                    empty="No lines."
+                                    empty={translate("No lines.")}
                                     columns={[
                                         {
-                                            label: 'Line',
+                                            label: translate("Line"),
                                             cell: ([line]) => line,
                                         },
                                         {
-                                            label: 'Item',
+                                            label: translate("Item"),
                                             cell: ([, item]) => item,
                                         },
                                         {
-                                            label: 'Amount',
+                                            label: translate("Amount"),
                                             numeric: true,
                                             cell: ([line, , value]) =>
                                                 ['22', '27'].includes(line) ? (
@@ -485,13 +476,12 @@ export default function Remittances(props: Props) {
                             title={
                                 <>
                                     {tab === 'bir'
-                                        ? 'Schedule per employee'
+                                        ? translate("Schedule per employee")
                                         : isYear
-                                          ? 'Alphalist of employees'
-                                          : 'List'}{' '}
+                                          ? translate("Alphalist of employees")
+                                          : translate("List")}{' '}
                                     <small className="font-normal text-muted-foreground">
-                                        {rows.length} employee(s)
-                                    </small>
+                                        {rows.length}  {translate("employee(s)")}</small>
                                 </>
                             }
                         >
@@ -502,7 +492,7 @@ export default function Remittances(props: Props) {
                                     `${r.employee_id}-${r.loan_no ?? ''}`
                                 }
                                 columns={cols}
-                                empty={`Nothing for ${period}: no released payroll in that ${isYear ? 'year' : 'month'}.`}
+                                empty={translate("Nothing for :value1: no released payroll in that :value2.", { value1: period, value2: isYear ? 'year' : 'month' })}
                                 footer={
                                     rows.length > 0 && (
                                         <Footer cols={cols} rows={rows} />
@@ -511,12 +501,7 @@ export default function Remittances(props: Props) {
                             />
                             {tab === 'alphalist' && (
                                 <p className="text-sm text-muted-foreground">
-                                    Difference = tax due − withheld − year-end
-                                    adjustment. It is zero for everyone the last
-                                    December payroll adjusted; employees who
-                                    left during the year are settled in their
-                                    final pay.
-                                </p>
+                                    {translate("Difference = tax due − withheld − year-end adjustment. It is zero for everyone the last December payroll adjusted; employees who left during the year are settled in their final pay.")}</p>
                             )}
                         </Panel>
                     </div>

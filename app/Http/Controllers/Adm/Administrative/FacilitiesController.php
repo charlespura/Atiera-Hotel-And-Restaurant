@@ -15,9 +15,7 @@ use Inertia\Response;
 
 final class FacilitiesController
 {
-    public function __construct(private FacilityService $facilities)
-    {
-    }
+    public function __construct(private FacilityService $facilities) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -74,7 +72,7 @@ final class FacilitiesController
     {
         $this->facilities->cancel($booking, Me::of($request->user())['employee_id'], Gate::allows('facility.manage'));
 
-        return back()->with('info', 'Booking cancelled.');
+        return back()->with('info', __('Booking cancelled.'));
     }
 
     public function review(Request $request, string $booking): RedirectResponse
@@ -88,7 +86,7 @@ final class FacilitiesController
             $booking, $validated['decision'] === 'approve', $validated['note'] ?? null, $request->user()->user_id,
         );
 
-        return back()->with('success', 'Booking ' . strtolower($status) . '.');
+        return back()->with('success', __('Booking :value1.', ['value1' => strtolower($status)]));
     }
 
     public function save(Request $request): RedirectResponse
@@ -109,7 +107,7 @@ final class FacilitiesController
 
         $query = array_intersect_key($request->query(), ['from' => true]);
 
-        return to_route('adm.facilities.index', $query)->with('success', 'Facility saved.');
+        return to_route('adm.facilities.index', $query)->with('success', __('Facility saved.'));
     }
 
     private function withSpans(array $bookings): array

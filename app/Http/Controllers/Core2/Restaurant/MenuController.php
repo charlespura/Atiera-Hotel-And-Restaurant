@@ -19,15 +19,14 @@ final class MenuController
         private MenuService $menu,
         private RestaurantQueries $restaurant,
         private RoomTypePhotos $photos,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core2.menu.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Access $access): Response
@@ -59,10 +58,10 @@ final class MenuController
                 'items' => $items,
                 'photos' => $this->menu->menuPhotoUrls(array_column($items, 'menu_item_id')),
                 'editing' => $editing,
-                'editingPhotos' => $editing && !empty($editing['menu_item_id'])
+                'editingPhotos' => $editing && ! empty($editing['menu_item_id'])
                     ? $this->photos->forOwner('menu_item', (string) $editing['menu_item_id'])
                     : [],
-                'recipeLines' => $editing && !empty($editing['menu_item_id'])
+                'recipeLines' => $editing && ! empty($editing['menu_item_id'])
                     ? $this->menu->recipeLines((string) $editing['menu_item_id'])
                     : [],
                 'categories' => Lookups::types('restaurant_category', $editing['category'] ?? null),
@@ -92,7 +91,7 @@ final class MenuController
         [$id, $name] = $this->menu->saveItem($input);
 
         return redirect()->route('core2.menu.index', ['tab' => 'menu', 'item' => $id])
-            ->with('success', "$name saved. Add its recipe so stock and food cost are tracked.");
+            ->with('success', __(':value1 saved. Add its recipe so stock and food cost are tracked.', ['value1' => $name]));
     }
 
     public function toggle(string $item): RedirectResponse
@@ -100,7 +99,7 @@ final class MenuController
         $this->menu->toggle($item);
 
         return redirect()->route('core2.menu.index', ['tab' => 'menu'])
-            ->with('info', 'Availability changed.');
+            ->with('info', __('Availability changed.'));
     }
 
     public function addRecipe(Request $request, string $item): RedirectResponse
@@ -112,7 +111,7 @@ final class MenuController
         $menuId = $this->menu->addRecipeLine($item, $input['item_id'], (float) $input['qty']);
 
         return redirect()->route('core2.menu.index', ['tab' => 'menu', 'item' => $menuId])
-            ->with('success', 'Ingredient saved.');
+            ->with('success', __('Ingredient saved.'));
     }
 
     public function removeRecipe(string $item, string $stockItem): RedirectResponse
@@ -120,7 +119,7 @@ final class MenuController
         $this->menu->removeRecipeLine($item, $stockItem);
 
         return redirect()->route('core2.menu.index', ['tab' => 'menu', 'item' => $item])
-            ->with('info', 'Ingredient removed.');
+            ->with('info', __('Ingredient removed.'));
     }
 
     public function saveOutlet(Request $request): RedirectResponse
@@ -140,7 +139,7 @@ final class MenuController
         $name = $this->menu->saveOutlet($input);
 
         return redirect()->route('core2.menu.index', ['tab' => 'outlets'])
-            ->with('success', "Outlet $name saved.");
+            ->with('success', __('Outlet :value1 saved.', ['value1' => $name]));
     }
 
     public function uploadPhoto(Request $request, string $ownerType, string $ownerId): RedirectResponse
@@ -149,7 +148,7 @@ final class MenuController
         $input = $request->validate(['photo' => ['required', 'file'], 'caption' => ['nullable', 'string', 'max:160']]);
         $this->photos->uploadFor($ownerType, $id, $input['photo'], $input['caption'] ?? null, (string) $request->user()->user_id);
 
-        return $this->redirectAfterPhoto($ownerType, $id)->with('success', 'Photo added. It shows on the website now.');
+        return $this->redirectAfterPhoto($ownerType, $id)->with('success', __('Photo added. It shows on the website now.'));
     }
 
     public function showFirst(string $ownerType, string $ownerId, string $photo): RedirectResponse
@@ -157,7 +156,7 @@ final class MenuController
         $id = $ownerType === 'menu_item' ? $this->menu->dishId($ownerId) : $this->menu->outletId($ownerId);
         $this->photos->firstFor($ownerType, $id, $photo);
 
-        return $this->redirectAfterPhoto($ownerType, $id)->with('success', 'That photo is shown first now.');
+        return $this->redirectAfterPhoto($ownerType, $id)->with('success', __('That photo is shown first now.'));
     }
 
     public function removePhoto(string $ownerType, string $ownerId, string $photo): RedirectResponse
@@ -165,7 +164,7 @@ final class MenuController
         $id = $ownerType === 'menu_item' ? $this->menu->dishId($ownerId) : $this->menu->outletId($ownerId);
         $this->photos->removeFor($ownerType, $id, $photo);
 
-        return $this->redirectAfterPhoto($ownerType, $id)->with('info', 'Photo removed from the website.');
+        return $this->redirectAfterPhoto($ownerType, $id)->with('info', __('Photo removed from the website.'));
     }
 
     private function redirectAfterPhoto(string $ownerType, string $id): RedirectResponse

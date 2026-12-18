@@ -201,10 +201,10 @@ final class PlannerService
         $areas = $this->areas($settings);
         $area = $areas[$areaKey] ?? null;
         if ($area === null || $shiftId === '' || $employeeIds === []) {
-            return [['type' => 'warning', 'message' => 'Choose the day, the shift and at least one employee.']];
+            return [['type' => 'warning', 'message' => __('Choose the day, the shift and at least one employee.')]];
         }
         if ($date < CarbonImmutable::today()->toDateString()) {
-            return [['type' => 'warning', 'message' => 'Choose today or a future day.']];
+            return [['type' => 'warning', 'message' => __('Choose today or a future day.')]];
         }
         $departmentId = $area['departmentId'];
         if ($departmentId === '' || ! $this->access->can($user, 'schedule.manage', ['department_id' => $departmentId])) {
@@ -219,10 +219,10 @@ final class PlannerService
         )));
         $shift = collect($this->roster->activeShifts())->firstWhere('shift_id', $shiftId);
         if ($shift === null) {
-            return [['type' => 'warning', 'message' => 'Choose an active shift.']];
+            return [['type' => 'warning', 'message' => __('Choose an active shift.')]];
         }
         if ($selected === []) {
-            return [['type' => 'warning', 'message' => 'Nobody was added: they are already scheduled or on leave.']];
+            return [['type' => 'warning', 'message' => __('Nobody was added: they are already scheduled or on leave.')]];
         }
 
         $assigned = [];

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -59,8 +60,7 @@ function IdentityCheck({ row }: { row: SignInRequest }) {
             {row.flags.length > 0 && (
                 <div>
                     <span className="hr-badge hr-badge-danger">
-                        Check carefully
-                    </span>
+                        {translate("Check carefully")}</span>
                     <ul className="mt-1 list-disc pl-4 text-muted-foreground">
                         {row.flags.map((flag) => (
                             <li key={flag}>{flag}</li>
@@ -90,9 +90,9 @@ function ResolveForm({
     }
 
     return (
-        <FormModal title={`Resolve ${row.request_no}`} onClose={onClose}>
+        <FormModal title={translate("Resolve :value1", { value1: row.request_no })} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
-                <Field label="What was done">
+                <Field label={translate("What was done")}>
                     <Input
                         required
                         maxLength={500}
@@ -105,7 +105,7 @@ function ResolveForm({
                 <ModalFooter
                     onCancel={onClose}
                     processing={form.processing}
-                    label="Mark resolved"
+                    label={translate("Mark resolved")}
                 />
             </form>
         </FormModal>
@@ -123,23 +123,20 @@ export default function SignInRequests({
 
     return (
         <>
-            <Head title="Sign-in requests" />
+            <Head title={translate("Sign-in requests")} />
             <div className="space-y-4">
-                <PageTitle title="Sign-in requests" fallback />
+                <PageTitle title={translate("Sign-in requests")} fallback />
                 <FlashMessage />
                 <Notice>
-                    Anyone can send this form. Confirm who the person is before
-                    you reset or unlock an account. A match only means the name
-                    and contact are on file, which a coworker could also know.
-                </Notice>
+                    {translate("Anyone can send this form. Confirm who the person is before you reset or unlock an account. A match only means the name and contact are on file, which a coworker could also know.")}</Notice>
                 <DataTable
-                    label="Sign-in requests"
+                    label={translate("Sign-in requests")}
                     rows={requests}
                     rowKey={(row) => row.request_id}
-                    empty="No sign-in requests."
+                    empty={translate("No sign-in requests.")}
                     columns={[
                         {
-                            label: 'Request',
+                            label: translate("Request"),
                             cell: (row) => (
                                 <>
                                     {row.request_no}
@@ -149,7 +146,7 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'From',
+                            label: translate("From"),
                             cell: (row) => (
                                 <>
                                     {row.name}
@@ -159,11 +156,11 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'Identity check',
+                            label: translate("Identity check"),
                             cell: (row) => <IdentityCheck row={row} />,
                         },
                         {
-                            label: 'Problem',
+                            label: translate("Problem"),
                             cell: (row) => (
                                 <>
                                     {issues[row.issue] ?? row.issue}
@@ -176,7 +173,7 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'Status',
+                            label: translate("Status"),
                             cell: (row) => (
                                 <>
                                     <StatusBadge status={row.status} />
@@ -191,12 +188,12 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'Actions',
+                            label: translate("Actions"),
                             cell: (row) =>
                                 row.status === 'Open' ? (
                                     <RowAction
                                         kind="approve"
-                                        label="Mark resolved"
+                                        label={translate("Mark resolved")}
                                         onClick={() => setResolving(row)}
                                     />
                                 ) : null,

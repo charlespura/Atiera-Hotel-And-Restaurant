@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
@@ -89,12 +90,12 @@ function ProposeForm({
         });
     }
     return (
-        <Panel title="Propose an adjustment">
+        <Panel title={translate("Propose an adjustment")}>
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Employee">
+                <Field label={translate("Employee")}>
                     <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
                 </Field>
-                <Field label="New monthly salary">
+                <Field label={translate("New monthly salary")}>
                     <Input
                         required
                         type="number"
@@ -106,7 +107,7 @@ function ProposeForm({
                         }
                     />
                 </Field>
-                <Field label="Effective date">
+                <Field label={translate("Effective date")}>
                     <Input
                         type="date"
                         value={form.data.effective_date}
@@ -115,18 +116,18 @@ function ProposeForm({
                         }
                     />
                 </Field>
-                <Field label="Reason">
+                <Field label={translate("Reason")}>
                     <textarea
                         className="hr-input w-full"
                         rows={2}
                         required
                         maxLength={500}
-                        placeholder="Annual merit increase, rating 4/5"
+                        placeholder={translate("Annual merit increase, rating 4/5")}
                         value={form.data.reason}
                         onChange={(e) => form.setData('reason', e.target.value)}
                     />
                 </Field>
-                <Button disabled={form.processing}>Propose</Button>
+                <Button disabled={form.processing}>{translate("Propose")}</Button>
             </form>
         </Panel>
     );
@@ -150,14 +151,12 @@ export default function SalaryAdjustments({
 }: Props) {
     return (
         <>
-            <Head title="Salary adjustments" />
+            <Head title={translate("Salary adjustments")} />
             <div className="space-y-4">
                 <header>
-                    <PageTitle title="Salary adjustments" fallback />
+                    <PageTitle title={translate("Salary adjustments")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Merit increases and corrections; approval updates the
-                        employee's salary for payroll.
-                    </p>
+                        {translate("Merit increases and corrections; approval updates the employee's salary for payroll.")}</p>
                 </header>
                 <FlashMessage />
                 <div
@@ -168,13 +167,13 @@ export default function SalaryAdjustments({
                     }
                 >
                     <DataTable
-                        label="Salary adjustments"
+                        label={translate("Salary adjustments")}
                         rows={rows}
                         rowKey={(row) => row.adjustment_id}
-                        empty="No salary adjustments yet."
+                        empty={translate("No salary adjustments yet.")}
                         columns={[
                             {
-                                label: 'Employee',
+                                label: translate("Employee"),
                                 cell: (row) => (
                                     <>
                                         {row.name}
@@ -187,7 +186,7 @@ export default function SalaryAdjustments({
                                 ),
                             },
                             {
-                                label: 'Current → proposed',
+                                label: translate("Current → proposed"),
                                 numeric: true,
                                 cell: (row) => (
                                     <>
@@ -203,29 +202,29 @@ export default function SalaryAdjustments({
                                 ),
                             },
                             {
-                                label: 'Reason',
+                                label: translate("Reason"),
                                 cell: (row) => (
                                     <>
                                         {row.reason}
                                         <br />
                                         <small className="text-muted-foreground">
-                                            by {row.requester}
+                                            {translate("by")} {row.requester}
                                         </small>
                                     </>
                                 ),
                             },
                             {
-                                label: 'Effective',
+                                label: translate("Effective"),
                                 cell: (row) => date(row.effective_date),
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (row) => (
                                     <StatusBadge status={row.status} />
                                 ),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (row) =>
                                     row.status === 'Pending' &&
                                     canApprove &&
@@ -237,8 +236,7 @@ export default function SalaryAdjustments({
                                                     decide(row, 'approve')
                                                 }
                                             >
-                                                Approve
-                                            </Button>
+                                                {translate("Approve")}</Button>
                                             <Button
                                                 size="sm"
                                                 variant="destructive"
@@ -246,8 +244,7 @@ export default function SalaryAdjustments({
                                                     decide(row, 'reject')
                                                 }
                                             >
-                                                Reject
-                                            </Button>
+                                                {translate("Reject")}</Button>
                                         </div>
                                     ) : null,
                             },

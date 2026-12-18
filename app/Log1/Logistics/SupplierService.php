@@ -17,12 +17,12 @@ use Illuminate\Support\Str;
 final class SupplierService
 {
     public const STATUSES = ['Pending', 'Accredited', 'Blacklisted', 'Inactive'];
+
     public const EWT = ['0.0100' => '1% (goods)', '0.0200' => '2% (services)', '0.0000' => 'None'];
+
     public const FIELDS = ['name', 'email', 'category', 'tin', 'contact_person', 'phone', 'address', 'vat_registered', 'ewt_rate', 'payment_terms_days'];
 
-    public function __construct(private BudgetGuard $budgets, private AuditTrail $audit, private Notifier $notifier)
-    {
-    }
+    public function __construct(private BudgetGuard $budgets, private AuditTrail $audit, private Notifier $notifier) {}
 
     /** Adds ($id '') or updates a supplier from the form; returns [supplier id, true when added]. */
     public function save(string $id, array $in, string $userId): array
@@ -34,13 +34,13 @@ final class SupplierService
         $existing = $id !== '' ? Db::one('SELECT supplier_id, category FROM suppliers WHERE supplier_id = ?', [$id]) : null;
         $tin = preg_replace('/[^0-9-]/', '', $in['tin']);
         if ($name === '') {
-            throw new RuleViolation('Enter the supplier name.');
-        } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+            throw new RuleViolation(__('Enter the supplier name.'));
+        } elseif ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuleViolation(__('Enter a valid email address.'));
         } elseif (Db::val('SELECT 1 FROM suppliers WHERE name = ? AND supplier_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A supplier with that name already exists.');
-        } elseif (!Lookups::typeIsActive('supplier_category', $category) && (!$existing || $category !== $existing['category'])) {
-            throw new RuleViolation('Choose an active supplier category.');
+            throw new RuleViolation(__('A supplier with that name already exists.'));
+        } elseif (! Lookups::typeIsActive('supplier_category', $category) && (! $existing || $category !== $existing['category'])) {
+            throw new RuleViolation(__('Choose an active supplier category.'));
         }
         $values = [$name, $category,
             mb_substr($in['contact_person'], 0, 128) ?: null, mb_substr($in['phone'], 0, 40) ?: null, $email ?: null,
@@ -69,15 +69,15 @@ final class SupplierService
         $supplier = Db::one('SELECT * FROM suppliers WHERE supplier_id = ?', [$id]);
         $status = in_array($status, self::STATUSES, true) ? $status : null;
         $note = mb_substr($note, 0, 500);
-        if (!$supplier || !$status) {
-            throw new RuleViolation('Choose a status.');
-        } elseif ($status === 'Accredited' && !$supplier['tin']) {
-            throw new RuleViolation('Add the supplier\'s TIN (from their BIR 2303) before accrediting.');
+        if (! $supplier || ! $status) {
+            throw new RuleViolation(__('Choose a status.'));
+        } elseif ($status === 'Accredited' && ! $supplier['tin']) {
+            throw new RuleViolation(__('Add the supplier\'s TIN (from their BIR 2303) before accrediting.'));
         } elseif ($status === 'Blacklisted' && $note === '') {
-            throw new RuleViolation('Write why the supplier is blacklisted.');
+            throw new RuleViolation(__('Write why the supplier is blacklisted.'));
         }
         Db::exec('UPDATE suppliers SET status = ?, status_note = ?, reviewed_by = ?, reviewed_at = NOW() WHERE supplier_id = ?', [$status, $note ?: null, $userId, $id]);
-        $this->audit->log('log1.supplier.' . strtolower($status), ['supplier_id' => $id, 'name' => $supplier['name'], 'note' => $note]);
+        $this->audit->log('log1.supplier.'.strtolower($status), ['supplier_id' => $id, 'name' => $supplier['name'], 'note' => $note]);
         $open = (int) Db::val("SELECT COUNT(*) FROM purchase_orders WHERE supplier_id = ? AND status IN ('Pending approval', 'Issued', 'Partially received')", [$id]);
         if ($status !== $supplier['status']) {
             $this->notifyReviewed($supplier, $status, $note, $open, $userId);
@@ -144,7 +144,7 @@ final class SupplierService
 
         return Db::all("SELECT s.*, (SELECT COUNT(*) FROM purchase_orders po WHERE po.supplier_id = s.supplier_id AND po.status NOT IN ('Cancelled')) AS po_count,
                             (SELECT COALESCE(SUM(po.total), 0) FROM purchase_orders po WHERE po.supplier_id = s.supplier_id AND po.status NOT IN ('Cancelled', 'Pending approval')) AS purchased
-                       FROM suppliers s WHERE " . implode(' AND ', $where) . " ORDER BY FIELD(s.status, 'Accredited', 'Pending', 'Inactive', 'Blacklisted'), s.name", $params);
+                       FROM suppliers s WHERE ".implode(' AND ', $where)." ORDER BY FIELD(s.status, 'Accredited', 'Pending', 'Inactive', 'Blacklisted'), s.name", $params);
     }
 
     /** Number of suppliers per status. */

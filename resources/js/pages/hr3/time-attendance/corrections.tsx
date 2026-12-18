@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
@@ -57,11 +58,11 @@ export default function Corrections(props: Props) {
 
     return (
         <>
-            <Head title="Attendance Corrections" />
+            <Head title={translate("Attendance Corrections")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Attendance Corrections" fallback />
-                    <p className="mt-1 text-sm text-muted-foreground">Request or enter a correction to a scheduled shift's clock-in or clock-out.</p>
+                    <PageTitle title={translate("Attendance Corrections")} fallback />
+                    <p className="mt-1 text-sm text-muted-foreground">{translate("Request or enter a correction to a scheduled shift's clock-in or clock-out.")}</p>
                 </header>
                 <FlashMessage />
 
@@ -70,71 +71,71 @@ export default function Corrections(props: Props) {
 
 
                 {props.canApprove && <section className="hr-card space-y-3">
-                    <h2 className="text-lg font-medium">Waiting for approval</h2>
-                    {props.queue.length === 0 ? <p className="text-sm text-muted-foreground">No pending corrections.</p> : props.queue.map((item) => <article key={item.correction_id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
-                        <div><p className="font-medium">{item.name} · {item.work_date}</p><p className="text-sm text-muted-foreground">{item.old_clock_in || 'No clock-in'} → {item.clock_in || 'unchanged'} · {item.old_clock_out || 'No clock-out'} → {item.clock_out || 'unchanged'} · {item.reason}</p></div>
+                    <h2 className="text-lg font-medium">{translate("Waiting for approval")}</h2>
+                    {props.queue.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No pending corrections.")}</p> : props.queue.map((item) => <article key={item.correction_id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
+                        <div><p className="font-medium">{item.name}  {translate("·")} {item.work_date}</p><p className="text-sm text-muted-foreground">{item.old_clock_in || translate("No clock-in")} → {item.clock_in || translate("unchanged")}  {translate("·")} {item.old_clock_out || translate("No clock-out")} → {item.clock_out || translate("unchanged")}  {translate("·")} {item.reason}</p></div>
                         <div className="flex gap-2">
-                            <form onSubmit={(event) => submit(event, 'approve', item.correction_id)}><button className="ui-button ui-button-primary" disabled={form.processing}>Approve</button></form>
+                            <form onSubmit={(event) => submit(event, 'approve', item.correction_id)}><button className="ui-button ui-button-primary" disabled={form.processing}>{translate("Approve")}</button></form>
                             {rejecting === item.correction_id ? <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
                                 event.preventDefault();
                                 if (!form.data.note.trim()) return;
                                 form.transform((data) => ({ ...data, action: 'reject', correction_id: item.correction_id }));
                                 form.post(window.location.pathname + window.location.search, { onSuccess: () => { setRejecting(''); form.setData('note', ''); } });
                             }}>
-                                <input className="hr-input" required autoFocus maxLength={500} placeholder="Reason for rejecting" aria-label="Reason for rejecting" value={form.data.note} onChange={(event) => form.setData('note', event.target.value)} />
-                                <button className="ui-button ui-button-danger" disabled={form.processing}>Reject</button>
-                                <button type="button" className="ui-button ui-button-secondary" onClick={() => setRejecting('')}>Cancel</button>
-                            </form> : <button type="button" className="ui-button ui-button-secondary" onClick={() => { form.setData('note', ''); setRejecting(item.correction_id); }}>Reject</button>}
+                                <input className="hr-input" required autoFocus maxLength={500} placeholder={translate("Reason for rejecting")} aria-label={translate("Reason for rejecting")} value={form.data.note} onChange={(event) => form.setData('note', event.target.value)} />
+                                <button className="ui-button ui-button-danger" disabled={form.processing}>{translate("Reject")}</button>
+                                <button type="button" className="ui-button ui-button-secondary" onClick={() => setRejecting('')}>{translate("Cancel")}</button>
+                            </form> : <button type="button" className="ui-button ui-button-secondary" onClick={() => { form.setData('note', ''); setRejecting(item.correction_id); }}>{translate("Reject")}</button>}
                         </div>
                     </article>)}
                 </section>}
 
                 <section className="hr-card space-y-3">
-                    <h2 className="text-lg font-medium">My corrections</h2>
-                    {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">No correction requests yet.</p> : props.mine.map((item) => <article key={item.correction_id} className="flex flex-wrap justify-between gap-3 border-t py-3">
-                        <div><p className="font-medium">{item.work_date} · {item.status}</p><p className="text-sm text-muted-foreground">{item.clock_in || '—'} / {item.clock_out || '—'} · {item.reason}</p></div>
-                        {item.status === 'Pending' && <form onSubmit={(event) => submit(event, 'cancel', item.correction_id)}><button className="ui-button ui-button-secondary">Cancel request</button></form>}
+                    <h2 className="text-lg font-medium">{translate("My corrections")}</h2>
+                    {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No correction requests yet.")}</p> : props.mine.map((item) => <article key={item.correction_id} className="flex flex-wrap justify-between gap-3 border-t py-3">
+                        <div><p className="font-medium">{item.work_date}  {translate("·")} {item.status}</p><p className="text-sm text-muted-foreground">{item.clock_in || '—'} / {item.clock_out || '—'}  {translate("·")} {item.reason}</p></div>
+                        {item.status === 'Pending' && <form onSubmit={(event) => submit(event, 'cancel', item.correction_id)}><button className="ui-button ui-button-secondary">{translate("Cancel request")}</button></form>}
                     </article>)}
                 </section>
 
                 {props.canApprove && <section className="hr-card space-y-3">
-                    <h2 className="text-lg font-medium">Correction history</h2>
+                    <h2 className="text-lg font-medium">{translate("Correction history")}</h2>
                     <form method="get" action={page} className="flex flex-wrap items-end gap-3">
-                        <label className="space-y-1 text-sm"><span className="block">From</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
-                        <label className="space-y-1 text-sm"><span className="block">To</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
-                        <label className="space-y-1 text-sm"><span className="block">Employee</span><input className="hr-input" type="search" name="q" placeholder="Name or employee code" defaultValue={props.filters.q} /></label>
-                        <label className="space-y-1 text-sm"><span className="block">Status</span><select className="hr-input" name="status" defaultValue={props.filters.status}><option value="">All statuses</option>{['Pending', 'Approved', 'Rejected', 'Cancelled'].map((status) => <option key={status}>{status}</option>)}</select></label>
-                        <button className="ui-button ui-button-secondary">Filter</button>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("From")}</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("To")}</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Employee")}</span><input className="hr-input" type="search" name="q" placeholder={translate("Name or employee code")} defaultValue={props.filters.q} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Status")}</span><select className="hr-input" name="status" defaultValue={props.filters.status}><option value="">{translate("All statuses")}</option>{['Pending', 'Approved', 'Rejected', 'Cancelled'].map((status) => <option key={status}>{translate(status, undefined, 'status')}</option>)}</select></label>
+                        <button className="ui-button ui-button-secondary">{translate("Filter")}</button>
                     </form>
-                    {props.history.length === 0 ? <p className="text-sm text-muted-foreground">No corrections match these filters.</p> : props.history.map((item) => <article key={item.correction_id} className="border-t py-3">
-                        <p className="font-medium">{item.name} · {item.work_date} · {item.status}</p>
-                        <p className="text-sm text-muted-foreground">{item.old_clock_in || 'No clock-in'} → {item.clock_in || 'unchanged'} · {item.old_clock_out || 'No clock-out'} → {item.clock_out || 'unchanged'} · {item.reason}{item.review_note ? ` · ${item.review_note}` : ''}</p>
+                    {props.history.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No corrections match these filters.")}</p> : props.history.map((item) => <article key={item.correction_id} className="border-t py-3">
+                        <p className="font-medium">{item.name}  {translate("·")} {item.work_date}  {translate("·")} {item.status}</p>
+                        <p className="text-sm text-muted-foreground">{item.old_clock_in || translate("No clock-in")} → {item.clock_in || translate("unchanged")}  {translate("·")} {item.old_clock_out || translate("No clock-out")} → {item.clock_out || translate("unchanged")}  {translate("·")} {item.reason}{item.review_note ? ` · ${item.review_note}` : ''}</p>
                     </article>)}
                 </section>}
                 </div>
                 {hasForm && (<aside>
                     <section id="correctionForm" className="hr-card space-y-4">
-                        <h2 className="text-lg font-medium">{props.hrEntry ? 'Enter a correction for an employee' : 'Request or enter a correction'}</h2>
+                        <h2 className="text-lg font-medium">{props.hrEntry ? translate("Enter a correction for an employee") : translate("Request or enter a correction")}</h2>
                         <form onSubmit={(event) => submit(event, 'file')} className="grid gap-4">
-                            {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">Employee</span>
-                                <EmployeePicker name="employee_id" value={form.data.employee_id} options={props.employeeOptions} extraOptions={props.canFile ? [{ value: props.currentEmployeeId, label: 'Myself' }] : []} onChange={(id) => router.get(page, { employee_id: id }, { preserveScroll: true })} required />
+                            {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">{translate("Employee")}</span>
+                                <EmployeePicker name="employee_id" value={form.data.employee_id} options={props.employeeOptions} extraOptions={props.canFile ? [{ value: props.currentEmployeeId, label: translate("Myself") }] : []} onChange={(id) => router.get(page, { employee_id: id }, { preserveScroll: true })} required />
                             </label>}
-                            <label className="space-y-1 text-sm"><span className="block">Scheduled day</span>
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Scheduled day")}</span>
                                 <select className="hr-input w-full" name="work_date" value={form.data.work_date} onChange={(event) => {
                                     const selected = props.days.find((day) => day.date === event.target.value);
                                     form.setData('work_date', event.target.value);
                                     form.setData('clock_in', selected?.in || '');
                                     form.setData('clock_out', selected?.out || '');
                                 }} required>
-                                    <option value="">Select day</option>{props.days.map((day) => <option key={day.date} value={day.date} disabled={day.pending}>{day.label} — {day.shift}{day.pending ? ' (pending)' : ''}</option>)}
+                                    <option value="">{translate("Select day")}</option>{props.days.map((day) => <option key={day.date} value={day.date} disabled={day.pending}>{day.label} — {day.shift}{day.pending ? translate(" (pending)") : ''}</option>)}
                                 </select>
                             </label>
-                            {props.days.find((day) => day.date === form.data.work_date) && <p className="text-sm text-muted-foreground ">Recorded: {props.days.find((day) => day.date === form.data.work_date)?.recorded}</p>}
-                            <label className="space-y-1 text-sm"><span className="block">Clock-in</span><input className="hr-input w-full" type="time" name="clock_in" value={form.data.clock_in} onChange={(event) => form.setData('clock_in', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm"><span className="block">Clock-out</span><input className="hr-input w-full" type="time" name="clock_out" value={form.data.clock_out} onChange={(event) => form.setData('clock_out', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm"><span className="block">Reason</span><select className="hr-input w-full" name="reason_type" value={form.data.reason_type} onChange={(event) => form.setData('reason_type', event.target.value)}>{Object.entries(props.reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-                            <label className="space-y-1 text-sm"><span className="block">Additional details</span><input className="hr-input w-full" name="reason" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /></label>
-                            <button className="ui-button ui-button-primary justify-self-start" disabled={form.processing}>Submit correction</button>
+                            {props.days.find((day) => day.date === form.data.work_date) && <p className="text-sm text-muted-foreground ">{translate("Recorded:")} {props.days.find((day) => day.date === form.data.work_date)?.recorded}</p>}
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Clock-in")}</span><input className="hr-input w-full" type="time" name="clock_in" value={form.data.clock_in} onChange={(event) => form.setData('clock_in', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Clock-out")}</span><input className="hr-input w-full" type="time" name="clock_out" value={form.data.clock_out} onChange={(event) => form.setData('clock_out', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Reason")}</span><select className="hr-input w-full" name="reason_type" value={form.data.reason_type} onChange={(event) => form.setData('reason_type', event.target.value)}>{Object.entries(props.reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Additional details")}</span><input className="hr-input w-full" name="reason" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /></label>
+                            <button className="ui-button ui-button-primary justify-self-start" disabled={form.processing}>{translate("Submit correction")}</button>
                         </form>
                     </section>
                 </aside>)}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 export type Demo = {
@@ -118,17 +119,14 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                             ATIERA HOTEL &amp; RESTAURANT / HR3
                         </p>
                         <h2 id="system-demo-title">
-                            See your workspace in action.
-                        </h2>
+                            {translate("See your workspace in action.")}</h2>
                         <p>
-                            A narrated walkthrough of the actual system · Names
-                            masked · Forms shown without submitting
-                        </p>
+                            {translate("A narrated walkthrough of the actual system · Names masked · Forms shown without submitting")}</p>
                     </div>
                     <button
                         className="ui-icon-button system-demo-close"
                         type="button"
-                        aria-label="Close demonstration"
+                        aria-label={translate("Close demonstration")}
                         autoFocus
                         onClick={() => dialog.current?.close()}
                     >
@@ -138,7 +136,7 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                 <div
                     className="system-demo-versions"
                     role="group"
-                    aria-label="Choose demonstration"
+                    aria-label={translate("Choose demonstration")}
                 >
                     {demos.map((demo) => (
                         <button
@@ -180,12 +178,12 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                             kind="captions"
                             src={current.track}
                             srcLang="en"
-                            label="English"
+                            label={translate("English")}
                             default
                         />
                     )}
-                    Your browser does not support this video.{' '}
-                    <a href={current.source}>Download the demonstration</a>.
+                    {translate("Your browser does not support this video.")}{' '}
+                    <a href={current.source}>{translate("Download the demonstration")}</a>.
                 </video>
                 <p className="system-demo-status" role="status">
                     {status}
@@ -193,7 +191,7 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                 <div>
                     <nav
                         className="system-demo-chapters"
-                        aria-label={`${current.label} chapters`}
+                        aria-label={translate(":value1 chapters", { value1: current.label })}
                     >
                         {current.chapters.map((chapter, index) => (
                             <button
@@ -219,7 +217,7 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                     </nav>
                     <div className="system-demo-footer">
                         <details className="system-demo-transcript">
-                            <summary>Read the transcript</summary>
+                            <summary>{translate("Read the transcript")}</summary>
                             {current.chapters.map((chapter, index) => (
                                 <div key={index}>
                                     <h3>{chapter.chapter}</h3>
@@ -232,8 +230,7 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                             download={current.download}
                             data-native-navigation
                         >
-                            Download this video ↗
-                        </a>
+                            {translate("Download this video ↗")}</a>
                     </div>
                 </div>
             </dialog>

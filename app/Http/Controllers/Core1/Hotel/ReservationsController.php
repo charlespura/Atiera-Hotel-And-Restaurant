@@ -26,15 +26,14 @@ final class ReservationsController
         private Folio $folio,
         private GuestService $guests,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.reservations.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -65,7 +64,7 @@ final class ReservationsController
                 ];
             } elseif ($tab === 'availability') {
                 $from = $request->string('from')->toString();
-                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+                if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
                     $from = $today;
                 }
                 $data = [
@@ -111,19 +110,19 @@ final class ReservationsController
         [$id, $no, $nights, $rate] = $this->reservations->create($input, (string) $request->user()->user_id, date('Y-m-d'));
 
         return redirect()->route('core1.reservations.index', ['id' => $id])
-            ->with('success', "$no confirmed: $nights night(s), " . Format::money($rate * $nights) . '.');
+            ->with('success', __(':value1 confirmed: :value2 night(s), :value3.', ['value1' => $no, 'value2' => $nights, 'value3' => Format::money($rate * $nights)]));
     }
 
     public function confirm(Request $request, string $reservation): RedirectResponse
     {
         $res = $this->requireReservation($reservation);
         $this->reservations->confirm($res, (string) $request->user()->user_id);
-        $emailNote = !empty($res['guest_email'])
+        $emailNote = ! empty($res['guest_email'])
             ? (app()->isLocal() ? ' (Local mode: no email sent to the guest.)' : ' The guest is emailed.')
             : '';
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
-            ->with('success', $res['res_no'] . ' confirmed.' . $emailNote);
+            ->with('success', __(':value1 confirmed.:value2', ['value1' => $res['res_no'], 'value2' => $emailNote]));
     }
 
     public function decline(Request $request, string $reservation): RedirectResponse
@@ -133,7 +132,7 @@ final class ReservationsController
         $this->reservations->decline($res, (string) ($input['note'] ?? ''));
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
-            ->with('info', $res['res_no'] . ' declined.');
+            ->with('info', __(':value1 declined.', ['value1' => $res['res_no']]));
     }
 
     public function assign(Request $request, string $reservation): RedirectResponse
@@ -143,7 +142,7 @@ final class ReservationsController
         $room = $this->reservations->assign($res, (string) $input['room_id'], date('Y-m-d'));
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
-            ->with('success', 'Room ' . $room['room_no'] . ' assigned.');
+            ->with('success', __('Room :value1 assigned.', ['value1' => $room['room_no']]));
     }
 
     public function modify(Request $request, string $reservation): RedirectResponse
@@ -165,9 +164,9 @@ final class ReservationsController
         );
 
         $redirect = redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
-            ->with('success', 'Stay changed: ' . $nights . ' night(s), ' . Format::money($rate * $nights) . '.');
+            ->with('success', __('Stay changed: :value1 night(s), :value2.', ['value1' => $nights, 'value2' => Format::money($rate * $nights)]));
         if ($unassigned) {
-            $redirect->with('warning', 'Room ' . $res['room_no'] . ' is not free on the new dates, so it was unassigned.');
+            $redirect->with('warning', __('Room :value1 is not free on the new dates, so it was unassigned.', ['value1' => $res['room_no']]));
         }
 
         return $redirect;
@@ -193,7 +192,7 @@ final class ReservationsController
         );
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
-            ->with('success', 'Deposit of ' . Format::money($amount) . ' recorded and held in 2300 Guest deposits until check-in.');
+            ->with('success', __('Deposit of :value1 recorded and held in 2300 Guest deposits until check-in.', ['value1' => Format::money($amount)]));
     }
 
     public function cancel(Request $request, string $reservation): RedirectResponse
@@ -214,8 +213,8 @@ final class ReservationsController
             (string) ($input['cash_account'] ?? '1010'),
             date('Y-m-d'),
         );
-        $message = $res['res_no'] . ($noShow ? ' marked no-show.' : ' cancelled.')
-            . ($held > 0 ? ($keep ? ' The deposit of ' . Format::money($held) . ' was kept as a fee.' : ' The deposit of ' . Format::money($held) . ' was refunded.') : '');
+        $message = $res['res_no'].($noShow ? ' marked no-show.' : ' cancelled.')
+            .($held > 0 ? ($keep ? ' The deposit of '.Format::money($held).' was kept as a fee.' : ' The deposit of '.Format::money($held).' was refunded.') : '');
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
             ->with('info', $message);
@@ -225,8 +224,8 @@ final class ReservationsController
     private function requireReservation(string $id): array
     {
         $res = $this->hotel->findReservation($id);
-        if (!$res) {
-            throw new RuleViolation('Reservation not found.');
+        if (! $res) {
+            throw new RuleViolation(__('Reservation not found.'));
         }
 
         return $res;
@@ -236,7 +235,7 @@ final class ReservationsController
     private function detailData(string $id, string $today): ?array
     {
         $res = $this->hotel->findReservation($id);
-        if (!$res) {
+        if (! $res) {
             return null;
         }
         $rooms = $this->hotelQueries->usableRoomsOfType((string) $res['type_id']);

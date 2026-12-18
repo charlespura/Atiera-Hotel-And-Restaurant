@@ -47,10 +47,10 @@ final class TemplateService
         $title = trim((string) ($input['title'] ?? ''));
         $url = trim((string) ($input['action_url'] ?? ''));
         if ($title === '') {
-            throw new RuleViolation('Enter a task title.');
+            throw new RuleViolation(__('Enter a task title.'));
         }
         if ($url !== '' && ! preg_match('~^/[A-Za-z0-9_/-]+\.php$~', $url)) {
-            throw new RuleViolation('The related page must look like /folder/page.php');
+            throw new RuleViolation(__('The related page must look like /folder/page.php'));
         }
 
         $values = [
@@ -66,14 +66,14 @@ final class TemplateService
         try {
             if ($templateId !== '') {
                 if (! $this->find($templateId)) {
-                    throw new RuleViolation('Template not found.');
+                    throw new RuleViolation(__('Template not found.'));
                 }
                 DB::table('onboarding_templates')->where('template_id', $templateId)->update($values);
             } else {
                 DB::table('onboarding_templates')->insert(['template_id' => (string) Str::uuid()] + $values);
             }
         } catch (QueryException $exception) {
-            throw new RuleViolation('A task with this title already exists for that department.');
+            throw new RuleViolation(__('A task with this title already exists for that department.'));
         }
     }
 

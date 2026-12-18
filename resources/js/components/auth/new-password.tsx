@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useState } from 'react';
 function PasswordField({
     confirm = false,
@@ -34,7 +35,7 @@ function PasswordField({
                     }
                     className="ui-input pw-input w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-black focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                     placeholder={
-                        confirm ? 'Type it again' : 'At least 8 characters'
+                        confirm ? translate("Type it again") : translate("At least 8 characters")
                     }
                 />
                 <button
@@ -45,7 +46,7 @@ function PasswordField({
                     }
                     onClick={() => setVisible(!visible)}
                 >
-                    {visible ? 'Hide' : 'Show'}
+                    {visible ? translate("Hide") : translate("Show")}
                 </button>
             </div>
         </>
@@ -85,22 +86,17 @@ export default function NewPassword({
                 className="ui-form-tip mb-5 rounded-xl border p-4"
             >
                 <p className="mb-2 text-sm font-semibold">
-                    Password requirements
-                </p>
+                    {translate("Password requirements")}</p>
                 <ul className="pw-rules text-sm">
                     <li>
-                        {password.length >= 8 ? '✓' : '○'} At least 8 characters
-                    </li>
+                        {password.length >= 8 ? '✓' : '○'}  {translate("At least 8 characters")}</li>
                     <li>
                         {/[A-Z]/.test(password) && /[a-z]/.test(password)
                             ? '✓'
                             : '○'}{' '}
-                        Uppercase and lowercase letters (recommended)
-                    </li>
+                        {translate("Uppercase and lowercase letters (recommended)")}</li>
                     <li>
-                        {/\d/.test(password) ? '✓' : '○'} At least one number
-                        (recommended)
-                    </li>
+                        {/\d/.test(password) ? '✓' : '○'}  {translate("At least one number (recommended)")}</li>
                 </ul>
             </div>
             <button
@@ -108,7 +104,7 @@ export default function NewPassword({
                 disabled={!matches}
                 className="ui-button ui-button-primary w-full"
             >
-                {resetToken ? 'Reset password' : 'Save password'}
+                {resetToken ? translate("Reset password") : translate("Save password")}
             </button>
         </form>
     );

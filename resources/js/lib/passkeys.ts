@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 /*
  * Passkeys (WebAuthn) for Sign-in & security (legacy public/assets/js/passkeys.js). Server side:
  * App\Support\Auth\Passkeys and SignInLinkController. Binary values travel as base64url strings in JSON.
@@ -60,12 +61,12 @@ async function post(url: string, body: Record<string, unknown>, token: string) {
     } catch {
         data = {
             success: false,
-            message: 'The server did not answer. Please try again.',
+            message: t('The server did not answer. Please try again.'),
         };
     }
     if (!response.ok || !data || data.success === false) {
         throw new Error(
-            data?.message || 'Something went wrong. Please try again.',
+            data?.message || t('Something went wrong. Please try again.'),
         );
     }
     return data;
@@ -110,20 +111,24 @@ export function passkeyMessage(error: unknown): string {
         case 'NotAllowedError':
             return 'The passkey request was cancelled or timed out.';
         case 'InvalidStateError':
-            return 'This device already has a passkey for your account.';
+            return t('This device already has a passkey for your account.');
         case 'SecurityError':
-            return "Passkeys work only on this site's secure (https) address.";
+            return t(
+                "Passkeys work only on this site's secure (https) address.",
+            );
         case 'NotSupportedError':
-            return 'This browser or device cannot use passkeys.';
+            return t('This browser or device cannot use passkeys.');
         default:
-            return e?.message || 'The passkey did not work. Please try again.';
+            return (
+                e?.message || t('The passkey did not work. Please try again.')
+            );
     }
 }
 
 export async function signInWithPasskey(token: string): Promise<string> {
     const url = '/shared/user/passkey-login.php';
     const { options } = await post(url, { action: 'options' }, token);
-    if (!options) throw new Error('Unable to start passkey sign-in.');
+    if (!options) throw new Error(t('Unable to start passkey sign-in.'));
     const publicKey = options.publicKey;
     publicKey.challenge = toBuffer(publicKey.challenge);
     for (const item of publicKey.allowCredentials ?? []) {
@@ -133,7 +138,7 @@ export async function signInWithPasskey(token: string): Promise<string> {
         publicKey,
     } as CredentialRequestOptions);
     if (!(credential instanceof PublicKeyCredential))
-        throw new Error('Passkey sign-in cancelled.');
+        throw new Error(t('Passkey sign-in cancelled.'));
     const response = credential.response as AuthenticatorAssertionResponse;
     const { redirect } = await post(
         url,
@@ -149,6 +154,6 @@ export async function signInWithPasskey(token: string): Promise<string> {
         },
         token,
     );
-    if (!redirect) throw new Error('Unable to finish passkey sign-in.');
+    if (!redirect) throw new Error(t('Unable to finish passkey sign-in.'));
     return redirect;
 }

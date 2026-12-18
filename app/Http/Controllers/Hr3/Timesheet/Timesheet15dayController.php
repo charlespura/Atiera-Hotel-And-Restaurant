@@ -78,10 +78,10 @@ final class Timesheet15dayController
             $periodEnd = $date((string) $request->input('period_end_15', ''));
             $back = self::BASE.($request->input('back') === 'detail' && $periodStart !== '' ? '?period='.$periodStart : '');
             if (! $canEdit) {
-                return redirect($back)->with('danger', 'You are not authorized to review timesheets.');
+                return redirect($back)->with('danger', __('You are not authorized to review timesheets.'));
             }
             if (! in_array($action, ['Approved', 'Rejected'], true) || $periodStart === '' || $periodEnd === '') {
-                return redirect($back)->with('danger', 'Invalid action or missing period range.');
+                return redirect($back)->with('danger', __('Invalid action or missing period range.'));
             }
             [$type, $message] = $payPeriods->decidePeriod($user, $action, $periodStart, $periodEnd);
 

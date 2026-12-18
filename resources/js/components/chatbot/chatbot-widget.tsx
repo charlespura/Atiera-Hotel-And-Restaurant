@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { CircleHelp, Maximize2, Mic, Settings2, X } from 'lucide-react';
 import { memo, useEffect } from 'react';
 import mountChatbot, { type ChatbotConfig } from '@/lib/chatbot-controller';
@@ -26,18 +27,16 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
     return (
         <>
             <div id="wakeWordIndicator" className="wake-word-indicator">
-                🎤 Listening for "Hey Chatbot"...
-            </div>
+                {translate("🎤 Listening for \"Hey Chatbot\"...")}</div>
 
             <div className="chat-toggle-container">
                 <span className="hover-text hidden md:inline-block">
-                    Chat with us
-                </span>
+                    {translate("Chat with us")}</span>
                 <div className="relative">
                     <button
                         id="chatbotToggle"
                         type="button"
-                        aria-label="Open ATIERAbot assistant"
+                        aria-label={translate("Open ATIERAbot assistant")}
                         aria-controls="chatbotBox"
                         aria-expanded="false"
                         className="chatbot-launcher relative rounded-full p-2.5 shadow-lg transition-colors"
@@ -52,8 +51,8 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         id="wakeSettingsBtn"
                         type="button"
                         className="chatbot-launcher-gear absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs"
-                        title="Voice settings"
-                        aria-label="Voice settings"
+                        title={translate("Voice settings")}
+                        aria-label={translate("Voice settings")}
                     >
                         <Settings2 className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -66,22 +65,19 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                     aria-labelledby="wakeSettingsTitle"
                 >
                     <h2 id="wakeSettingsTitle" className="wake-settings-title">
-                        Voice settings
-                    </h2>
+                        {translate("Voice settings")}</h2>
                     <label className="wake-settings-option">
                         <input type="checkbox" id="wakeWordEnabled" />
-                        <span>Enable "Hey Chatbot"</span>
+                        <span>{translate("Enable \"Hey Chatbot\"")}</span>
                     </label>
                     <p className="wake-settings-note">
-                        Say "Hey Chatbot" to open the assistant.
-                    </p>
+                        {translate("Say \"Hey Chatbot\" to open the assistant.")}</p>
                     <button
                         id="testWakeWord"
                         type="button"
                         className="ui-button ui-button-primary"
                     >
-                        Test microphone
-                    </button>
+                        {translate("Test microphone")}</button>
                     <div
                         id="micTestResult"
                         className="wake-settings-result"
@@ -94,7 +90,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
             <div
                 id="chatbotBox"
                 role="dialog"
-                aria-label="ATIERAbot assistant"
+                aria-label={translate("ATIERAbot assistant")}
                 aria-hidden="true"
                 inert
                 className="overflow-hidden"
@@ -106,14 +102,14 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                             alt=""
                             className="h-8 w-8 object-contain"
                         />
-                        <span className="text-sm font-medium">ATIERAbot</span>
+                        <span className="text-sm font-medium">{translate("ATIERAbot")}</span>
                     </div>
                     <div className="chatbot-controls flex gap-2">
                         <a
                             href={data.helpPath}
                             className="chatbot-tool ui-icon-button"
-                            title="Help"
-                            aria-label="Assistant help"
+                            title={translate("Help")}
+                            aria-label={translate("Assistant help")}
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -122,8 +118,8 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="zoomBtn"
                             type="button"
-                            aria-label="Expand assistant"
-                            title="Expand assistant"
+                            aria-label={translate("Expand assistant")}
+                            title={translate("Expand assistant")}
                             aria-controls="chatbotBox"
                             aria-pressed="false"
                             className="chatbot-tool ui-icon-button"
@@ -133,7 +129,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="closeBtnMobile"
                             type="button"
-                            aria-label="Close assistant"
+                            aria-label={translate("Close assistant")}
                             className="chatbot-tool ui-icon-button mobile-close-btn"
                         >
                             <svg
@@ -154,7 +150,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="closeBtn"
                             type="button"
-                            aria-label="Close assistant"
+                            aria-label={translate("Close assistant")}
                             className="chatbot-tool ui-icon-button desktop-close-btn"
                         >
                             <X aria-hidden="true" />
@@ -168,33 +164,21 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         color: 'var(--muted)',
                         borderBottom: '1px solid var(--border)',
                     }}
-                    aria-label="Chatbot access scope"
+                    aria-label={translate("Chatbot access scope")}
                 >
                     {data.roleLabel}
                 </div>
                 <details className="chatbot-privacy px-4 py-2 text-xs">
-                    <summary>AI assistant · how your data is used</summary>
+                    <summary>{translate("AI assistant · how your data is used")}</summary>
                     <p>
-                        Answers come from live hotel, restaurant, inventory,
-                        finance, fleet, admin and employee records and guides,
-                        limited to what your role can see. Some answers are
-                        written by an AI service (Groq), which receives your
-                        question and only the records needed to answer it, never
-                        passwords, salary, claim amounts or contact details.
-                    </p>
+                        {translate("Answers come from live hotel, restaurant, inventory, finance, fleet, admin and employee records and guides, limited to what your role can see. Some answers are written by an AI service (Groq), which receives your question and only the records needed to answer it, never passwords, salary, claim amounts or contact details.")}</p>
                     <p>
-                        AI can make mistakes: check important answers on the
-                        linked page. The assistant never decides or saves
-                        anything by itself; changes are applied only when you
-                        select Confirm. Do not type sensitive personal or
-                        medical details. Ask "how is my data used?" to learn
-                        more.
-                    </p>
+                        {translate("AI can make mistakes: check important answers on the linked page. The assistant never decides or saves anything by itself; changes are applied only when you select Confirm. Do not type sensitive personal or medical details. Ask \"how is my data used?\" to learn more.")}</p>
                 </details>
                 <div className="chatbot-shortcuts">
                     <div
                         className="chatbot-quick-actions"
-                        aria-label="Common questions"
+                        aria-label={translate("Common questions")}
                     >
                         {data.shortcuts.slice(0, 3).map((shortcut) => (
                             <button
@@ -213,13 +197,12 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                             aria-controls="chatMoreQuestions"
                             aria-expanded="false"
                         >
-                            More
-                        </button>
+                            {translate("More")}</button>
                     </div>
                     <div
                         id="chatMoreQuestions"
                         className="chatbot-more-actions"
-                        aria-label="More questions"
+                        aria-label={translate("More questions")}
                         hidden
                     >
                         {data.shortcuts.slice(3).map((shortcut) => (
@@ -240,7 +223,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                 <div
                     id="chatContent"
                     role="log"
-                    aria-label="Conversation"
+                    aria-label={translate("Conversation")}
                     aria-live="polite"
                     aria-relevant="additions"
                     className="flex flex-1 flex-col gap-2 overflow-y-auto p-4"
@@ -252,32 +235,30 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         type="button"
                         className="ui-action ui-button-secondary"
                     >
-                        Retry question
-                    </button>
+                        {translate("Retry question")}</button>
                     <button
                         id="chatCancelRetryBtn"
                         type="button"
                         className="ui-action ui-button-secondary"
                         hidden
                     >
-                        Cancel automatic retry
-                    </button>
+                        {translate("Cancel automatic retry")}</button>
                 </div>
 
                 <div className="chatbot-composer relative flex items-center gap-2 border-t p-3">
                     <input
                         id="userInput"
                         type="text"
-                        aria-label="Your question"
-                        placeholder="Ask ATIERAbot…"
+                        aria-label={translate("Your question")}
+                        placeholder={translate("Ask ATIERAbot…")}
                         className="ui-input flex-1"
                     />
                     <button
                         id="voiceBtn"
                         type="button"
-                        aria-label="Speak your question"
+                        aria-label={translate("Speak your question")}
                         className="ui-icon-button relative"
-                        title="Click to talk"
+                        title={translate("Click to talk")}
                     >
                         <Mic aria-hidden="true" />
                         <span
@@ -290,8 +271,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         type="button"
                         className="ui-button ui-button-primary"
                     >
-                        Send
-                    </button>
+                        {translate("Send")}</button>
                     <ul
                         id="commandList"
                         className="absolute bottom-full left-0 z-10 mb-1 hidden w-full overflow-hidden rounded-lg border"

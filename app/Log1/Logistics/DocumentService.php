@@ -25,9 +25,7 @@ final class DocumentService
 
     private ?string $departmentId = null;
 
-    public function __construct(private UploadStore $uploads, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private UploadStore $uploads, private AuditTrail $audit) {}
 
     /** The same service limited to one department's documents (null: every department). */
     public function forDepartment(?string $departmentId): self
@@ -62,12 +60,12 @@ final class DocumentService
     /** One document, if the user's scope allows it. */
     public function find(string $type, string $id): ?array
     {
-        if (!isset(self::TYPES[$type])) {
+        if (! isset(self::TYPES[$type])) {
             return null;
         }
         [$where, $params] = $this->scope();
 
-        return Db::one('SELECT * FROM (' . self::union() . ") d WHERE d.doc_type = ? AND d.doc_id = ? AND $where", [$type, $id, ...$params]);
+        return Db::one('SELECT * FROM ('.self::union().") d WHERE d.doc_type = ? AND d.doc_id = ? AND $where", [$type, $id, ...$params]);
     }
 
     /** A document by its exact number (links from PR and PO pages). */
@@ -75,7 +73,7 @@ final class DocumentService
     {
         [$where, $params] = $this->scope();
 
-        return Db::one('SELECT * FROM (' . self::union() . ") d WHERE d.doc_no = ? AND $where", [$no, ...$params]);
+        return Db::one('SELECT * FROM ('.self::union().") d WHERE d.doc_no = ? AND $where", [$no, ...$params]);
     }
 
     /** The purchasing chain around a document: PR, PO(s), receiving reports, bills, vouchers. */
@@ -102,7 +100,7 @@ final class DocumentService
                 return [];
         }
         $poIds = array_values(array_filter($poIds));
-        if (!$prId && $poIds) {
+        if (! $prId && $poIds) {
             $prId = Db::val('SELECT pr_id FROM purchase_orders WHERE po_id = ?', [$poIds[0]]);
         }
         $chain = [];
@@ -140,7 +138,7 @@ final class DocumentService
     public function download(string $attachmentId): ?array
     {
         $file = Db::one('SELECT * FROM log_attachments WHERE attachment_id = ?', [$attachmentId]);
-        if (!$file || !$this->find($file['ref_type'], $file['ref_id'])) {
+        if (! $file || ! $this->find($file['ref_type'], $file['ref_id'])) {
             return null;
         }
         $path = $this->uploads->resolve($file['file_path']);
@@ -152,10 +150,10 @@ final class DocumentService
     /** Stores an uploaded file on the document, optionally filing it in ADM records; returns true when filed there. */
     public function attach(array $doc, string $title, ?UploadedFile $upload, bool $fileInRecords, array $me): bool
     {
-        if (!$upload) {
-            throw new RuleViolation('Choose a file to upload.');
+        if (! $upload) {
+            throw new RuleViolation(__('Choose a file to upload.'));
         }
-        $title = mb_substr($title, 0, 200) ?: self::TYPES[$doc['doc_type']] . ' ' . $doc['doc_no'];
+        $title = mb_substr($title, 0, 200) ?: self::TYPES[$doc['doc_type']].' '.$doc['doc_no'];
         $path = $this->uploads->store($upload, 'logistics', ['pdf', 'jpg', 'jpeg', 'png', 'docx'], 10485760);
         $original = mb_substr($upload->getClientOriginalName() ?: 'file', 0, 255);
         $size = (int) $upload->getSize();
@@ -167,7 +165,7 @@ final class DocumentService
                     Db::exec(
                         "INSERT INTO records_documents (document_id, title, category, description, department_id, access, retention_years, created_by)
                              VALUES (?, ?, 'Form', ?, ?, 'Department', 10, ?)",
-                        [$recordId, mb_substr($doc['doc_no'] . ' · ' . $title, 0, 200), 'Filed from LOG1 ' . self::TYPES[$doc['doc_type']], $doc['department_id'], $me['user_id']],
+                        [$recordId, mb_substr($doc['doc_no'].' · '.$title, 0, 200), 'Filed from LOG1 '.self::TYPES[$doc['doc_type']], $doc['department_id'], $me['user_id']],
                     );
                     Db::exec(
                         'INSERT INTO records_versions (version_id, document_id, version_no, file_path, original_name, file_size, note, uploaded_by, uploaded_by_name) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)',
@@ -206,7 +204,7 @@ final class DocumentService
         }
 
         return Db::all('SELECT d.*, dep.name AS department_name, (SELECT COUNT(*) FROM log_attachments a WHERE a.ref_type = d.doc_type AND a.ref_id = d.doc_id) AS files
-                          FROM (' . self::union() . ') d LEFT JOIN departments dep ON dep.department_id = d.department_id
-                         WHERE ' . implode(' AND ', $filters) . ' ORDER BY d.doc_date DESC', $filterParams);
+                          FROM ('.self::union().') d LEFT JOIN departments dep ON dep.department_id = d.department_id
+                         WHERE '.implode(' AND ', $filters).' ORDER BY d.doc_date DESC', $filterParams);
     }
 }

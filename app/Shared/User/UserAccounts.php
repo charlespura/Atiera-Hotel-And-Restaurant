@@ -130,46 +130,46 @@ final class UserAccounts
     {
         $scope = $this->creatorScope($creator);
         if ($scope === null) {
-            throw new RuleViolation('You do not have permission to create accounts.');
+            throw new RuleViolation(__('You do not have permission to create accounts.'));
         }
         $employee = Db::one('SELECT e.*, d.code AS department_code FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?',
             [(string) ($input['employee_id'] ?? '')]);
         if (! $employee) {
-            throw new RuleViolation('Choose an employee from the list.', field: 'employee_id');
+            throw new RuleViolation(__('Choose an employee from the list.'), field: 'employee_id');
         }
         $name = trim($employee['first_name'].' '.$employee['last_name']);
         if (! empty($employee['user_id'])) {
-            throw new RuleViolation($name.' already has an account.');
+            throw new RuleViolation(__(':value1 already has an account.', ['value1' => $name]));
         }
         if ((int) ($employee['status'] ?? 1) === 4) {
-            throw new RuleViolation($name.' is no longer employed.');
+            throw new RuleViolation(__(':value1 is no longer employed.', ['value1' => $name]));
         }
         if ($scope === 'department' && (string) $employee['department_id'] !== (string) (Me::of($creator)['department_id'] ?? '')) {
-            throw new RuleViolation('You can only create accounts for your own department.');
+            throw new RuleViolation(__('You can only create accounts for your own department.'));
         }
         $username = strtolower(trim((string) ($input['username'] ?? '')));
         if (! preg_match('/^[a-z0-9][a-z0-9._-]{2,31}$/', $username)) {
-            throw new RuleViolation('Username: 3 to 32 letters, numbers, dots, dashes or underscores.', field: 'username');
+            throw new RuleViolation(__('Username: 3 to 32 letters, numbers, dots, dashes or underscores.'), field: 'username');
         }
         if (Db::val('SELECT 1 FROM users WHERE username = ?', [$username])) {
-            throw new RuleViolation('The username '.$username.' is taken. Try '.$this->suggestUsername($employee['first_name'], $employee['last_name']).'.', field: 'username');
+            throw new RuleViolation(__('The username :value1 is taken. Try :value2.', ['value1' => $username, 'value2' => $this->suggestUsername($employee['first_name'], $employee['last_name'])]), field: 'username');
         }
         $email = strtolower(trim((string) ($input['email'] ?? '')));
         if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address, or leave it empty to give a one-time password.');
+            throw new RuleViolation(__('Enter a valid email address, or leave it empty to give a one-time password.'));
         }
         if ($email !== '' && Db::val('SELECT 1 FROM users WHERE email = ?', [$email])) {
-            throw new RuleViolation('Another account already uses '.$email.'.', field: 'email');
+            throw new RuleViolation(__('Another account already uses :value1.', ['value1' => $email]), field: 'email');
         }
         $method = ($input['method'] ?? 'invite') === 'otp' || $email === '' ? 'otp' : 'invite';
         $roles = $this->roles($creator);
         $roleIds = array_values(array_unique(array_filter(array_map('strval', (array) ($input['role_ids'] ?? [])))));
         if (! $roleIds) {
-            throw new RuleViolation('Choose at least one role.', field: 'role_ids');
+            throw new RuleViolation(__('Choose at least one role.'), field: 'role_ids');
         }
         foreach ($roleIds as $roleId) {
             if (! isset($roles[$roleId])) {
-                throw new RuleViolation('One of the roles no longer exists. Reload the page.', field: 'role_ids');
+                throw new RuleViolation(__('One of the roles no longer exists. Reload the page.'), field: 'role_ids');
             }
             if ($roles[$roleId]['blocked']) {
                 throw new RuleViolation($roles[$roleId]['name'].': '.$roles[$roleId]['blocked']);
@@ -188,7 +188,7 @@ final class UserAccounts
             }
             // Two people may create an account for the same employee at once: only one can link it.
             if (Db::exec('UPDATE employees SET user_id = ? WHERE employee_id = ? AND user_id IS NULL', [$userId, $employee['employee_id']]) !== 1) {
-                throw new RuleViolation(trim($employee['first_name'].' '.$employee['last_name']).' already has an account.');
+                throw new RuleViolation(__(':value1 already has an account.', ['value1' => trim($employee['first_name'].' '.$employee['last_name'])]));
             }
         });
         $roleNames = array_map(static fn (string $id): string => (string) $roles[$id]['name'], $roleIds);
@@ -217,10 +217,10 @@ final class UserAccounts
     {
         $user = Db::one('SELECT u.user_id, u.username, u.email, u.is_active, p.first_name FROM users u LEFT JOIN user_profiles p ON p.user_id = u.user_id WHERE u.user_id = ?', [$userId]);
         if (! $user || ! (int) $user['is_active']) {
-            throw new RuleViolation('This account is turned off. Turn it on first.');
+            throw new RuleViolation(__('This account is turned off. Turn it on first.'));
         }
         if (empty($user['email'])) {
-            throw new RuleViolation('This account has no email. Give a one-time password instead.');
+            throw new RuleViolation(__('This account has no email. Give a one-time password instead.'));
         }
         $token = bin2hex(random_bytes(32));
         Db::tx(function () use ($userId, $token): void {
@@ -247,7 +247,7 @@ final class UserAccounts
     {
         $user = Db::one('SELECT user_id, username, is_active FROM users WHERE user_id = ?', [$userId]);
         if (! $user || ! (int) $user['is_active']) {
-            throw new RuleViolation('This account is turned off. Turn it on first.');
+            throw new RuleViolation(__('This account is turned off. Turn it on first.'));
         }
         $password = self::oneTimePassword();
         Db::tx(function () use ($userId, $password): void {

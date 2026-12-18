@@ -36,7 +36,7 @@ final class NewController
         if ($this->text($request, 'id') !== '') {
             $editing = $diagnostics->request($this->text($request, 'id'));
             if (! $editing || ! $diagnostics->isMine($user, $editing) || $editing['status'] !== Diagnostics::RETURNED) {
-                return redirect('/hr4/diagnostics/requests')->with('warning', 'Only your own returned request can be edited.');
+                return redirect('/hr4/diagnostics/requests')->with('warning', __('Only your own returned request can be edited.'));
             }
         }
         $open = $profile && ! $editing ? $requests->openRequest($profile['employee_id']) : null;
@@ -49,7 +49,7 @@ final class NewController
                     $this->text($request, 'mobile'), $this->text($request, 'email'), $user);
 
                 return redirect('/hr4/diagnostics/requests?id='.rawurlencode($id))
-                    ->with('success', ($editing ? 'Request resubmitted' : 'Request submitted').': '.$ref.'. HR will review it; you will be notified.');
+                    ->with('success', __(':value1: :value2. HR will review it; you will be notified.', ['value1' => $editing ? 'Request resubmitted' : 'Request submitted', 'value2' => $ref]));
             } catch (RuleViolation $error) {
                 return redirect(self::BASE.($editing ? '?id='.rawurlencode($editing['request_id']) : ''))
                     ->with('danger', $error->getMessage())

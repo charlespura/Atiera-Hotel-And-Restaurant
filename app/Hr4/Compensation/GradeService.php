@@ -13,7 +13,7 @@ final class GradeService
     public function save(string $gradeId, string $code, string $name, float $min, float $max): void
     {
         if ($code === '' || $name === '' || $min <= 0 || $max < $min) {
-            throw new RuleViolation('Enter a code, name and a valid salary range.');
+            throw new RuleViolation(__('Enter a code, name and a valid salary range.'));
         }
         if ($gradeId !== '') {
             Db::exec('UPDATE salary_grades SET code = ?, name = ?, min_salary = ?, max_salary = ? WHERE grade_id = ?', [$code, $name, $min, $max, $gradeId]);

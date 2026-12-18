@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head } from "@inertiajs/react";
 
 type Props = { stack: { title: string; items: string[] }[] };
@@ -6,16 +7,13 @@ type Props = { stack: { title: string; items: string[] }[] };
 export default function Technology({ stack }: Props) {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-100 px-4 py-10 text-slate-900 dark:from-slate-950 dark:to-blue-950 dark:text-slate-100">
-            <Head title="Skills and Technologies" />
+            <Head title={translate("Skills and Technologies")} />
             <main className="mx-auto max-w-5xl space-y-6">
                 <header className="text-center">
                     <h1 className="text-3xl font-bold">
-                        Skills and Technologies
-                    </h1>
+                        {translate("Skills and Technologies")}</h1>
                     <p className="mt-2 text-slate-600 dark:text-slate-400">
-                        What the ATIERA Hotel &amp; Restaurant system is built
-                        with.
-                    </p>
+                        {translate("What the ATIERA Hotel & Restaurant system is built with.")}</p>
                 </header>
                 <div className="grid gap-4 md:grid-cols-2">
                     {stack.map((group) => (

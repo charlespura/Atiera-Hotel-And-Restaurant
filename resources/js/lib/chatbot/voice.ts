@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import type { ChatbotContext } from './context';
 
 /** Speaking a question with the microphone button (or after the wake word). */
@@ -69,7 +70,7 @@ export function createManualVoice(ctx: ChatbotContext) {
     function startManualVoice() {
         if (!manualRecognition) {
             if (!initManualVoice()) {
-                alert('Voice input not supported');
+                alert(translate("Voice input not supported"));
                 return;
             }
         }

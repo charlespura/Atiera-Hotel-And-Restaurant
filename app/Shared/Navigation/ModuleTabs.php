@@ -481,7 +481,9 @@ final class ModuleTabs
     /** The module's display name ("Shift & Schedule"), or null. */
     public function moduleLabel(string $module): ?string
     {
-        return $this->catalog()[$module][0] ?? null;
+        $label = $this->catalog()[$module][0] ?? null;
+
+        return $label === null ? null : Shell::say($label);
     }
 
     /**
@@ -560,6 +562,6 @@ final class ModuleTabs
 
     private function label(array $tab): string
     {
-        return $tab[1] instanceof \Closure ? (string) ($tab[1])() : (string) $tab[1];
+        return Shell::say($tab[1] instanceof \Closure ? (string) ($tab[1])() : (string) $tab[1]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Hr3\Claims;
 
+use App\Exceptions\RuleViolation;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
@@ -16,9 +17,10 @@ final class ClaimWorkflow
 {
     public function hr3c_claim(?string $claimId): ?array
     {
-        if (!$claimId) {
+        if (! $claimId) {
             return null;
         }
+
         return Db::one("SELECT c.*, e.department_id, e.user_id AS employee_user_id, CONCAT(e.first_name, ' ', e.last_name) AS employee_name
                      FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.claim_id = ?", [$claimId]);
     }
@@ -32,6 +34,7 @@ final class ClaimWorkflow
     public function hr3c_can_view(array $claim): bool
     {
         $target = ['employee_id' => $claim['employee_id'], 'department_id' => $claim['department_id']];
+
         return $this->hr3c_is_owner($claim) || $this->can('claims.approve', $target) || $this->can('claims.pay', $target) || $this->can('claims.view', $target);
     }
 
@@ -61,7 +64,7 @@ final class ClaimWorkflow
      */
     public static function newReference(?callable $draw = null): string
     {
-        $draw ??= static fn (): string => 'CL' . date('YmdHis') . random_int(100, 999);
+        $draw ??= static fn (): string => 'CL'.date('YmdHis').random_int(100, 999);
         for ($try = 0; $try < 50; $try++) {
             $reference = $draw();
             if (Db::val('SELECT 1 FROM claims WHERE reference_id = ?', [$reference]) === null) {
@@ -75,18 +78,19 @@ final class ClaimWorkflow
     public function hr3c_create(string $employeeId, ?string $eventTypeId, string $currency, string $remarks): array
     {
         $employee = $this->person($employeeId);
-        if (!$employee) {
-            return ['ok' => false, 'message' => 'Choose an employee.'];
+        if (! $employee) {
+            return ['ok' => false, 'message' => __('Choose an employee.')];
         }
         if ((string) $employee['employee_id'] !== $this->employeeId() && $this->scope('claims.approve') !== 'all') {
-            return ['ok' => false, 'message' => 'You can create claims only for yourself.'];
+            return ['ok' => false, 'message' => __('You can create claims only for yourself.')];
         }
         $currency = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $currency) ?: 'PHP', 0, 3));
         $id = uniqid('claim_');
         $reference = self::newReference();
         Db::exec("INSERT INTO claims (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks, created_at, updated_at)
              VALUES (?, ?, ?, ?, 'Initiated', ?, ?, NOW(), NOW())", [$id, $employee['employee_id'], $reference, $eventTypeId ?: null, $currency, trim($remarks)]);
-        return ['ok' => true, 'message' => 'Claim draft created. Add the expenses and receipts, then submit it.', 'claim_id' => $id];
+
+        return ['ok' => true, 'message' => __('Claim draft created. Add the expenses and receipts, then submit it.'), 'claim_id' => $id];
     }
 
     /** Errors of one expense line (date window, amount, type limit, duplicate). */
@@ -94,7 +98,7 @@ final class ClaimWorkflow
     {
         $errors = [];
         $days = (int) app(Settings::class)->get('claim_filing_days', 60);
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
             $errors['expense_date'] = 'Enter the date of the expense.';
         } elseif ($date > date('Y-m-d')) {
             $errors['expense_date'] = 'An expense cannot be in the future.';
@@ -105,24 +109,25 @@ final class ClaimWorkflow
             $errors['amount'] = 'The amount must be more than zero.';
         }
         $type = $typeId ? Db::one('SELECT expense_name, is_active, max_amount FROM claim_expense_types WHERE expense_type_id = ?', [$typeId]) : null;
-        if (!$type || !(int) $type['is_active']) {
+        if (! $type || ! (int) $type['is_active']) {
             $errors['expense_type_id'] = 'Choose an active expense type.';
         } elseif ($type['max_amount'] !== null && $amount > (float) $type['max_amount']) {
-            $errors['amount'] = $type['expense_name'] . ' is up to ' . $this->money($type['max_amount']) . ' per expense.';
+            $errors['amount'] = $type['expense_name'].' is up to '.$this->money($type['max_amount']).' per expense.';
         }
-        if (!$errors && Db::val("SELECT 1 FROM claim_expenses x JOIN claims c ON c.claim_id = x.claim_id
+        if (! $errors && Db::val("SELECT 1 FROM claim_expenses x JOIN claims c ON c.claim_id = x.claim_id
                              WHERE c.employee_id = ? AND c.status NOT IN ('Rejected', 'Cancelled') AND x.expense_type_id = ? AND x.expense_date = ?
                                AND x.amount = ? AND x.expense_id <> ? LIMIT 1", [$claim['employee_id'], $typeId, $date, $amount, $ignoreExpenseId ?? ''])) {
             $errors['amount'] = 'The same expense (type, date and amount) is already in another claim.';
         }
+
         return $errors;
     }
 
     public function hr3c_add_expense(string $claimId, ?string $typeId, string $date, string $note, float $amount): array
     {
         $claim = $this->hr3c_claim($claimId);
-        if (!$claim || !$this->hr3c_can_edit($claim)) {
-            return ['ok' => false, 'message' => $claim && !in_array($claim['status'], ['Initiated'], true)
+        if (! $claim || ! $this->hr3c_can_edit($claim)) {
+            return ['ok' => false, 'message' => $claim && ! in_array($claim['status'], ['Initiated'], true)
                 ? 'Only a draft can change. A submitted claim is locked; the approver can return it to you for changes.' : 'Claim not found.'];
         }
         $errors = $this->hr3c_expense_errors($claim, $typeId, $date, $amount);
@@ -133,44 +138,46 @@ final class ClaimWorkflow
             'INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount) VALUES (?, ?, ?, ?, ?, ?)',
             [uniqid('exp_'), $claimId, $typeId, $date, trim($note), round($amount, 2)]
         );
-        return ['ok' => true, 'message' => 'Expense added.'];
+
+        return ['ok' => true, 'message' => __('Expense added.')];
     }
 
     /** Add a receipt to a draft: PDF, JPG or PNG up to 5 MB, stored privately (app/Hr3/files.php). */
     public function hr3c_add_attachment(string $claimId, UploadedFile $file, string $description): array
     {
         $claim = $this->hr3c_claim($claimId);
-        if (!$claim || !$this->hr3c_can_edit($claim)) {
-            return ['ok' => false, 'message' => 'Receipts can be added only to a draft claim of yours. A submitted claim is locked; the approver can return it for changes.'];
+        if (! $claim || ! $this->hr3c_can_edit($claim)) {
+            return ['ok' => false, 'message' => __('Receipts can be added only to a draft claim of yours. A submitted claim is locked; the approver can return it for changes.')];
         }
         try {
             $size = (int) $file->getSize();
             $mime = $file->getMimeType();
             $name = mb_substr(preg_replace('/[^\pL\pN ._()-]/u', '_', basename($file->getClientOriginalName())), 0, 200);
             $stored = app(UploadStore::class)->store($file, 'claims', ['pdf', 'jpg', 'jpeg', 'png']);
-        } catch (\App\Exceptions\RuleViolation $error) {
+        } catch (RuleViolation $error) {
             return ['ok' => false, 'message' => $error->getMessage(), 'errors' => ['file' => $error->getMessage()]];
         }
         Db::exec(
             'INSERT INTO claim_attachments (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by) VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)',
             [$claimId, $name, $mime, $size, mb_substr(trim($description), 0, 255), 'private:'.$stored, $this->employeeId() ?: null]
         );
-        return ['ok' => true, 'message' => 'Receipt uploaded.'];
+
+        return ['ok' => true, 'message' => __('Receipt uploaded.')];
     }
 
     /** Submit a draft: every check in the header, then Submitted (or Endorsed when nobody in the department endorses). */
     public function hr3c_submit(string $claimId): array
     {
         $claim = $this->hr3c_claim($claimId);
-        if (!$claim || !($this->hr3c_is_owner($claim) || $this->scope('claims.approve') === 'all')) {
-            return ['ok' => false, 'message' => 'Claim not found.'];
+        if (! $claim || ! ($this->hr3c_is_owner($claim) || $this->scope('claims.approve') === 'all')) {
+            return ['ok' => false, 'message' => __('Claim not found.')];
         }
         if ($claim['status'] !== 'Initiated') {
-            return ['ok' => false, 'message' => 'This claim was already ' . strtolower($claim['status']) . '.'];
+            return ['ok' => false, 'message' => 'This claim was already '.strtolower($claim['status']).'.'];
         }
         $lines = Db::all('SELECT x.*, t.receipt_required, t.expense_name FROM claim_expenses x LEFT JOIN claim_expense_types t ON t.expense_type_id = x.expense_type_id WHERE x.claim_id = ?', [$claimId]);
-        if (!$lines) {
-            return ['ok' => false, 'message' => 'Add at least one expense before submitting.'];
+        if (! $lines) {
+            return ['ok' => false, 'message' => __('Add at least one expense before submitting.')];
         }
         $errors = [];
         $total = 0.0;
@@ -179,13 +186,13 @@ final class ClaimWorkflow
             $total += (float) $line['amount'];
             $needsReceipt = $needsReceipt || (int) ($line['receipt_required'] ?? 1) === 1;
             foreach ($this->hr3c_expense_errors($claim, $line['expense_type_id'], (string) $line['expense_date'], (float) $line['amount'], $line['expense_id']) as $e) {
-                $errors[] = ($line['expense_name'] ?? 'Expense') . ' (' . $line['expense_date'] . '): ' . $e;
+                $errors[] = ($line['expense_name'] ?? 'Expense').' ('.$line['expense_date'].'): '.$e;
             }
         }
         if ($total <= 0) {
             $errors[] = 'The total must be more than zero.';
         }
-        if ($needsReceipt && !Db::val('SELECT 1 FROM claim_attachments WHERE claim_id = ? LIMIT 1', [$claimId])) {
+        if ($needsReceipt && ! Db::val('SELECT 1 FROM claim_attachments WHERE claim_id = ? LIMIT 1', [$claimId])) {
             $errors[] = 'Attach the receipt(s) before submitting.';
         }
         if ($errors) {
@@ -196,12 +203,13 @@ final class ClaimWorkflow
             "UPDATE claims SET status = ?, submitted_at = NOW(), return_note = NULL, updated_at = NOW() WHERE claim_id = ? AND status = 'Initiated'",
             [$direct ? 'Endorsed' : 'Submitted', $claimId]
         );
-        $this->record('claims.claim.submit', ['description' => 'Submitted claim ' . $claim['reference_id'] . ' (' . $this->money($total) . ')', 'details' => ['claim_id' => $claimId, 'total' => $total, 'direct_to_finance' => $direct]]);
+        $this->record('claims.claim.submit', ['description' => 'Submitted claim '.$claim['reference_id'].' ('.$this->money($total).')', 'details' => ['claim_id' => $claimId, 'total' => $total, 'direct_to_finance' => $direct]]);
         if ($direct) {
             $this->hr3c_notify_final($claimId, $claim, 'submitted');
         } else {
             $this->notifySubmitted($claimId); // the department approvers
         }
+
         return ['ok' => true, 'message' => $direct ? 'Claim submitted. It goes straight to Finance for approval (no other approver in your department).'
             : 'Claim submitted to your manager. It is now locked.'];
     }
@@ -216,7 +224,7 @@ final class ClaimWorkflow
             'claims',
             $claimId,
             'Claim to approve',
-            $claim['employee_name'] . "'s claim " . $claim['reference_id'] . ($how === 'endorsed' ? ' was endorsed by the department manager' : ' was submitted') . ' and waits for your approval.'
+            $claim['employee_name']."'s claim ".$claim['reference_id'].($how === 'endorsed' ? ' was endorsed by the department manager' : ' was submitted').' and waits for your approval.'
         );
 
     }
@@ -228,11 +236,11 @@ final class ClaimWorkflow
     public function hr3c_decide(string $claimId, string $action, string $note = ''): array
     {
         $claim = $this->hr3c_claim($claimId);
-        if (!$claim) {
-            return ['ok' => false, 'message' => 'Claim not found.'];
+        if (! $claim) {
+            return ['ok' => false, 'message' => __('Claim not found.')];
         }
         $target = ['employee_id' => $claim['employee_id'], 'department_id' => $claim['department_id']];
-        if (!$this->canDecide('claims.approve', $target)) {
+        if (! $this->canDecide('claims.approve', $target)) {
             return ['ok' => false, 'message' => $this->hr3c_is_owner($claim) ? 'You cannot decide your own claim.' : 'Only the approvers of this employee can decide this claim.'];
         }
         $note = trim($note);
@@ -240,7 +248,7 @@ final class ClaimWorkflow
         switch ($action) {
             case 'endorse':
                 if ($claim['status'] !== 'Submitted') {
-                    return ['ok' => false, 'message' => 'Only a submitted claim can be endorsed.'];
+                    return ['ok' => false, 'message' => __('Only a submitted claim can be endorsed.')];
                 }
                 Db::exec("UPDATE claims SET status = 'Endorsed', endorsed_by = ?, endorsed_at = NOW(), updated_at = NOW() WHERE claim_id = ? AND status = 'Submitted'", [$me, $claimId]);
                 $this->hr3c_notify_final($claimId, $claim, 'endorsed');
@@ -251,10 +259,10 @@ final class ClaimWorkflow
                     return ['ok' => false, 'message' => $claim['status'] === 'Submitted' ? 'The department manager endorses it first.' : 'Only an endorsed claim can be approved.'];
                 }
                 if ($this->scope('claims.approve') !== 'all') {
-                    return ['ok' => false, 'message' => 'Final approval is for Finance or Admin.'];
+                    return ['ok' => false, 'message' => __('Final approval is for Finance or Admin.')];
                 }
                 if ((string) $claim['endorsed_by'] !== '' && (string) $claim['endorsed_by'] === $me) {
-                    return ['ok' => false, 'message' => 'You endorsed this claim: another approver gives the final approval.'];
+                    return ['ok' => false, 'message' => __('You endorsed this claim: another approver gives the final approval.')];
                 }
                 Db::exec("UPDATE claims SET status = 'Approved', approved_by = ?, approved_at = NOW(), updated_at = NOW() WHERE claim_id = ? AND status = 'Endorsed'", [$me, $claimId]);
 
@@ -264,11 +272,11 @@ final class ClaimWorkflow
                 break;
             case 'return':
             case 'reject':
-                if (!in_array($claim['status'], ['Submitted', 'Endorsed'], true)) {
-                    return ['ok' => false, 'message' => 'Only a submitted or endorsed claim can be ' . ($action === 'return' ? 'returned.' : 'rejected.')];
+                if (! in_array($claim['status'], ['Submitted', 'Endorsed'], true)) {
+                    return ['ok' => false, 'message' => 'Only a submitted or endorsed claim can be '.($action === 'return' ? 'returned.' : 'rejected.')];
                 }
                 if ($note === '') {
-                    return ['ok' => false, 'message' => 'Give the reason.'];
+                    return ['ok' => false, 'message' => __('Give the reason.')];
                 }
                 if ($action === 'return') {
                     Db::exec(
@@ -281,7 +289,7 @@ final class ClaimWorkflow
                         'claims',
                         $claimId,
                         'Claim returned for changes',
-                        'Your claim ' . $claim['reference_id'] . ' was returned to you: ' . $note . ' Change it and submit it again.',
+                        'Your claim '.$claim['reference_id'].' was returned to you: '.$note.' Change it and submit it again.',
                         ['action' => true]
                     );
 
@@ -298,10 +306,11 @@ final class ClaimWorkflow
                 }
                 break;
             default:
-                return ['ok' => false, 'message' => 'Choose a decision.'];
+                return ['ok' => false, 'message' => __('Choose a decision.')];
         }
-        $this->record('claims.claim.' . $action, ['description' => ucfirst($action) . ' claim ' . $claim['reference_id'] . ' of ' . $claim['employee_name'],
+        $this->record('claims.claim.'.$action, ['description' => ucfirst($action).' claim '.$claim['reference_id'].' of '.$claim['employee_name'],
             'details' => ['claim_id' => $claimId, 'note' => $note], 'before' => ['status' => $claim['status']]]);
+
         return ['ok' => true, 'message' => $message];
     }
 
@@ -309,31 +318,32 @@ final class ClaimWorkflow
     public function hr3c_cancel(string $claimId, string $reason): array
     {
         $claim = $this->hr3c_claim($claimId);
-        if (!$claim) {
-            return ['ok' => false, 'message' => 'Claim not found.'];
+        if (! $claim) {
+            return ['ok' => false, 'message' => __('Claim not found.')];
         }
         $reason = trim($reason);
         $allowed = $this->hr3c_is_owner($claim) ? ['Initiated', 'Submitted'] : ($this->scope('claims.approve') === 'all' ? ['Initiated', 'Submitted', 'Endorsed'] : []);
-        if (!$allowed) {
-            return ['ok' => false, 'message' => 'You cannot cancel this claim.'];
+        if (! $allowed) {
+            return ['ok' => false, 'message' => __('You cannot cancel this claim.')];
         }
-        if (!in_array($claim['status'], $allowed, true)) {
-            return ['ok' => false, 'message' => 'This claim is ' . strtolower($claim['status']) . ' and can no longer be cancelled.'];
+        if (! in_array($claim['status'], $allowed, true)) {
+            return ['ok' => false, 'message' => 'This claim is '.strtolower($claim['status']).' and can no longer be cancelled.'];
         }
         if ($reason === '') {
-            return ['ok' => false, 'message' => 'Give the reason for cancelling.'];
+            return ['ok' => false, 'message' => __('Give the reason for cancelling.')];
         }
         Db::exec(
             "UPDATE claims SET status = 'Cancelled', cancelled_by = ?, cancelled_reason = ?, cancelled_at = NOW(), updated_at = NOW() WHERE claim_id = ? AND status = ?",
             [$this->employeeId(), $reason, $claimId, $claim['status']]
         );
-        if (!$this->hr3c_is_owner($claim)) {
+        if (! $this->hr3c_is_owner($claim)) {
             $this->notifyDecided($claimId);
         } elseif ($claim['status'] === 'Submitted') {
             $this->notifyCancelled($claimId, $reason);
         }
-        $this->record('claims.claim.cancel', ['description' => 'Cancelled claim ' . $claim['reference_id'], 'details' => ['claim_id' => $claimId, 'reason' => $reason], 'before' => ['status' => $claim['status']]]);
-        return ['ok' => true, 'message' => 'Claim cancelled.'];
+        $this->record('claims.claim.cancel', ['description' => 'Cancelled claim '.$claim['reference_id'], 'details' => ['claim_id' => $claimId, 'reason' => $reason], 'before' => ['status' => $claim['status']]]);
+
+        return ['ok' => true, 'message' => __('Claim cancelled.')];
     }
 
     /** The decision buttons the signed-in person gets for a claim. */
@@ -359,9 +369,9 @@ final class ClaimWorkflow
             || ($this->scope('claims.approve') === 'all' && in_array($claim['status'], ['Initiated', 'Submitted', 'Endorsed'], true))) {
             $actions[] = 'cancel';
         }
+
         return $actions;
     }
-
 
     public function employeeId(): string
     {
@@ -412,6 +422,7 @@ final class ClaimWorkflow
     private function claimText(array $claim): string
     {
         $type = trim((string) ($claim['event_name'] ?? ''));
+
         return 'claim '.$claim['reference_id'].' for '.$this->money($claim['total_amount'], $claim['currency_code']).($type !== '' ? " ($type)" : '');
     }
 
@@ -422,16 +433,17 @@ final class ClaimWorkflow
             return '';
         }
         $text = mb_strimwidth($text, 0, 160, '…');
+
         return " $label: $text".(preg_match('/[.!?…]$/u', $text) ? '' : '.');
     }
 
     private function notifySubmitted(string $id): void
     {
         $claim = $this->hr3c_claim($id);
-        if (!$claim || $claim['status'] !== 'Submitted') {
+        if (! $claim || $claim['status'] !== 'Submitted') {
             return;
         }
-        $claim = array_merge($claim, (new ClaimService())->find($id));
+        $claim = array_merge($claim, (new ClaimService)->find($id));
         app(Notifier::class)->permission(
             'claims.approve',
             $claim['department_id'],
@@ -446,10 +458,10 @@ final class ClaimWorkflow
     private function notifyCancelled(string $id, string $reason): void
     {
         $claim = $this->hr3c_claim($id);
-        if (!$claim) {
+        if (! $claim) {
             return;
         }
-        $claim = array_merge($claim, (array) (new ClaimService())->find($id));
+        $claim = array_merge($claim, (array) (new ClaimService)->find($id));
         app(Notifier::class)->cancelled(
             'claims.approve',
             $claim['department_id'],
@@ -463,10 +475,10 @@ final class ClaimWorkflow
     private function notifyDecided(string $id, ?string $actor = null, ?string $reason = null): void
     {
         $claim = $this->hr3c_claim($id);
-        if (!$claim || !in_array($claim['status'], ['Approved', 'Rejected', 'Paid', 'Cancelled'], true)) {
+        if (! $claim || ! in_array($claim['status'], ['Approved', 'Rejected', 'Paid', 'Cancelled'], true)) {
             return;
         }
-        $claim = array_merge($claim, (new ClaimService())->find($id));
+        $claim = array_merge($claim, (new ClaimService)->find($id));
         $text = $this->claimText($claim);
         $reason = $this->note('Reason', $reason ?? $claim['cancelled_reason']);
         $inFin = strtoupper(trim((string) $claim['currency_code']) ?: 'PHP') === 'PHP' && (float) $claim['total_amount'] > 0;

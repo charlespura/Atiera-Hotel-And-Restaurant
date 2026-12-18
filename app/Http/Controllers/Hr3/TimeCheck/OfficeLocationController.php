@@ -51,7 +51,7 @@ final class OfficeLocationController
                         'delete' => $this->deleteLocation($request, $locations),
                         'revoke_kiosk' => $this->revokeKiosk($request, $locations),
                         'save_office_ips' => $this->saveNetwork($request, $locations),
-                        default => throw new RuleViolation('Choose a valid office location action.'),
+                        default => throw new RuleViolation(__('Choose a valid office location action.')),
                     };
                 }
 
@@ -106,7 +106,7 @@ final class OfficeLocationController
             || (! is_string($latitude) && ! is_int($latitude) && ! is_float($latitude))
             || (! is_string($longitude) && ! is_int($longitude) && ! is_float($longitude))
             || (! is_string($radius) && ! is_int($radius))) {
-            throw new RuleViolation('Enter an office name and valid GPS coordinates.');
+            throw new RuleViolation(__('Enter an office name and valid GPS coordinates.'));
         }
 
         return $locations->save((int) ($data['id'] ?? 0), [

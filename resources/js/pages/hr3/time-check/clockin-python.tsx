@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 import { memo, useEffect, useState } from 'react';
 import { mountClock } from '@/lib/face-clock-python';
@@ -16,7 +17,7 @@ const Screen = memo(function Screen() {
                         <img src="/picture/logo2.png" alt="" />
                         <div>
                             <strong>ATIERA</strong>
-                            <small>Time Clock · Face Recognition</small>
+                            <small>{translate("Time Clock · Face Recognition")}</small>
                         </div>
                     </div>
                     <div className="fk-top-actions">
@@ -24,18 +25,17 @@ const Screen = memo(function Screen() {
                             id="serviceChip"
                             className="fk-chip is-wait"
                             role="status"
-                            title="Python face service on this computer"
+                            title={translate("Python face service on this computer")}
                         >
                             <span id="serviceChipText">
-                                Checking face service…
-                            </span>
+                                {translate("Checking face service…")}</span>
                         </span>
                         <button
                             type="button"
                             className="fk-icon-btn"
                             data-theme-toggle
-                            aria-label="Switch light or dark mode"
-                            title="Light / dark mode"
+                            aria-label={translate("Switch light or dark mode")}
+                            title={translate("Light / dark mode")}
                         >
                             <svg
                                 viewBox="0 0 24 24"
@@ -53,8 +53,8 @@ const Screen = memo(function Screen() {
                             type="button"
                             id="fullscreenBtn"
                             className="fk-icon-btn"
-                            aria-label="Full screen"
-                            title="Full screen (kiosk)"
+                            aria-label={translate("Full screen")}
+                            title={translate("Full screen (kiosk)")}
                         >
                             <svg
                                 viewBox="0 0 24 24"
@@ -71,7 +71,7 @@ const Screen = memo(function Screen() {
                     </div>
                 </header>
                 <main className="fk-main">
-                    <section aria-label="Camera">
+                    <section aria-label={translate("Camera")}>
                         <div id="cameraBox" className="fk-camera">
                             <video
                                 id="video"
@@ -123,8 +123,7 @@ const Screen = memo(function Screen() {
                             >
                                 <span className="fk-spinner"></span>
                                 <span id="placeholderText">
-                                    Starting camera…
-                                </span>
+                                    {translate("Starting camera…")}</span>
                             </div>
                             <div
                                 id="status"
@@ -132,8 +131,7 @@ const Screen = memo(function Screen() {
                                 role="status"
                                 aria-live="polite"
                             >
-                                Loading face model…
-                            </div>
+                                {translate("Loading face model…")}</div>
                             <div
                                 id="result"
                                 className="fk-result"
@@ -170,14 +168,14 @@ const Screen = memo(function Screen() {
                         </div>
                         <p id="debug" className="fk-debug" hidden></p>
                     </section>
-                    <aside className="fk-panel" aria-label="Clock in or out">
+                    <aside className="fk-panel" aria-label={translate("Clock in or out")}>
                         <div className="fk-time-card">
                             <div id="clock" className="fk-clock">
                                 --:--:--
                             </div>
                             <div id="date" className="fk-date"></div>
                             <div className="fk-weather">
-                                <span id="weatherTemp">Loading weather…</span>
+                                <span id="weatherTemp">{translate("Loading weather…")}</span>
                                 <span id="weatherDesc"></span>
                             </div>
                         </div>
@@ -187,28 +185,27 @@ const Screen = memo(function Screen() {
                             role="status"
                             hidden
                         ></div>
-                        <ol className="fk-steps" aria-label="Live check steps">
+                        <ol className="fk-steps" aria-label={translate("Live check steps")}>
                             <li id="stepFace" className="fk-step">
                                 <span className="fk-step-mark">1</span>
                                 <span>
-                                    <strong>Look at the camera</strong>
+                                    <strong>{translate("Look at the camera")}</strong>
                                     <small>
-                                        Put your face in the oval, eyes open
-                                    </small>
+                                        {translate("Put your face in the oval, eyes open")}</small>
                                 </span>
                             </li>
                             <li id="stepBlink" className="fk-step">
                                 <span className="fk-step-mark">2</span>
                                 <span>
-                                    <strong>Blink once</strong>
-                                    <small>Close your eyes for a moment</small>
+                                    <strong>{translate("Blink once")}</strong>
+                                    <small>{translate("Close your eyes for a moment")}</small>
                                 </span>
                             </li>
                             <li id="stepMove" className="fk-step">
                                 <span className="fk-step-mark">3</span>
                                 <span>
-                                    <strong>Turn your head a little</strong>
-                                    <small>Slowly to the left or right</small>
+                                    <strong>{translate("Turn your head a little")}</strong>
+                                    <small>{translate("Slowly to the left or right")}</small>
                                 </span>
                             </li>
                         </ol>
@@ -218,20 +215,16 @@ const Screen = memo(function Screen() {
                             className="fk-action"
                             disabled
                         >
-                            <span id="snapLabel">Clock In / Clock Out</span>
-                            <kbd>Enter</kbd>
+                            <span id="snapLabel">{translate("Clock In / Clock Out")}</span>
+                            <kbd>{translate("Enter")}</kbd>
                         </button>
                         <p id="actionHint" className="fk-hint">
-                            The button turns green when the three steps are
-                            done.
-                        </p>
+                            {translate("The button turns green when the three steps are done.")}</p>
                     </aside>
                 </main>
                 <footer className="fk-foot">
                     <span>
-                        🔒 Faces are checked on this computer only; no photo
-                        goes to an outside company.
-                    </span>
+                        {translate("🔒 Faces are checked on this computer only; no photo goes to an outside company.")}</span>
                 </footer>
             </div>
         </>
@@ -253,7 +246,7 @@ export default function ClockInPython({ vision }: Props) {
     }, [vision, denied]);
     return (
         <>
-            <Head title="Time Clock · ATIERA" />
+            <Head title={translate("Time Clock · ATIERA")} />
             {denied === null ? (
                 <Screen />
             ) : (
@@ -262,15 +255,14 @@ export default function ClockInPython({ vision }: Props) {
                         <div className="fk-result-icon" aria-hidden="true">
                             !
                         </div>
-                        <h1>Location check required</h1>
+                        <h1>{translate("Location check required")}</h1>
                         <p role="alert">{denied}</p>
                         <button
                             type="button"
                             className="fk-action"
                             onClick={() => location.reload()}
                         >
-                            Try again
-                        </button>
+                            {translate("Try again")}</button>
                     </div>
                 </main>
             )}

@@ -29,7 +29,7 @@ final class OfficialBusinessService
         $me = $this->access->for($actor);
         $employeeId = (string) ($me['employee_id'] ?? '');
         if ($employeeId === '') {
-            throw new RuleViolation('Your account is not linked to an employee record. Please contact HR.');
+            throw new RuleViolation(__('Your account is not linked to an employee record. Please contact HR.'));
         }
 
         $breakHours = 0.0;
@@ -45,30 +45,30 @@ final class OfficialBusinessService
             $interval = $this->time->interval($date, $from, $to);
         }
         if ($interval === null) {
-            throw new RuleViolation('Enter the date, and either tick "Whole day" or enter the start and end time.');
+            throw new RuleViolation(__('Enter the date, and either tick "Whole day" or enter the start and end time.'));
         }
         [$start, $end] = $interval;
         $hours = round(max(0, ($end->getTimestamp() - $start->getTimestamp()) / 3600 - $breakHours), 2);
         $destination = mb_substr(trim($destination), 0, 200);
         $purpose = mb_substr(trim($purpose), 0, 500);
         if ($date < now()->subDays(TimeRequestSupport::MAX_DAYS_BACK)->toDateString()) {
-            throw new RuleViolation('Official business older than '.TimeRequestSupport::MAX_DAYS_BACK.' days cannot be filed here. Please talk to your manager.');
+            throw new RuleViolation(__('Official business older than :value1 days cannot be filed here. Please talk to your manager.', ['value1' => TimeRequestSupport::MAX_DAYS_BACK]));
         }
         if ($date > now()->addDays(TimeRequestSupport::MAX_DAYS_AHEAD)->toDateString()) {
-            throw new RuleViolation('You can file official business up to '.TimeRequestSupport::MAX_DAYS_AHEAD.' days ahead.');
+            throw new RuleViolation(__('You can file official business up to :value1 days ahead.', ['value1' => TimeRequestSupport::MAX_DAYS_AHEAD]));
         }
         if ($hours < 0.5 || $hours > self::MAX_HOURS) {
-            throw new RuleViolation('Official business must be between 30 minutes and '.self::MAX_HOURS.' hours.');
+            throw new RuleViolation(__('Official business must be between 30 minutes and :value1 hours.', ['value1' => self::MAX_HOURS]));
         }
         if ($destination === '' || $purpose === '') {
-            throw new RuleViolation('Enter where you are going and why.');
+            throw new RuleViolation(__('Enter where you are going and why.'));
         }
         if ($this->time->locked($date)) {
-            throw new RuleViolation('Payroll for this date is already approved, so official business can no longer be filed for it.');
+            throw new RuleViolation(__('Payroll for this date is already approved, so official business can no longer be filed for it.'));
         }
         if (DB::table('ob_requests')->where('employee_id', $employeeId)->whereIn('status', ['Pending', 'Approved'])
             ->where('start_at', '<', $end->toDateTimeString())->where('end_at', '>', $start->toDateTimeString())->exists()) {
-            throw new RuleViolation('You already have official business filed for part of this time.');
+            throw new RuleViolation(__('You already have official business filed for part of this time.'));
         }
 
         $id = (string) Str::uuid();
@@ -104,7 +104,7 @@ final class OfficialBusinessService
         $updated = DB::table('ob_requests')->where('request_id', $requestId)->where('employee_id', $employeeId)
             ->where('status', 'Pending')->update(['status' => 'Cancelled']);
         if ($updated === 0) {
-            throw new RuleViolation('Only your own pending requests can be cancelled.');
+            throw new RuleViolation(__('Only your own pending requests can be cancelled.'));
         }
         $request = (array) DB::table('ob_requests as o')->join('employees as e', 'e.employee_id', '=', 'o.employee_id')
             ->where('o.request_id', $requestId)->first(['o.work_date', 'e.department_id', 'e.first_name', 'e.last_name']);
@@ -141,22 +141,22 @@ final class OfficialBusinessService
         $me = $this->access->for($actor);
         $note = mb_substr(trim($note), 0, 500);
         if (! in_array($action, ['approve', 'reject'], true)) {
-            throw new RuleViolation('Choose approve or reject.');
+            throw new RuleViolation(__('Choose approve or reject.'));
         }
         if ($request['employee_id'] === ($me['employee_id'] ?? null)) {
-            throw new RuleViolation('You cannot approve your own official business.');
+            throw new RuleViolation(__('You cannot approve your own official business.'));
         }
         if (! $this->access->can($actor, 'ob.approve', [
             'employee_id' => $request['employee_id'],
             'department_id' => $request['department_id'],
         ])) {
-            throw new RuleViolation('You do not approve official business for this employee.');
+            throw new RuleViolation(__('You do not approve official business for this employee.'));
         }
         if ($this->time->locked((string) $request['work_date'])) {
-            throw new RuleViolation('Payroll for this date is already approved, so this request can no longer change.');
+            throw new RuleViolation(__('Payroll for this date is already approved, so this request can no longer change.'));
         }
         if ($action === 'reject' && $note === '') {
-            throw new RuleViolation('Add a short note so the employee knows why it was rejected.');
+            throw new RuleViolation(__('Add a short note so the employee knows why it was rejected.'));
         }
         $status = $action === 'approve' ? 'Approved' : 'Rejected';
         DB::transaction(function () use ($request, $actor, $status, $note, $action): void {
@@ -168,7 +168,7 @@ final class OfficialBusinessService
                     'review_note' => $note !== '' ? $note : null,
                 ]);
             if ($updated === 0) {
-                throw new RuleViolation('This request is no longer pending.');
+                throw new RuleViolation(__('This request is no longer pending.'));
             }
             if ($action === 'approve') {
                 $this->absences->coverApprovedOfficialBusiness((string) $request['request_id']);

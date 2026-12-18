@@ -114,6 +114,11 @@ Key conventions:
   regenerates them; to do it by hand, run `php artisan wayfinder:generate --with-form`.
 - A few pages are still Blade (sign-in, booking site, kiosk, Live Office, clock-in camera, export downloads). They
   load assets listed in `resources/data/page-assets.php`.
+- **Two languages (English and Filipino)**: every text a person reads goes through `t('English text')` /
+  `tc(...)` from `@/lib/i18n` in React and `__('English text')` in PHP, and gets its line in `lang/fil.json` (English
+  as the key). Call `t()` while rendering, never at the top of a module. Staff-typed data, codes and names stay as
+  they are. `TranslationKeysTest` fails when a key has no Filipino. Dates and money use `@/lib/format`, which follows
+  the language. See `docs/translation.md` for the glossary and rules.
 
 ## Adding a page
 

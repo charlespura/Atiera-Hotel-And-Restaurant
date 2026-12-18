@@ -26,8 +26,7 @@ final class PayablesService
         private AuditTrail $audit,
         private Notifier $notifier,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function amountSetting(string $key, float $default): float
     {
@@ -46,8 +45,8 @@ final class PayablesService
     public static function sourceUrl(array $v): string
     {
         return match ($v['source_type']) {
-            'payroll_periods' => '/hr4/payroll/periods.php?id=' . rawurlencode($v['source_id']),
-            'separations' => '/hr4/separation/requests.php?id=' . rawurlencode($v['source_id']),
+            'payroll_periods' => '/hr4/payroll/periods.php?id='.rawurlencode($v['source_id']),
+            'separations' => '/hr4/separation/requests.php?id='.rawurlencode($v['source_id']),
             'claims' => '/hr3/claims/claims.php',
             default => LedgerService::docUrl('fin_bills', $v['source_id']),
         };
@@ -57,7 +56,7 @@ final class PayablesService
     public function recommitPurchaseOrder(string $poId): void
     {
         $po = Db::one('SELECT po_id, department_id, order_date, status FROM purchase_orders WHERE po_id = ?', [$poId]);
-        if (!$po) {
+        if (! $po) {
             return;
         }
         if (in_array($po['status'], ['Closed', 'Cancelled'], true)) {
@@ -92,38 +91,33 @@ final class PayablesService
         $po = Db::one('SELECT po.*, s.name AS supplier, s.vat_registered, s.ewt_rate, s.payment_terms_days FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.po_id = ?', [$poId]);
         $invoiceNo = mb_substr($invoiceNo, 0, 64);
         $net = JournalPoster::round(self::number($netAmount));
-        if (!$po || $invoiceNo === '' || !$date || $net <= 0) {
-            throw new RuleViolation('Choose the purchase order and enter the supplier\'s invoice number, date and amount before VAT.');
+        if (! $po || $invoiceNo === '' || ! $date || $net <= 0) {
+            throw new RuleViolation(__('Choose the purchase order and enter the supplier\'s invoice number, date and amount before VAT.'));
         }
         $received = JournalPoster::round((float) Db::val('SELECT COALESCE(SUM(total_value), 0) FROM receiving_reports WHERE po_id = ? AND bill_id IS NULL', [$po['po_id']]));
         if ($received <= 0) {
-            throw new RuleViolation('Nothing received on ' . $po['po_no'] . ' is waiting for an invoice. Receive the delivery first.');
+            throw new RuleViolation(__('Nothing received on :value1 is waiting for an invoice. Receive the delivery first.', ['value1' => $po['po_no']]));
         }
         if (abs($net - $received) > $tolerance) {
-            throw new RuleViolation(sprintf(
-                '3-way match failed: the invoice is %s but the deliveries received on %s are worth %s at PO prices. Ask the supplier for a corrected invoice, or receive the missing items first.',
-                Format::money($net),
-                $po['po_no'],
-                Format::money($received),
-            ));
+            throw new RuleViolation(sprintf(__('3-way match failed: the invoice is %s but the deliveries received on %s are worth %s at PO prices. Ask the supplier for a corrected invoice, or receive the missing items first.'), Format::money($net), $po['po_no'], Format::money($received)));
         }
         $this->checkNew($po['supplier_id'], $po['supplier'], $invoiceNo);
         $vat = $this->vat($net, (bool) $po['vat_registered']);
         $gross = JournalPoster::round($net + $vat);
         $ewt = JournalPoster::round($net * (float) $po['ewt_rate']);
-        $due = date('Y-m-d', strtotime($date . ' +' . (int) $po['payment_terms_days'] . ' days'));
+        $due = date('Y-m-d', strtotime($date.' +'.(int) $po['payment_terms_days'].' days'));
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $po, $invoiceNo, $date, $due, $net, $vat, $gross, $ewt, $received, $me): string {
             $no = $this->budgets->nextNumber('AP');
             Db::exec(
                 "INSERT INTO fin_bills (bill_id, bill_no, supplier_id, po_id, supplier_invoice_no, invoice_date, due_date, department_id, description, received_value, net_amount, vat_amount, gross_amount, ewt_amount, match_status, created_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Matched', ?)",
-                [$id, $no, $po['supplier_id'], $po['po_id'], $invoiceNo, $date, $due, $po['department_id'], 'Invoice for ' . $po['po_no'], $received, $net, $vat, $gross, $ewt, $me['user_id']],
+                [$id, $no, $po['supplier_id'], $po['po_id'], $invoiceNo, $date, $due, $po['department_id'], 'Invoice for '.$po['po_no'], $received, $net, $vat, $gross, $ewt, $me['user_id']],
             );
             $actual = array_column(Db::all('SELECT pol.account_code, SUM(rl.qty * rl.unit_price) AS amount FROM receiving_lines rl JOIN receiving_reports rr ON rr.rr_id = rl.rr_id
                                               JOIN purchase_order_lines pol ON pol.line_id = rl.po_line_id WHERE rr.po_id = ? AND rr.bill_id IS NULL GROUP BY pol.account_code', [$po['po_id']]), 'amount', 'account_code');
             Db::exec('UPDATE receiving_reports SET bill_id = ? WHERE po_id = ? AND bill_id IS NULL', [$id, $po['po_id']]);
-            $this->journal->post('Supplier bill', $id, $date, "$no: " . $po['supplier'] . " invoice $invoiceNo (" . $po['po_no'] . ')', [
+            $this->journal->post('Supplier bill', $id, $date, "$no: ".$po['supplier']." invoice $invoiceNo (".$po['po_no'].')', [
                 JournalPoster::debit('2010', $received, null, $po['po_no']),
                 JournalPoster::debit('5900', $net - $received, $po['department_id'], 'Invoice rounding difference'),
                 JournalPoster::debit('1300', $vat, null, 'Input VAT'),
@@ -131,12 +125,12 @@ final class PayablesService
             ], 'Posted', $me['user_id']);
             $this->budgets->record('fin_bills', $id, 'Actual', (int) substr($po['order_date'], 0, 4), $po['department_id'], $actual);
             $this->recommitPurchaseOrder($po['po_id']);
-            $this->vouchers->upsert('fin_bills', $id, 'Supplier', $po['supplier'], $po['department_id'], "$no · invoice $invoiceNo · " . $po['po_no'], $gross, $ewt, 'Pending approval');
+            $this->vouchers->upsert('fin_bills', $id, 'Supplier', $po['supplier'], $po['department_id'], "$no · invoice $invoiceNo · ".$po['po_no'], $gross, $ewt, 'Pending approval');
 
             return $no;
         });
         $this->audit->log('fin.bill.create', ['bill_no' => $no, 'po_no' => $po['po_no'], 'gross' => $gross]);
-        $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $id, 'Supplier payment to approve', $po['supplier'] . ": $no for " . Format::money($gross - $ewt) . ' (due ' . date('M j, Y', strtotime($due)) . ').');
+        $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $id, 'Supplier payment to approve', $po['supplier'].": $no for ".Format::money($gross - $ewt).' (due '.date('M j, Y', strtotime($due)).').');
 
         return [$no, $po['po_no']];
     }
@@ -144,7 +138,7 @@ final class PayablesService
     private function checkNew(string $supplierId, string $supplierName, string $invoiceNo): void
     {
         if (Db::val('SELECT 1 FROM fin_bills WHERE supplier_id = ? AND supplier_invoice_no = ?', [$supplierId, $invoiceNo])) {
-            throw new RuleViolation("Invoice $invoiceNo from " . $supplierName . ' is already recorded.');
+            throw new RuleViolation(__('Invoice :value1 from :value2 is already recorded.', ['value1' => $invoiceNo, 'value2' => $supplierName]));
         }
     }
 
@@ -169,8 +163,8 @@ final class PayablesService
         $net = JournalPoster::round(self::number($in['net_amount']));
         $description = mb_substr($in['description'], 0, 255);
         $accounts = array_column(Db::all("SELECT account_code FROM fin_accounts WHERE is_active = 1 AND type IN ('Expense', 'Asset')"), 'account_code');
-        if (!$supplier || !$departmentId || !$invoiceNo || !$date || $net <= 0 || $description === '' || !in_array($account, $accounts, true)) {
-            throw new RuleViolation('Fill in the supplier, department, expense account, invoice number, date, amount and description.');
+        if (! $supplier || ! $departmentId || ! $invoiceNo || ! $date || $net <= 0 || $description === '' || ! in_array($account, $accounts, true)) {
+            throw new RuleViolation(__('Fill in the supplier, department, expense account, invoice number, date, amount and description.'));
         }
         $this->checkNew($supplier['supplier_id'], $supplier['name'], $invoiceNo);
         $year = (int) substr($date, 0, 4);
@@ -183,18 +177,18 @@ final class PayablesService
         }
         $check = $this->budgets->check($year, $departmentId, [$account => $net], $session ? ['training_sessions', $session['session_id']] : null);
         $reason = mb_substr($in['override_reason'], 0, 500);
-        if (!$check['ok']) {
-            if (!$canOverride) {
-                throw new RuleViolation('Over budget: ' . $this->budgets->summary($check) . '. A Finance Manager must record this bill (approve over budget).');
+        if (! $check['ok']) {
+            if (! $canOverride) {
+                throw new RuleViolation(__('Over budget: :value1. A Finance Manager must record this bill (approve over budget).', ['value1' => $this->budgets->summary($check)]));
             }
             if (mb_strlen($reason) < 10) {
-                throw new RuleViolation('Over budget: ' . $this->budgets->summary($check) . '. Write the reason for approving it over budget.');
+                throw new RuleViolation(__('Over budget: :value1. Write the reason for approving it over budget.', ['value1' => $this->budgets->summary($check)]));
             }
         }
         $vat = $this->vat($net, (bool) $supplier['vat_registered'] && $in['vat'] !== '0');
         $gross = JournalPoster::round($net + $vat);
         $ewt = JournalPoster::round($net * (float) $supplier['ewt_rate']);
-        $due = date('Y-m-d', strtotime($date . ' +' . (int) $supplier['payment_terms_days'] . ' days'));
+        $due = date('Y-m-d', strtotime($date.' +'.(int) $supplier['payment_terms_days'].' days'));
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $supplier, $invoiceNo, $date, $due, $departmentId, $account, $description, $net, $vat, $gross, $ewt, $year, $check, $reason, $me, $session): string {
             $no = $this->budgets->nextNumber('AP');
@@ -203,7 +197,7 @@ final class PayablesService
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'No PO', ?)",
                 [$id, $no, $supplier['supplier_id'], $invoiceNo, $date, $due, $departmentId, $account, $description, $net, $vat, $gross, $ewt, $me['user_id']],
             );
-            $this->journal->post('Supplier bill', $id, $date, "$no: " . $supplier['name'] . " invoice $invoiceNo · $description", [
+            $this->journal->post('Supplier bill', $id, $date, "$no: ".$supplier['name']." invoice $invoiceNo · $description", [
                 JournalPoster::debit($account, $net, $departmentId, $description),
                 JournalPoster::debit('1300', $vat, null, 'Input VAT'),
                 JournalPoster::credit('2000', $gross, null, $supplier['name']),
@@ -213,15 +207,15 @@ final class PayablesService
                 Db::exec('UPDATE fin_bills SET training_session_id = ? WHERE bill_id = ?', [$session['session_id'], $id]);
                 $this->budgets->release('training_sessions', $session['session_id']);
             }
-            if (!$check['ok']) {
+            if (! $check['ok']) {
                 $this->budgets->override('fin_bills', $id, $departmentId, $check, $reason, $me);
             }
             $this->vouchers->upsert('fin_bills', $id, 'Supplier', $supplier['name'], $departmentId, "$no · invoice $invoiceNo · $description", $gross, $ewt, 'Pending approval');
 
             return $no;
         });
-        $this->audit->log('fin.bill.create', ['bill_no' => $no, 'supplier' => $supplier['name'], 'gross' => $gross, 'over_budget' => !$check['ok']]);
-        $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $id, 'Supplier payment to approve', $supplier['name'] . ": $no for " . Format::money($gross - $ewt) . '.');
+        $this->audit->log('fin.bill.create', ['bill_no' => $no, 'supplier' => $supplier['name'], 'gross' => $gross, 'over_budget' => ! $check['ok']]);
+        $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $id, 'Supplier payment to approve', $supplier['name'].": $no for ".Format::money($gross - $ewt).'.');
 
         return $no;
     }
@@ -230,20 +224,20 @@ final class PayablesService
     public function voidBill(?array $bill, string $reason): void
     {
         $reason = mb_substr($reason, 0, 200);
-        if (!$bill || $bill['status'] !== 'Open' || Db::val("SELECT 1 FROM fin_vouchers WHERE source_type = 'fin_bills' AND source_id = ? AND status = 'Released'", [$bill['bill_id']])) {
-            throw new RuleViolation('Only an unpaid bill can be voided.');
+        if (! $bill || $bill['status'] !== 'Open' || Db::val("SELECT 1 FROM fin_vouchers WHERE source_type = 'fin_bills' AND source_id = ? AND status = 'Released'", [$bill['bill_id']])) {
+            throw new RuleViolation(__('Only an unpaid bill can be voided.'));
         }
         if ($reason === '') {
-            throw new RuleViolation('Write why the bill is voided.');
+            throw new RuleViolation(__('Write why the bill is voided.'));
         }
         Db::tx(function () use ($bill, $reason): void {
             Db::exec("UPDATE fin_bills SET status = 'Void' WHERE bill_id = ?", [$bill['bill_id']]);
-            Db::exec("UPDATE fin_vouchers SET status = 'Void', note = ? WHERE source_type = 'fin_bills' AND source_id = ?", ['Bill voided: ' . $reason, $bill['bill_id']]);
+            Db::exec("UPDATE fin_vouchers SET status = 'Void', note = ? WHERE source_type = 'fin_bills' AND source_id = ?", ['Bill voided: '.$reason, $bill['bill_id']]);
             Db::exec('UPDATE receiving_reports SET bill_id = NULL WHERE bill_id = ?', [$bill['bill_id']]);
             Db::exec("DELETE FROM fin_budget_usage WHERE source = 'fin_bills' AND source_id = ?", [$bill['bill_id']]);
             $entry = Db::val("SELECT entry_id FROM fin_journal WHERE source = 'Supplier bill' AND source_id = ?", [$bill['bill_id']]);
             if ($entry) {
-                $this->journal->reverse((string) $entry, date('Y-m-d'), 'Void ' . $bill['bill_no'] . ': ' . $reason);
+                $this->journal->reverse((string) $entry, date('Y-m-d'), 'Void '.$bill['bill_no'].': '.$reason);
             }
             if ($bill['po_id']) {
                 $this->recommitPurchaseOrder($bill['po_id']);
@@ -254,7 +248,7 @@ final class PayablesService
 
     public function voucher(string $voucherId): array
     {
-        return Db::one('SELECT * FROM fin_vouchers WHERE voucher_id = ?', [$voucherId]) ?? throw new RuleViolation('Voucher not found.');
+        return Db::one('SELECT * FROM fin_vouchers WHERE voucher_id = ?', [$voucherId]) ?? throw new RuleViolation(__('Voucher not found.'));
     }
 
     /**
@@ -264,11 +258,11 @@ final class PayablesService
      */
     public function approve(array $voucher, string $userId): array
     {
-        if (!in_array($voucher['status'], ['Pending approval', 'Pending 2nd approval'], true)) {
-            throw new RuleViolation('This voucher is not waiting for approval.');
+        if (! in_array($voucher['status'], ['Pending approval', 'Pending 2nd approval'], true)) {
+            throw new RuleViolation(__('This voucher is not waiting for approval.'));
         }
         if ($voucher['prepared_by'] === $userId || $voucher['approved_by'] === $userId) {
-            throw new RuleViolation('You prepared this voucher, so someone else must approve it.');
+            throw new RuleViolation(__('You prepared this voucher, so someone else must approve it.'));
         }
         $now = date('Y-m-d H:i:s');
         if ($voucher['status'] === 'Pending 2nd approval') {
@@ -283,7 +277,7 @@ final class PayablesService
         Db::exec("UPDATE fin_vouchers SET status = ?, approved_by = ?, approved_at = ? WHERE voucher_id = ? AND status = 'Pending approval'", [$large ? 'Pending 2nd approval' : 'Approved', $userId, $now, $voucher['voucher_id']]);
         $this->audit->log('fin.voucher.approve', ['voucher_no' => $voucher['voucher_no'], 'payee' => $voucher['payee_name'], 'amount' => $voucher['net_amount'], 'awaiting_second_approval' => $large]);
         if ($large) {
-            $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $voucher['voucher_id'], 'Second payment approval needed', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . Format::money($voucher['net_amount']) . '.');
+            $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $voucher['voucher_id'], 'Second payment approval needed', $voucher['voucher_no'].' to '.$voucher['payee_name'].': '.Format::money($voucher['net_amount']).'.');
 
             return ['first', $threshold];
         }
@@ -294,21 +288,21 @@ final class PayablesService
 
     private function tellReady(array $voucher): void
     {
-        $this->notifier->permission('disbursement.release', null, 'fin_vouchers', $voucher['voucher_id'], 'Payment ready to release', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . Format::money($voucher['net_amount']) . '.');
+        $this->notifier->permission('disbursement.release', null, 'fin_vouchers', $voucher['voucher_id'], 'Payment ready to release', $voucher['voucher_no'].' to '.$voucher['payee_name'].': '.Format::money($voucher['net_amount']).'.');
     }
 
     /** Rejects a voucher that is waiting for approval or release, with a note. */
     public function reject(array $voucher, string $note): void
     {
         $note = mb_substr($note, 0, 500);
-        if (!in_array($voucher['status'], ['Pending approval', 'Pending 2nd approval', 'Approved'], true) || $note === '') {
-            throw new RuleViolation('Write why the payment is rejected.');
+        if (! in_array($voucher['status'], ['Pending approval', 'Pending 2nd approval', 'Approved'], true) || $note === '') {
+            throw new RuleViolation(__('Write why the payment is rejected.'));
         }
         Db::exec("UPDATE fin_vouchers SET status = 'Rejected', note = ? WHERE voucher_id = ?", [$note, $voucher['voucher_id']]);
         $this->audit->log('fin.voucher.reject', ['voucher_no' => $voucher['voucher_no'], 'note' => $note]);
         // The person who prepared it can fix and send it again.
         if (! empty($voucher['prepared_by'])) {
-            $this->notifier->user('employee', (string) $voucher['prepared_by'], $voucher['department_id'] ?? null, 'fin_vouchers', $voucher['voucher_id'], 'Payment voucher rejected', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ' was rejected: ' . $note);
+            $this->notifier->user('employee', (string) $voucher['prepared_by'], $voucher['department_id'] ?? null, 'fin_vouchers', $voucher['voucher_id'], 'Payment voucher rejected', $voucher['voucher_no'].' to '.$voucher['payee_name'].' was rejected: '.$note);
         }
     }
 
@@ -317,7 +311,7 @@ final class PayablesService
     {
         $note = mb_substr($note, 0, 500);
         if ($voucher['status'] !== 'Rejected' || $voucher['source_type'] !== 'fin_bills') {
-            throw new RuleViolation('Only a rejected supplier voucher can be sent again.');
+            throw new RuleViolation(__('Only a rejected supplier voucher can be sent again.'));
         }
         Db::exec("UPDATE fin_vouchers SET status = 'Pending approval', prepared_by = ?, note = ? WHERE voucher_id = ?", [$userId, $note ?: null, $voucher['voucher_id']]);
     }
@@ -327,7 +321,7 @@ final class PayablesService
     {
         $method = in_array($method, VoucherRelease::METHODS, true) ? $method : 'Bank transfer';
         if ($method !== 'Cash' && $referenceNo === '') {
-            throw new RuleViolation('Enter the check number or bank transfer reference.');
+            throw new RuleViolation(__('Enter the check number or bank transfer reference.'));
         }
         $this->vouchers->release($voucher, $method, $referenceNo, $cashAccount ?: '1010', $userId, $userName);
     }

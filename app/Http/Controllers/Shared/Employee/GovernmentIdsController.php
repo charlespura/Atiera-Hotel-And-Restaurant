@@ -52,7 +52,7 @@ final class GovernmentIdsController
                     }
                     $ids->confirmBankChange($employee, $employeeId, $text('change_id'), (string) $user->user_id);
 
-                    return redirect($back)->with('success', 'The bank account change was confirmed. Payroll will use the new account.');
+                    return redirect($back)->with('success', __('The bank account change was confirmed. Payroll will use the new account.'));
                 }
                 $input = [];
                 foreach (GovernmentIdService::FIELDS as $field) {

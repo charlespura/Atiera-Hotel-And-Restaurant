@@ -19,9 +19,7 @@ final class RecordService
 {
     public const ACCESS = ['All staff', 'Department', 'Restricted'];
 
-    public function __construct(private Access $access, private AuditTrail $audit, private UploadStore $uploads)
-    {
-    }
+    public function __construct(private Access $access, private AuditTrail $audit, private UploadStore $uploads) {}
 
     public function list(User $user, string $status, string $category, string $search): array
     {
@@ -70,11 +68,11 @@ final class RecordService
 
     public function upload(UploadedFile $file, array $input, array $actor): string
     {
-        if (!in_array($input['category'], $this->categories(), true)) {
-            throw new RuleViolation('Choose an active records category.');
+        if (! in_array($input['category'], $this->categories(), true)) {
+            throw new RuleViolation(__('Choose an active records category.'));
         }
         if ($input['access'] === 'Department' && empty($input['department_id'])) {
-            throw new RuleViolation('Choose the department for a "Department only" document.');
+            throw new RuleViolation(__('Choose the department for a "Department only" document.'));
         }
         $id = (string) Str::uuid();
         $years = isset($input['retention_years']) ? (int) $input['retention_years'] : null;
@@ -93,8 +91,8 @@ final class RecordService
     {
         return $this->withUpload($file, function (array $version) use ($id, $note, $actor): int {
             $document = DB::table('records_documents')->where('document_id', $id)->lockForUpdate()->first();
-            if (!$document || $document->status !== 'Active') {
-                throw new RuleViolation('Restore the document before adding a version.');
+            if (! $document || $document->status !== 'Active') {
+                throw new RuleViolation(__('Restore the document before adding a version.'));
             }
             $next = (int) $document->current_version + 1;
             $this->insertVersion($id, $next, $note, $actor, $version);
@@ -118,16 +116,16 @@ final class RecordService
         try {
             DB::transaction(function () use ($id, $disk, &$staged): void {
                 $doc = DB::table('records_documents')->where('document_id', $id)->lockForUpdate()->first();
-                if (!$doc || !$doc->dispose_after || $doc->dispose_after > now()->toDateString() || $doc->status === 'Disposed') {
-                    throw new RuleViolation('This document is not due for disposal yet.');
+                if (! $doc || ! $doc->dispose_after || $doc->dispose_after > now()->toDateString() || $doc->status === 'Disposed') {
+                    throw new RuleViolation(__('This document is not due for disposal yet.'));
                 }
                 $versions = DB::table('records_versions')->where('document_id', $id);
                 foreach ($versions->whereNotNull('file_path')->distinct()->pluck('file_path') as $path) {
-                    if (!$this->validPath($path)) {
-                        throw new RuleViolation('This document has an invalid stored file path.');
+                    if (! $this->validPath($path)) {
+                        throw new RuleViolation(__('This document has an invalid stored file path.'));
                     }
                     if ($disk->fileExists($path)) {
-                        $temporary = $path . '.disposing-' . Str::uuid();
+                        $temporary = $path.'.disposing-'.Str::uuid();
                         $disk->move($path, $temporary);
                         $staged[$path] = $temporary;
                     }
@@ -156,7 +154,7 @@ final class RecordService
     {
         $version = DB::table('records_versions')->where('version_id', $id)->first();
         $document = $version ? $this->find($user, $version->document_id) : null;
-        if (!$document || $document->status === 'Disposed' || !$version->file_path || !$this->validPath($version->file_path)) {
+        if (! $document || $document->status === 'Disposed' || ! $version->file_path || ! $this->validPath($version->file_path)) {
             return null;
         }
 

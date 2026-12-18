@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useState, type ReactNode } from 'react';
 
 export type Photo = { url: string; caption: string };
@@ -36,7 +37,7 @@ export default function Gallery({
                             key={photo.url}
                             type="button"
                             className={i === current ? 'is-active' : ''}
-                            aria-label={`${name}, photo ${i + 1}`}
+                            aria-label={translate(":value1, photo :value2", { value1: name, value2: i + 1 })}
                             onClick={() => setCurrent(i)}
                         >
                             <img src={photo.url} alt="" loading="lazy" />

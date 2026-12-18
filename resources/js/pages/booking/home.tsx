@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import DatePair from '@/components/booking/date-pair';
 import Gallery, { type Photo } from '@/components/booking/gallery';
@@ -147,30 +148,24 @@ function Done({
             <span className="site-done-mark">
                 <Icon name="flame" />
             </span>
-            <p className="site-eyebrow">Request sent</p>
-            <h1>Thank you. Your room is on hold for review.</h1>
+            <p className="site-eyebrow">{translate("Request sent")}</p>
+            <h1>{translate("Thank you. Your room is on hold for review.")}</h1>
             <div className="site-ticket">
-                <span>Reference</span>
+                <span>{translate("Reference")}</span>
                 <strong>{d.no}</strong>
                 <small>
-                    {d.room} · {d.arrival_text} to {d.departure_text} ·{' '}
+                    {d.room}  {translate("·")} {d.arrival_text}  {translate("to")} {d.departure_text}  {translate("·")}{' '}
                     {d.total_text}
                 </small>
             </div>
             <ol className="site-steps">
                 <li>
-                    <strong>We check your dates.</strong> The front desk
-                    confirms your room, usually within the day.
-                </li>
+                    <strong>{translate("We check your dates.")}</strong>  {translate("The front desk confirms your room, usually within the day.")}</li>
                 <li>
-                    <strong>You get an email</strong> at {d.email} with the
-                    deposit details ({site.info.deposit_nights} night(s)).
-                    Nothing was charged today.
-                </li>
+                    <strong>{translate("You get an email")}</strong>  {translate("at")} {d.email}  {translate("with the deposit details (")}{site.info.deposit_nights}  {translate("night(s)). Nothing was charged today.")}</li>
                 <li>
-                    <strong>We welcome you</strong> from{' '}
-                    {site.info.checkin_text} on your arrival day.
-                </li>
+                    <strong>{translate("We welcome you")}</strong>  {translate("from")}{' '}
+                    {site.info.checkin_text}  {translate("on your arrival day.")}</li>
             </ol>
             <p className="site-actions">
                 <a
@@ -179,21 +174,18 @@ function Done({
                         customer ? '/booking/account.php' : self({ status: 1 })
                     }
                 >
-                    Check my booking
-                </a>
+                    {translate("Check my booking")}</a>
                 <a
                     className="ui-button ui-button-primary site-btn"
                     href={self() + '#dine'}
                 >
-                    Reserve a table too
-                </a>
+                    {translate("Reserve a table too")}</a>
                 {!customer && (
                     <a
                         className="ui-button ui-button-secondary site-btn"
                         href={accountLink}
                     >
-                        Create account to track bookings
-                    </a>
+                        {translate("Create account to track bookings")}</a>
                 )}
             </p>
         </section>
@@ -210,24 +202,21 @@ function TableDone({
             <span className="site-done-mark">
                 <Icon name="flame" />
             </span>
-            <p className="site-eyebrow">Table request sent</p>
-            <h1>We'll save you a seat.</h1>
+            <p className="site-eyebrow">{translate("Table request sent")}</p>
+            <h1>{translate("We'll save you a seat.")}</h1>
             <div className="site-ticket">
-                <span>Reference</span>
+                <span>{translate("Reference")}</span>
                 <strong>{d.no}</strong>
                 <small>
-                    {d.outlet} · {d.at_text} · {d.party} guest(s)
-                </small>
+                    {d.outlet}  {translate("·")} {d.at_text}  {translate("·")} {d.party}  {translate("guest(s)")}</small>
             </div>
             <ol className="site-steps">
                 <li>
-                    <strong>The restaurant checks the time</strong> and confirms
-                    your table by email at {d.email}.
+                    <strong>{translate("The restaurant checks the time")}</strong>  {translate("and confirms your table by email at")} {d.email}.
                 </li>
                 <li>
-                    <strong>Plans changed?</strong> Call us at {site.info.phone}{' '}
-                    and give your reference.
-                </li>
+                    <strong>{translate("Plans changed?")}</strong>  {translate("Call us at")} {site.info.phone}{' '}
+                    {translate("and give your reference.")}</li>
             </ol>
             <p className="site-actions">
                 <a
@@ -236,21 +225,18 @@ function TableDone({
                         customer ? '/booking/account.php' : self({ status: 1 })
                     }
                 >
-                    Check my booking
-                </a>
+                    {translate("Check my booking")}</a>
                 <a
                     className="ui-button ui-button-primary site-btn"
                     href={self() + '#stay'}
                 >
-                    See our rooms
-                </a>
+                    {translate("See our rooms")}</a>
                 {!customer && (
                     <a
                         className="ui-button ui-button-secondary site-btn"
                         href={accountLink}
                     >
-                        Create account to track bookings
-                    </a>
+                        {translate("Create account to track bookings")}</a>
                 )}
             </p>
         </section>
@@ -260,11 +246,11 @@ function TableDone({
 function Status({ csrf, lookup }: Props) {
     return (
         <section className="site-wrap site-panel site-narrow">
-            <p className="site-eyebrow">My booking</p>
-            <h1>Check a room or table request</h1>
+            <p className="site-eyebrow">{translate("My booking")}</p>
+            <h1>{translate("Check a room or table request")}</h1>
             {lookup && (
                 <div className="site-result">
-                    <strong>{lookup.ref}</strong> · {lookup.name}
+                    <strong>{lookup.ref}</strong>  {translate("·")} {lookup.name}
                     <br />
                     {lookup.when}
                     <span
@@ -285,24 +271,23 @@ function Status({ csrf, lookup }: Props) {
             )}
             {lookup === false && (
                 <div className="hr-alert hr-alert-warning">
-                    We could not find a booking with that reference and email.
-                </div>
+                    {translate("We could not find a booking with that reference and email.")}</div>
             )}
             <form method="post" className="site-form">
                 <input type="hidden" name="_token" value={csrf} />
                 <input type="hidden" name="action" value="lookup" />
                 <label className="site-field">
-                    <span>Reference number</span>
+                    <span>{translate("Reference number")}</span>
                     <input
                         name="res_no"
                         required
                         maxLength={20}
-                        placeholder="RES-2026-0001 or TBL-2026-0001"
+                        placeholder={translate("RES-2026-0001 or TBL-2026-0001")}
                         autoComplete="off"
                     />
                 </label>
                 <label className="site-field">
-                    <span>Email used for the booking</span>
+                    <span>{translate("Email used for the booking")}</span>
                     <input
                         type="email"
                         name="email"
@@ -315,8 +300,7 @@ function Status({ csrf, lookup }: Props) {
                     className="ui-button ui-button-primary site-btn"
                     type="submit"
                 >
-                    Check
-                </button>
+                    {translate("Check")}</button>
             </form>
         </section>
     );
@@ -325,7 +309,7 @@ function Status({ csrf, lookup }: Props) {
 function Honey() {
     return (
         <label className="site-honey" aria-hidden="true">
-            <span>Website</span>
+            <span>{translate("Website")}</span>
             <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
     );
@@ -347,8 +331,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
         <section className="site-wrap site-request">
             <p>
                 <a className="site-back" href={self(query) + '#stay'}>
-                    ← All rooms
-                </a>
+                    {translate("← All rooms")}</a>
             </p>
             <div className="site-request-grid">
                 <div>
@@ -366,23 +349,22 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                             <li key={a}>{a}</li>
                         ))}
                         <li>
-                            <Icon name="guests" /> Up to {chosen.max_guests}{' '}
-                            guests
-                        </li>
+                            <Icon name="guests" />  {translate("Up to")} {chosen.max_guests}{' '}
+                            {translate("guests")}</li>
                     </ul>
                 </div>
                 <aside className="site-panel site-request-form">
                     {props.editingDates || !props.validDates || !q ? (
                         <>
-                            <h2>Choose your dates</h2>
+                            <h2>{translate("Choose your dates")}</h2>
                             <p className="site-muted">
                                 {props.editingDates
-                                    ? 'Update your arrival, departure or guest count, then check availability.'
+                                    ? translate("Update your arrival, departure or guest count, then check availability.")
                                     : !props.validDates
-                                      ? 'Choose an arrival from today and a departure after it (up to 30 nights).'
+                                      ? translate("Choose an arrival from today and a departure after it (up to 30 nights).")
                                       : guests > chosen.max_guests
-                                        ? `This room sleeps up to ${chosen.max_guests} guests.`
-                                        : 'This room is fully booked for those dates.'}
+                                        ? translate("This room sleeps up to :value1 guests.", { value1: chosen.max_guests })
+                                        : translate("This room is fully booked for those dates.")}
                             </p>
                             <form method="get" className="site-form">
                                 <input
@@ -399,7 +381,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                     />
                                 </div>
                                 <label className="site-field">
-                                    <span>Guests</span>
+                                    <span>{translate("Guests")}</span>
                                     <input
                                         type="number"
                                         name="guests"
@@ -412,41 +394,38 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                     className="ui-button ui-button-primary site-btn"
                                     type="submit"
                                 >
-                                    Check these dates
-                                </button>
+                                    {translate("Check these dates")}</button>
                             </form>
                         </>
                     ) : (
                         <>
                             <div className="site-summary">
                                 <div>
-                                    <span>Arrive</span>
+                                    <span>{translate("Arrive")}</span>
                                     <strong>{props.arrivalShort}</strong>
                                     <small>
-                                        {props.arrivalDay} · from{' '}
+                                        {props.arrivalDay}  {translate("· from")}{' '}
                                         {site.info.checkin_text}
                                     </small>
                                 </div>
                                 <div>
-                                    <span>Leave</span>
+                                    <span>{translate("Leave")}</span>
                                     <strong>{props.departureShort}</strong>
                                     <small>
-                                        {props.departureDay} · by{' '}
+                                        {props.departureDay}  {translate("· by")}{' '}
                                         {site.info.checkout_text}
                                     </small>
                                 </div>
                                 <div>
-                                    <span>Total</span>
+                                    <span>{translate("Total")}</span>
                                     <strong>{q.total_text}</strong>
                                     <small>
-                                        {q.nights} night(s) · {guests} guest(s)
-                                    </small>
+                                        {q.nights}  {translate("night(s) ·")} {guests}  {translate("guest(s)")}</small>
                                 </div>
                             </div>
                             <p className="site-muted site-small">
-                                VAT included. Nothing is charged now: we confirm
-                                by email and ask for a deposit of{' '}
-                                {site.info.deposit_nights} night(s).{' '}
+                                {translate("VAT included. Nothing is charged now: we confirm by email and ask for a deposit of")}{' '}
+                                {site.info.deposit_nights}  {translate("night(s).")}{' '}
                                 <a
                                     href={self({
                                         ...query,
@@ -454,8 +433,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                         edit_dates: 1,
                                     })}
                                 >
-                                    Change dates
-                                </a>
+                                    {translate("Change dates")}</a>
                             </p>
                             <form method="post" className="site-form">
                                 <input
@@ -529,7 +507,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                     />,
                                 )}
                                 <label className="site-field">
-                                    <span>Mobile number *</span>
+                                    <span>{translate("Mobile number *")}</span>
                                     <MobileInput
                                         name="phone"
                                         required
@@ -545,7 +523,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                         name="special_requests"
                                         rows={2}
                                         maxLength={500}
-                                        placeholder="Arrival time, airport pickup, extra bed…"
+                                        placeholder={translate("Arrival time, airport pickup, extra bed…")}
                                     ></textarea>,
                                 )}
                                 <Honey />
@@ -557,24 +535,18 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                         required
                                     />{' '}
                                     <span>
-                                        I agree that ATIERA uses my details to
-                                        handle this booking (Data Privacy Act of
-                                        2012).
-                                    </span>
+                                        {translate("I agree that ATIERA uses my details to handle this booking (Data Privacy Act of 2012).")}</span>
                                 </label>
                                 <button
                                     className="ui-button ui-button-primary site-btn site-btn-wide"
                                     type="submit"
                                 >
-                                    Send booking request
-                                </button>
+                                    {translate("Send booking request")}</button>
                                 {!customer && (
                                     <p className="site-muted site-small">
-                                        Want to see all your bookings in one
-                                        place?{' '}
+                                        {translate("Want to see all your bookings in one place?")}{' '}
                                         <a href={accountLink}>
-                                            Create an optional guest account
-                                        </a>
+                                            {translate("Create an optional guest account")}</a>
                                         .
                                     </p>
                                 )}
@@ -638,8 +610,7 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                             <img src={hero[2].url} alt="" loading="lazy" />
                         </figure>
                         <p className="site-hero-badge">
-                            <Icon name="key" /> Check-in {info.checkin_text} ·
-                            Check-out {info.checkout_text}
+                            <Icon name="key" />  {translate("Check-in")} {info.checkin_text}  {translate("· Check-out")} {info.checkout_text}
                         </p>
                     </div>
                 </div>
@@ -659,27 +630,24 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                 <div className="site-wrap">
                     <div className="site-sec-head">
                         <div>
-                            <p className="site-eyebrow">Stay</p>
-                            <h2>Rooms</h2>
+                            <p className="site-eyebrow">{translate("Stay")}</p>
+                            <h2>{translate("Rooms")}</h2>
                         </div>
                         {searched && validDates ? (
                             <p className="site-search-note">
-                                {props.arrivalText} → {props.departureText} ·{' '}
-                                {props.nights} night(s) · {guests} guest(s){' '}
-                                <a href="#plan">Change</a>
+                                {props.arrivalText} → {props.departureText}  {translate("·")}{' '}
+                                {props.nights}  {translate("night(s) ·")} {guests}  {translate("guest(s)")}{' '}
+                                <a href="#plan">{translate("Change")}</a>
                             </p>
                         ) : searched ? (
                             <p className="site-search-note site-warn">
-                                Choose an arrival from today and a departure
-                                after it (up to 30 nights).{' '}
-                                <a href="#plan">Change dates</a>
+                                {translate("Choose an arrival from today and a departure after it (up to 30 nights).")}{' '}
+                                <a href="#plan">{translate("Change dates")}</a>
                             </p>
                         ) : (
                             <p className="site-search-note">
-                                Prices are per night, VAT included.{' '}
-                                <a href="#plan">Add your dates</a> to see what's
-                                free.
-                            </p>
+                                {translate("Prices are per night, VAT included.")}{' '}
+                                <a href="#plan">{translate("Add your dates")}</a>  {translate("to see what's free.")}</p>
                         )}
                     </div>
                     <div className="site-rooms">
@@ -688,9 +656,7 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                         ))}
                         {rooms.length === 0 && (
                             <p className="site-empty">
-                                Rooms will be listed here soon. Please call us
-                                to book.
-                            </p>
+                                {translate("Rooms will be listed here soon. Please call us to book.")}</p>
                         )}
                     </div>
                 </div>
@@ -719,9 +685,9 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                         )}
                     </div>
                     <div>
-                        <p className="site-eyebrow">Events</p>
+                        <p className="site-eyebrow">{translate("Events")}</p>
                         <h2>
-                            Celebrate <em>here</em>
+                            {translate("Celebrate")} <em>{translate("here")}</em>
                         </h2>
                         <p className="site-lead">{info.events}</p>
                         {props.halls.length > 0 && (
@@ -732,7 +698,7 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                                         <i aria-hidden="true"></i>
                                         <strong>
                                             {h.capacity
-                                                ? `up to ${h.capacity} guests`
+                                                ? translate("up to :value1 guests", { value1: h.capacity })
                                                 : ''}
                                         </strong>
                                     </li>
@@ -745,15 +711,14 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                                     className="ui-button ui-button-primary site-btn"
                                     href={`mailto:${info.email}?subject=${encodeURIComponent('Event inquiry')}`}
                                 >
-                                    Ask about an event
-                                </a>
+                                    {translate("Ask about an event")}</a>
                             )}
                             {info.phone !== '' && (
                                 <a
                                     className="ui-button ui-button-secondary site-btn"
                                     href={`tel:${dial(info.phone)}`}
                                 >
-                                    Call {info.phone}
+                                    {translate("Call")} {info.phone}
                                 </a>
                             )}
                         </p>
@@ -765,14 +730,14 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                 <div className="site-wrap">
                     <div className="site-sec-head">
                         <div>
-                            <p className="site-eyebrow">Visit</p>
-                            <h2>Find us</h2>
+                            <p className="site-eyebrow">{translate("Visit")}</p>
+                            <h2>{translate("Find us")}</h2>
                         </div>
                     </div>
                     <div className="site-visit">
                         <div className="site-panel">
                             <Icon name="pin" />
-                            <h3>Address</h3>
+                            <h3>{translate("Address")}</h3>
                             <p>{info.address}</p>
                             {info.address !== '' && (
                                 <a
@@ -780,30 +745,27 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-                                    Open in Maps →
-                                </a>
+                                    {translate("Open in Maps →")}</a>
                             )}
                         </div>
                         <div className="site-panel">
                             <Icon name="phone" />
-                            <h3>Talk to us</h3>
+                            <h3>{translate("Talk to us")}</h3>
                             <p>
                                 {info.phone}
                                 <br />
                                 {info.email}
                             </p>
-                            <a href={self({ status: 1 })}>Check my booking →</a>
+                            <a href={self({ status: 1 })}>{translate("Check my booking →")}</a>
                         </div>
                         <div className="site-panel">
                             <Icon name="key" />
-                            <h3>Your stay</h3>
+                            <h3>{translate("Your stay")}</h3>
                             <p>
-                                Check-in from {info.checkin_text}, check-out by{' '}
-                                {info.checkout_text}. A deposit of{' '}
-                                {info.deposit_nights} night(s) confirms your
-                                room.
-                            </p>
-                            <a href="#plan">Plan your stay →</a>
+                                {translate("Check-in from")} {info.checkin_text}{translate(", check-out by")}{' '}
+                                {info.checkout_text}{translate(". A deposit of")}{' '}
+                                {info.deposit_nights}  {translate("night(s) confirms your room.")}</p>
+                            <a href="#plan">{translate("Plan your stay →")}</a>
                         </div>
                     </div>
                 </div>
@@ -815,9 +777,9 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
 function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
     const wrap = (label: string, input: ReactNode) => (
         <>
-            {label === 'Arrival' ? "I'm arriving on " : ' and leaving on '}
+            {label === 'Arrival' ? translate("I'm arriving on ") : translate(" and leaving on ")}
             <label>
-                <span className="sr-only">{label} date</span>
+                <span className="sr-only">{label}  {translate("date")}</span>
                 {input}
             </label>
         </>
@@ -826,8 +788,8 @@ function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
     return (
         <form method="get" action="#stay" className="site-plan" id="plan">
             <p className="site-plan-label">
-                <span>Plan your stay</span>
-                <span>Prices include VAT</span>
+                <span>{translate("Plan your stay")}</span>
+                <span>{translate("Prices include VAT")}</span>
             </p>
             <p className="site-plan-sentence">
                 <DatePair
@@ -837,9 +799,9 @@ function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
                     departureMin={tomorrow}
                     wrap={wrap}
                 />
-                , with{' '}
+                {translate(", with")}{' '}
                 <label>
-                    <span className="sr-only">Guests</span>
+                    <span className="sr-only">{translate("Guests")}</span>
                     <select
                         name="guests"
                         value={g}
@@ -852,17 +814,17 @@ function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
                         ))}
                     </select>
                 </label>{' '}
-                {g === 1 ? 'guest' : 'guests'}.
+                {g === 1 ? translate("guest") : translate("guests")}.
             </p>
             <button
                 className="ui-button ui-button-primary site-btn"
                 type="submit"
             >
-                See rooms and prices <span aria-hidden="true">→</span>
+                {translate("See rooms and prices")} <span aria-hidden="true">→</span>
             </button>
             <p className="site-plan-foot">
-                Nothing is charged online · We confirm by email ·{' '}
-                <a href="#dine">Booking a table instead?</a>
+                {translate("Nothing is charged online · We confirm by email ·")}{' '}
+                <a href="#dine">{translate("Booking a table instead?")}</a>
             </p>
         </form>
     );
@@ -906,9 +868,9 @@ function RoomCard({
                     </ul>
                 </div>
                 <div className="site-stamp">
-                    <small>{q ? 'about' : 'from'}</small>
+                    <small>{q ? translate("about") : translate("from")}</small>
                     <strong>{q ? q.rate_text : r.base_text}</strong>
-                    <small>a night</small>
+                    <small>{translate("a night")}</small>
                 </div>
                 <div className="site-room-foot">
                     {r.state === 'open' && q ? (
@@ -923,50 +885,44 @@ function RoomCard({
                                     }
                                 >
                                     {(r.free ?? 0) <= 2
-                                        ? `Only ${r.free} left`
-                                        : 'Available'}
+                                        ? translate("Only :value1 left", { value1: r.free })
+                                        : translate("Available")}
                                 </span>{' '}
-                                <strong>{q.total_text}</strong> for {q.nights}{' '}
-                                night(s)
-                            </p>
+                                <strong>{q.total_text}</strong>  {translate("for")} {q.nights}{' '}
+                                {translate("night(s)")}</p>
                             <a
                                 className="ui-button ui-button-primary site-btn"
                                 href={self({ ...query, type: r.type_id })}
                             >
-                                Request this room
-                            </a>
+                                {translate("Request this room")}</a>
                         </>
                     ) : r.state === 'full' ? (
                         <>
                             <p>
                                 <span className="site-chip site-chip-off">
-                                    Fully booked on these dates
-                                </span>
+                                    {translate("Fully booked on these dates")}</span>
                             </p>
                             <a
                                 className="ui-button ui-button-secondary site-btn"
                                 href="#plan"
                             >
-                                Try other dates
-                            </a>
+                                {translate("Try other dates")}</a>
                         </>
                     ) : r.state === 'too_small' ? (
                         <p>
                             <span className="site-chip site-chip-off">
-                                Sleeps up to {r.max_guests}
+                                {translate("Sleeps up to")} {r.max_guests}
                             </span>
                         </p>
                     ) : (
                         <>
                             <p className="site-muted">
-                                Add your dates to see the total for your stay.
-                            </p>
+                                {translate("Add your dates to see the total for your stay.")}</p>
                             <a
                                 className="ui-button ui-button-secondary site-btn"
                                 href={self({ type: r.type_id, ...query })}
                             >
-                                Check dates
-                            </a>
+                                {translate("Check dates")}</a>
                         </>
                     )}
                 </div>
@@ -1021,12 +977,11 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
             <div className="site-wrap">
                 <div className="site-sec-head">
                     <div>
-                        <p className="site-eyebrow">Dine</p>
-                        <h2>Restaurants</h2>
+                        <p className="site-eyebrow">{translate("Dine")}</p>
+                        <h2>{translate("Restaurants")}</h2>
                     </div>
                     <p className="site-search-note">
-                        Hotel guests can charge meals to their room.
-                    </p>
+                        {translate("Hotel guests can charge meals to their room.")}</p>
                 </div>
                 <div className="site-dine-grid">
                     <div className="site-outlets">
@@ -1056,15 +1011,15 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                         }
                                     >
                                         {o.takes_bookings
-                                            ? 'Table requests online'
-                                            : 'For hotel guests'}
+                                            ? translate("Table requests online")
+                                            : translate("For hotel guests")}
                                     </span>
                                 </div>
                             </article>
                         ))}
                         {menu.length > 0 && (
                             <div className="site-menu">
-                                <h3>From the kitchen</h3>
+                                <h3>{translate("From the kitchen")}</h3>
                                 <ul>
                                     {menu.map((m) => (
                                         <li key={m.name}>
@@ -1081,11 +1036,10 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                         )}
                     </div>
                     <aside className="site-panel site-reserve">
-                        <h3>Reserve a table</h3>
+                        <h3>{translate("Reserve a table")}</h3>
                         {bookable.length === 0 ? (
                             <p className="site-muted">
-                                Online table requests are closed right now.
-                                Please call us at {info.phone}.
+                                {translate("Online table requests are closed right now. Please call us at")} {info.phone}.
                             </p>
                         ) : (
                             <form method="post" className="site-form">
@@ -1100,7 +1054,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                     value="table"
                                 />
                                 <label className="site-field">
-                                    <span>Restaurant</span>
+                                    <span>{translate("Restaurant")}</span>
                                     <select
                                         name="outlet_id"
                                         required
@@ -1121,7 +1075,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                 </label>
                                 <div className="site-row">
                                     <label className="site-field">
-                                        <span>Date</span>
+                                        <span>{translate("Date")}</span>
                                         <input
                                             type="date"
                                             name="table_date"
@@ -1135,7 +1089,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                         />
                                     </label>
                                     <label className="site-field">
-                                        <span>Time</span>
+                                        <span>{translate("Time")}</span>
                                         <select
                                             name="table_time"
                                             required
@@ -1146,8 +1100,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                         >
                                             {slots.length === 0 ? (
                                                 <option value="">
-                                                    No times left that day
-                                                </option>
+                                                    {translate("No times left that day")}</option>
                                             ) : (
                                                 slots.map((slot) => (
                                                     <option
@@ -1162,7 +1115,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                     </label>
                                 </div>
                                 <label className="site-field">
-                                    <span>Guests</span>
+                                    <span>{translate("Guests")}</span>
                                     <select
                                         name="party_size"
                                         defaultValue={party}
@@ -1178,7 +1131,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                     </select>
                                 </label>
                                 <label className="site-field">
-                                    <span>Name *</span>
+                                    <span>{translate("Name *")}</span>
                                     <input
                                         name="guest_name"
                                         required
@@ -1194,7 +1147,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                 </label>
                                 <div className="site-row">
                                     <label className="site-field">
-                                        <span>Email *</span>
+                                        <span>{translate("Email *")}</span>
                                         <input
                                             type="email"
                                             name="email"
@@ -1209,7 +1162,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                         />
                                     </label>
                                     <label className="site-field">
-                                        <span>Mobile *</span>
+                                        <span>{translate("Mobile *")}</span>
                                         <MobileInput
                                             name="phone"
                                             required
@@ -1225,11 +1178,11 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                     </label>
                                 </div>
                                 <label className="site-field">
-                                    <span>Occasion or requests</span>
+                                    <span>{translate("Occasion or requests")}</span>
                                     <input
                                         name="notes"
                                         maxLength={255}
-                                        placeholder="Birthday, high chair, window seat…"
+                                        placeholder={translate("Birthday, high chair, window seat…")}
                                         defaultValue={String(
                                             tableForm.notes ?? '',
                                         )}
@@ -1244,29 +1197,22 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                         required
                                     />{' '}
                                     <span>
-                                        I agree that ATIERA uses my details to
-                                        handle this request.
-                                    </span>
+                                        {translate("I agree that ATIERA uses my details to handle this request.")}</span>
                                 </label>
                                 <button
                                     className="ui-button ui-button-primary site-btn site-btn-wide"
                                     type="submit"
                                 >
-                                    Request a table
-                                </button>
+                                    {translate("Request a table")}</button>
                                 {!customer && (
                                     <p className="site-muted site-small">
-                                        You can{' '}
+                                        {translate("You can")}{' '}
                                         <a href={accountLink}>
-                                            create an optional guest account
-                                        </a>{' '}
-                                        to see all your bookings in one place.
-                                    </p>
+                                            {translate("create an optional guest account")}</a>{' '}
+                                        {translate("to see all your bookings in one place.")}</p>
                                 )}
                                 <p className="site-muted site-small">
-                                    The restaurant confirms by email. Groups
-                                    over {info.max_party}: see events below.
-                                </p>
+                                    {translate("The restaurant confirms by email. Groups over")} {info.max_party}{translate(": see events below.")}</p>
                             </form>
                         )}
                     </aside>

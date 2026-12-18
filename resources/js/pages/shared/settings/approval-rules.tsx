@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -31,12 +32,12 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
     }
     return (
         <>
-            <Head title="Approval limits" />
+            <Head title={translate("Approval limits")} />
             <div className="space-y-4">
-                <PageTitle title="Approval limits" fallback />
+                <PageTitle title={translate("Approval limits")} fallback />
                 <FlashMessage />
                 <div className="grid max-w-6xl items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-                    <Panel title="Payment and manager approval limits">
+                    <Panel title={translate("Payment and manager approval limits")}>
                         <form onSubmit={submit} className="space-y-5">
                             {groups.map((group) => (
                                 <section
@@ -89,40 +90,24 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
                             ))}
                             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                                 <p className="text-xs text-muted-foreground">
-                                    Saving asks you to confirm it’s you, and is
-                                    recorded in the audit trail.
-                                </p>
+                                    {translate("Saving asks you to confirm it’s you, and is recorded in the audit trail.")}</p>
                                 <Button disabled={form.processing}>
-                                    Save limits
-                                </Button>
+                                    {translate("Save limits")}</Button>
                             </div>
                         </form>
                     </Panel>
-                    <Panel title="How the limits work">
+                    <Panel title={translate("How the limits work")}>
                         <ol className="hr-timeline">
                             <li>
-                                <strong>Payments:</strong> a payment equal to or
-                                above the FIN amount waits for a second approver
-                                who is not the first.
-                            </li>
+                                <strong>{translate("Payments:")}</strong>  {translate("a payment equal to or above the FIN amount waits for a second approver who is not the first.")}</li>
                             <li>
-                                <strong>Restaurant:</strong> a discount above
-                                the percentage of the order subtotal needs a
-                                different manager’s PIN.
-                            </li>
+                                <strong>{translate("Restaurant:")}</strong>  {translate("a discount above the percentage of the order subtotal needs a different manager’s PIN.")}</li>
                             <li>
-                                <strong>Hotel:</strong> a discount above either
-                                the peso amount or the percentage of the balance
-                                needs a manager’s PIN.
-                            </li>
+                                <strong>{translate("Hotel:")}</strong>  {translate("a discount above either the peso amount or the percentage of the balance needs a manager’s PIN.")}</li>
                             <li>
-                                Set a percentage to <strong>0</strong> to ask
-                                for a manager on every discount in that area.
-                            </li>
+                                {translate("Set a percentage to")} <strong>0</strong>  {translate("to ask for a manager on every discount in that area.")}</li>
                             <li>
-                                Only people with the system settings permission
-                                can change these values.
-                            </li>
+                                {translate("Only people with the system settings permission can change these values.")}</li>
                         </ol>
                     </Panel>
                 </div>
