@@ -295,7 +295,7 @@ export default function BenefitPlans({
                 <div className="hr-split hr-split-form">
                     <div className="min-w-0 space-y-4">
                         <DataTable
-                            label="Plans"
+                            label={translate("Plans")}
                             rows={plans}
                             rowKey={(plan) => plan.plan_id}
                             empty="No plans yet."

@@ -77,7 +77,7 @@ export default function AbsenceManagement(props: Props) {
                 <header>
                     <PageTitle title="Absences" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {props.scope === 'department' ? 'Your department' : props.scope === 'own' ? 'Your attendance' : translate("All departments")}
+                        {props.scope === 'department' ? translate("Your department") : props.scope === 'own' ? 'Your attendance' : translate("All departments")}
                     </p>
                 </header>
                 <FlashMessage />
@@ -154,7 +154,7 @@ export default function AbsenceManagement(props: Props) {
     { label: translate("Source"), cell: (row) => row.auto_detected ? 'Auto' : 'Manual' },
     { label: 'Penalty', cell: (row) => row.penalty_applied ? 'Yes' : 'No' },
     { label: translate("Deduction"), numeric: true, cell: (row) => <>₱{Number(row.deducted_amount || 0).toFixed(2)}</> },
-    ...(props.canManage ? [{ label: translate("Actions"), cell: (row: NonNullable<typeof props.absences>[number]) => <><a className="mr-2 underline" href={url({ ...filters, decide: row.absence_id })}>Decide</a>
+    ...(props.canManage ? [{ label: translate("Actions"), cell: (row: NonNullable<typeof props.absences>[number]) => <><a className="mr-2 underline" href={url({ ...filters, decide: row.absence_id })}>{translate("Decide")}</a>
                                                     {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="underline" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>Fix</a>}</> }] : []),
 ]} />
                     </section>

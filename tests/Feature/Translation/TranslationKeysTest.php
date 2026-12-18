@@ -75,3 +75,11 @@ it('translates with Laravel\'s translator in Filipino and falls back to English'
         ->and(__('A text nobody translated'))->toBe('A text nobody translated')
         ->and(__('validation.required', ['attribute' => 'email']))->not->toBe('validation.required');
 });
+
+it('checks module tab labels and numbered department headings without treating paths as text', function () {
+    $labels = TranslationKeys::frameLabels();
+    expect($labels)->toHaveKeys(['Library and requirements', 'Talent Acquisition', 'Compensation and HCM']);
+    foreach (array_keys($labels) as $label) {
+        expect(str_starts_with((string) $label, '/'))->toBeFalse();
+    }
+});

@@ -159,7 +159,7 @@ function AgingTable({ title, rows }: { title: string; rows: AgingRow[] }) {
 }
 
 function MatchBadge({ matched }: { matched: boolean }) {
-    return <Badge variant={matched ? 'secondary' : 'destructive'}>{matched ? 'Matched' : 'Not balanced'}</Badge>;
+    return <Badge variant={matched ? 'secondary' : 'destructive'}>{matched ? translate("Matched") : 'Not balanced'}</Badge>;
 }
 
 function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
@@ -167,7 +167,7 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
         case 'summary':
             return <>
                 <StatCards items={[
-                    { label: 'Cash and bank', value: money(report.cash) },
+                    { label: translate("Cash and bank"), value: money(report.cash) },
                     { label: translate("Receivables"), value: money(report.receivables), detail: 'Unpaid customer invoices' },
                     { label: translate("Payables"), value: money(report.payables), detail: 'Unpaid supplier bills after withholding' },
                     { label: 'Stock value', value: money(report.stock), detail: 'LOG1 storerooms at average cost' },
@@ -182,7 +182,7 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
                 <ReportTable title="Approved payments waiting for release"
                     columns={[{ label: 'Payee type' }, { label: 'Vouchers', numeric: true }, { label: translate("Amount"), numeric: true }]}
                     rows={report.vouchers.map((voucher) => ({ id: voucher.payee_type, cells: [voucher.payee_type, voucher.count, money(voucher.amount)] }))}
-                    empty="Nothing waiting."
+                    empty={translate("Nothing waiting.")}
                 />
                 {canOpenPayments && <a className="inline-block font-medium underline underline-offset-4 print:hidden" href="/fin/financials/payables.php">Go to payments</a>}
             </>;
@@ -200,7 +200,7 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
             return <>
                 <div className="grid items-start gap-4 lg:grid-cols-2">
                     <StatementTable title="Revenue" rows={report.revenue} totalLabel="Total revenue" total={report.revenueTotal} />
-                    <StatementTable title="Expenses" rows={report.expenses} totalLabel="Total expenses" total={report.expenseTotal} />
+                    <StatementTable title={translate("Expenses")} rows={report.expenses} totalLabel="Total expenses" total={report.expenseTotal} />
                 </div>
                 <p className="font-semibold tabular-nums">{report.netIncome >= 0 ? 'Net income' : 'Net loss'} <span className="ml-2">{money(report.netIncome)}</span></p>
                 <p className={muted}>{from}  {translate("to")} {to} · {department ? 'Lines posted with the selected department' : 'Whole hotel'}</p>

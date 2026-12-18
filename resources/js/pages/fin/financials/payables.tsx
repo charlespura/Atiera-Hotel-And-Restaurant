@@ -194,7 +194,7 @@ function Vouchers({ data, canRelease, cashAccounts, methods }: { data: VouchersD
         <DataTable label="Ready to release" rows={data.approved} rowKey={(v) => v.voucher_id} empty="Nothing to release."
             columns={voucherColumns({ label: 'Release', cell: (v) => canRelease ? <ReleaseForm voucher={v} cashAccounts={cashAccounts} methods={methods} /> : <span className="text-muted-foreground">Waiting for the cashier</span> })} />
         <h3 className="font-semibold">Recent</h3>
-        <DataTable label="Recent payments" rows={data.recent} rowKey={(v) => v.voucher_id} empty="No payments yet."
+        <DataTable label="Recent payments" rows={data.recent} rowKey={(v) => v.voucher_id} empty={translate("No payments yet.")}
             columns={voucherColumns({ label: translate("When"), cell: (v) => <>{dateTime(v.released_at ?? v.created_at)}{v.method && <><br /><small className="text-muted-foreground">{v.method} {v.reference_no ?? ''}</small></>}</> })} />
     </Panel>;
 }
@@ -217,7 +217,7 @@ function BillView({ bill }: { bill: Bill }) {
         <Details items={items} />
         <p><Link className={linkClass} href={voucherUrl(bill.bill_id)}>Payment voucher</Link></p>
         {bill.status === 'Open' && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (confirm('Void ' + bill.bill_no + '?')) { form.post(base + '/bills/' + bill.bill_id + '/void', { preserveScroll: true }); } }}>
-            <Input required maxLength={200} placeholder="Why void it?" aria-label="Void reason" value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} />
+            <Input required maxLength={200} placeholder="Why void it?" aria-label={translate("Void reason")} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} />
             <Button variant="destructive" disabled={form.processing}>Void bill</Button>
         </form>}
     </>;
@@ -273,11 +273,11 @@ function Bills({ data, today }: { data: BillsData; today: string }) {
                     { label: translate("PO"), cell: (u) => <><a className={linkClass} href={'/log1/logistics/orders.php?id=' + u.po_id}>{u.po_no}</a><br /><small className="text-muted-foreground">{u.deliveries} delivery(ies)</small></> },
                     { label: translate("Supplier"), cell: (u) => u.supplier },
                     { label: 'Received value', numeric: true, cell: (u) => money(u.value) },
-                    { label: translate("Action"), cell: (u) => <Link className={linkClass} href={base + query({ tab: 'bills', po: u.po_id })}>Record invoice</Link> },
+                    { label: translate("Action"), cell: (u) => <Link className={linkClass} href={base + query({ tab: 'bills', po: u.po_id })}>{translate("Record invoice")}</Link> },
                 ]} />
                 <h3 className="font-semibold">{translate("Bills")}</h3>
-                <DataTable label={translate("Bills")} rows={data.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
-                    { label: 'Bill', cell: (b) => <><Link className={linkClass} href={base + query({ tab: 'bills', id: b.bill_id })}><strong>{b.bill_no}</strong></Link><br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no} · {b.match_status}</small></> },
+                <DataTable label={translate("Bills")} rows={data.bills} rowKey={(b) => b.bill_id} empty={translate("No bills yet.")} columns={[
+                    { label: translate("Bill"), cell: (b) => <><Link className={linkClass} href={base + query({ tab: 'bills', id: b.bill_id })}><strong>{b.bill_no}</strong></Link><br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no} · {b.match_status}</small></> },
                     { label: translate("Supplier"), cell: (b) => b.supplier },
                     { label: translate("Due"), cell: (b) => <>{date(b.due_date)} {b.status === 'Open' && b.due_date < today && <StatusBadge status="Overdue" />}</> },
                     { label: 'To pay', numeric: true, cell: (b) => money(Number(b.gross_amount) - Number(b.ewt_amount)) },

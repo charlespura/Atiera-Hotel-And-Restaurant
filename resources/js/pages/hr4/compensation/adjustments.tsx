@@ -95,7 +95,7 @@ function ProposeForm({
                 <Field label={translate("Employee")}>
                     <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
                 </Field>
-                <Field label="New monthly salary">
+                <Field label={translate("New monthly salary")}>
                     <Input
                         required
                         type="number"

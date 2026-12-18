@@ -58,7 +58,7 @@ export default function NoShift(props: Props) {
                     <option value="">{translate("All departments")}</option>{Object.entries(departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select></label>}
                 <label className="space-y-1 text-sm"><span>{translate("Employee")}</span><EmployeePicker name="employee_id" defaultValue={employee} placeholder={translate("All employees")} options={employeeOptions.map((option) => ({ value: String(option.employee_id), label: `${option.full_name} · ${option.department_name ?? 'No department'}` }))} /></label>
-                <div className="flex gap-2"><Button type="submit">{translate("Show")}</Button><Button asChild variant="outline"><Link href={base}>This week</Link></Button></div>
+                <div className="flex gap-2"><Button type="submit">{translate("Show")}</Button><Button asChild variant="outline"><Link href={base}>{translate("This week")}</Link></Button></div>
             </form>
         </CardContent></Card>
 
@@ -68,7 +68,7 @@ export default function NoShift(props: Props) {
                     <Card key={String(label)}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}
             </div>
             <div className="hr-split">
-                <Card><CardHeader><CardTitle>By employee <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">Assign shifts</Link></CardTitle></CardHeader>
+                <Card><CardHeader><CardTitle>By employee <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">{translate("Assign shifts")}</Link></CardTitle></CardHeader>
                     <CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Records")} rows={people} rowKey={(person) => String(person.employee_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Employee"), cell: (person) => <><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</> },
     { label: translate("Department"), cell: (person) => person.department_name ?? 'Unassigned' },

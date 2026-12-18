@@ -122,7 +122,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                     <Select
                         required
                         disabled={!form.data.department_id}
-                        blank={!form.data.department_id ? "Select department first" : positions.length ? translate("Select position") : "No positions available"}
+                        blank={!form.data.department_id ? translate("Select department first") : positions.length ? translate("Select position") : translate("No positions available")}
                         options={positions}
                         value={positions.some((p) => p.value === form.data.position_id) ? form.data.position_id : ""}
                         onChange={(e) =>
@@ -130,7 +130,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Field label="New monthly salary">
+                <Field label={translate("New monthly salary")}>
                     <Input
                         type="number"
                         step="0.01"
@@ -271,7 +271,7 @@ export default function JobHistory(props: Props) {
                                                     {place(
                                                         h.from_pos,
                                                         h.from_dept,
-                                                    ) || "New"}{" "}
+                                                    ) || translate("New")}{" "}
                                                     →{" "}
                                                     {place(
                                                         h.to_pos,

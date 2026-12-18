@@ -312,7 +312,7 @@ export default function EmailNotification(props: Props) {
                                 detail={
                                     d.waiting
                                         ? `Oldest: ${d.oldest_ago}`
-                                        : "Nothing waiting."
+                                        : translate("Nothing waiting.")
                                 }
                             />
                             <Stat

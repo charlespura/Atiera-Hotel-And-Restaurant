@@ -76,7 +76,7 @@ const name = (guest: Guest) => guest.first_name + ' ' + guest.last_name;
 function Status({ guest }: { guest: Guest }) {
     return <span className="inline-flex gap-1">
         {Boolean(guest.vip) && <Badge variant="secondary">{translate("VIP")}</Badge>}
-        {Boolean(guest.blacklisted) && <Badge variant="destructive">Blacklisted</Badge>}
+        {Boolean(guest.blacklisted) && <Badge variant="destructive">{translate("Blacklisted")}</Badge>}
     </span>;
 }
 
@@ -148,8 +148,7 @@ function ProfileForm({ guest, customers }: { guest: Profile; customers: Props['c
                     {translate("VIP")}</label>
                 <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={form.data.blacklisted} onChange={(event) => form.setData('blacklisted', event.target.checked)} />
-                    Blacklisted
-                </label>
+                    {translate("Blacklisted")}</label>
                 {form.data.blacklisted && <Field label="Blacklist reason" error={form.errors.blacklist_reason}>
                     <Input required maxLength={255} value={form.data.blacklist_reason}
                         onChange={(event) => form.setData('blacklist_reason', event.target.value)} />

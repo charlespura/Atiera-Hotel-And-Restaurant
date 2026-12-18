@@ -255,7 +255,7 @@ export default function DiagnosticNew({
                                         <Input
                                             value={profile.cost_center}
                                             readOnly
-                                            placeholder="No department"
+                                            placeholder={translate("No department")}
                                         />
                                     </Field>
                                 </div>
@@ -331,7 +331,7 @@ export default function DiagnosticNew({
                                         <Send className="size-4" />{' '}
                                         {editing
                                             ? 'Resubmit request'
-                                            : 'Submit request'}
+                                            : translate("Submit request")}
                                     </Button>
                                 </div>
                             </fieldset>

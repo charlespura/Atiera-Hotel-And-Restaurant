@@ -52,7 +52,7 @@ export default function MyAppraisal(props: Props) {
                                         </select>
                                         : <span className="text-sm">Your rating: {goal.self_score ? goal.self_score + '/5' : '—'}{props.approved ? ' · Manager: ' + (goal.manager_score ? goal.manager_score + '/5' : '—') : ''}</span>}
                                 </div>)}
-                                {props.appraisal.goals.length === 0 && <p className="text-sm text-muted-foreground">No goals yet.</p>}
+                                {props.appraisal.goals.length === 0 && <p className="text-sm text-muted-foreground">{translate("No goals yet.")}</p>}
                             </div>
                             {props.appraisal.status === 'Self-review' && props.open && <form className="space-y-3" onSubmit={(event) => {
                                 event.preventDefault(); reviewForm.transform((data) => ({ ...data, a: props.appraisal!.appraisal_id, action: 'self_review' }));

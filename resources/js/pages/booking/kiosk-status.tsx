@@ -49,7 +49,7 @@ export default function KioskStatus({ order, status, steps }: Props) {
                     </p>
                     <h1>{status.label}</h1>
                     <div className="site-ticket">
-                        <span>Your order</span>
+                        <span>{translate("Your order")}</span>
                         <strong>{order.ref_no}</strong>
                         <small>
                             {order.guest_name ?? ''} · sent {order.sent_text}
@@ -58,7 +58,7 @@ export default function KioskStatus({ order, status, steps }: Props) {
                     {status.step >= 0 ? (
                         <ol
                             className="site-qr-progress"
-                            aria-label="Order progress"
+                            aria-label={translate("Order progress")}
                         >
                             {steps.map((name, i) => (
                                 <li
@@ -81,7 +81,7 @@ export default function KioskStatus({ order, status, steps }: Props) {
                     ) : (
                         order.reject_reason && (
                             <p className="site-qr-reason">
-                                <strong>From the restaurant:</strong>{' '}
+                                <strong>{translate("From the restaurant:")}</strong>{' '}
                                 {order.reject_reason}
                             </p>
                         )
@@ -107,7 +107,7 @@ export default function KioskStatus({ order, status, steps }: Props) {
                     <p className="site-muted site-small">
                         Please pay at the counter and show your order number.
                         Prices include VAT.{' '}
-                        {live ? 'This page updates by itself.' : ''}
+                        {live ? translate("This page updates by itself.") : ''}
                     </p>
                 </section>
             )}

@@ -92,8 +92,9 @@ function replace(line: string, replacements?: Replacements): string {
 }
 
 /** The text in the page's language. */
-export function t(key: string, replacements?: Replacements): string {
-    return replace(words[key] ?? key, replacements);
+export function t(key: string, replacements?: Replacements, context?: string): string {
+    const contextual = context ? words[`${context}.${key}`] : undefined;
+    return replace(contextual ?? words[key] ?? key, replacements);
 }
 
 /** Illuminate\Translation\MessageSelector: '{0} none|{1} one|[2,*] many', or 'one|many'. */

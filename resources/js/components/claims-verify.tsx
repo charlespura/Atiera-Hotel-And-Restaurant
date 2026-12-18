@@ -18,7 +18,7 @@ export function ClaimsVerifyCard() {
                 }}
             >
                 <label className="hr-field min-w-64">
-                    <span>Your password</span>
+                    <span>{translate("Your password")}</span>
                     <input
                         type="password"
                         className="hr-input"

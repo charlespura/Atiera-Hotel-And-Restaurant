@@ -57,7 +57,7 @@ function TaskAction({ task, employeeId }: { task: Task; employeeId: string }) {
         form.post(base + '/actions', { preserveScroll: true });
     }}>
         <Button size="sm" variant={task.completed_at ? 'outline' : 'default'} disabled={form.processing}>
-            {task.completed_at ? translate("Reopen") : 'Mark done'}
+            {task.completed_at ? translate("Reopen") : translate("Mark done")}
         </Button>
     </form>;
 }
@@ -89,18 +89,18 @@ export default function Tasks(props: Props) {
                     <CardHeader>
                         <CardTitle>{props.employee ? props.employee.full_name : translate("Onboarding")}</CardTitle>
                         {props.employee && <p className="text-sm text-muted-foreground">
-                            {props.employee.employee_code} ? {props.employee.position_title ?? translate("Position")} ? {props.employee.department_name ?? 'No department'} ? hired {dateLabel(props.employee.hire_date)}
+                            {props.employee.employee_code} ? {props.employee.position_title ?? translate("Position")} ? {props.employee.department_name ?? translate("No department")} ? hired {dateLabel(props.employee.hire_date)}
                         </p>}
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {props.employee ? <>
-                            <p className="text-sm text-muted-foreground">{done}  {translate("of")} {props.tasks.length} tasks complete</p>
+                            <p className="text-sm text-muted-foreground">{translate(':count of :total tasks complete', { count: done, total: props.tasks.length })}</p>
                             <div className="h-2 overflow-hidden rounded-full bg-muted">
                                 <div className="h-full bg-primary" style={{ width: (props.tasks.length ? Math.round(done / props.tasks.length * 100) : 0) + '%' }} />
                             </div>
                             {props.tasks.length === 0
                                 ? <p className="py-5 text-sm text-muted-foreground">No onboarding tasks for this employee.</p>
-                                : <DataTable label="Tasks" rows={props.tasks} rowKey={(task) => String(task.task_id)} empty="No tasks yet." columns={[
+                                : <DataTable label={translate("Tasks")} rows={props.tasks} rowKey={(task) => String(task.task_id)} empty="No tasks yet." columns={[
                                     { label: translate("Task"), cell: (task) => {
                                         const actionUrl = task.action_url
                                             ? task.action_url + (task.action_url.includes('governmentIds') ? '?employee=' + encodeURIComponent(props.employee!.employee_id) : '')
@@ -145,9 +145,9 @@ export default function Tasks(props: Props) {
 
                 <Card>
                     <CardHeader className="flex-row items-center justify-between gap-2">
-                        <CardTitle>New hires</CardTitle>
+                        <CardTitle>{translate("New hires")}</CardTitle>
                         <Link className="text-sm underline underline-offset-4" href={queryFor(props.employee?.employee_id ?? null, !props.showAll)}>
-                            {props.showAll ? 'Open only' : 'Show all'}
+                            {props.showAll ? 'Open only' : translate("Show all")}
                         </Link>
                     </CardHeader>
                     <CardContent className="space-y-2">
@@ -155,7 +155,7 @@ export default function Tasks(props: Props) {
                             className={'block rounded-lg border p-3 hover:bg-muted ' + (props.employee?.employee_id === person.employee_id ? 'border-primary' : '')}
                             href={queryFor(person.employee_id, props.showAll)}>
                             <strong className="block">{person.name}</strong>
-                            <span className="block text-xs text-muted-foreground">{person.department_name ?? 'No department'} ? hired {dateLabel(person.hire_date)}</span>
+                            <span className="block text-xs text-muted-foreground">{person.department_name ?? translate("No department")} ? hired {dateLabel(person.hire_date)}</span>
                             <span className="block text-xs text-muted-foreground">
                                 {Number(person.done)} / {Number(person.total)} done{Number(person.overdue) > 0 ? ' ? ' + Number(person.overdue) + ' overdue' : ''}
                             </span>

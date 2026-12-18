@@ -83,7 +83,7 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
             <form onSubmit={save} className="space-y-3">
                 <Field label={translate("Department")} error={form.errors.department_id}>
                     <select className={selectClass} value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)} required>
-                        <option value="">Choose a department</option>
+                        <option value="">{translate("Choose a department")}</option>
                         {departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
                     </select>
                 </Field>
@@ -119,8 +119,8 @@ function BudgetRows({ rows, year }: Pick<Props, 'rows' | 'year'>) {
             { label: translate("Account"), sort: (row) => row.account_code, cell: (row) => <Link className={linkClass} href={base + '?' + new URLSearchParams({ year: String(year), department: row.department_id, account: row.account_code })}>{row.account_code} {row.account_name}</Link> },
             { label: 'Budget', numeric: true, sort: (row) => Number(row.budget), cell: (row) => <span className="tabular-nums">{money(row.budget)}</span> },
             { label: 'Committed', numeric: true, sort: (row) => Number(row.committed), cell: (row) => <span className="tabular-nums">{money(row.committed)}</span> },
-            { label: 'Spent', numeric: true, sort: (row) => Number(row.actual), cell: (row) => <span className="tabular-nums">{money(row.actual)}</span> },
-            { label: 'Left', numeric: true, sort: (row) => remaining(row), cell: (row) => <span className="tabular-nums">{money(remaining(row))} {remaining(row) < 0 && <Badge variant="destructive">{translate("Over budget")}</Badge>}</span> },
+            { label: translate("Spent"), numeric: true, sort: (row) => Number(row.actual), cell: (row) => <span className="tabular-nums">{money(row.actual)}</span> },
+            { label: translate("Left"), numeric: true, sort: (row) => remaining(row), cell: (row) => <span className="tabular-nums">{money(remaining(row))} {remaining(row) < 0 && <Badge variant="destructive">{translate("Over budget")}</Badge>}</span> },
             { label: translate("Used"), sort: (row) => used(row), cell: (row) => used(row) + '%' },
         ]}
     />;
@@ -140,7 +140,7 @@ export default function Budgets(props: Props) {
         <Head title={'Budgets ' + year} />
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="hr-card-title" style={{ margin: 0 }}>{translate("Budgets")} {year}{!allDepartments && <span className="ml-2 text-sm font-normal text-muted-foreground">Your department</span>}</h2>
+                <h2 className="hr-card-title" style={{ margin: 0 }}>{translate("Budgets")} {year}{!allDepartments && <span className="ml-2 text-sm font-normal text-muted-foreground">{translate("Your department")}</span>}</h2>
                 <nav aria-label="Budget year" className="flex gap-2">
                     {years.map((option) => <Button key={option} asChild variant={option === year ? 'default' : 'outline'} size="sm">
                         <Link href={base + '?year=' + option} aria-current={option === year ? 'page' : undefined}>{option}</Link>
@@ -167,7 +167,7 @@ export default function Budgets(props: Props) {
                             rowKey={(usage) => usage.usage_id}
                             empty="Nothing has used this budget yet."
                             columns={[
-                                { label: 'Record', sort: (usage) => usage.source_label, cell: (usage) => <a className={linkClass} href={usage.source_url}>{usage.source_label}</a> },
+                                { label: translate("Record"), sort: (usage) => usage.source_label, cell: (usage) => <a className={linkClass} href={usage.source_url}>{usage.source_label}</a> },
                                 { label: translate("Kind"), cell: (usage) => usage.kind },
                                 { label: translate("Amount"), numeric: true, sort: (usage) => Number(usage.amount), cell: (usage) => <span className="tabular-nums">{money(usage.amount)}</span> },
                                 { label: translate("When"), cell: (usage) => usage.created_at },

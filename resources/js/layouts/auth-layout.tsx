@@ -5,9 +5,11 @@ import { useEffect, type ReactNode } from 'react';
 export default function AuthLayout({
     title,
     children,
+    showLanguageToggle = true,
 }: {
     title: string;
     children: ReactNode;
+    showLanguageToggle?: boolean;
 }) {
     useEffect(() => {
         // The shared theme script loads before React mounts its controls.
@@ -18,7 +20,7 @@ export default function AuthLayout({
     return (
         <>
             <Head title={title} />
-            <div className="public-language-setting"><LanguageToggle /></div>
+            {showLanguageToggle && <div className="public-language-setting"><LanguageToggle /></div>}
             {children}
         </>
     );

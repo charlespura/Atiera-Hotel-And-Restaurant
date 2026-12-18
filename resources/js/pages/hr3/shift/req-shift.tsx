@@ -219,7 +219,7 @@ export default function RequestShift(props: Props) {
                                             <dt className="text-muted-foreground">
                                                 {translate("Swap with")}</dt>
                                             <dd>
-                                                {view.swap_name || 'Co-worker'}{' '}
+                                                {view.swap_name || translate("Co-worker")}{' '}
                                                 ·{' '}
                                                 {view.peer_status?.toLowerCase()}
                                             </dd>
@@ -681,8 +681,7 @@ export default function RequestShift(props: Props) {
                                                 : ''}
                                         </p>
                                         <Button type="submit">
-                                            Submit request
-                                        </Button>
+                                            {translate("Submit request")}</Button>
                                     </form>
                                 </CardContent>
                             </Card>

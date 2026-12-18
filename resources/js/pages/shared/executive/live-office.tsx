@@ -425,7 +425,7 @@ const Floor = memo(function Floor() {
                                         <path d="M12 6v6l4 2"></path>
                                     </svg>
                                     <b data-lo-count-duty>0</b>
-                                    <span>Clocked in</span>
+                                    <span>{translate("Clocked in")}</span>
                                 </div>
                                 <div className="lo-stat is-live">
                                     <svg

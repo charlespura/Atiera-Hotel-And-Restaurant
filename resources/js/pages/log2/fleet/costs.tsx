@@ -99,7 +99,7 @@ function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab'
                     label="Cost per vehicle"
                     rows={report.vehicles}
                     rowKey={(vehicle) => vehicle.vehicle_id}
-                    empty="No vehicles yet."
+                    empty={translate("No vehicles yet.")}
                     columns={[
                         { label: translate("Vehicle"), sort: (vehicle) => vehicle.plate_no, cell: (vehicle) => <><strong>{vehicle.plate_no}</strong> {vehicle.name}</> },
                         { label: translate("Trips"), numeric: true, cell: (vehicle) => vehicle.trips },
@@ -171,7 +171,7 @@ function FuelForm({ today, vehicles, cashAccounts, departments }: Pick<Props, 't
                     <Field label={translate("Date")} error={form.errors.fuel_date}>
                         <Input type="date" max={today} value={form.data.fuel_date} onChange={(event) => form.setData('fuel_date', event.target.value)} />
                     </Field>
-                    <Field label="Odometer" error={form.errors.odometer}>
+                    <Field label={translate("Odometer")} error={form.errors.odometer}>
                         <Input type="number" min="0" value={form.data.odometer} onChange={(event) => form.setData('odometer', event.target.value)} />
                     </Field>
                     <Field label={translate("Liters")} error={form.errors.liters}>
@@ -180,7 +180,7 @@ function FuelForm({ today, vehicles, cashAccounts, departments }: Pick<Props, 't
                     <Field label={translate("Amount")} error={form.errors.amount}>
                         <Input type="number" min="0.01" step="0.01" value={form.data.amount} onChange={(event) => form.setData('amount', event.target.value)} required />
                     </Field>
-                    <Field label="Station" error={form.errors.station}>
+                    <Field label={translate("Station")} error={form.errors.station}>
                         <Input maxLength={120} value={form.data.station} onChange={(event) => form.setData('station', event.target.value)} />
                     </Field>
                     <Field label="Receipt no." error={form.errors.receipt_no}>

@@ -209,7 +209,7 @@ export default function MyLoans({
                                 cell: (loan) => money(loan.principal),
                             },
                             {
-                                label: 'Per payroll',
+                                label: translate("Per payroll"),
                                 numeric: true,
                                 cell: (loan) => (
                                     <>

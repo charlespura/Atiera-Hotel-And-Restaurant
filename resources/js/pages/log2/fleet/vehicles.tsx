@@ -58,7 +58,7 @@ const shown = (status: string) => status === 'Available' ? 'Active' : status;
 const expired = (value: string | null, today: string) => !!value && value < today;
 
 function VehicleList({ vehicles, today }: Pick<Props, 'vehicles' | 'today'>) {
-    return <DataTable label={translate("Vehicles")} rows={vehicles} rowKey={(v) => v.vehicle_id} empty="No vehicles yet." columns={[
+    return <DataTable label={translate("Vehicles")} rows={vehicles} rowKey={(v) => v.vehicle_id} empty={translate("No vehicles yet.")} columns={[
         {
             label: translate("Vehicle"), cell: (v) => <>
                 <Link className={linkClass} href={base + '?id=' + v.vehicle_id}><strong>{v.plate_no}</strong> {v.name}</Link><br />
@@ -66,7 +66,7 @@ function VehicleList({ vehicles, today }: Pick<Props, 'vehicles' | 'today'>) {
             </>,
         },
         { label: translate("Status"), cell: (v) => <StatusBadge status={shown(v.status)} /> },
-        { label: 'Odometer', numeric: true, cell: (v) => whole(v.odometer) },
+        { label: translate("Odometer"), numeric: true, cell: (v) => whole(v.odometer) },
         { label: 'Registration', cell: (v) => <>{date(v.or_cr_expiry)} {expired(v.or_cr_expiry, today) && <StatusBadge status="Expired" />}</> },
         { label: 'Insurance', cell: (v) => <>{date(v.insurance_expiry)} {expired(v.insurance_expiry, today) && <StatusBadge status="Expired" />}</> },
     ]} />;
@@ -81,13 +81,13 @@ function MaintenanceForm({ vehicle }: { vehicle: Vehicle }) {
 
     return <form onSubmit={submit} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-[1fr_140px_140px]">
-            <Field label="Send to maintenance" error={form.errors.issue}>
+            <Field label={translate("Send to maintenance")} error={form.errors.issue}>
                 <Input maxLength={500} placeholder="Change oil, check brakes, aircon not cold…" value={form.data.issue} onChange={(e) => form.setData('issue', e.target.value)} />
             </Field>
             <Field label={translate("Kind")}><Select options={['Repair', 'Preventive']} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
             <Field label={translate("Priority")}><Select options={['Low', 'Medium', 'High', 'Urgent']} value={form.data.priority} onChange={(e) => form.setData('priority', e.target.value)} /></Field>
         </div>
-        <Button variant="secondary" disabled={form.processing}>Create work order</Button>
+        <Button variant="secondary" disabled={form.processing}>{translate("Create work order")}</Button>
     </form>;
 }
 

@@ -293,7 +293,7 @@ function ClaimDetail({ props }: { props: Props }) {
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>Expenses</CardTitle>
+                    <CardTitle>{translate("Expenses")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     {props.editable && (
@@ -344,7 +344,7 @@ function ClaimDetail({ props }: { props: Props }) {
                         ]}
                     />
                     <p className="font-semibold">
-                        Total: {amount(claim.total_amount)}{' '}
+                        {translate("Total:")} {amount(claim.total_amount)}{' '}
                         {claim.currency_code}
                     </p>
                 </CardContent>
@@ -501,7 +501,7 @@ export default function Claims(props: Props) {
                                 amounts: props.revealed ? 'hide' : 'reveal',
                             }}
                             label={
-                                props.revealed ? 'Hide amounts' : 'Show amounts'
+                                props.revealed ? translate("Hide amounts") : translate("Show amounts")
                             }
                             fields={
                                 props.revealed
@@ -509,7 +509,7 @@ export default function Claims(props: Props) {
                                     : [
                                           {
                                               name: 'money_password',
-                                              label: 'Password to show amounts',
+                                              label: translate("Password to show amounts"),
                                               type: 'password',
                                               required: true,
                                           },

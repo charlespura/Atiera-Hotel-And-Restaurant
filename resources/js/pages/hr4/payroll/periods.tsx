@@ -274,7 +274,7 @@ function Detail({ props }: { props: Props }) {
                 </p>
                 <ol className="flex flex-wrap gap-6 text-sm">
                     <Step
-                        label="Computed"
+                        label={translate("Computed")}
                         at={period.computed_at}
                         name={period.computed_name}
                     />
@@ -284,7 +284,7 @@ function Detail({ props }: { props: Props }) {
                         name={period.approved_name}
                     />
                     <Step
-                        label="Released"
+                        label={translate("Released")}
                         at={period.released_at}
                         name={period.released_name}
                     />
@@ -446,8 +446,7 @@ function Detail({ props }: { props: Props }) {
                                     className={linkClass}
                                     href={`/hr2/ess/payslips?id=${encodeURIComponent(p.payslip_id)}`}
                                 >
-                                    Payslip
-                                </a>
+                                    {translate("Payslip")}</a>
                             ),
                         },
                     ]}
@@ -536,7 +535,7 @@ function NewThirteenth({
     }
     return (
         <form onSubmit={submit} className="space-y-3">
-            <h3 className="text-sm font-semibold">13th-month pay</h3>
+            <h3 className="text-sm font-semibold">{translate("13th-month pay")}</h3>
             <div className="grid grid-cols-2 gap-3">
                 <Field label={translate("Year")} error={form.errors.year}>
                     <select

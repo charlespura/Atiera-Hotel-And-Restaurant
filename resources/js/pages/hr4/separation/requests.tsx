@@ -128,8 +128,7 @@ function Certificate({ props }: { props: Props }) {
                     <strong>ATIERA Hotel &amp; Restaurant</strong>
                 </p>
                 <h2 className="text-center text-xl font-semibold tracking-[.1em]">
-                    CERTIFICATE OF EMPLOYMENT
-                </h2>
+                    {translate("CERTIFICATE OF EMPLOYMENT")}</h2>
                 <p>
                     This is to certify that{" "}
                     <strong>{employee.full_name}</strong> was employed by ATIERA
@@ -143,12 +142,11 @@ function Certificate({ props }: { props: Props }) {
                     This certification is issued upon the request of the
                     above-named person for whatever legal purpose it may serve.
                 </p>
-                <p>Issued on {coe.issued}.</p>
+                <p>{translate("Issued on")} {coe.issued}.</p>
                 <p className="mt-12">
                     ______________________________
                     <br />
-                    Human Resources Department
-                </p>
+                    {translate("Human Resources Department")}</p>
             </article>
         </>
     );
@@ -720,7 +718,7 @@ function List({ props }: { props: Props }) {
                             ),
                         },
                         { label: translate("Type"), cell: (s) => s.type },
-                        { label: "Last day", cell: (s) => date(s.last_day) },
+                        { label: translate("Last day"), cell: (s) => date(s.last_day) },
                         {
                             label: translate("Clearance"),
                             cell: (s) =>

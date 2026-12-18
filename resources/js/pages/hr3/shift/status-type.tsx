@@ -230,7 +230,7 @@ export default function ShiftRequestStatuses({
                                     <span>{translate("Active")}</span>
                                 </label>
                                 <div className="flex gap-2">
-                                    <Button type="submit">Save status</Button>
+                                    <Button type="submit">{translate("Save status")}</Button>
                                     <Button asChild variant="outline">
                                         <Link href={base}>{translate("Cancel")}</Link>
                                     </Button>

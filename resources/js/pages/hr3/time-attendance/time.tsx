@@ -131,7 +131,7 @@ export default function AttendanceLog(props: Props) {
                                     {props.latest.clock_in
                                         ? props.latest.clock_out
                                             ? 'Clocked out'
-                                            : 'Clocked in'
+                                            : translate("Clocked in")
                                         : 'Not clocked in'}
                                 </p>
                                 <p className="hr-stat-note">
@@ -159,7 +159,7 @@ export default function AttendanceLog(props: Props) {
                                     !props.latest.break_out
                                         ? 'On break'
                                         : props.latest.break_out
-                                          ? 'Taken'
+                                          ? translate("Taken")
                                           : 'Not taken'}
                                 </p>
                                 <p className="hr-stat-note">
@@ -350,8 +350,7 @@ export default function AttendanceLog(props: Props) {
                                     className="ui-button ui-button-secondary"
                                     href="/hr3/time-attendance/time"
                                 >
-                                    Last 31 days
-                                </a>
+                                    {translate("Last 31 days")}</a>
                                 <a
                                     className="ui-button ui-button-secondary"
                                     href={`/hr3/time-attendance/employee-attendance-report?${new URLSearchParams({ start: props.from, end: props.to })}`}

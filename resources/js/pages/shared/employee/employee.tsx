@@ -145,7 +145,7 @@ export default function Employees(props: Props) {
                         )}
                         <Field label={translate("Position")}>
                             <Select
-                                blank={positions.length ? translate("All positions") : "No positions available"}
+                                blank={positions.length ? translate("All positions") : translate("No positions available")}
                                 options={positions.map((p) => ({
                                     value: p.position_id,
                                     label: p.title,

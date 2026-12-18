@@ -88,8 +88,7 @@ function SlotPhotos({
                                             variant="outline"
                                             onClick={() => router.post(`${base}/photos/${slot}/${photo.id}/first`)}
                                         >
-                                            Show first
-                                        </Button>
+                                            {translate("Show first")}</Button>
                                     )}
                                     <RowAction kind="delete" label={translate("Remove")} onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)} />
                                 </div>
@@ -317,8 +316,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                     Check-in and check-out times and the deposit come from the hotel settings used by the front desk.
                                 </p>
                                 <Button type="submit" disabled={form.processing}>
-                                    Save details
-                                </Button>
+                                    {translate("Save details")}</Button>
                             </form>
                         </CardContent>
                     </Card>

@@ -50,7 +50,7 @@ export default function Probation(props: Props) {
                     <CardContent className="space-y-4">
                         {props.review && props.employee ? <>
                             <Link className="text-sm underline underline-offset-4" href={base + '?tab=' + props.tab}>← Review list</Link>
-                            <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")} · {props.employee.department_name ?? 'No department'} · hired {props.employee.hire_date ?? '—'} · {props.employee.contract_name ?? 'Contract'} · due {props.review.due_date}</p>
+                            <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")} · {props.employee.department_name ?? translate("No department")} · hired {props.employee.hire_date ?? '—'} · {props.employee.contract_name ?? 'Contract'} · due {props.review.due_date}</p>
                             {props.review.attendance_summary && <h2 className="font-medium">HR3 attendance since hire</h2>}
                             {props.summary && <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border p-3 text-sm sm:grid-cols-3">
                                 {Object.entries(facts).map(([key, label]) => <div key={key}><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{props.summary?.[key] ?? 0}</dd></div>)}
@@ -61,7 +61,7 @@ export default function Probation(props: Props) {
                                     <option value="">Select rating</option>{[5, 4, 3, 2, 1].map((score) => <option key={score} value={score}>{score} / 5</option>)}
                                 </select></label>
                                 <label className="block space-y-1 text-sm"><span>{translate("Recommendation")}</span><select required className={control + ' w-full'} value={form.data.recommendation} onChange={(event) => form.setData('recommendation', event.target.value)}>
-                                    <option value="">Choose recommendation</option>{props.recommendations.map((recommendation) => <option key={recommendation}>{recommendation}</option>)}
+                                    <option value="">{translate("Choose recommendation")}</option>{props.recommendations.map((recommendation) => <option key={recommendation}>{recommendation}</option>)}
                                 </select></label>
                                 <label className="block space-y-1 text-sm"><span>{translate("Comments")}</span><textarea required maxLength={5000} rows={4} className="w-full rounded-md border bg-background p-3" value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} /></label>
                                 <Button disabled={form.processing}>Submit for HR approval</Button>
@@ -70,14 +70,14 @@ export default function Probation(props: Props) {
                                 <p className="text-sm">Manager rating: {props.review.rating ?? '—'} / 5 · {props.review.recommendation}</p>
                                 <p className="whitespace-pre-wrap text-sm">{props.review.comments}</p>
                                 {props.canApprove && !props.reviewedByMe && <div className="flex flex-wrap gap-2"><DecisionButton reviewId={props.review.review_id} tab={props.tab} action="approve" label={translate("Approve")} variant="default" />
-                                    <DecisionButton reviewId={props.review.review_id} tab={props.tab} action="return" label="Return to manager" variant="outline" /></div>}
+                                    <DecisionButton reviewId={props.review.review_id} tab={props.tab} action="return" label={translate("Return to manager")} variant="outline" /></div>}
                                 {props.reviewedByMe && <p className="text-sm text-muted-foreground">You wrote this review, so another approver must decide it.</p>}
                             </div>}
                         </> : <>
                             <nav className="flex flex-wrap gap-2">{Object.entries(props.tabs).map(([key, label]) => <Link key={key} href={base + '?tab=' + key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{label}</Link>)}</nav>
                             <DataTable label={translate("Records")} rows={props.reviews} rowKey={(item) => String(item.review_id)} empty="No reviews in this list." columns={[
-    { label: translate("Employee"), cell: (item) => <>{item.name}<span className="block text-xs text-muted-foreground">{item.position_title ?? '—'} · {item.department_name ?? 'No department'} · hired {item.hire_date ?? '—'}</span></> },
+    { label: translate("Employee"), cell: (item) => <>{item.name}<span className="block text-xs text-muted-foreground">{item.position_title ?? '—'} · {item.department_name ?? translate("No department")} · hired {item.hire_date ?? '—'}</span></> },
     { label: translate("Review"), cell: (item) => <>{translate("Month")} {item.review_month}</> },
     { label: translate("Due"), cell: (item) => item.due_date },
     { label: translate("Status"), cell: (item) => <><Badge variant="outline">{item.status}</Badge></> },

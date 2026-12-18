@@ -339,8 +339,7 @@ export default function ChatbotReview(props: Props) {
                                         className={linkClass}
                                         href={base + query({ status: "all" })}
                                     >
-                                        Show all
-                                    </Link>
+                                        {translate("Show all")}</Link>
                                     <a
                                         className={linkClass}
                                         href={
@@ -360,7 +359,7 @@ export default function ChatbotReview(props: Props) {
                                 empty={
                                     props.status === "New"
                                         ? 'Nothing waiting. Shared answers appear here when someone marks an answer Incorrect and ticks "Share".'
-                                        : "Nothing here."
+                                        : translate("Nothing here.")
                                 }
                                 columns={[
                                     {

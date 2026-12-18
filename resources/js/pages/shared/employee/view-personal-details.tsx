@@ -166,7 +166,7 @@ export default function ViewPersonalDetails(props: Props) {
                                     <Select
                                         required
                                         disabled={!form.data.department_id}
-                                        blank={!form.data.department_id ? "Select department first" : positions.length ? translate("Select position") : "No positions available"}
+                                        blank={!form.data.department_id ? translate("Select department first") : positions.length ? translate("Select position") : translate("No positions available")}
                                         options={positions.map((p) => ({
                                             value: p.position_id,
                                             label: p.title,

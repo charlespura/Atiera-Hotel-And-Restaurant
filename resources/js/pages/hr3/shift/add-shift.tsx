@@ -69,7 +69,7 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
     { label: 'Schedules', cell: (shift) => Number(shift.used).toLocaleString('en-PH') },
     ...(canEdit ? [{ label: translate("Actions"), cell: (shift: (typeof shifts)[number]) => <><div className="flex gap-2"><ShiftAction shift={shift} action="toggle_active" />{Number(shift.used) === 0 && <ShiftAction shift={shift} action="delete" />}</div></> }] : []),
 ]} />{shifts.length === 0 && <p className="py-5 text-sm text-muted-foreground">No shifts yet.</p>}</div></CardContent></Card>
-        {canEdit && <Card><CardHeader><CardTitle>How shifts work</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>Shifts are assigned to employees in <a className="underline" href="/hr3/shift/assign-shift">Assign shift</a>.</li><li>A shift&apos;s times are used for late, undertime and overtime, so they cannot change once it was worked.</li><li>Switch a shift off to stop offering it; its history stays.</li></ol></CardContent></Card>}
+        {canEdit && <Card><CardHeader><CardTitle>How shifts work</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>Shifts are assigned to employees in <a className="underline" href="/hr3/shift/assign-shift">{translate("Assign shift")}</a>.</li><li>A shift&apos;s times are used for late, undertime and overtime, so they cannot change once it was worked.</li><li>Switch a shift off to stop offering it; its history stays.</li></ol></CardContent></Card>}
     </div></>;
 }
 

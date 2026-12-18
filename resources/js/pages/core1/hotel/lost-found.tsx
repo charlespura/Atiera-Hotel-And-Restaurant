@@ -452,8 +452,7 @@ function ItemDetail({
                                         onChange={(e) => moveForm.setData('storage_location', e.target.value)}
                                     />
                                     <Button type="submit" variant="secondary" disabled={moveForm.processing}>
-                                        Move
-                                    </Button>
+                                        {translate("Move")}</Button>
                                 </div>
                             </form>
                         )}
@@ -941,7 +940,7 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
                             onChange={(e) => form.setData('photo', e.target.files?.[0] ?? null)}
                         />
                     </Field>
-                    <Field label="Notes (optional)" error={form.errors.notes}>
+                    <Field label={translate("Notes (optional)")} error={form.errors.notes}>
                         <Input maxLength={500} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
                     </Field>
                     <p className={muted}>Standard items are held for {data.holdDays} days.</p>
@@ -975,14 +974,14 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                 </CardHeader>
                 <CardContent>
                     <DataTable label="Guest inquiries" rows={data.rows} rowKey={(q) => String(q.inquiry_id)} empty="No open inquiries." columns={[
-    { label: 'Ref', cell: (q) => <><Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
+    { label: translate("Ref"), cell: (q) => <><Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
                                                 <strong>{q.ref_no}</strong>
                                             </Link>
                                             <div className={muted}>{q.source}</div></> },
     { label: translate("Guest"), cell: (q) => <>{q.guest_name}
                                             <div className={muted}>{[q.phone, q.email].filter(Boolean).join(' ')}</div></> },
     { label: 'Lost item', cell: (q) => <>{q.description}
-                                            {q.lost_on && <div className={muted}>Lost {q.lost_on}</div>}</> },
+                                            {q.lost_on && <div className={muted}>{translate("Lost")} {q.lost_on}</div>}</> },
     { label: translate("Status"), cell: (q) => <><Badge variant="outline">{q.status}</Badge></> },
 ]} />
                 </CardContent>
@@ -1013,7 +1012,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Guest name" error={form.errors.guest_name}>
+                        <Field label={translate("Guest name")} error={form.errors.guest_name}>
                             <Input
                                 required
                                 maxLength={128}
@@ -1044,7 +1043,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                                     value={form.data.category}
                                     onChange={(e) => form.setData('category', e.target.value)}
                                 >
-                                    <option value="">Any</option>
+                                    <option value="">{translate("Any")}</option>
                                     {data.categories.map((c) => (
                                         <option key={c} value={c}>
                                             {c}
@@ -1080,8 +1079,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             </Field>
                         </div>
                         <Button type="submit" disabled={form.processing}>
-                            Save inquiry
-                        </Button>
+                            {translate("Save inquiry")}</Button>
                     </form>
                 </CardContent>
             </Card>

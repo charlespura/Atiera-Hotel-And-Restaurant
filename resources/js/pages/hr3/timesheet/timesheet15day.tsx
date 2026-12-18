@@ -155,8 +155,8 @@ export default function CutoffReview(props: Props) {
                                 value={String(detail.pending)}
                                 note={
                                     canEdit
-                                        ? 'Waiting for a decision'
-                                        : 'In review'
+                                        ? translate("Waiting for a decision")
+                                        : translate("In review")
                                 }
                             />
                             <Stat
@@ -189,8 +189,7 @@ export default function CutoffReview(props: Props) {
                                             <th className="p-2">{translate("Department")}</th>
                                             <th className="p-2">{translate("Position")}</th>
                                             <th className="p-2 text-right">
-                                                Days worked
-                                            </th>
+                                                {translate("Days worked")}</th>
                                             <th className="p-2 text-right">
                                                 {translate("Total hours")}</th>
                                             <th className="p-2 text-right">
@@ -270,8 +269,8 @@ export default function CutoffReview(props: Props) {
                                 value={String(pendingPeriods)}
                                 note={
                                     canEdit
-                                        ? 'Waiting for a decision'
-                                        : 'In review'
+                                        ? translate("Waiting for a decision")
+                                        : translate("In review")
                                 }
                             />
                             <Stat

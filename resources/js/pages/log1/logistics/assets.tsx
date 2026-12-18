@@ -125,7 +125,7 @@ function AssetView({ view }: { view: NonNullable<RegisterData['view']> }) {
         <DataTable label="Issue history" rows={view.history} rowKey={(h) => h.assignment_id} empty="Never issued." columns={[
             { label: translate("Employee"), cell: (h) => h.name },
             { label: translate("Issued"), cell: (h) => dateTime(h.issued_at) },
-            { label: 'Returned', cell: (h) => h.returned_at ? dateTime(h.returned_at) + ' · ' + h.return_condition : <span className="text-muted-foreground">Still with them</span> },
+            { label: translate("Returned"), cell: (h) => h.returned_at ? dateTime(h.returned_at) + ' · ' + h.return_condition : <span className="text-muted-foreground">Still with them</span> },
         ]} />
         <h3 className="mt-4 mb-2 text-sm font-semibold">{translate("Work orders")}</h3>
         <DataTable label={translate("Work orders")} rows={view.orders} rowKey={(o) => o.wo_id} empty="No work orders." columns={[
@@ -163,7 +163,7 @@ function AssignForm({ order, technicians, priorities }: { order: WorkOrderView; 
         <strong className="text-sm">{translate("Assign")}</strong>
         <Field label="Technician (HR3 shift and leave checked)">
             <select className={selectClass} value={form.data.assigned_to} onChange={(e) => form.setData('assigned_to', e.target.value)}>
-                <option value="">Unassigned</option>
+                <option value="">{translate("Unassigned")}</option>
                 {technicians.map((t) => <option key={t.value} value={t.value} disabled={t.disabled}>{t.label}</option>)}
             </select>
         </Field>
@@ -178,7 +178,7 @@ function PartsForm({ order, items, storerooms }: { order: WorkOrderView; items: 
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/work-orders/' + order.wo_id + '/parts', { preserveScroll: true, onSuccess: () => form.reset('item_id', 'qty') }); }} className="grid gap-2 rounded-lg border p-3">
         <FormErrors errors={form.errors} />
         <strong className="text-sm">Use parts from stock</strong>
-        <Field label="Part"><Select required blank="Select item…" options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
+        <Field label="Part"><Select required blank={translate("Select item…")} options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
         <Field label={translate("Storeroom")}><Select options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
         <Field label={translate("Quantity")}><Input type="number" min="0.001" step="0.001" required value={form.data.qty} onChange={(e) => form.setData('qty', e.target.value)} /></Field>
         <Button variant="secondary" disabled={form.processing}>Use parts</Button>
@@ -193,7 +193,7 @@ function CloseForm({ order }: { order: WorkOrderView }) {
         <strong className="text-sm">Finish</strong>
         <Field label="What was done / why cancelled"><textarea required className={control} rows={3} maxLength={500} value={form.data.resolution} onChange={(e) => form.setData('resolution', e.target.value)} /></Field>
         <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={form.processing}>Mark done</Button>
+            <Button type="submit" disabled={form.processing}>{translate("Mark done")}</Button>
             <Button type="button" variant="secondary" disabled={form.processing} onClick={(e) => {
                 if (e.currentTarget.form?.reportValidity()) {
                     form.transform((d) => ({ ...d, decision: 'cancel' }));
@@ -251,7 +251,7 @@ function Preventive({ data }: { data: PreventiveData }) {
             { label: translate("Where"), cell: (a) => where(a.location, a.department_name) },
             { label: translate("Due"), cell: (a) => <>{date(a.next_maintenance)} {a.next_maintenance.slice(0, 10) < data.today && <StatusBadge status="Overdue" />}</> },
             { label: translate("Action"), cell: (a) => Number(a.open_pm) > 0 ? <span className="text-muted-foreground">Work order open</span>
-                : <Button size="sm" variant="outline" onClick={() => create(a.asset_id)}>Create work order</Button> },
+                : <Button size="sm" variant="outline" onClick={() => create(a.asset_id)}>{translate("Create work order")}</Button> },
         ]} />
     </Panel>;
 }
@@ -344,7 +344,7 @@ function ReportForm({ assetPick, priorities }: { assetPick: Option[]; priorities
         <Field label={translate("Location")}><Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} placeholder="Room 305 bathroom, kitchen hood…" /></Field>
         <Field label="What is wrong?"><textarea required className={control} rows={3} maxLength={500} value={form.data.issue} onChange={(e) => form.setData('issue', e.target.value)} /></Field>
         <Field label={translate("Priority")}><Select options={priorities} value={form.data.priority} onChange={(e) => form.setData('priority', e.target.value)} /></Field>
-        <Button disabled={form.processing}>Send to maintenance</Button>
+        <Button disabled={form.processing}>{translate("Send to maintenance")}</Button>
     </form>;
 }
 

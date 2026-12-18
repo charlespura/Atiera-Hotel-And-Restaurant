@@ -108,7 +108,7 @@ function RequestPage({ prView, today, poLimit, quotesFrom }: { prView: PrView; t
             <Panel title={<><Link className={linkClass} href={'/log1/logistics/requests/' + pr.pr_id}>{pr.pr_no}</Link> <StatusBadge status={pr.status} /></>}
                 actions={<small className="text-muted-foreground">{pr.department_name} · estimate {money(pr.estimated_total)}</small>}>
                 <p className="text-sm">{pr.purpose}</p>
-                <h3 className="font-semibold">{translate("Quotations")} <small className="font-normal text-muted-foreground">{quotes.length}  {translate("of")} {needed} needed</small></h3>
+                <h3 className="font-semibold">{translate("Quotations")} <small className="font-normal text-muted-foreground">{translate(':count of :total needed', { count: quotes.length, total: needed })}</small></h3>
                 <DataTable label={translate("Quotations")} rows={quotes} rowKey={(q) => q.quote_id} empty="No quotations yet." columns={[
                     { label: translate("Supplier"), cell: (q) => <>{q.supplier} {q.supplier_status !== 'Accredited' && <StatusBadge status="Pending" />} {q.quote_id === quotes[0]?.quote_id && <StatusBadge status="Lowest" />}</> },
                     { label: 'Quoted (before VAT)', numeric: true, cell: (q) => money(q.amount) },
@@ -120,7 +120,7 @@ function RequestPage({ prView, today, poLimit, quotesFrom }: { prView: PrView; t
             </Panel>
             <Panel title="Create purchase order">
                 {!approved ? <p className="text-sm text-muted-foreground">This request is {pr.status.toLowerCase()}.</p>
-                    : quotes.length < needed ? <p className="text-sm text-muted-foreground">Record {needed} quotation(s) first{needed === 3 ? ' (the estimate is ' + money(quotesFrom) + ' or more)' : ''}.</p>
+                    : quotes.length < needed ? <p className="text-sm text-muted-foreground">{translate("Record")} {needed} quotation(s) first{needed === 3 ? ' (the estimate is ' + money(quotesFrom) + ' or more)' : ''}.</p>
                         : <CreateOrderForm key={quotes.map((q) => q.quote_id).join()} prView={prView} today={today} poLimit={poLimit} />}
             </Panel>
         </div>
@@ -167,10 +167,10 @@ function ReceiveForm({ view, storerooms, today }: { view: PoView; storerooms: Op
             </Field>;
         })}
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Date received" error={form.errors.received_date}><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
+            <Field label={translate("Date received")} error={form.errors.received_date}><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
             <Field label="Delivery receipt no." error={form.errors.delivery_receipt_no}><Input maxLength={64} value={form.data.delivery_receipt_no} onChange={(e) => form.setData('delivery_receipt_no', e.target.value)} /></Field>
         </div>
-        <Field label="Quality" error={form.errors.quality_rating}><Select options={[{ value: '5', label: '5 · Excellent' }, { value: '4', label: '4 · Good' }, { value: '3', label: '3 · Acceptable' }, { value: '2', label: '2 · Poor' }, { value: '1', label: '1 · Rejected items' }]}
+        <Field label={translate("Quality")} error={form.errors.quality_rating}><Select options={[{ value: '5', label: '5 · Excellent' }, { value: '4', label: '4 · Good' }, { value: '3', label: '3 · Acceptable' }, { value: '2', label: '2 · Poor' }, { value: '1', label: '1 · Rejected items' }]}
             value={form.data.quality_rating} onChange={(e) => form.setData('quality_rating', e.target.value)} /></Field>
         <Field label={translate("Notes")} error={form.errors.notes}><Input maxLength={255} placeholder="Damaged boxes, short delivery…" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
         <Button disabled={form.processing}>Save receiving report</Button>
@@ -208,14 +208,14 @@ function OrderPage({ view, storerooms, today, poLimit }: { view: PoView; storero
                     ]} />
                     <DataTable label="Order lines" rows={lines} rowKey={(l) => l.line_id} empty={translate("No lines.")} columns={[
                         { label: translate("Item"), cell: (l) => <>{l.description}<br /><small className="text-muted-foreground">{l.sku ? l.sku + ' · stock item' : l.account_code + ' ' + (l.account_name ?? '')}</small></> },
-                        { label: 'Ordered', numeric: true, cell: (l) => qty(l.qty) + ' ' + l.unit },
+                        { label: translate("Ordered"), numeric: true, cell: (l) => qty(l.qty) + ' ' + l.unit },
                         { label: translate("Received"), numeric: true, cell: (l) => qty(l.qty_received) },
                         { label: 'Unit price', numeric: true, cell: (l) => money(l.unit_price) },
                         { label: translate("Amount"), numeric: true, cell: (l) => money(Number(l.qty) * Number(l.unit_price)) },
                     ]} />
                 </Panel>
                 <Panel title="Deliveries and invoices">
-                    <DataTable label="Deliveries" rows={receipts} rowKey={(rr) => rr.rr_id} empty="Nothing received yet." columns={[
+                    <DataTable label={translate("Deliveries")} rows={receipts} rowKey={(rr) => rr.rr_id} empty="Nothing received yet." columns={[
                         { label: 'Receiving report', cell: (rr) => <span className={view.highlight === rr.rr_id ? 'rounded bg-primary/10 px-1' : ''}><strong>{rr.rr_no}</strong><br /><small className="text-muted-foreground">{date(rr.received_date)} · {rr.username ?? ''}{rr.delivery_receipt_no ? ' · DR ' + rr.delivery_receipt_no : ''}</small></span> },
                         { label: translate("Storeroom"), cell: (rr) => rr.storeroom },
                         { label: translate("Rating"), cell: (rr) => <>{Number(rr.quality_rating)}/5 · {Number(rr.on_time) ? 'on time' : <StatusBadge status="Late" />}</> },
@@ -229,7 +229,7 @@ function OrderPage({ view, storerooms, today, poLimit }: { view: PoView; storero
                     : view.canReceive ? <Panel title="Receive delivery"><ReceiveForm key={po.po_id + receipts.length} view={view} storerooms={storerooms} today={today} /></Panel>
                         : <Panel title={translate("Status")}><p className="text-sm text-muted-foreground">{STATUS_TEXT[po.status] ?? 'Cancelled.'}</p></Panel>}
                 {view.canCancel && receipts.length === 0 && <Panel title={translate("Cancel")}><CancelForm po={po} /></Panel>}
-                {view.canDocuments && <p><Link className={linkClass} href={'/log1/logistics/documents' + query({ q: po.po_no })}>Documents and attachments</Link></p>}
+                {view.canDocuments && <p><Link className={linkClass} href={'/log1/logistics/documents' + query({ q: po.po_no })}>{translate("Documents and attachments")}</Link></p>}
             </div>
         </div>
     </>;

@@ -136,8 +136,8 @@ export default function Exceptions(props: Props) {
                             {isOpen && isMine && item.status === 'Open' && <>
                                 <div className="flex flex-wrap gap-2">
                                     {correctionTypes.includes(item.type) && <a className="rounded border px-3 py-2 text-sm" href={fixHref}>Fix attendance</a>}
-                                    {item.type === 'unapproved_overtime' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/requests?work_date=${item.work_date}`}>File overtime</a>}
-                                    {item.type === 'early_out' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/official-business?work_date=${item.work_date}`}>File official business</a>}
+                                    {item.type === 'unapproved_overtime' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/requests?work_date=${item.work_date}`}>{translate("File overtime")}</a>}
+                                    {item.type === 'early_out' && <a className="rounded border px-3 py-2 text-sm" href={`/hr3/overtime/official-business?work_date=${item.work_date}`}>{translate("File official business")}</a>}
                                 </div>
                                 <form onSubmit={post} className="flex flex-wrap gap-2">
                                     <input type="hidden" name="action" value="explain" /><input type="hidden" name="exception_id" value={item.exception_id} />
@@ -148,7 +148,7 @@ export default function Exceptions(props: Props) {
                             {isOpen && actionable.has(item.exception_id) && <>
                                 {props.canEnterForOthers && correctionTypes.includes(item.type) && <a className="rounded border px-3 py-2 text-sm" href={fixHref}>Enter corrected times</a>}
                                 <details>
-                                    <summary className="cursor-pointer text-sm font-medium">Decide</summary>
+                                    <summary className="cursor-pointer text-sm font-medium">{translate("Decide")}</summary>
                                     <form onSubmit={post} className="mt-3 space-y-3">
                                         <input type="hidden" name="action" value="resolve" /><input type="hidden" name="exception_id" value={item.exception_id} />
                                         {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>{translate("Leave type")}</span><select className="hr-input block w-full" name="leave_type_id" defaultValue="">

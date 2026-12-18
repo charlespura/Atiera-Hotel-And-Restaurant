@@ -468,7 +468,7 @@ export default function Profile(props: Props) {
                     </Panel>
                     {employee && (
                         <Panel
-                            title="Employment"
+                            title={translate("Employment")}
                             actions={
                                 <small className="text-xs text-muted-foreground">
                                     Kept by HR
@@ -537,7 +537,7 @@ export default function Profile(props: Props) {
                                                     }
                                                 >
                                                     {showSalary
-                                                        ? "Hide"
+                                                        ? translate("Hide")
                                                         : translate("Show")}
                                                 </button>
                                                 {showSalary && (
@@ -767,8 +767,7 @@ export default function Profile(props: Props) {
                                     className={linkClass}
                                     href="/hr2/ess/profile-requests"
                                 >
-                                    Profile requests
-                                </a>
+                                    {translate("Profile requests")}</a>
                                 .
                             </p>
                             <div className="flex justify-end gap-2">

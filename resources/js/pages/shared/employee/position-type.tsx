@@ -139,7 +139,7 @@ export default function PositionTypes({
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Positions"
+                        label={translate("Positions")}
                         rows={rows}
                         rowKey={(row) => row.position_id}
                         empty={translate("No positions yet.")}

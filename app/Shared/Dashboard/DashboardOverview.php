@@ -395,25 +395,25 @@ final class DashboardOverview
         };
         $rbac = $this->me['permissions'] !== [];
         if ($rbac && $this->hasApprovals($user)) {
-            $add('/shared/approvals/inbox.php', 'My approvals', 'inbox', $approvals);
+            $add('/shared/approvals/inbox.php', __('My approvals'), 'inbox', $approvals);
         }
         if ($rbac && $this->can('executive.dashboard.view')) {
-            $add('/shared/executive/dashboard.php', 'GM dashboard', 'layout-dashboard');
+            $add('/shared/executive/dashboard.php', __('GM dashboard'), 'layout-dashboard');
         }
         if (! $rbac || $this->can('leave.request')) {
-            $add('/hr3/leave/assign-leave.php', 'File leave', 'calendar-plus');
+            $add('/hr3/leave/assign-leave.php', __('File leave'), 'calendar-plus');
         }
         if (! $rbac || $this->can('claims.submit')) {
-            $add('/hr3/claims/view-assign-claim.php', 'Submit a claim', 'receipt');
+            $add('/hr3/claims/view-assign-claim.php', __('Submit a claim'), 'receipt');
         }
         if ($rbac && $this->can('overtime.request')) {
-            $add('/hr3/overtime/requests.php', 'File overtime', 'timer');
+            $add('/hr3/overtime/requests.php', __('File overtime'), 'timer');
         }
         if ($rbac && $this->can('timesheet.view')) {
-            $add('/hr3/timesheet/timesheet.php', 'My timesheet', 'file-clock');
+            $add('/hr3/timesheet/timesheet.php', __('My timesheet'), 'file-clock');
         }
         if ($rbac && $this->can('payslip.view')) {
-            $add('/hr2/ess/payslips.php', 'Payslips', 'wallet');
+            $add('/hr2/ess/payslips.php', __('Payslips'), 'wallet');
         }
 
         return array_slice($actions, 0, 7);

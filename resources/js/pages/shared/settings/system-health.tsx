@@ -251,7 +251,7 @@ export default function SystemHealth(props: Props) {
                                     })
                                 }
                             >
-                                {face.enabled ? "Turn off" : "Turn on"}
+                                {face.enabled ? translate("Turn off") : translate("Turn on")}
                             </Button>
                         )}
                     </div>

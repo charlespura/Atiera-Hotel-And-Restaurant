@@ -193,8 +193,8 @@ final class DashboardService
                          WHERE es.employee_id = ? AND es.work_date > ? AND '.self::PUBLISHED_ROSTER.' ORDER BY es.work_date LIMIT 1', [$empId, $today]);
 
         // Footer: today's shift, or the next one when there is none today.
-        $nextText = $next ? 'Next shift '.Format::date($next['work_date'], 'D, M j').($next['start_time'] ? ' · '.self::time($next['work_date'].' '.$next['start_time']) : '') : 'No upcoming shift scheduled';
-        $day = ['shift' => null, 'state' => 'off', 'tone' => 'neutral', 'text' => 'Day off', 'detail' => 'No shift today', 'holiday' => $holiday ? (string) $holiday : null, 'footer' => $nextText];
+        $nextText = $next ? 'Next shift '.Format::date($next['work_date'], 'D, M j').($next['start_time'] ? ' · '.self::time($next['work_date'].' '.$next['start_time']) : '') : __('No upcoming shift scheduled');
+        $day = ['shift' => null, 'state' => 'off', 'tone' => 'neutral', 'text' => __('Day off'), 'detail' => __('No shift today'), 'holiday' => $holiday ? (string) $holiday : null, 'footer' => $nextText];
         if ($shift) {
             $day['shift'] = $shift['starts'] ? $shift['name'].' · '.self::time($shift['starts']).' – '.self::time($shift['ends']) : 'Scheduled today · no shift time set';
             $day['footer'] = $day['shift'];

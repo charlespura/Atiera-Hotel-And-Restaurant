@@ -229,8 +229,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                             <Badge>{res.status}</Badge>
                         </CardTitle>
                         <span className={muted}>
-                            {res.res_no} · {res.arrival} → {res.departure} · {money(res.rate)}/night
-                        </span>
+                            {res.res_no} · {res.arrival} → {res.departure} · {money(res.rate)}{translate("/night")}</span>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         {res.special_requests && (
@@ -447,8 +446,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                         </select>
                                     </Field>
                                     <Button type="submit" variant="secondary" disabled={paymentForm.processing}>
-                                        Record payment
-                                    </Button>
+                                        {translate("Record payment")}</Button>
                                 </form>
 
                                 {res.status === 'Checked in' && (
@@ -477,7 +475,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                             </select>
                                         </Field>
                                         <Button type="submit" variant="secondary" disabled={cityLedgerForm.processing}>
-                                            Move {money(view.balance)} to their account
+                                            {translate("Move")} {money(view.balance)} to their account
                                         </Button>
                                     </form>
                                 )}
@@ -547,10 +545,10 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
             <Dialog open={overrideTarget !== null} onOpenChange={(open) => !open && setOverrideTarget(null)}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Manager approval required</DialogTitle>
+                        <DialogTitle>{translate("Manager approval required")}</DialogTitle>
                     </DialogHeader>
                     <form className="space-y-3" onSubmit={confirmOverride}>
-                        <Field label="Manager username">
+                        <Field label={translate("Manager username")}>
                             <Input
                                 required
                                 autoComplete="username"
@@ -558,7 +556,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                 onChange={(e) => setManagerUsername(e.target.value)}
                             />
                         </Field>
-                        <Field label="Manager 6-digit PIN">
+                        <Field label={translate("Manager 6-digit PIN")}>
                             <Input
                                 required
                                 type="password"
@@ -668,7 +666,7 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
     { label: translate("Room"), cell: (r) => r.room_no },
     { label: 'Guest stay', cell: (r) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>{r.res_no}</Link> · until {r.departure}</> },
     { label: translate("Rate"), numeric: true, cell: (r) => money(r.rate) },
-    { label: 'Tonight', cell: (r) => <Badge variant={r.charged ? 'default' : 'outline'}>{r.charged ? 'Posted' : translate("Pending")}</Badge> },
+    { label: 'Tonight', cell: (r) => <Badge variant={r.charged ? 'default' : 'outline'}>{r.charged ? translate("Posted") : translate("Pending")}</Badge> },
 ]} />
                             {(data as AuditTabData).noShows.length > 0 && (
                                 <div className="space-y-2 pt-2">

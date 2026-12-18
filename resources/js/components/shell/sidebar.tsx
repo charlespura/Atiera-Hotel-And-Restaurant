@@ -166,7 +166,7 @@ export function Sidebar({
             id="sidebar"
             ref={aside}
             className={`app-sidebar${collapsed ? ' collapsed' : ''}${open ? ' sidebar-open' : ''}`}
-            aria-label="Main navigation"
+            aria-label={translate("Main navigation")}
             inert={phone && !open ? true : undefined}
         >
             <div className="sidebar-brand">

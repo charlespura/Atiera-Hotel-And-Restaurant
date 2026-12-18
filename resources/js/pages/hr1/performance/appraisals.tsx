@@ -80,7 +80,7 @@ export default function Appraisals(props: Props) {
             {props.appraisal && props.employee ? <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.employee.full_name} · {props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></CardTitle>
-                        <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")} · {props.employee.department_name ?? 'No department'} · {props.appraisal.period_start}  {translate("to")} {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
+                        <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")} · {props.employee.department_name ?? translate("No department")} · {props.appraisal.period_start}  {translate("to")} {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
                         <Link href={base + '?cycle=' + props.appraisal.cycle_id + '&tab=' + props.tab} className="text-sm underline">← Appraisal list</Link>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -97,7 +97,7 @@ export default function Appraisals(props: Props) {
                                     </select> : <span className="text-sm">Manager: {goal.manager_score ?? '—'}</span>}
                                 {props.canReview && props.appraisal!.status === 'Goal setting' && props.cycleOpen && <GoalRemove appraisalId={props.appraisal!.appraisal_id} goalId={goal.goal_id} tab={props.tab} />}
                             </div>)}
-                            {props.appraisal.goals.length === 0 && <p className="text-sm text-muted-foreground">No goals yet.</p>}
+                            {props.appraisal.goals.length === 0 && <p className="text-sm text-muted-foreground">{translate("No goals yet.")}</p>}
                             {props.appraisal.self_comments && <p className="whitespace-pre-wrap text-sm"><strong>Employee self-review:</strong> {props.appraisal.self_comments}</p>}
                         </section>
                         {props.canReview && props.cycleOpen && props.appraisal.status === 'Goal setting' && <section className="space-y-3 border-t pt-4">
@@ -119,7 +119,7 @@ export default function Appraisals(props: Props) {
                             <label className="block space-y-1 text-sm"><span>Strengths</span><textarea required maxLength={3000} rows={3} className="w-full rounded-md border bg-background p-3" value={reviewForm.data.strengths} onChange={(event) => reviewForm.setData('strengths', event.target.value)} /></label>
                             <label className="block space-y-1 text-sm"><span>Areas to improve</span><textarea required maxLength={3000} rows={3} className="w-full rounded-md border bg-background p-3" value={reviewForm.data.improvements} onChange={(event) => reviewForm.setData('improvements', event.target.value)} /></label>
                             <label className="block space-y-1 text-sm"><span>{translate("Recommendation")}</span><select required className={control} value={reviewForm.data.recommendation} onChange={(event) => reviewForm.setData('recommendation', event.target.value)}>
-                                <option value="">Choose recommendation</option>{props.recommendations.map((item) => <option key={item}>{item}</option>)}
+                                <option value="">{translate("Choose recommendation")}</option>{props.recommendations.map((item) => <option key={item}>{item}</option>)}
                             </select></label>
                             <Button disabled={reviewForm.processing}>Submit to HR for approval</Button>
                         </form>}
@@ -128,7 +128,7 @@ export default function Appraisals(props: Props) {
                                 ? <p className="text-sm text-muted-foreground">You rated this appraisal (or it is yours), so another HR approver must approve it.</p>
                                 : <><h2 className="font-medium">HR approval</h2><p className="text-sm">{translate("Score")} {Number(props.appraisal.final_score ?? 0).toFixed(2)} / 5 · {props.appraisal.overall_rating}</p>
                                     <div className="flex flex-wrap items-end gap-3"><ApprovalAction appraisalId={props.appraisal.appraisal_id} tab={props.tab} action="approve" label={translate("Approve")} variant="default" />
-                                        <ApprovalAction appraisalId={props.appraisal.appraisal_id} tab={props.tab} action="return" label="Return to manager" variant="outline" /></div></>}
+                                        <ApprovalAction appraisalId={props.appraisal.appraisal_id} tab={props.tab} action="return" label={translate("Return to manager")} variant="outline" /></div></>}
                         </section>}
                         {props.appraisal.status === 'Approved' && <p className="text-sm">Final score {Number(props.appraisal.final_score ?? 0).toFixed(2)} / 5 · {props.appraisal.overall_rating}{props.appraisal.acknowledged_at ? ' · acknowledged' : ''}</p>}
                     </CardContent>
@@ -146,9 +146,9 @@ export default function Appraisals(props: Props) {
                             <nav className="flex flex-wrap gap-2">{props.tabs.map((tab) => <Link key={tab.key} href={base + '?cycle=' + props.cycle!.cycle_id + '&tab=' + tab.key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === tab.key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{tab.label} ({tabCount(props.counts, tab.key)})</Link>)}</nav>
                             <DataTable label="Appraisal cycles" rows={props.rows} rowKey={(row) => String(row.appraisal_id)} empty="No appraisals in this list." columns={[
-    { label: translate("Employee"), cell: (row) => <>{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? 'No department'}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></> },
+    { label: translate("Employee"), cell: (row) => <>{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? translate("No department")}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></> },
     { label: 'Goals', cell: (row) => row.goal_count },
-    { label: translate("Status"), cell: (row) => <><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">Acknowledged</span>}</> },
+    { label: translate("Status"), cell: (row) => <><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">{translate("Acknowledged")}</span>}</> },
     { label: translate("Score"), cell: (row) => row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating },
     { label: translate("Actions"), cell: (row) => <><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>{translate("Open")}</Link></> },
 ]} />

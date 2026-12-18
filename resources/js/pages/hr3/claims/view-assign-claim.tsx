@@ -102,7 +102,7 @@ function Verification({
             {(locked || !revealed) && (
                 <label className="space-y-1 text-sm">
                     <span>
-                        {locked ? 'Your password' : 'Password to show amounts'}
+                        {locked ? translate("Your password") : translate("Password to show amounts")}
                     </span>
                     <Input
                         type="password"
@@ -126,7 +126,7 @@ function Verification({
                 variant={locked ? 'default' : 'outline'}
                 disabled={form.processing}
             >
-                {locked ? translate("Verify") : revealed ? 'Hide amounts' : 'Show amounts'}
+                {locked ? translate("Verify") : revealed ? translate("Hide amounts") : translate("Show amounts")}
             </Button>
             {Object.entries(form.errors).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">

@@ -100,7 +100,7 @@ function IssueForm({ view }: { view: RequestView }) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.close} onChange={(e) => form.setData('close', e.target.checked)} /> Close the request after this issue (the rest is not available)</label>
             <InputError message={form.errors.issue} />
             <Button disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/issue', { preserveScroll: true })}>Issue items</Button>
-            <Input className="w-64" maxLength={500} placeholder="Reason (to reject)" aria-label="Reject reason" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+            <Input className="w-64" maxLength={500} placeholder="Reason (to reject)" aria-label={translate("Reject reason")} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
             <InputError message={form.errors.note} />
             <Button variant="secondary" disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/reject', { preserveScroll: true })}>{translate("Reject")}</Button>
         </div>}
@@ -115,7 +115,7 @@ function RequestDetail({ view, canManage, myEmployeeId }: { view: RequestView; c
         <p><Link className={linkClass} href={base + '?tab=requests'}>← All requests</Link></p>
         <h2 className="font-semibold">{req.request_no} <StatusBadge status={req.status} /> <small className="font-normal text-muted-foreground">{req.department_name} · {req.requester} · {req.storeroom}</small></h2>
         <p className="text-sm">{req.purpose}{req.review_note && <><br /><small className="text-muted-foreground">{translate("Note:")} {req.review_note}</small></>}</p>
-        {req.helpdesk_ticket_id && view.ticketVisible && <p><a className={linkClass} href={'/shared/helpdesk/ticket.php?id=' + encodeURIComponent(req.helpdesk_ticket_id)}>Open related helpdesk ticket</a></p>}
+        {req.helpdesk_ticket_id && view.ticketVisible && <p><a className={linkClass} href={'/shared/helpdesk/ticket.php?id=' + encodeURIComponent(req.helpdesk_ticket_id)}>{translate("Open related helpdesk ticket")}</a></p>}
         {canManage ? <IssueForm key={req.request_id + req.status} view={view} /> : <DataTable label="Requested items" rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No items.")} columns={[
             { label: translate("Item"), cell: (l) => l.name },
             { label: translate("Requested"), numeric: true, cell: (l) => qty(l.qty_requested) + ' ' + l.unit },
@@ -242,7 +242,7 @@ function AdjustForm({ kind, title, help, storerooms, items }: { kind: string; ti
     return <form onSubmit={submit} className="grid gap-2 rounded-md border p-3">
         <strong>{title}</strong>
         <small className="text-muted-foreground">{help}</small>
-        <Field label={translate("Item")} error={form.errors.item_id}><Select required blank="Select item…" options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
+        <Field label={translate("Item")} error={form.errors.item_id}><Select required blank={translate("Select item…")} options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
         <Field error={form.errors.storeroom_id} label={kind === 'transfer' ? 'From storeroom' : translate("Storeroom")}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
         {kind === 'transfer' && <Field label="To storeroom" error={form.errors.to_storeroom_id}><Select required options={storerooms} value={form.data.to_storeroom_id} onChange={(e) => form.setData('to_storeroom_id', e.target.value)} /></Field>}
         {kind === 'count'

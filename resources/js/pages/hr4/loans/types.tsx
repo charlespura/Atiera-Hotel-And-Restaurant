@@ -206,7 +206,7 @@ export default function LoanTypes({
                                 cell: (type) => type.category,
                             },
                             {
-                                label: 'Agency',
+                                label: translate("Agency"),
                                 cell: (type) =>
                                     type.agency === 'None' ? '—' : type.agency,
                             },

@@ -204,7 +204,7 @@ export default function Facilities(props: Props) {
                                 <p>{booking.span}</p>
                                 <p>{booking.purpose}{booking.attendees ? ' · ' + booking.attendees + ' people' : ''}</p>
                                 <p className="text-muted-foreground">{booking.name}{booking.department_name ? ' · ' + booking.department_name : ''}</p>
-                                {booking.clash && <p><Badge variant="destructive">Conflict</Badge> {booking.clash.name} already has it.</p>}
+                                {booking.clash && <p><Badge variant="destructive">{translate("Conflict")}</Badge> {booking.clash.name} already has it.</p>}
                             </div>
                             <ReviewForm booking={booking} />
                         </article>)}

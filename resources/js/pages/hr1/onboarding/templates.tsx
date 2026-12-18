@@ -117,7 +117,7 @@ export default function Templates(props: Props) {
     { label: translate("Owner"), cell: (template) => template.owner_area },
     { label: translate("Due"), cell: (template) => <>{translate("Day")} {template.days_after_hire}</> },
     { label: translate("Department"), cell: (template) => template.department_name ?? 'Every department' },
-    { label: translate("Status"), cell: (template) => template.is_active ? <Badge>{translate("Active")}</Badge> : <Badge variant="secondary">Archived</Badge> },
+    { label: translate("Status"), cell: (template) => template.is_active ? <Badge>{translate("Active")}</Badge> : <Badge variant="secondary">{translate("Archived")}</Badge> },
     { label: translate("Actions"), cell: (template) => <><div className="flex gap-2">
                                         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(template.template_id)} />
                                         <DeleteTemplate template={template} />

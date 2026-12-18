@@ -42,7 +42,7 @@ export function FormModal({ title, onClose, children, wide = false }: { title?: 
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? id : undefined}
-            aria-label={title ? undefined : 'Form'}
+            aria-label={title ? undefined : translate("Form")}
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                     close.current();

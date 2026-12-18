@@ -427,8 +427,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                     </select>
                                 </Field>
                                 <Button type="submit" variant="secondary" disabled={depositForm.processing}>
-                                    Record deposit
-                                </Button>
+                                    {translate("Record deposit")}</Button>
                             </form>
                         )}
 
@@ -504,7 +503,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                                     <option value="keep">Keep it as a cancellation fee</option>
                                                 </select>
                                             </Field>
-                                            <Field label="Refund from">
+                                            <Field label={translate("Refund from")}>
                                                 <select
                                                     className={selectClass}
                                                     value={cancelForm.data.cash_account}
@@ -535,8 +534,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                                 disabled={cancelForm.processing}
                                                 onClick={() => submitCancel(true)}
                                             >
-                                                No-show
-                                            </Button>
+                                                {translate("No-show")}</Button>
                                         )}
                                     </div>
                                 </div>
@@ -609,8 +607,7 @@ function NewReservationForm({ data, today }: { data: NewTabData; today: string }
                             <option value="">Select room type…</option>
                             {data.types.map((t) => (
                                 <option key={t.type_id} value={t.type_id}>
-                                    {t.name} · {money(t.base_rate)}/night
-                                </option>
+                                    {t.name} · {money(t.base_rate)}{translate("/night")}</option>
                             ))}
                         </select>
                     </Field>
@@ -741,8 +738,7 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                                         {(data as AvailabilityTabData).matrix.rows.length === 0 && (
                                             <tr>
                                                 <td colSpan={15} className={muted}>
-                                                    No room types yet.
-                                                </td>
+                                                    {translate("No room types yet.")}</td>
                                             </tr>
                                         )}
                                     </tbody>

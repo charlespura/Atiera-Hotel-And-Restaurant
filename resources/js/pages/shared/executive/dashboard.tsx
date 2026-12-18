@@ -285,7 +285,7 @@ function RevenueChart({ trend }: { trend: Trend }) {
                         </div>
                     ))}
                     <div className="mt-1 font-medium">
-                        Total: {money(totals[hover])}
+                        {translate("Total:")} {money(totals[hover])}
                     </div>
                 </div>
             )}
@@ -403,8 +403,7 @@ function TrendTable({
     return (
         <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground">
-                Show as table
-            </summary>
+                {translate("Show as table")}</summary>
             <div className="mt-2 max-h-72 overflow-auto rounded border">
                 <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
@@ -543,7 +542,7 @@ export default function ExecutiveDashboard(props: Props) {
                         href="/core2/restaurant/pos"
                     />
                     <Tile
-                        label="Banquets and events"
+                        label={translate("Banquets and events")}
                         value={money(f.revenue.banquets)}
                         note={`${f.today.events_week.events} event(s) in the next 7 days · ${whole(f.today.events_week.guests)} guests`}
                         href="/core2/restaurant/banquets"
@@ -554,7 +553,7 @@ export default function ExecutiveDashboard(props: Props) {
                         note={`${money(f.labor)} payroll for work in the period (incl. employer share) of revenue`}
                     />
                     <Tile
-                        label="Waiting for a decision"
+                        label={translate("Waiting for a decision")}
                         value={String(f.waitingTotal)}
                         note={
                             f.waitingTotal
@@ -623,7 +622,7 @@ export default function ExecutiveDashboard(props: Props) {
                 <div className="grid items-start gap-4 lg:grid-cols-2">
                     <Panel title="Money today · from the general ledger">
                         <dl className={kv}>
-                            <dt>Cash and bank</dt>
+                            <dt>{translate("Cash and bank")}</dt>
                             <dd>
                                 <strong>{money(f.money.cash)}</strong>
                             </dd>

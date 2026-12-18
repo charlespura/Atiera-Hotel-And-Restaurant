@@ -197,8 +197,7 @@ export default function StaffingPlanner(props: Props) {
                                                                         </span>
                                                                     ) : (
                                                                         <span className="ml-1 rounded-full border px-2 py-0.5 text-xs">
-                                                                            Ready
-                                                                        </span>
+                                                                            {translate("Ready")}</span>
                                                                     ))}
                                                                 {data.gap > 0 &&
                                                                     props
@@ -363,8 +362,7 @@ export default function StaffingPlanner(props: Props) {
                                                 </div>
                                             </div>
                                             <Button type="submit">
-                                                Assign shifts
-                                            </Button>
+                                                {translate("Assign shifts")}</Button>
                                         </form>
                                     )}
                                 </CardContent>
@@ -374,7 +372,7 @@ export default function StaffingPlanner(props: Props) {
 
                     <Card className="h-fit">
                         <CardHeader>
-                            <CardTitle>How it works</CardTitle>
+                            <CardTitle>{translate("How it works")}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <ol className="hr-timeline">
@@ -439,8 +437,7 @@ export default function StaffingPlanner(props: Props) {
                                                         className="block w-full rounded-md border bg-background p-2"
                                                     >
                                                         <option value="">
-                                                            Choose department
-                                                        </option>
+                                                            {translate("Choose department")}</option>
                                                         {props.departments.map(
                                                             (department) => (
                                                                 <option

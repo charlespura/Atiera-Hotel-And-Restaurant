@@ -71,7 +71,7 @@ function RequestForm({ props }: { props: Props }) {
                 </Field>}
                 <Field label={translate("Position")} error={form.errors.position_id}>
                     <select className={control} required disabled={!departmentId} value={form.data.position_id} onChange={(e) => form.setData('position_id', e.target.value)}>
-                        <option value="">{!departmentId ? 'Select department first' : positions.length ? translate("Select position") : 'No positions available'}</option>
+                        <option value="">{!departmentId ? translate("Select department first") : positions.length ? translate("Select position") : translate("No positions available")}</option>
                         {positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.label}</option>)}
                     </select>
                 </Field>
@@ -79,13 +79,13 @@ function RequestForm({ props }: { props: Props }) {
                     <Field label="Slots" error={form.errors.slots}><Input type="number" min={1} max={50} required value={form.data.slots} onChange={(e) => form.setData('slots', e.target.value)} /></Field>
                     <Field label={translate("Reason")} error={form.errors.reason}>
                         <select className={control} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)}>
-                            <option>New</option><option>Replacement</option>
+                            <option>{translate("New")}</option><option>Replacement</option>
                         </select>
                     </Field>
                 </div>
                 <Field label={<>{translate("Employment type")}{props.canManageContracts && <> · <a className="hr-link" href="/shared/employee/contract-type">{translate("Manage types")}</a></>}</>} error={form.errors.contract_type_id}>
                     <select className={control} value={form.data.contract_type_id} onChange={(e) => form.setData('contract_type_id', e.target.value)}>
-                        <option value="">Any</option>
+                        <option value="">{translate("Any")}</option>
                         {props.contracts.map((item) => <option key={item.contract_type_id} value={item.contract_type_id}>{item.name}</option>)}
                     </select>
                 </Field>
@@ -160,7 +160,7 @@ export default function Requisitions(props: Props) {
                         { label: translate("Requested by"), cell: (row) => <>{row.requester_name?.trim() || row.requester_username || '—'}<br /><span className="text-xs text-muted-foreground">{dateLabel(row.created_at)}</span></>, sort: (row) => row.created_at },
                         { label: translate("Status"), cell: (row) => <><StatusBadge status={row.status} />
                             {row.review_note && <p className="mt-1 text-xs text-muted-foreground">{row.review_note}</p>}
-                            {row.budget_override_reason && <p className="mt-1 text-xs text-muted-foreground">Over budget: {row.budget_override_reason}</p>}</>, sort: (row) => row.status },
+                            {row.budget_override_reason && <p className="mt-1 text-xs text-muted-foreground">{translate("Over budget:")} {row.budget_override_reason}</p>}</>, sort: (row) => row.status },
                         { label: translate("Actions"), cell: (row) => <RequisitionActions row={row} budget={props.budgetChecks[row.requisition_id]} props={props} /> },
                     ]} />
                 </CardContent>

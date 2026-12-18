@@ -113,7 +113,7 @@ function ScheduleInterview({ props }: { props: Props }) {
     return <form className="space-y-3 border-t pt-4" onSubmit={submit}>
         <h3 className="font-medium">Schedule an interview</h3>
         <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Round" error={form.errors.round}><select className={control} value={form.data.round} onChange={(event) => form.setData('round', event.target.value)}>{props.rounds.map((round) => <option key={round}>{round}</option>)}</select></Field>
+            <Field label={translate("Round")} error={form.errors.round}><select className={control} value={form.data.round} onChange={(event) => form.setData('round', event.target.value)}>{props.rounds.map((round) => <option key={round}>{round}</option>)}</select></Field>
             <Field label="Date and time" error={form.errors.scheduled_at}><Input type="datetime-local" required value={form.data.scheduled_at} onChange={(event) => form.setData('scheduled_at', event.target.value)} /></Field>
             <Field label="Mode" error={form.errors.mode}><select className={control} value={form.data.mode} onChange={(event) => form.setData('mode', event.target.value)}>{props.modes.map((mode) => <option key={mode}>{mode}</option>)}</select></Field>
         </div>
@@ -148,14 +148,14 @@ function ApplicantDetails({ props }: { props: Props }) {
     const coverFile = '/hr1/applicants/file?application=' + encodeURIComponent(applicant.application_id) + '&file=cover';
     return <Card>
         <CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="flex flex-wrap items-center gap-2">{fullName}<Badge>{applicant.stage}</Badge></CardTitle><p className="mt-1 text-sm text-muted-foreground">{applicant.posting_title} · {applicant.department_name ?? translate("Department")}</p></div>
-            <div className="flex gap-2"><a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={resume} target="_blank" rel="noopener">Open resume</a>{applicant.cover_letter_path && <a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={coverFile} target="_blank" rel="noopener">Cover letter file</a>}</div>
+            <div className="flex gap-2"><a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={resume} target="_blank" rel="noopener">Open resume</a>{applicant.cover_letter_path && <a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={coverFile} target="_blank" rel="noopener">{translate("Cover letter file")}</a>}</div>
         </div></CardHeader>
         <CardContent className="space-y-5">
             <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_1fr]">
                 <dt className="text-muted-foreground">{translate("Reference")}</dt><dd>{applicant.reference_no}</dd>
-                <dt className="text-muted-foreground">Applied</dt><dd>{safeDate(applicant.created_at, true)}</dd>
+                <dt className="text-muted-foreground">{translate("Applied")}</dt><dd>{safeDate(applicant.created_at, true)}</dd>
                 {props.application.email !== undefined && <><dt className="text-muted-foreground">{translate("Email")}</dt><dd>{applicant.email || '—'}</dd><dt className="text-muted-foreground">{translate("Mobile")}</dt><dd>{applicant.phone || '—'}</dd><dt className="text-muted-foreground">{translate("Birth date")}</dt><dd>{safeDate(applicant.dob)} · {applicant.gender || '—'}</dd><dt className="text-muted-foreground">{translate("Address")}</dt><dd>{applicant.address || '—'}</dd></>}
-                {applicant.assessment_score !== null && <><dt className="text-muted-foreground">Assessment</dt><dd>{applicant.assessment_score}</dd></>}
+                {applicant.assessment_score !== null && <><dt className="text-muted-foreground">{translate("Assessment")}</dt><dd>{applicant.assessment_score}</dd></>}
             </dl>
             {Object.keys(answers).length > 0 && <section className="space-y-2"><h3 className="font-medium">Screening answers</h3><dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(160px,0.4fr)_1fr]">{Object.entries(answers).map(([question, answer]) => <div key={question} className="contents"><dt className="text-muted-foreground">{question}</dt><dd>{answer}{flags.includes(question) && <span className="ml-2 text-destructive">Knock-out answer</span>}</dd></div>)}</dl></section>}
             {applicant.cover_letter && <section className="space-y-2"><h3 className="font-medium">Cover letter</h3><p className="whitespace-pre-wrap text-sm text-muted-foreground">{applicant.cover_letter}</p></section>}
@@ -274,7 +274,7 @@ function OffersSection({ props }: { props: Props }) {
                 : <div className="space-y-3">{props.offers.map((offer) => <article key={offer.offer_id} className="space-y-3 rounded-lg border p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div><strong>{offer.position_title ?? translate("Position")} <span className="font-normal text-muted-foreground">({offer.contract_name ?? translate("Employment type")})</span></strong>
-                            <p className="text-sm text-muted-foreground">Prepared by {offer.prepared_by ?? offer.created_by} - {safeDate(offer.created_at, true)}</p>
+                            <p className="text-sm text-muted-foreground">{translate("Prepared by")} {offer.prepared_by ?? offer.created_by} - {safeDate(offer.created_at, true)}</p>
                         </div>
                         <Badge variant="secondary">{offer.status}</Badge>
                     </div>

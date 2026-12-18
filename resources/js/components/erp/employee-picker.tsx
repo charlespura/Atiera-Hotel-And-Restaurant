@@ -293,8 +293,7 @@ export function EmployeePicker({
                         ))}
                         {total > rows.length && (
                             <div className="border-t px-3 py-2 text-xs opacity-60">
-                                {translate("Showing")} {rows.length}  {translate("of")} {total}, keep typing to
-                                narrow
+                                {translate('Showing :shown of :total, keep typing to narrow', { shown: rows.length, total })}
                             </div>
                         )}
                     </div>,

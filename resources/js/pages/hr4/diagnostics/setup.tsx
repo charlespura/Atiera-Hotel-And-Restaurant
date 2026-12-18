@@ -202,8 +202,7 @@ function Branches({ props }: { props: Props }) {
                                                     name="action"
                                                     value="deactivate"
                                                 >
-                                                    Deactivate
-                                                </Button>
+                                                    {translate("Deactivate")}</Button>
                                             ) : (
                                                 <Button
                                                     size="sm"

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -58,8 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 style={{ height: '100dvh' }}
             >
                 <a className="skip-link" href="#app-page-content">
-                    Skip to main content
-                </a>
+                    {translate("Skip to main content")}</a>
                 {shell && (
                     <>
                         <MobileBar

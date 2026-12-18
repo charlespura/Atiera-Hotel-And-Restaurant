@@ -83,7 +83,7 @@ function Editor({ props }: { props: Props }) {
                     <Field label="Job title" error={form.errors.title}><Input required maxLength={128} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} /></Field>
                     <Field label={translate("Description")} error={form.errors.description}><textarea className={control + ' min-h-28'} required maxLength={10000} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
                     <Field label="Qualifications" error={form.errors.qualifications}><textarea className={control + ' min-h-28'} required maxLength={10000} placeholder="One qualification per line" value={form.data.qualifications} onChange={(e) => form.setData('qualifications', e.target.value)} /></Field>
-                    <Field label="Screening questions" error={form.errors.screening_questions}>
+                    <Field label={translate("Screening questions")} error={form.errors.screening_questions}>
                         <textarea className={control + ' min-h-24'} maxLength={5000} placeholder={'Do you have a health card? | yes/no | Yes\nExpected salary'} value={form.data.screening_questions} onChange={(e) => form.setData('screening_questions', e.target.value)} />
                         <span className="text-xs text-muted-foreground">One per line. Add <code>| yes/no</code> for a Yes/No question and <code>| Yes</code> or <code>| No</code> for a knockout answer.</span>
                     </Field>

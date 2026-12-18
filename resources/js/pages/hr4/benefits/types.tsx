@@ -142,7 +142,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                                 ),
                             },
                             {
-                                label: 'Plans',
+                                label: translate("Plans"),
                                 numeric: true,
                                 cell: (type) => Number(type.used),
                             },

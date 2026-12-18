@@ -105,16 +105,16 @@ function DayContext({ context }: { context?: DayContext }) {
             {context.clock ? (
                 <>
                     <br />
-                    Clocked {timeLabel(context.clock.first_in)}–
+                    {translate("Clocked")} {timeLabel(context.clock.first_in)}–
                     {timeLabel(context.clock.last_out)}
                     {context.clock.worked !== null
-                        ? ` · ${hoursLabel(context.clock.worked)} worked`
+                        ? ' · ' + translate(':hours worked', { hours: hoursLabel(context.clock.worked) })
                         : ''}
                 </>
             ) : (
                 <>
                     <br />
-                    {context.future ? 'Not worked yet' : 'No clock-in that day'}
+                    {context.future ? translate("Not worked yet") : translate("No clock-in that day")}
                 </>
             )}
         </span>
@@ -125,10 +125,10 @@ export default function OfficialBusiness(props: Props) {
 
     return (
         <>
-            <Head title="Official business" />
+            <Head title={translate("Official business")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Official business" fallback />
+                    <PageTitle title={translate("Official business")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         Request work-related travel and review submissions in
                         your approval scope.
@@ -202,8 +202,7 @@ export default function OfficialBusiness(props: Props) {
                                                 </p>
                                                 <p>
                                                     <strong>
-                                                        Shift / clock:
-                                                    </strong>{' '}
+                                                        {translate("Shift / clock:")}</strong>{' '}
                                                     <DayContext
                                                         context={item.context}
                                                     />
@@ -223,7 +222,7 @@ export default function OfficialBusiness(props: Props) {
                                                     name="review_note"
                                                     maxLength={500}
                                                     placeholder={translate("Note (needed to reject)")}
-                                                    aria-label={`Note for ${item.name}`}
+                                                    aria-label={translate('Note for :name', { name: item.name ?? '' })}
                                                 />
                                                 <button
                                                     className="ui-button ui-button-secondary"
@@ -272,12 +271,12 @@ export default function OfficialBusiness(props: Props) {
                                                 </p>
                                                 {item.review_note && (
                                                     <p className="text-sm text-muted-foreground">
-                                                        Approver:{' '}
+                                                        {translate("Approver:")}{' '}
                                                         {item.review_note}
                                                     </p>
                                                 )}
                                                 <p className="text-xs text-muted-foreground">
-                                                    {item.status}
+                                                    {translate(item.status, undefined, 'status')}
                                                 </p>
                                             </div>
                                             {item.status === 'Pending' && (
@@ -309,8 +308,7 @@ export default function OfficialBusiness(props: Props) {
                         {props.decided.length > 0 && (
                             <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
-                                    Decided in the last 30 days
-                                </h2>
+                                    {translate("Decided in the last 30 days")}</h2>
                                 {props.decided.map((item) => (
                                     <article
                                         key={item.request_id}
@@ -322,7 +320,7 @@ export default function OfficialBusiness(props: Props) {
                                             {item.whole_day
                                                 ? 'Whole day'
                                                 : hoursLabel(item.hours)}{' '}
-                                            · {item.status}
+                                            · {translate(item.status, undefined, 'status')}
                                         </p>
                                         <p className="text-muted-foreground">
                                             {item.destination} — {item.purpose}
@@ -339,8 +337,7 @@ export default function OfficialBusiness(props: Props) {
                     {props.canRequest && props.employeeId && (
                         <aside className="hr-card h-fit space-y-4">
                             <h2 className="text-lg font-medium">
-                                File official business
-                            </h2>
+                                {translate("File official business")}</h2>
                             <form onSubmit={post} className="space-y-3">
                                 <input
                                     type="hidden"
@@ -390,7 +387,7 @@ export default function OfficialBusiness(props: Props) {
                                     </label>
                                 </div>
                                 <label className="block space-y-1 text-sm">
-                                    <span>Destination</span>
+                                    <span>{translate("Destination")}</span>
                                     <input
                                         className="hr-input w-full"
                                         name="destination"

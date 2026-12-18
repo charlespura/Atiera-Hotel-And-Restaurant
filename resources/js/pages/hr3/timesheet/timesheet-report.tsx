@@ -179,7 +179,7 @@ export default function TimesheetReport(props: Props) {
 ]} />
                             {rows.length > 0 && (
                                 <p className="text-sm text-muted-foreground">
-                                    Total hours worked:{' '}
+                                    {translate("Total hours worked:")}{' '}
                                     <strong>{hm(stats.totalHours)}</strong>
                                 </p>
                             )}

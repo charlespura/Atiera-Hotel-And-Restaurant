@@ -37,7 +37,7 @@ export default function Offers(props: Props) {
                         { label: translate("Position"), cell: (offer) => <>{offer.position_title ?? '—'}<span className="block text-xs text-muted-foreground">{offer.department_name ?? '—'}</span></> },
                         { label: translate("Salary"), numeric: true, cell: (offer) => money.format(Number(offer.salary_amount)), sort: (offer) => Number(offer.salary_amount) },
                         { label: translate("Start"), cell: (offer) => dateLabel(offer.start_date), sort: (offer) => offer.start_date },
-                        { label: 'Prepared by', cell: (offer) => <>{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></> },
+                        { label: translate("Prepared by"), cell: (offer) => <>{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></> },
                         { label: translate("Status"), cell: (offer) => <StatusBadge status={offer.status} /> },
                         { label: translate("Actions"), cell: (offer) => <Link className="ui-button ui-button-secondary" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? translate("Review") : translate("Open")}</Link> },
                     ]} />

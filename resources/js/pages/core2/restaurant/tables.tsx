@@ -68,7 +68,7 @@ function BookingActions({ b, activeTables }: { b: BookingRow; activeTables: Tabl
                 value={tableId}
                 onChange={(e) => setTableId(e.target.value)}
             >
-                <option value="">Select table…</option>
+                <option value="">{translate("Select table…")}</option>
                 {activeTables.map((t) => (
                     <option key={t.table_id} value={t.table_id}>
                         {t.name} · {t.seats}  {translate("seats")}</option>
@@ -82,8 +82,7 @@ function BookingActions({ b, activeTables }: { b: BookingRow; activeTables: Tabl
                 variant="outline"
                 onClick={() => router.post(`${base}/${b.booking_id}/close`, { status: 'No-show' })}
             >
-                No-show
-            </Button>
+                {translate("No-show")}</Button>
             <Button
                 size="sm"
                 variant="destructive"
@@ -193,7 +192,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                 }}
                             >
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Guest name" error={newForm.errors.guest_name}>
+                                    <Field label={translate("Guest name")} error={newForm.errors.guest_name}>
                                         <Input
                                             required
                                             maxLength={120}
@@ -346,7 +345,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                         </CardHeader>
                         <CardContent>
                             <DataTable label="Online requests" rows={bookings} rowKey={(b) => String(b.booking_id)} empty="No bookings for this day." columns={[
-    { label: 'Ref', cell: (b) => <><strong>{b.booking_no}</strong></> },
+    { label: translate("Ref"), cell: (b) => <><strong>{b.booking_no}</strong></> },
     { label: translate("Guest"), cell: (b) => <>{b.guest_name} ({b.party_size})
                                                     {b.phone && <div className={muted}>{b.phone}</div>}</> },
     { label: translate("Time"), cell: (b) => b.reserved_at },

@@ -94,7 +94,7 @@ export default function SecurityAlerts(props: Props) {
                                 ),
                             },
                             {
-                                label: "People",
+                                label: translate("People"),
                                 cell: (a) => (
                                     <>
                                         {a.actor_name ?? translate("System")}

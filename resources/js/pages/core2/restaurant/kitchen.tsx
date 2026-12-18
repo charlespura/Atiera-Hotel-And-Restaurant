@@ -112,13 +112,11 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                                                     </Badge>
                                                     {line.kitchen_status === 'New' && (
                                                         <Button size="sm" variant="outline" onClick={() => move('preparing', line.line_id, head.order_id)}>
-                                                            Preparing
-                                                        </Button>
+                                                            {translate("Preparing")}</Button>
                                                     )}
                                                     {line.kitchen_status === 'Preparing' && (
                                                         <Button size="sm" onClick={() => move('ready', line.line_id, head.order_id)}>
-                                                            Ready
-                                                        </Button>
+                                                            {translate("Ready")}</Button>
                                                     )}
                                                 </div>
                                             </div>

@@ -92,7 +92,7 @@ function Board({ board, canOpenFolio, today }: BoardData & { today: string }) {
                 {state === 'Occupied' && roomTotal > 0 && <dd className={muted}>{Math.round(counts.Occupied / roomTotal * 100)}% of {roomTotal} rooms</dd>}
             </div>)}
         </dl>
-        <Panel title="Room status">
+        <Panel title={translate("Room status")}>
             {floors.map(({ floor, rooms }) => <section key={floor} className="space-y-2">
                 <h2 className="text-sm font-semibold">Floor {floor}</h2>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -221,7 +221,7 @@ function PhotoGallery({ type, photos, limit }: { type: RoomType; photos: Photo[]
                 <img className="aspect-video w-full rounded-md object-cover" alt={photo.caption ?? ''} src={photo.url} loading="lazy" />
                 <figcaption className={muted}>{position === 0 ? 'First / ' : ''}{photo.caption}{photo.sample ? ' (sample)' : ''}</figcaption>
                 <div className="flex flex-wrap gap-1">
-                    {position > 0 && <Button type="button" variant="outline" size="sm" onClick={() => router.post(endpoint + '/' + encodeURIComponent(photo.id) + '/first', {}, { preserveScroll: true })}>Show first</Button>}
+                    {position > 0 && <Button type="button" variant="outline" size="sm" onClick={() => router.post(endpoint + '/' + encodeURIComponent(photo.id) + '/first', {}, { preserveScroll: true })}>{translate("Show first")}</Button>}
                     <RowAction kind="delete" label={translate("Remove")} onClick={() => {
                         if (window.confirm('Remove this photo from the website?')) router.delete(endpoint + '/' + encodeURIComponent(photo.id), { preserveScroll: true });
                     }} />
@@ -233,7 +233,7 @@ function PhotoGallery({ type, photos, limit }: { type: RoomType; photos: Photo[]
                 <Input type="file" required accept="image/jpeg,image/png" onChange={(event) => form.setData('photo', event.target.files?.[0] ?? null)} />
             </Field>
             <Field label="Caption" error={form.errors.caption}><Input maxLength={160} value={form.data.caption} onChange={(event) => form.setData('caption', event.target.value)} /></Field>
-            <Button type="submit" variant="outline" disabled={form.processing}>Upload photo</Button>
+            <Button type="submit" variant="outline" disabled={form.processing}>{translate("Upload photo")}</Button>
         </form>}
     </Panel>;
 }
@@ -261,7 +261,7 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
         <div className="min-w-0 space-y-4">
             <Panel title="Room types">
                 <p className={muted}>Rates are per night and include VAT.</p>
-                <Table headers={['Type', 'Guests', 'Base rate', 'Extra person', 'Rooms', '']} empty="No room types yet."
+                <Table headers={['Type', 'Guests', 'Base rate', 'Extra person', 'Rooms', '']} empty={translate("No room types yet.")}
                     rows={types.map((type) => ({ id: type.type_id, cells: [
                         <div className="flex min-w-52 items-center gap-2">
                             <img src={galleries[type.type_id].cover} alt="" className="size-12 rounded-md object-cover" loading="lazy" />
@@ -275,7 +275,7 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
                 />
             </Panel>
             <Panel title={translate("Rooms")} action={<Button size="sm" asChild><Link href={returnTo + '&room=new'}>Add room</Link></Button>}>
-                <Table headers={['Room', 'Type', 'Floor', 'Cleaning', '']} empty="No rooms yet."
+                <Table headers={['Room', 'Type', 'Floor', 'Cleaning', '']} empty={translate("No rooms yet.")}
                     rows={rooms.map((room) => ({ id: room.room_id, cells: [
                         <>{room.room_no} {!room.is_active && <Badge variant="outline">{translate("Inactive")}</Badge>}</>,
                         room.type_name, room.floor, room.housekeeping_status,

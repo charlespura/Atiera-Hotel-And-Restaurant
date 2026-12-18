@@ -379,12 +379,12 @@ export default function Board(props: Props) {
                                                     "Everyone",
                                             },
                                             {
-                                                label: "Posted",
+                                                label: translate("Posted"),
                                                 cell: (a) =>
                                                     date(a.published_at),
                                             },
                                             {
-                                                label: "Acknowledged",
+                                                label: translate("Acknowledged"),
                                                 cell: (a) =>
                                                     a.requires_ack ? (
                                                         `${a.acks} of ${a.audience}`
@@ -431,8 +431,7 @@ export default function Board(props: Props) {
                                                                     )
                                                                 }
                                                             >
-                                                                Archive
-                                                            </Button>
+                                                                {translate("Archive")}</Button>
                                                         )}
                                                     </span>
                                                 ),

@@ -173,7 +173,7 @@ function GovernmentForm({
     }
     return (
         <form onSubmit={submit} className="space-y-4">
-            <Field label={<>Loan type{manageTypes && <> · {manageTypes}</>}</>} error={form.errors.loan_type}>
+            <Field label={<>{translate("Loan type")}{manageTypes && <> · {manageTypes}</>}</>} error={form.errors.loan_type}>
                 <Select
                     required
                     options={types}
@@ -184,7 +184,7 @@ function GovernmentForm({
             <Field label={translate("Employee")} error={form.errors.employee_id}>
                 <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
             </Field>
-            <Field label="Loan number" error={form.errors.reference_no}>
+            <Field label={translate("Loan number")} error={form.errors.reference_no}>
                 <Input
                     required
                     maxLength={40}
@@ -500,7 +500,7 @@ export default function LoanRequests(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: 'Per payroll',
+                                        label: translate("Per payroll"),
                                         numeric: true,
                                         cell: (loan) => money(loan.installment),
                                     },

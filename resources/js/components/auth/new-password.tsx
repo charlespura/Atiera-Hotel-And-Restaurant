@@ -46,7 +46,7 @@ function PasswordField({
                     }
                     onClick={() => setVisible(!visible)}
                 >
-                    {visible ? 'Hide' : translate("Show")}
+                    {visible ? translate("Hide") : translate("Show")}
                 </button>
             </div>
         </>

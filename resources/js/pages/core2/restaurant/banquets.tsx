@@ -151,7 +151,7 @@ function EventDetail({
                                 <dt className={muted}>Hall &amp; Date</dt>
                                 <dd>
                                     {evt.hall} · {evt.event_date} ({evt.start_time.slice(0, 5)} – {evt.end_time.slice(0, 5)}) · {evt.pax}  {translate("guests")}</dd>
-                                <dt className={muted}>Package</dt>
+                                <dt className={muted}>{translate("Package")}</dt>
                                 <dd>
                                     {evt.package ?? 'Standard'} · {money(evt.price_per_head)}/head · Other {money(evt.other_charges)}
                                 </dd>
@@ -371,8 +371,7 @@ function EventDetail({
                                     </select>
                                 </Field>
                                 <Button type="submit" variant="secondary" disabled={depositForm.processing}>
-                                    Record deposit
-                                </Button>
+                                    {translate("Record deposit")}</Button>
                             </form>
 
                             {evt.status === 'Confirmed' && evt.event_date <= today && (
@@ -441,7 +440,7 @@ function EventDetail({
                                             </select>
                                         </Field>
                                         {cancelForm.data.deposit === 'refund' && (
-                                            <Field label="Refund from">
+                                            <Field label={translate("Refund from")}>
                                                 <select
                                                     className={selectClass}
                                                     value={cancelForm.data.cash_account}
@@ -674,8 +673,7 @@ function NewInquiryForm({
                         />
                     </Field>
                     <Button type="submit" disabled={form.processing}>
-                        Save inquiry
-                    </Button>
+                        {translate("Save inquiry")}</Button>
                 </form>
             </CardContent>
         </Card>

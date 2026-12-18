@@ -434,7 +434,7 @@ export default function UserProfile(props: Props) {
                                                     <button
                                                         type="button"
                                                         className={iconButton}
-                                                        title="Turn off"
+                                                        title={translate("Turn off")}
                                                         aria-label={`Turn off ${r.username}`}
                                                         onClick={() =>
                                                             act(
@@ -450,7 +450,7 @@ export default function UserProfile(props: Props) {
                                                     <button
                                                         type="button"
                                                         className={iconButton}
-                                                        title="Turn on"
+                                                        title={translate("Turn on")}
                                                         aria-label={`Turn on ${r.username}`}
                                                         onClick={() =>
                                                             act(r, "enable")

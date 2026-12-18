@@ -156,7 +156,7 @@ export default function Timesheets(props: Props) {
                     <Stat
                         label={translate("Pending")}
                         value={String(stats.pending)}
-                        note={canEdit ? 'Waiting for a decision' : 'In review'}
+                        note={canEdit ? translate("Waiting for a decision") : translate("In review")}
                     />
                     <Stat
                         label={translate("Overtime")}
@@ -213,7 +213,7 @@ export default function Timesheets(props: Props) {
                                         name="position"
                                         defaultValue={positions.some((option) => option.value === filters.position) ? filters.position : ''}
                                     >
-                                        <option value="">{positions.length ? translate("All positions") : "No positions available"}</option>
+                                        <option value="">{positions.length ? translate("All positions") : translate("No positions available")}</option>
                                         {positions.map((option) => (
                                             <option
                                                 key={option.value}
@@ -260,8 +260,7 @@ export default function Timesheets(props: Props) {
                         <button className="ui-button ui-button-secondary">
                             {translate("Show")}</button>
                         <a className="ui-button ui-button-secondary" href={page}>
-                            Last 31 days
-                        </a>
+                            {translate("Last 31 days")}</a>
                     </form>
 
                     {canEdit && (
@@ -340,7 +339,7 @@ export default function Timesheets(props: Props) {
                     />
                     {props.scope === 'own' && (
                         <p className="text-sm text-muted-foreground">
-                            Total hours worked:{' '}
+                            {translate("Total hours worked:")}{' '}
                             <strong>{hm(stats.totalHours)}</strong>
                         </p>
                     )}

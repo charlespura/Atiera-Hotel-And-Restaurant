@@ -143,8 +143,7 @@ function SettingsForm({
                             )
                         }
                     />
-                    Banquets and events
-                </label>
+                    {translate("Banquets and events")}</label>
             </fieldset>
             {canEdit ? (
                 <Button type="submit" disabled={form.processing}>
@@ -197,13 +196,13 @@ function PositionsForm({
                                     {p.title}
                                     <br />
                                     <small className="text-muted-foreground">
-                                        {p.department_name ?? 'No department'}
+                                        {p.department_name ?? translate("No department")}
                                     </small>
                                 </>
                             ),
                         },
                         {
-                            label: 'People',
+                            label: translate("People"),
                             numeric: true,
                             cell: (p) => Number(p.people),
                         },
@@ -339,7 +338,7 @@ export default function ServiceCharge(props: Props) {
                                         cell: (p) => money(p.collected),
                                     },
                                     {
-                                        label: 'Available',
+                                        label: translate("Available"),
                                         numeric: true,
                                         cell: (p) => money(p.available),
                                     },
@@ -412,7 +411,7 @@ export default function ServiceCharge(props: Props) {
                                                 s.position_title ?? '—',
                                         },
                                         {
-                                            label: 'Days worked',
+                                            label: translate("Days worked"),
                                             numeric: true,
                                             cell: (s) => s.days_shown,
                                         },

@@ -32,7 +32,7 @@ function PostForm({ employees, badges, canManageBadges }: { canManageBadges: boo
         form.post(base, { preserveScroll: true, onSuccess: () => form.reset('to_employee_id', 'message') });
     }}>
         <label className="block space-y-1 text-sm">
-            <span>Co-worker</span>
+            <span>{translate("Co-worker")}</span>
             <EmployeePicker required options={employees} value={form.data.to_employee_id} onChange={(id) => form.setData('to_employee_id', id)} />
         </label>
         <label className="block space-y-1 text-sm">
@@ -58,7 +58,7 @@ function ModerationButton({ post }: { post: Recognition }) {
         event.preventDefault();
         form.post(base, { preserveScroll: true });
     }}>
-        <Button size="sm" variant="outline" disabled={form.processing}>{post.is_hidden ? translate("Show") : 'Hide'}</Button>
+        <Button size="sm" variant="outline" disabled={form.processing}>{post.is_hidden ? translate("Show") : translate("Hide")}</Button>
     </form>;
 }
 
@@ -81,7 +81,7 @@ export default function RecognitionWall(props: Props) {
                         return <Card key={post.recognition_id} className={post.is_hidden ? 'opacity-60' : undefined}>
                             <CardContent className="space-y-2 p-4">
                                 <div className="flex items-center gap-2"><Award className="size-5 text-primary" /><Badge variant="secondary">{post.badge}</Badge>{post.is_hidden && <Badge variant="outline">Hidden</Badge>}</div>
-                                <p className="font-medium">{post.to_name} <span className="font-normal text-muted-foreground">· {post.to_department ?? 'No department'}</span></p>
+                                <p className="font-medium">{post.to_name} <span className="font-normal text-muted-foreground">· {post.to_department ?? translate("No department")}</span></p>
                                 <p className="whitespace-pre-wrap text-sm">{post.message}</p>
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
                                     <span>{translate("From")} {post.from_name} · {dateTime.format(new Date(timestamp))}</span>

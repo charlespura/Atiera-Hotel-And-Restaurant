@@ -77,7 +77,7 @@ export default function NewTicket(props: Props) {
                             <Field label="Send to">
                                 <Select
                                     required
-                                    blank="Choose a department"
+                                    blank={translate("Choose a department")}
                                     options={props.departments.map((d) => ({
                                         value: d.department_id,
                                         label: d.name,

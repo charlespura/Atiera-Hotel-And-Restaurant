@@ -1,4 +1,4 @@
-import { t as translate } from '@/lib/i18n';
+import { intlLocale, tk, t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -56,20 +56,20 @@ type Props = {
 
 const BASE = '/hr4/analytics/overview';
 const PERIODS = [
-    { value: 30, label: 'Last 30 days' },
-    { value: 90, label: 'Last 90 days' },
-    { value: 365, label: 'Last 12 months' },
+    { value: 30, label: tk('Last 30 days') },
+    { value: 90, label: tk('Last 90 days') },
+    { value: 365, label: tk('Last 12 months') },
 ];
 
-const whole = (n: number) => Number(n).toLocaleString('en-US');
-const compactMoney = new Intl.NumberFormat('en-PH', {
+const whole = (n: number) => Number(n).toLocaleString(intlLocale());
+const compactMoney = new Intl.NumberFormat(intlLocale(), {
     style: 'currency',
     currency: 'PHP',
     notation: 'compact',
     maximumFractionDigits: 1,
 });
 const decimals = (n: number, digits: number) =>
-    Number(n).toLocaleString('en-US', {
+    Number(n).toLocaleString(intlLocale(), {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
     });
@@ -98,8 +98,7 @@ function ChartData({
     return (
         <details className="text-sm">
             <summary className="cursor-pointer text-muted-foreground">
-                Show data
-            </summary>
+                {translate("Show data")}</summary>
             <div className="mt-2 max-h-72 overflow-auto rounded border">
                 <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
@@ -265,8 +264,7 @@ function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
     if (periods.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                No released payroll yet.
-            </p>
+                {translate("No released payroll yet.")}</p>
         );
     }
 
@@ -278,7 +276,7 @@ function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
                 <ResponsiveContainer width="100%" height="100%">
                     <RechartsBarChart
                         data={periods}
-                        title="Gross and net pay by released payroll period"
+                        title={translate("Gross and net pay by released payroll period")}
                         accessibilityLayer
                         maxBarSize={32}
                         margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
@@ -331,7 +329,7 @@ function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
                                             <dd className="text-right tabular-nums">
                                                 {money(period.net)}
                                             </dd>
-                                            <dt>Total deductions</dt>
+                                            <dt>{translate("Total deductions")}</dt>
                                             <dd className="text-right tabular-nums">
                                                 {money(period.deductions)}
                                             </dd>
@@ -343,13 +341,13 @@ function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Bar
                             dataKey="gross"
-                            name="Gross pay"
+                            name={translate('Gross pay')}
                             fill="var(--accent)"
                             isAnimationActive={false}
                         />
                         <Bar
                             dataKey="net"
-                            name="Net pay"
+                            name={translate('Net pay')}
                             fill="var(--success-text)"
                             isAnimationActive={false}
                         />
@@ -357,8 +355,8 @@ function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
                 </ResponsiveContainer>
             </div>
             <ChartData
-                label="Payroll period"
-                columns={['Gross pay', 'Net pay', 'Total deductions']}
+                label={translate("Payroll period")}
+                columns={[translate('Gross pay'), translate('Net pay'), translate('Total deductions')]}
                 rows={periods.map((period) => ({
                     id: period.id,
                     label: period.label,
@@ -379,9 +377,10 @@ export default function AnalyticsOverview({
     figures: f,
     charts,
 }: Props) {
+    const stages = { ...charts.stages, labels: charts.stages.labels.map((label) => translate(label)) };
     return (
         <>
-            <Head title="HR analytics" />
+            <Head title={translate("HR analytics")} />
             <div className="space-y-6 p-4">
                 <div className="space-y-2">
                     <PageTitle title={translate("HR Analytics")} fallback />
@@ -390,80 +389,80 @@ export default function AnalyticsOverview({
                         current={String(days)}
                         items={PERIODS.map((p) => ({
                             value: String(p.value),
-                            label: p.label,
+                            label: translate(p.label),
                             href: BASE + query({ days: p.value }),
                         }))}
                     />
                     <p className="text-sm text-muted-foreground">
-                        {deptOnly ? 'Your department only' : translate("All departments")}{' '}
-                        · recruitment and turnover use the selected range; HR3
-                        figures use the last 30 days
+                        {translate(':scope · recruitment and turnover use the selected range; HR3 figures use the last 30 days', {
+                            scope: deptOnly ? translate('Your department only') : translate('All departments'),
+                        })}
                     </p>
                 </div>
 
-                <Section title="Workforce (HR4)">
-                    <Stat label="Active headcount" value={whole(f.headcount)} />
+                <Section title={translate("Workforce (HR4)")}>
+                    <Stat label={translate("Active headcount")} value={whole(f.headcount)} />
                     <Stat
-                        label="New hires"
+                        label={translate("New hires")}
                         value={whole(f.newHires)}
-                        detail={`last ${days} days`}
+                        detail={translate('last :count days', { count: days })}
                     />
                     <Stat
                         label={translate("Separations")}
                         value={whole(f.separated)}
-                        detail={`last ${days} days`}
+                        detail={translate('last :count days', { count: days })}
                     />
                     <Stat
-                        label="Turnover rate"
+                        label={translate("Turnover rate")}
                         value={`${f.turnover}%`}
-                        detail="separations ÷ (headcount + separations)"
+                        detail={translate("separations ÷ (headcount + separations)")}
                     />
                 </Section>
 
-                <Section title="Recruitment (HR1)">
+                <Section title={translate("Recruitment (HR1)")}>
                     <Stat
-                        label="Open job postings"
+                        label={translate("Open job postings")}
                         value={whole(f.openPostings)}
                     />
                     <Stat
-                        label="Applications"
+                        label={translate("Applications")}
                         value={whole(f.applications)}
-                        detail={`last ${days} days`}
+                        detail={translate('last :count days', { count: days })}
                     />
                     <Stat
-                        label="Average time to hire"
+                        label={translate("Average time to hire")}
                         value={
-                            f.timeToHire !== null ? `${f.timeToHire} days` : '—'
+                            f.timeToHire !== null ? translate(':count days', { count: f.timeToHire }) : '—'
                         }
-                        detail="application → hired"
+                        detail={translate("application → hired")}
                     />
                     <Stat
-                        label="Offer acceptance"
+                        label={translate("Offer acceptance")}
                         value={f.acceptance !== null ? `${f.acceptance}%` : '—'}
-                        detail="accepted ÷ answered offers"
+                        detail={translate("accepted ÷ answered offers")}
                     />
                 </Section>
 
-                <Section title="Operations (HR3) and development (HR2)">
+                <Section title={translate("Operations (HR3) and development (HR2)")}>
                     <Stat
-                        label="Clock-ins"
+                        label={translate("Clock-ins")}
                         value={whole(f.attendance30)}
-                        detail="last 30 days"
+                        detail={translate("last 30 days")}
                     />
                     <Stat
-                        label="Attendance anomalies"
+                        label={translate("Attendance anomalies")}
                         value={whole(f.anomalies30)}
-                        detail={`${whole(f.late30)} late minutes in timesheets`}
+                        detail={translate(':count late minutes in timesheets', { count: whole(f.late30) })}
                     />
                     <Stat
-                        label="Approved leave days"
+                        label={translate("Approved leave days")}
                         value={leaveDays(f.leave30)}
-                        detail="last 30 days"
+                        detail={translate("last 30 days")}
                     />
                     <Stat
-                        label="Course completion"
+                        label={translate("Course completion")}
                         value={f.completion !== null ? `${f.completion}%` : '—'}
-                        detail={`${f.mandatoryGap} required course(s) not finished`}
+                        detail={translate(':count required course(s) not finished', { count: f.mandatoryGap })}
                     />
                 </Section>
 
@@ -471,19 +470,19 @@ export default function AnalyticsOverview({
                     <Panel
                         title={
                             <>
-                                Applications by stage{' '}
+                                {translate("Applications by stage")}{' '}
                                 <small className="font-normal text-muted-foreground">
-                                    last {days}  {translate("days")}</small>
+                                    {translate('last :count days', { count: days })}</small>
                             </>
                         }
                     >
                         <BarChart
-                            chart={charts.stages}
+                            chart={stages}
                             aria="Bar chart of applications by stage"
                         />
-                        <CountChartData chart={charts.stages} />
+                        <CountChartData chart={stages} />
                     </Panel>
-                    <Panel title="Headcount by department">
+                    <Panel title={translate("Headcount by department")}>
                         <HorizontalBars
                             chart={charts.departments}
                             aria="Bar chart of active employees by department"
@@ -495,10 +494,9 @@ export default function AnalyticsOverview({
                 <Panel
                     title={
                         <>
-                            Gross and net pay by payroll period{' '}
+                            {translate("Gross and net pay by payroll period")}{' '}
                             <small className="font-normal text-muted-foreground">
-                                Last six released periods · PHP
-                            </small>
+                                {translate("Last six released periods · PHP")}</small>
                         </>
                     }
                 >

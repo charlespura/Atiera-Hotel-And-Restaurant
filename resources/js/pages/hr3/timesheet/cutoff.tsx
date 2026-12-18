@@ -203,7 +203,7 @@ export default function Cutoff(props: Props) {
                         note={
                             props.departmentId
                                 ? 'In this department'
-                                : 'Company-wide'
+                                : translate("Company-wide")
                         }
                     />
                     <Stat
@@ -255,7 +255,7 @@ export default function Cutoff(props: Props) {
                                                     </small>
                                                 </>
                                             )}</> },
-    { label: 'Count', numeric: true, cell: (item) => item.count },
+    { label: translate("Count"), numeric: true, cell: (item) => item.count },
     { label: 'Stops the cut-off?', cell: (item) => item.blocking
                                                 ? item.count
                                                     ? 'Yes'

@@ -72,7 +72,7 @@ final class TimeRequestSupport
         $end = CarbonImmutable::parse($row['end_at']);
         $nextDay = $end->toDateString() !== $row['work_date'];
 
-        return $start->format('g:i A').' – '.$end->format('g:i A').($nextDay ? ' (next day)' : '');
+        return $start->format('g:i A').' – '.$end->format('g:i A').($nextDay ? ' '.__('(next day)') : '');
     }
 
     public function clockedOvertime(?string $userId, string $date): ?float

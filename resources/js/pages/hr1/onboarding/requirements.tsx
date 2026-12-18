@@ -63,10 +63,10 @@ export default function Requirements(props: Props) {
                 <CardHeader><CardTitle>{translate("Pre-employment requirements")}</CardTitle><p>Applicants upload these after accepting an offer</p></CardHeader>
                 <CardContent className="space-y-4">
                     <Pills label="Filter requirements" current={props.status} items={props.statuses.map((item) => ({ value: item.value, label: item.label, count: props.counts[item.value] ?? 0, href: base + '?status=' + encodeURIComponent(item.value) }))} />
-                    <DataTable label={translate("Pre-employment requirements")} rows={props.documents} rowKey={(document) => document.document_id} empty="Nothing here." columns={[
+                    <DataTable label={translate("Pre-employment requirements")} rows={props.documents} rowKey={(document) => document.document_id} empty={translate("Nothing here.")} columns={[
                         { label: translate("Applicant"), cell: (document) => <><Link className="hr-link font-medium" href={'/hr1/applicants/application?id=' + encodeURIComponent(document.application_id)}>{document.applicant}</Link><span className="block text-xs text-muted-foreground">{document.title} - {document.reference_no}</span></> },
                         { label: 'Requirement', cell: (document) => <>{document.document_label}<span className="block text-xs text-muted-foreground">{document.status}</span></> },
-                        { label: 'ID number', cell: (document) => document.id_number || '-' },
+                        { label: translate("ID number"), cell: (document) => document.id_number || '-' },
                         { label: translate("File"), cell: (document) => document.file_path ? <a className="hr-link" href={'/hr1/applicants/file?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">{translate("Open")}</a> : <span className="text-muted-foreground">-</span> },
                         { label: translate("Updated"), cell: (document) => dateLabel(document.updated_at), sort: (document) => document.updated_at },
                         { label: translate("Review"), cell: (document) => <div className="w-[280px]"><ReviewDocument document={document} /></div> },

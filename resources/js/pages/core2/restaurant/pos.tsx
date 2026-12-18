@@ -263,8 +263,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                                                 setOverrideState({ type: 'void_line', lineId: line.line_id });
                                                             }}
                                                         >
-                                                            Void
-                                                        </Button>
+                                                            {translate("Void")}</Button>
                                                     )}
                                                 </td>
                                             </tr>
@@ -358,7 +357,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                             onChange={(e) => addForm.setData('qty', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Notes (optional)">
+                                    <Field label={translate("Notes (optional)")}>
                                         <Input
                                             maxLength={255}
                                             placeholder="No ice, less salt…"
@@ -519,7 +518,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
             <Dialog open={overrideState !== null} onOpenChange={(open) => !open && setOverrideState(null)}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Manager approval required</DialogTitle>
+                        <DialogTitle>{translate("Manager approval required")}</DialogTitle>
                     </DialogHeader>
                     <form className="space-y-3" onSubmit={submitOverride}>
                         {overrideState?.type !== 'discount' && (
@@ -527,10 +526,10 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                 <Input required maxLength={255} value={voidReason} onChange={(e) => setVoidReason(e.target.value)} />
                             </Field>
                         )}
-                        <Field label="Manager username">
+                        <Field label={translate("Manager username")}>
                             <Input required value={managerUsername} onChange={(e) => setManagerUsername(e.target.value)} />
                         </Field>
-                        <Field label="Manager 6-digit PIN">
+                        <Field label={translate("Manager 6-digit PIN")}>
                             <Input
                                 required
                                 type="password"
@@ -687,7 +686,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                                         value={openForm.data.table_id}
                                                         onChange={(e) => openForm.setData('table_id', e.target.value)}
                                                     >
-                                                        <option value="">Select table…</option>
+                                                        <option value="">{translate("Select table…")}</option>
                                                         {floorData.tables.map((t) => (
                                                             <option key={t.table_id} value={t.table_id}>
                                                                 {t.name} ({t.seats} seats)
@@ -721,7 +720,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                                         onChange={(e) => openForm.setData('guest_name', e.target.value)}
                                                     />
                                                 </Field>
-                                                <Field label="Covers">
+                                                <Field label={translate("Covers")}>
                                                     <Input
                                                         type="number"
                                                         min={1}

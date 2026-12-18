@@ -94,7 +94,7 @@ function CollectForm({ invoice, today, cashAccounts, methods }: { invoice: Invoi
         <Field label={translate("Amount")} error={form.errors.amount}><Input type="number" min="0.01" step="0.01" max={balance} required value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
             <Field label={translate("Method")} error={form.errors.method}><Select options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /></Field>
-            <Field label="Date received" error={form.errors.received_date}><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
+            <Field label={translate("Date received")} error={form.errors.received_date}><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
         </div>
         <Field label="Reference (check / transfer no.)" error={form.errors.reference_no}><Input maxLength={64} value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /></Field>
         <Field label={translate("Deposited to")} error={form.errors.deposit_account}><Select options={cashAccounts} value={form.data.deposit_account} onChange={(e) => form.setData('deposit_account', e.target.value)} /></Field>
@@ -112,7 +112,7 @@ function VoidForm({ invoice }: { invoice: Invoice }) {
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label="Void reason" error={form.errors.reason}><Input maxLength={200} required value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>
+        <Field label={translate("Void reason")} error={form.errors.reason}><Input maxLength={200} required value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>
         <Button variant="destructive" disabled={form.processing}>Void invoice</Button>
     </form>;
 }
@@ -147,13 +147,13 @@ function InvoicePage({ view, today, cashAccounts, methods }: { view: View; today
                         <strong>{c.receipt_no} · {money(c.amount)}</strong>
                         <div className="text-muted-foreground">{date(c.received_date)} · {c.method}{c.reference_no ? ' · ' + c.reference_no : ''}</div>
                     </div>)}
-                    {view.collections.length === 0 && <p className="text-sm text-muted-foreground">No payments yet.</p>}
+                    {view.collections.length === 0 && <p className="text-sm text-muted-foreground">{translate("No payments yet.")}</p>}
                 </div>
             </Panel>
             <div className="space-y-4">
-                {open && <Panel title="Record payment"><CollectForm key={i.invoice_id + i.paid_amount} invoice={i} today={today} cashAccounts={cashAccounts} methods={methods} /></Panel>}
+                {open && <Panel title={translate("Record payment")}><CollectForm key={i.invoice_id + i.paid_amount} invoice={i} today={today} cashAccounts={cashAccounts} methods={methods} /></Panel>}
                 {i.source !== 'Manual' && <p className="text-sm text-muted-foreground">{translate("From")} {i.source}: {i.source === 'Core 1 folio' ? 'a guest folio moved to this account' : 'a banquet billed in CORE2'}.</p>}
-                {i.status === 'Unpaid' && Number(i.paid_amount) === 0 && i.source === 'Manual' && <Panel title="Void"><VoidForm invoice={i} /></Panel>}
+                {i.status === 'Unpaid' && Number(i.paid_amount) === 0 && i.source === 'Manual' && <Panel title={translate("Void")}><VoidForm invoice={i} /></Panel>}
             </div>
         </div>
     </>;
@@ -178,7 +178,7 @@ function InvoiceForm({ data, customers, today }: { data: InvoicesData; customers
         </div>
         <Field label={translate("Description")} error={form.errors.description}><Input required maxLength={255} placeholder="For example: Corporate stay, Nov 20–22" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
         {form.data.lines.map((line, i) => <fieldset key={i} className="grid gap-2 rounded-md border p-3">
-            <legend className="px-1 text-sm text-muted-foreground">Line {i + 1}</legend>
+            <legend className="px-1 text-sm text-muted-foreground">{translate("Line")} {i + 1}</legend>
             <div><Input maxLength={255} placeholder="What was sold" aria-label={'Line ' + (i + 1) + ' description'} value={line.description} onChange={(e) => setLine(i, 'description', e.target.value)} /><InputError message={form.errors[`lines.${i}.description`]} /></div>
             <div className="grid grid-cols-2 gap-2">
                 <div><Select aria-label={'Line ' + (i + 1) + ' revenue account'} options={data.revenueAccounts} value={line.account} onChange={(e) => setLine(i, 'account', e.target.value)} /><InputError message={form.errors[`lines.${i}.account`]} /></div>
@@ -188,7 +188,7 @@ function InvoiceForm({ data, customers, today }: { data: InvoicesData; customers
         </fieldset>)}
         <Field label={translate("VAT")} error={form.errors.vat}><Select options={[{ value: '1', label: 'Add 12% VAT' }, { value: '0', label: 'VAT-exempt / zero-rated' }]} value={form.data.vat} onChange={(e) => form.setData('vat', e.target.value)} /></Field>
         <InputError message={form.errors.lines} />
-        <Button disabled={form.processing}>Record invoice</Button>
+        <Button disabled={form.processing}>{translate("Record invoice")}</Button>
     </form>;
 }
 

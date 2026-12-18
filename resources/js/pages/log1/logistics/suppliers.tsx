@@ -68,9 +68,9 @@ function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier;
         <p><Link className={linkClass} href={base}>← All suppliers</Link></p>
         <Panel title={<>{view.name} <StatusBadge status={view.status} /></>} actions={canManage ? <Link className={linkClass} href={base + query({ edit: view.supplier_id })}>Edit details</Link> : null}>
             <Stats>
-                <Stat label="Deliveries" value={Number(r?.deliveries ?? 0)} />
+                <Stat label={translate("Deliveries")} value={Number(r?.deliveries ?? 0)} />
                 <Stat label="On time" value={r ? Math.round(Number(r.on_time)) + '%' : '—'} />
-                <Stat label="Quality" value={r ? Number(r.quality).toFixed(1) + ' / 5' : '—'} detail="From receiving reports" />
+                <Stat label={translate("Quality")} value={r ? Number(r.quality).toFixed(1) + ' / 5' : '—'} detail="From receiving reports" />
                 <Stat label="Unpaid bills" value={money(detail.openBills)} />
             </Stats>
             <Details items={[
@@ -88,7 +88,7 @@ function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier;
                 { label: translate("Title"), cell: (c) => detail.canViewLegal ? <a className={linkClass} href={'/adm/administrative/legal?id=' + encodeURIComponent(c.matter_id)}>{c.title}</a> : c.title },
                 { label: translate("Type"), cell: (c) => c.type },
                 { label: translate("Reference"), cell: (c) => c.reference_no ?? '—' },
-                { label: 'Ends', cell: (c) => <>{date(c.end_date)} {c.end_date && c.end_date < today && c.status === 'Open' && <StatusBadge status="Expired" />}</> },
+                { label: translate("Ends"), cell: (c) => <>{date(c.end_date)} {c.end_date && c.end_date < today && c.status === 'Open' && <StatusBadge status="Expired" />}</> },
                 { label: translate("Status"), cell: (c) => <StatusBadge status={c.status} /> },
             ]} />
         </Panel>
@@ -100,8 +100,8 @@ function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier;
                     { label: translate("Total"), numeric: true, cell: (o) => money(o.total) },
                     { label: translate("Status"), cell: (o) => <StatusBadge status={o.status} /> },
                 ]} />
-                <DataTable label={translate("Bills")} rows={detail.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
-                    { label: 'Bill', cell: (b) => <>{detail.canViewBills ? <Link className={linkClass} href={'/fin/financials/payables' + query({ tab: 'bills', id: b.bill_id })}>{b.bill_no}</Link> : b.bill_no}<br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no}</small></> },
+                <DataTable label={translate("Bills")} rows={detail.bills} rowKey={(b) => b.bill_id} empty={translate("No bills yet.")} columns={[
+                    { label: translate("Bill"), cell: (b) => <>{detail.canViewBills ? <Link className={linkClass} href={'/fin/financials/payables' + query({ tab: 'bills', id: b.bill_id })}>{b.bill_no}</Link> : b.bill_no}<br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no}</small></> },
                     { label: translate("Due"), cell: (b) => date(b.due_date) },
                     { label: translate("Amount"), numeric: true, cell: (b) => money(b.gross_amount) },
                     { label: translate("Status"), cell: (b) => <StatusBadge status={b.status === 'Open' ? 'Unpaid' : b.status} /> },
@@ -198,7 +198,7 @@ function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) 
                 value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
         </Field>
         <p className="text-sm text-muted-foreground">Accredit after checking the BIR 2303, business permit and a sample price list. Blacklisted suppliers cannot be picked again.</p>
-        <Button disabled={form.processing}>Save status</Button>
+        <Button disabled={form.processing}>{translate("Save status")}</Button>
     </form>;
 }
 

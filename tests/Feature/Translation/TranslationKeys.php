@@ -44,9 +44,10 @@ final class TranslationKeys
             $source = (string) file_get_contents(base_path($file));
             // A label is the first item of a link or tab row (['Label', '/path', …]) or a short name value.
             preg_match_all("/\\[\\s*'([A-Z][^'\\/]*?)'\\s*,\\s*(?:'\\/|\\[|\\\$)/", $source, $rows);
-            preg_match_all("/'([A-Z][A-Za-z &·.-]*)'\\s*=>\\s*\\[/", $source, $sections);
+            preg_match_all("/'([A-Z][A-Za-z0-9 &·.-]*)'\\s*=>\\s*\\[/", $source, $sections);
             preg_match_all("/=>\\s*'([A-Z][A-Za-z &.-]*)'\\s*,/", $source, $values);
-            foreach ([...$rows[1], ...$sections[1], ...$values[1]] as $label) {
+            preg_match_all("/\\[\\s*'\\/[^']*'\\s*,\\s*'([A-Z0-9][^']*)'/", $source, $tabs);
+            foreach ([...$rows[1], ...$sections[1], ...$values[1], ...$tabs[1]] as $label) {
                 foreach (self::parts($label) as $part) {
                     $labels[$part] = $file;
                 }

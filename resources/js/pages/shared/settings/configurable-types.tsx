@@ -267,7 +267,7 @@ export default function ConfigurableTypes(props: Props) {
                             type="button"
                             className={`${iconButton} ui-action-delete`}
                             aria-label={`${t.used > 0 ? 'Deactivate' : 'Delete'} ${t.name}`}
-                            title={t.used > 0 ? 'Deactivate' : translate("Delete")}
+                            title={t.used > 0 ? translate("Deactivate") : translate("Delete")}
                             onClick={() => remove(t)}
                         >
                             <Trash2 className="size-4" />

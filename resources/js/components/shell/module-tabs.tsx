@@ -29,7 +29,7 @@ export function ModuleTabs({
     return (
         <nav
             className="module-nav relative flex flex-wrap"
-            aria-label={`${module} navigation`}
+            aria-label={translate(':module navigation', { module })}
         >
             {links.map((tab) => (
                 <TabLink key={tab.href + tab.label} tab={tab} />

@@ -84,7 +84,7 @@ final class DashboardController
         $link = static fn (string $path): ?string => $pages->link($user, $path);
 
         return Inertia::render('shared/dashboard', [
-            'greeting' => $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening'),
+            'greeting' => $hour < 12 ? __('Good morning') : ($hour < 18 ? __('Good afternoon') : __('Good evening')),
             'firstName' => $firstName,
             'today' => date('l, F j, Y', $now),
             'todayDate' => date('Y-m-d', $now),
@@ -96,9 +96,9 @@ final class DashboardController
             'filteredName' => $filteredName,
             'scope' => $scope,
             'scopeLabel' => match ($scope) {
-                'all' => 'Company-wide view',
-                'department' => 'Your department'.($departmentName !== '' ? ': '.$departmentName : ''),
-                default => 'Your own records',
+                'all' => __('Company-wide view'),
+                'department' => __('Your department').($departmentName !== '' ? ': '.$departmentName : ''),
+                default => __('Your own records'),
             },
             'quick' => $quick,
             'myDay' => $myDay,

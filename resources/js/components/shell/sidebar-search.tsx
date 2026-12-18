@@ -455,7 +455,7 @@ export function SidebarSearch({
                     <div className="search-results-footer" aria-hidden="true">
                         <span>
                             <kbd>↑↓</kbd>
-                            <span>Navigate</span>
+                            <span>{translate("Navigate")}</span>
                         </span>
                         <span>
                             <kbd>{translate("Enter")}</kbd>

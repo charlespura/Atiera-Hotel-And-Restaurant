@@ -156,12 +156,12 @@ function columns(tab: string): Column[] {
                     ),
                 },
                 { label: translate("Employee name"), cell: name },
-                { label: 'Loan type', cell: (r) => r.loan_type },
+                { label: translate("Loan type"), cell: (r) => r.loan_type },
                 ...(tab === 'other_loans'
-                    ? [{ label: 'Agency', cell: (r: Row) => r.agency }]
+                    ? [{ label: translate("Agency"), cell: (r: Row) => r.agency }]
                     : []),
                 {
-                    label: 'Loan number',
+                    label: translate("Loan number"),
                     cell: (r) => r.reference_no || r.loan_no,
                 },
                 amount('amount', 'Amount deducted', true),
@@ -456,7 +456,7 @@ export default function Remittances(props: Props) {
                                     empty={translate("No lines.")}
                                     columns={[
                                         {
-                                            label: 'Line',
+                                            label: translate("Line"),
                                             cell: ([line]) => line,
                                         },
                                         {

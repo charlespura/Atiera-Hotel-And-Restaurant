@@ -274,12 +274,12 @@ export default function OfficeLocations(props: Props) {
                     </div>
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="register_kiosk" />
-                        <label className="space-y-1 text-sm"><span className="block">Kiosk name</span><input className="hr-input" name="kiosk_name" required maxLength={100} placeholder="e.g. Lobby kiosk" /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Kiosk name")}</span><input className="hr-input" name="kiosk_name" required maxLength={100} placeholder="e.g. Lobby kiosk" /></label>
                         <label className="space-y-1 text-sm"><span className="block">{translate("Office")}</span><select className="hr-input" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
                         <button className="ui-button ui-button-secondary">Register this browser as a kiosk</button>
                     </form>
                     <DataTable label="Kiosk devices" rows={props.kiosks} rowKey={(kiosk) => String(kiosk.device_id)} empty="No kiosks registered: clock-in works on any device." columns={[
-    { label: 'Kiosk', cell: (kiosk) => <>{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? ' · This browser' : ''}</> },
+    { label: translate("Kiosk"), cell: (kiosk) => <>{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? ' · This browser' : ''}</> },
     { label: translate("Office"), cell: (kiosk) => kiosk.office_name || 'Any office' },
     { label: translate("Last used"), cell: (kiosk) => kiosk.last_used_at || 'Never' },
     { label: translate("Status"), cell: (kiosk) => kiosk.revoked_at ? 'Removed' : 'Active' },

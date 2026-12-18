@@ -297,14 +297,14 @@ export default function Housekeeping({
                 ) : tab === 'rooms' ? (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Room status</CardTitle>
+                            <CardTitle>{translate("Room status")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <DataTable<RoomRow>
                                 label="Room housekeeping status"
                                 rows={(data as RoomsTabData).rooms}
                                 rowKey={(room) => room.room_id}
-                                empty="No rooms yet."
+                                empty={translate("No rooms yet.")}
                                 columns={[
                                     { label: translate("Room"), sort: (room) => room.room_no, cell: (room) => <><strong>{room.room_no}</strong>{' '}<span className={muted}>{room.code} · floor {room.floor}</span></> },
                                     { label: 'Occupied', sort: (room) => (room.occupied ? 1 : 0), cell: (room) => (room.occupied ? 'Yes' : 'No') },
@@ -324,12 +324,12 @@ export default function Housekeeping({
                                 <CardTitle>{translate("Housekeeping")}</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Tasks" rows={tasksData?.tasks ?? []} rowKey={(task) => String(task.task_id)} empty={canManage ? 'No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.' : 'No rooms assigned to you for this day.'} columns={[
+                                <DataTable label={translate("Tasks")} rows={tasksData?.tasks ?? []} rowKey={(task) => String(task.task_id)} empty={canManage ? 'No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.' : 'No rooms assigned to you for this day.'} columns={[
     { label: translate("Room"), cell: (task) => <><strong>{task.room_no}</strong> <span className={muted}>{task.code}</span>{Boolean(task.arrival_today) && <div className="mt-1 flex items-center gap-1"><Badge variant="destructive">{translate("Due")}</Badge><span className={muted}>guest arriving today</span></div>}{task.guest && <div className={muted}>In house: {task.guest}</div>}</> },
     { label: translate("Task"), cell: (task) => <><div>{task.kind}</div>{task.notes && <div className={muted}>{task.notes}</div>}</> },
     { label: 'Attendant', cell: (task) => canManage && (task.status === 'Pending' || task.status === 'In progress') ? (
         <select aria-label="Attendant" className="hr-input h-8" value={task.employee_id ?? ''} onChange={(e) => router.post(`${base}/${task.task_id}/assign`, { employee_id: e.target.value, date })}>
-            <option value="">Unassigned</option>
+            <option value="">{translate("Unassigned")}</option>
             {(tasksData?.attendants ?? []).map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
         </select>
     ) : (task.attendant ?? '—') },

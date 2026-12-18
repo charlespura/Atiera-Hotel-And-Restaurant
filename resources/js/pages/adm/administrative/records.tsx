@@ -73,7 +73,7 @@ function Upload({ uploadCategories, accessLevels, departments, canManageCategori
             </Field>
             <Field label={translate("Department")} error={form.errors.department_id}>
                 <select className={select} required={form.data.access === 'Department'} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)}>
-                    <option value="">{form.data.access === 'Department' ? translate("Select department") : 'Company-wide'}</option>
+                    <option value="">{form.data.access === 'Department' ? translate("Select department") : translate("Company-wide")}</option>
                     {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
                 </select>
             </Field>
@@ -156,7 +156,7 @@ function Detail({ document, canManage, versions, linked, disposalDue }: Pick<Pro
                 {document.status === 'Active' && <VersionUpload target={target} />}
                 <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={() => router.post(target + '/archive', { archive: document.status === 'Active' }, { preserveScroll: true })}>
-                        {document.status === 'Active' ? 'Archive' : 'Restore'}
+                        {document.status === 'Active' ? translate("Archive") : 'Restore'}
                     </Button>
                     {disposalDue && <Button type="button" variant="destructive" onClick={() => {
                         if (window.confirm('Dispose of this document and permanently delete its files?')) {

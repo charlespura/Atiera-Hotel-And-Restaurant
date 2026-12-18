@@ -30,7 +30,7 @@ const LABELS: Record<string, string> = {
 export function StatusBadge({ status }: { status: string | null | undefined }) {
     const label = LABELS[status ?? ''] ?? (status ?? '');
     const tone = Object.keys(TONES).find((name) => TONES[name].includes(label)) ?? 'neutral';
-    return <span className={`hr-badge hr-badge-${tone}`}>{translate(label) || '—'}</span>;
+    return <span className={`hr-badge hr-badge-${tone}`}>{translate(label, undefined, 'status') || '—'}</span>;
 }
 
 const ROW_ICONS = { edit: Pencil, delete: Trash2, view: Eye, approve: Check, reject: X };
@@ -248,7 +248,7 @@ function ServerPager({ page, pages, total, href }: ServerPages) {
         className={cn('dt-paging-button', current && 'current')} aria-label={labelText} aria-current={current ? 'page' : undefined}>{text}</Link>;
     const off = (text: string, labelText: string) => <span key={labelText} className="dt-paging-button disabled" aria-label={labelText}>{text}</span>;
     return <div className="dt-layout-row">
-        <div className="dt-layout-cell dt-layout-start"><div className="dt-info" aria-live="polite">{pages > 1 ? `Page ${page} of ${pages} · ` : ''}{total}  {translate("in all")}</div></div>
+        <div className="dt-layout-cell dt-layout-start"><div className="dt-info" aria-live="polite">{translate('Page :page of :pages · :total in all', { page, pages, total })}</div></div>
         <div className="dt-layout-cell dt-layout-end">{pages > 1 && <div className="dt-paging"><nav aria-label={translate("Pages")}>
             {page > 1 ? link(page - 1, '‹', translate('Previous page')) : off('‹', translate('Previous page'))}
             {pageNumbers(page, pages).map((number, index) => number === null

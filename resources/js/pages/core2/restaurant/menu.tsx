@@ -282,8 +282,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                         onChange={(e) => photoForm.setData('photo', e.target.files?.[0] ?? null)}
                                     />
                                     <Button type="submit" variant="secondary" disabled={photoForm.processing}>
-                                        Upload photo
-                                    </Button>
+                                        {translate("Upload photo")}</Button>
                                 </form>
                             )}
                         </CardContent>
@@ -469,7 +468,7 @@ export default function Menu({ tabs, tab, data }: Props) {
     } },
     { label: translate("Status"), cell: (item) => (
         <Button size="sm" variant={item.is_available ? 'default' : 'outline'} onClick={() => router.post(`${base}/items/${item.menu_item_id}/toggle`)}>
-            {item.is_available ? 'Available' : '86 / Off'}
+            {item.is_available ? translate("Available") : '86 / Off'}
         </Button>
     ) },
     { label: translate("Actions"), cell: (item) => <Link className={linkClass} href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}>Edit / Recipe</Link> },

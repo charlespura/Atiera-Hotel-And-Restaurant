@@ -135,7 +135,7 @@ export default function PublishRoster({
                                 </label>
                             )}
                             <label className="space-y-1 text-sm">
-                                <span>Week of</span>
+                                <span>{translate("Week of")}</span>
                                 <Input
                                     type="date"
                                     name="week"

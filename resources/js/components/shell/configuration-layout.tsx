@@ -85,9 +85,9 @@ function TypeNavigation({ group, groups, paths, icons }: Configuration) {
         }))
         .filter((section) => section.entries.length);
     return (
-        <nav aria-label="Type groups" className="min-w-0">
+        <nav aria-label={translate("Type groups")} className="min-w-0">
             <select
-                aria-label="Select type group"
+                aria-label={translate("Select type group")}
                 className="hr-input w-full xl:hidden"
                 value={group}
                 onChange={(event) =>
@@ -111,16 +111,15 @@ function TypeNavigation({ group, groups, paths, icons }: Configuration) {
             <div className="hidden rounded-xl border bg-card p-3 text-sm xl:block">
                 <Input
                     type="search"
-                    aria-label="Search type groups"
-                    placeholder="Search types or modules"
+                    aria-label={translate("Search type groups")}
+                    placeholder={translate("Search types or modules")}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     className="mb-2"
                 />
                 {!sections.length && (
                     <p className="p-2 text-muted-foreground">
-                        No matching types.
-                    </p>
+                        {translate("No matching types.")}</p>
                 )}
                 {sections.map(({ name, entries }) => {
                     const open = !!search || expanded === name;
@@ -188,15 +187,13 @@ export function ConfigurationLayout({
         <>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
-                    Manage types and settings by module.
-                </p>
+                    {translate("Manage types and settings by module.")}</p>
                 {tabs.length > 0 && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="outline" size="sm">
                                 <Settings className="size-4" />
-                                System settings
-                            </Button>
+                                {translate("System settings")}</Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
                             align="end"

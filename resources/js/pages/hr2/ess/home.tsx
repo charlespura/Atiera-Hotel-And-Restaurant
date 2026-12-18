@@ -43,7 +43,7 @@ export default function Home(props: Props) {
     const nextShift = props.shifts[0];
     return <><Head title={translate("Self-Service")} /><div className="space-y-6">
         <Card><CardHeader><CardTitle>Hello, {first}</CardTitle><p>{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></CardHeader><CardContent>
-            <nav className="flex flex-wrap gap-2" aria-label="Quick actions">{props.quick.map(([path, label]) => { const Icon = quickIcon(label); return <a key={path} className="ui-button ui-button-secondary" href={path}><Icon aria-hidden="true" />{label}</a>; })}</nav>
+            <nav className="flex flex-wrap gap-2" aria-label={translate("Quick actions")}>{props.quick.map(([path, label]) => { const Icon = quickIcon(label); return <a key={path} className="ui-button ui-button-secondary" href={path}><Icon aria-hidden="true" />{label}</a>; })}</nav>
         </CardContent></Card>
         {props.toAcknowledge > 0 && <p role="status" className="hr-alert hr-alert-info">{props.toAcknowledge} announcement(s) or policies need your “I have read this”. <a className="underline" href="/shared/announcements/board.php">Read them now</a></p>}
         {props.separation && <p role="status" className="rounded border border-amber-600 p-3 text-sm">Your separation is {props.separation.status}. Last day: {day(props.separation.last_day)}.</p>}
@@ -54,7 +54,7 @@ export default function Home(props: Props) {
             <Stat label="Recognitions received" value={props.kudos} note={<a className="underline" href="/hr1/recognition/wall.php">{translate("Recognition wall")}</a>} />
         </section>
         <section className="grid items-start gap-4 xl:grid-cols-3">
-            <Card><CardHeader><CardTitle>Leave balances <span className="text-sm font-normal text-muted-foreground">HR3</span></CardTitle></CardHeader><CardContent className="space-y-4">
+            <Card><CardHeader><CardTitle>{translate("Leave balances")} <span className="text-sm font-normal text-muted-foreground">HR3</span></CardTitle></CardHeader><CardContent className="space-y-4">
                 {props.balances.map((balance) => { const left = Math.max(0, Number(balance.total_days) - Number(balance.used_days)); const percent = Number(balance.total_days) > 0 ? Math.round(left / Number(balance.total_days) * 100) : 0; return <div key={balance.leave_name} className="grid grid-cols-[100px_1fr_40px] items-center gap-2 text-sm"><span>{balance.leave_name}</span><div className="h-2 overflow-hidden rounded bg-muted"><div className="h-full bg-primary" style={{ width: percent + '%' }} /></div><span className="text-right">{left.toFixed(1).replace(/\.0$/, '')}</span></div>; })}
                 {props.balances.length === 0 && <p className="text-sm text-muted-foreground">No leave balances yet.</p>}
             </CardContent></Card>

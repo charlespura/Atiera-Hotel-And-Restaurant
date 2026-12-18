@@ -65,7 +65,7 @@ export default function SessionTimeout(props: Props) {
                         </Button>
                     </form>
                 </Panel>
-                <Panel title="How it works">
+                <Panel title={translate("How it works")}>
                     <ul className="list-disc space-y-1 pl-5 text-sm">
                         <li>
                             A warning appears one minute before sign-out, with a{" "}

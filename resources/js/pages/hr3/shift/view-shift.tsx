@@ -113,7 +113,7 @@ export default function DepartmentSchedule({
                     <PageTitle title="Department schedule" fallback />
                     <p className="text-sm text-muted-foreground">
                         {scope === 'department'
-                            ? 'Your department'
+                            ? translate("Your department")
                             : translate("All departments")}
                         {' · Today: '}
                         {dateLabel(today)}
@@ -200,7 +200,7 @@ export default function DepartmentSchedule({
                                     className="block rounded border bg-background p-2"
                                 >
                                     <option value="">{translate("All statuses")}</option>
-                                    <option value="scheduled">Scheduled</option>
+                                    <option value="scheduled">{translate("Scheduled")}</option>
                                     <option value="rest_day">{translate("Rest day")}</option>
                                     <option value="completed">{translate("Completed")}</option>
                                     <option value="absent">{translate("Absent")}</option>

@@ -91,7 +91,7 @@ function Schedule({ rows }: { rows: ScheduledInterview[] }) {
                 { label: translate("When"), cell: (row) => dateLabel(row.scheduled_at), sort: (row) => row.scheduled_at },
                 { label: translate("Applicant"), cell: (row) => <Link className="hr-link" href={'/hr1/applicants/application?id=' + encodeURIComponent(row.application_id)}>{row.applicant}</Link> },
                 { label: translate("Job"), cell: (row) => <>{row.title}<span className="block text-xs text-muted-foreground">{row.department_name ?? '—'}</span></> },
-                { label: 'Round', cell: (row) => `${row.round} · ${row.mode}` },
+                { label: translate("Round"), cell: (row) => `${row.round} · ${row.mode}` },
                 { label: 'Scores', cell: (row) => `${row.scored}/${row.panel_size}${row.avg_score ? ` · avg ${row.avg_score}` : ''}` },
                 { label: translate("Status"), cell: (row) => <StatusBadge status={row.status} /> },
             ]} />

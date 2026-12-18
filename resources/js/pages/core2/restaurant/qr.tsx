@@ -116,7 +116,7 @@ function IncomingOrderCard({ order }: { order: QrOrder }) {
                         min={1}
                         max={60}
                         className="h-8 w-20"
-                        aria-label="Covers"
+                        aria-label={translate("Covers")}
                         value={covers}
                         onChange={(e) => setCovers(e.target.value)}
                     />
@@ -134,7 +134,7 @@ function IncomingOrderCard({ order }: { order: QrOrder }) {
                     <Input
                         className="h-8 w-56"
                         maxLength={255}
-                        placeholder="Reject reason"
+                        placeholder={translate("Reject reason")}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                     />
@@ -331,7 +331,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 </CardHeader>
                                 <CardContent>
                                     <DataTable label="Kiosks" rows={kiosksData.kiosks} rowKey={(k) => String(k.kiosk_id)} empty="No kiosks configured yet." columns={[
-    { label: 'Kiosk', cell: (k) => <><strong>{k.name}</strong>
+    { label: translate("Kiosk"), cell: (k) => <><strong>{k.name}</strong>
                                                             <div className={muted}>
                                                                 <a
                                                                     className="underline underline-offset-4"
@@ -373,7 +373,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                         })
                                                                     }
                                                                 >
-                                                                    {k.is_active ? 'Turn off' : 'Turn on'}
+                                                                    {k.is_active ? translate("Turn off") : translate("Turn on")}
                                                                 </Button>
                                                             </div></> },
 ]} />
@@ -394,7 +394,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                             });
                                         }}
                                     >
-                                        <Field label="Kiosk name" error={kioskForm.errors.name}>
+                                        <Field label={translate("Kiosk name")} error={kioskForm.errors.name}>
                                             <Input
                                                 required
                                                 maxLength={80}

@@ -36,7 +36,7 @@ function RequestForm({ periods }: { periods: Props['periods'] }) {
         <label className="block space-y-1 text-sm"><span>{translate("Purpose")}</span><input required maxLength={255} className="w-full rounded border bg-background p-2" placeholder="For example: bank loan, visa application" value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></label>
         {form.data.doc_type === 'COE' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.include_salary} onChange={(e) => form.setData('include_salary', e.target.checked)} />Show my monthly salary on the COE</label>}
         {form.data.doc_type === 'BIR2316' && <label className="block space-y-1 text-sm"><span>Tax year</span><select className="w-full rounded border bg-background p-2" value={form.data.tax_year} onChange={(e) => form.setData('tax_year', e.target.value)}>{[new Date().getFullYear() - 1, new Date().getFullYear()].map((year) => <option key={year}>{year}</option>)}</select></label>}
-        {form.data.doc_type === 'PayslipCopy' && <label className="block space-y-1 text-sm"><span>Payroll period</span><select className="w-full rounded border bg-background p-2" value={form.data.period_id} onChange={(e) => form.setData('period_id', e.target.value)}><option value="">{periods.length ? 'Choose a period' : 'No released payslips yet'}</option>{periods.map((p) => <option key={p.period_id} value={p.period_id}>{p.name}</option>)}</select></label>}
+        {form.data.doc_type === 'PayslipCopy' && <label className="block space-y-1 text-sm"><span>{translate("Payroll period")}</span><select className="w-full rounded border bg-background p-2" value={form.data.period_id} onChange={(e) => form.setData('period_id', e.target.value)}><option value="">{periods.length ? 'Choose a period' : 'No released payslips yet'}</option>{periods.map((p) => <option key={p.period_id} value={p.period_id}>{p.name}</option>)}</select></label>}
         <p className="text-xs text-muted-foreground">HR issues COE and payslip copies with a verification code. BIR 2316 is uploaded by HR as the signed form.</p>
         <button disabled={form.processing} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">{translate("Send request")}</button>
     </form>;
@@ -68,11 +68,11 @@ function MineActions({ row }: { row: DocumentRow }) {
 
 function DocumentView({ row, data }: { row: DocumentRow; data: Record<string, any> | null }) {
     if (row.doc_type === 'COE') return <article className="mx-auto max-w-3xl space-y-6 rounded-lg border bg-card p-8 text-base leading-8 print:border-0">
-        <p className="text-center"><strong>ATIERA Hotel &amp; Restaurant</strong></p><h2 className="text-center text-xl font-semibold tracking-widest">CERTIFICATE OF EMPLOYMENT</h2>
+        <p className="text-center"><strong>ATIERA Hotel &amp; Restaurant</strong></p><h2 className="text-center text-xl font-semibold tracking-widest">{translate("CERTIFICATE OF EMPLOYMENT")}</h2>
         <p>This is to certify that <strong>{data?.full_name}</strong> {data?.end_date ? 'was' : 'is'} employed by ATIERA Hotel &amp; Restaurant as <strong>{data?.position}</strong>  {translate("in the")} {data?.department} department from <strong>{date(data?.hire_date, { month: 'long', day: 'numeric', year: 'numeric' })}</strong> {data?.end_date ? 'to ' + date(data.end_date, { month: 'long', day: 'numeric', year: 'numeric' }) : 'up to the present'}.</p>
         {data?.salary !== null && data?.salary !== undefined && <p>The employee's current basic salary is <strong>{money(data.salary)}</strong> a month.</p>}
-        <p>This certification is issued upon the request of the employee for {data?.purpose || 'whatever legal purpose it may serve'}.</p><p>Issued on {date(data?.issued_on, { month: 'long', day: 'numeric', year: 'numeric' })}.</p>
-        <p className="pt-8">______________________________<br />{data?.issued_by}<br />Human Resources Department</p>
+        <p>This certification is issued upon the request of the employee for {data?.purpose || 'whatever legal purpose it may serve'}.</p><p>{translate("Issued on")} {date(data?.issued_on, { month: 'long', day: 'numeric', year: 'numeric' })}.</p>
+        <p className="pt-8">______________________________<br />{data?.issued_by}<br />{translate("Human Resources Department")}</p>
         <VerifyLine row={row} />
     </article>;
     if (!data) return <p className="rounded border p-4">This payslip is no longer available.</p>;
@@ -85,7 +85,7 @@ function VerifyLine({ row }: { row: DocumentRow }) {
 
 export default function Documents({ canRequest, canManage, mine, queue, periods, view, viewData }: Props) {
     return <><Head title={view ? labels[view.doc_type] : translate("Documents")} /><div className="space-y-6">
-        {view ? <><div className="print:hidden"><a className="underline" href="/hr2/ess/documents"> -  Documents</a>  -  <button className="underline" onClick={() => window.print()}>Print / save as PDF</button></div><DocumentView row={view} data={viewData} /></> : <div className="hr-split hr-split-form">
+        {view ? <><div className="print:hidden"><a className="underline" href="/hr2/ess/documents"> -  Documents</a>  -  <button className="underline" onClick={() => window.print()}>{translate("Print / save as PDF")}</button></div><DocumentView row={view} data={viewData} /></> : <div className="hr-split hr-split-form">
             <div className="space-y-5">
                 {canManage && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">Requests to issue <small className="text-muted-foreground">{queue.length} pending</small></h2></header><DataTable<DocumentRow> label="Requests to issue" rows={queue} rowKey={(row) => row.request_id} empty="No document requests waiting." columns={[
                     { label: translate("Employee"), sort: (row) => row.name, cell: (row) => <><strong>{row.name}</strong><p className="text-xs text-muted-foreground">{row.department_name || ''}</p></> },

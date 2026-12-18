@@ -242,8 +242,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                                 variant="destructive"
                                                 onClick={() => remove(type, inUse)}
                                             >
-                                                Deactivate
-                                            </Button>
+                                                {translate("Deactivate")}</Button>
                                         ) : (
                                             <RowAction kind="delete" onClick={() => remove(type, inUse)} />
                                         )

@@ -177,7 +177,7 @@ export default function SalaryGrades({
                                 `${money(grade.min_salary)} – ${money(grade.max_salary)}`,
                         },
                         {
-                            label: 'Positions',
+                            label: translate("Positions"),
                             numeric: true,
                             cell: (grade) => Number(grade.positions),
                         },

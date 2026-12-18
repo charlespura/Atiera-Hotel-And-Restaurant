@@ -34,9 +34,9 @@ function QueueActions({ row }: { row: Row }) {
 }
 
 export default function ProfileRequests({ labels, employee, canRequest, mine, queue }: Props) {
-    return <><Head title="Profile requests" /><div className="hr-split hr-split-form">
+    return <><Head title={translate("Profile requests")} /><div className="hr-split hr-split-form">
         <div className="space-y-5">
-            {queue.length > 0 && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">{translate("Waiting for your approval")}</h2></header><DataTable<Row> label={translate("Waiting for your approval")} rows={queue.map((row) => ({ ...row, field_name: labels[row.field_name] || row.field_name }))} rowKey={(row) => String(row.request_id)} empty="Nothing waiting." columns={[
+            {queue.length > 0 && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">{translate("Waiting for your approval")}</h2></header><DataTable<Row> label={translate("Waiting for your approval")} rows={queue.map((row) => ({ ...row, field_name: labels[row.field_name] || row.field_name }))} rowKey={(row) => String(row.request_id)} empty={translate("Nothing waiting.")} columns={[
                 { label: translate("Employee"), cell: (row) => row.name },
                 { label: translate("Change"), cell: (row) => row.field_name },
                 { label: 'Values', sort: (row) => row.new_value, cell: (row) => <><s className="text-muted-foreground">{row.old_value || '—'}</s><span className="px-2">{translate("to")}</span><strong>{row.new_value}</strong></> },

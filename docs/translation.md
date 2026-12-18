@@ -109,3 +109,9 @@ This is still a partial page conversion. Longer page-specific sentences, label m
 Run `npm run i18n:audit` for remaining static React text candidates, or `node tools/i18n/audit.mjs --json` for their file and line. Counts include repeated text across files and require review: brands, codes and user-owned data should remain unchanged. The audit also reports templates; it does not inspect PHP or infer every dynamic label.
 
 Switching language reloads the page. Save form changes first. Apply `database/migrations/20270110_user_locale.sql` before relying on preferences following an account across devices.
+
+## Context and UI checks
+
+Use the optional third argument when the same English word has different meanings: `t('Open', undefined, 'status')` reads `status.Open`, falling back to `Open`. The status badge uses this to display “Bukas”; action buttons retain “Buksan”. Use complete phrases for switch states (`On`, `Off`, `Turn on`, `Turn off`) and ranges (`Last :count days`), rather than translating connecting words inside an English sentence.
+
+The sign-in language picker shares the theme/accessibility toolbar. It wraps within the page at phone widths. The missing-key test now also checks path-first module-tab labels and sidebar headings containing department numbers. These were gaps in the original scanner.

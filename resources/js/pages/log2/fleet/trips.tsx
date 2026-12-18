@@ -126,7 +126,7 @@ function Finish({ view, detail }: { view: View; detail: Detail }) {
             <div className="grid grid-cols-2 gap-3">
                 <Field label={translate("Liters")}><Input type="number" min="0" step="0.01" value={form.data.liters} onChange={(e) => form.setData('liters', e.target.value)} /></Field>
                 <Field label={translate("Amount")}><Input type="number" min="0" step="0.01" value={form.data.fuel_amount} onChange={(e) => form.setData('fuel_amount', e.target.value)} /></Field>
-                <Field label="Station"><Input maxLength={120} value={form.data.station} onChange={(e) => form.setData('station', e.target.value)} /></Field>
+                <Field label={translate("Station")}><Input maxLength={120} value={form.data.station} onChange={(e) => form.setData('station', e.target.value)} /></Field>
                 <Field label="Receipt no."><Input maxLength={40} value={form.data.receipt_no} onChange={(e) => form.setData('receipt_no', e.target.value)} /></Field>
             </div>
             <Field label={translate("Paid from")}>
@@ -224,7 +224,7 @@ function RequestTrip({ form: options }: { form: RequestForm }) {
             <Field label={translate("Purpose")}><Input required maxLength={255} value={form.data.purpose} onChange={set('purpose')} /></Field>
             <div className="grid grid-cols-2 gap-3">
                 <Field label="Pickup"><Input required maxLength={160} value={form.data.pickup} onChange={set('pickup')} /></Field>
-                <Field label="Destination"><Input required maxLength={160} value={form.data.destination} onChange={set('destination')} /></Field>
+                <Field label={translate("Destination")}><Input required maxLength={160} value={form.data.destination} onChange={set('destination')} /></Field>
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Field label={translate("Departure")}><Input type="date" required min={options.now.date} value={form.data.depart_date} onChange={set('depart_date')} /></Field>

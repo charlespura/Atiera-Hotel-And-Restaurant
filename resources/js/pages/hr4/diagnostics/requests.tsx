@@ -334,7 +334,7 @@ function Detail(props: DetailProps) {
                     <Fact label="Contact details">
                         {view.mobile} | {view.email}
                     </Fact>
-                    <Fact label="Package">
+                    <Fact label={translate("Package")}>
                         {view.package_name ??
                             (props.autoPackage ? (
                                 <>
@@ -378,7 +378,7 @@ function Detail(props: DetailProps) {
                             </>
                         ) : (
                             <>
-                                Pending approval{' '}
+                                {translate("Pending approval")}{' '}
                                 <span className="text-muted-foreground">
                                     (Target: {view.branch_email})
                                 </span>

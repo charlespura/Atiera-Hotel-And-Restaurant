@@ -917,7 +917,7 @@ function RoomCard({
                                 >
                                     {(r.free ?? 0) <= 2
                                         ? `Only ${r.free} left`
-                                        : 'Available'}
+                                        : translate("Available")}
                                 </span>{' '}
                                 <strong>{q.total_text}</strong> for {q.nights}{' '}
                                 night(s)

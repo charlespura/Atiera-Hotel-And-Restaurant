@@ -61,6 +61,19 @@ describe('English and Filipino rendered controls', () => {
         expect(sortable(t('Name'))).toBe(true);
     });
 
+    test('uses context and translates whole phrases without changing their values', () => {
+        setTranslationsForTest('fil', dictionary);
+        expect(t('Last :count days', { count: 30 })).toBe('Nakaraang 30 araw');
+        expect(t('Show :count more', { count: 10 })).toBe(
+            'Ipakita ang 10 pang iba',
+        );
+        expect(t('Open', undefined, 'status')).toBe('Bukas');
+        expect(t('Open')).toBe('Buksan');
+        expect(t('On')).toBe('Naka-on');
+        setTranslationsForTest('en', {});
+        expect(t('Open', undefined, 'status')).toBe('Open');
+    });
+
     test('falls back to English and replaces values without interpreting markup', () => {
         setTranslationsForTest('fil', dictionary);
         expect(t('Untranslated text')).toBe('Untranslated text');

@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/language-toggle';
 import { t as translate } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
@@ -38,7 +39,7 @@ export default function Login(props: LoginProps) {
         };
     }, [kind]);
     return (
-        <AuthLayout title={translate("Secure Login")}>
+        <AuthLayout title={translate("Secure Login")} showLanguageToggle={false}>
             <div className="auth-shell" inert={!!props.loginStep || !!kind}>
                 <section className="auth-brand" aria-labelledby="brandHeading">
                     <a
@@ -137,6 +138,7 @@ export default function Login(props: LoginProps) {
                                 </span>
                                 <span data-theme-label>{translate("Dark mode")}</span>
                             </button>
+                            <LanguageToggle />
                             <AccessibilityMenu />
                         </div>
                     </div>

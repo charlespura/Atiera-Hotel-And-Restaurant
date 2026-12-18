@@ -82,14 +82,14 @@ export default function Order(props: Props) {
                     </p>
                     <h1>{status.label}</h1>
                     <div className="site-ticket">
-                        <span>Your order</span>
+                        <span>{translate("Your order")}</span>
                         <strong>{mine.ref_no}</strong>
                         <small>{translate("Sent")} {mine.sent_text}</small>
                     </div>
                     {status.step >= 0 ? (
                         <ol
                             className="site-qr-progress"
-                            aria-label="Order progress"
+                            aria-label={translate("Order progress")}
                         >
                             {props.steps.map((name, i) => (
                                 <li
@@ -112,7 +112,7 @@ export default function Order(props: Props) {
                     ) : (
                         mine.reject_reason && (
                             <p className="site-qr-reason">
-                                <strong>From the restaurant:</strong>{' '}
+                                <strong>{translate("From the restaurant:")}</strong>{' '}
                                 {mine.reject_reason}
                             </p>
                         )
@@ -160,7 +160,7 @@ export default function Order(props: Props) {
                         {translate("Prices include VAT")}{props.scPercent
                             ? `; a ${props.scPercent}% service charge for our staff is added to the bill`
                             : ''}
-                        . {live ? 'This page updates by itself.' : ''}
+                        . {live ? translate("This page updates by itself.") : ''}
                     </p>
                     <div className="site-actions">
                         <a

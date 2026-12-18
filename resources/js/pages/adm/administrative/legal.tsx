@@ -76,7 +76,7 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
     ] as const;
     const listFields = [
         { field: 'supplier_id', label: 'LOG1 supplier', empty: 'No supplier', choices: options?.suppliers },
-        { field: 'department_id', label: translate("Department"), empty: 'Company-wide', choices: options?.departments },
+        { field: 'department_id', label: translate("Department"), empty: translate("Company-wide"), choices: options?.departments },
         { field: 'document_id', label: translate("Linked record"), empty: 'No linked record', choices: options?.documents },
     ] as const;
 

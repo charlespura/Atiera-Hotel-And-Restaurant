@@ -153,8 +153,7 @@ export function NotificationBell() {
                 <ul className="max-h-96 overflow-auto">
                     {items.length === 0 && (
                         <li className="px-4 py-8 text-center text-sm text-[var(--muted)]">
-                            No notifications yet
-                        </li>
+                            {translate("No notifications yet")}</li>
                     )}
                     {items.map((item) => {
                         const unreadItem = Number(item.is_read) === 0;

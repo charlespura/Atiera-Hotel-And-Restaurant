@@ -129,7 +129,7 @@ export default function NotificationManagement(props: Props) {
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            aria-label={`Turn ${on ? "off" : "on"} alerts for ${label}`}
+                                            aria-label={on ? translate('Turn off alerts for :name', { name: label }) : translate('Turn on alerts for :name', { name: label })}
                                             onClick={() =>
                                                 toggleDepartment(
                                                     code,
@@ -138,7 +138,7 @@ export default function NotificationManagement(props: Props) {
                                                 )
                                             }
                                         >
-                                            Turn {on ? "off" : translate("on")}
+                                            {on ? translate('Turn off') : translate('Turn on')}
                                         </Button>
                                     </div>
                                 );
@@ -206,7 +206,7 @@ export default function NotificationManagement(props: Props) {
                                 options={[
                                     { value: "7", label: translate("Last 7 days") },
                                     { value: "30", label: translate("Last 30 days") },
-                                    { value: "90", label: "Last 90 days" },
+                                    { value: "90", label: translate("Last 90 days") },
                                 ]}
                                 value={f.days}
                                 onChange={set("days")}
@@ -258,7 +258,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "About",
+                                label: translate("About"),
                                 cell: (r) =>
                                     r.about ? (
                                         <>
@@ -310,10 +310,10 @@ export default function NotificationManagement(props: Props) {
                                         size="sm"
                                         variant="outline"
                                         className="whitespace-nowrap"
-                                        aria-label={`Turn ${r.is_enabled ? "off" : "on"} alerts for: ${r.title}`}
+                                        aria-label={r.is_enabled ? translate('Turn off alerts for :name', { name: r.title }) : translate('Turn on alerts for :name', { name: r.title })}
                                         onClick={() => toggleOne(r)}
                                     >
-                                        Turn {r.is_enabled ? "off" : translate("on")}
+                                        {r.is_enabled ? translate('Turn off') : translate('Turn on')}
                                     </Button>
                                 ),
                             },

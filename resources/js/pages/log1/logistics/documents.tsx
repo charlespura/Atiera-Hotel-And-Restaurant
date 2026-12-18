@@ -109,7 +109,7 @@ function Register({ docs, types, type, q, allDepartments }: Omit<Props, 'view'>)
         go({ type, q: formText(new FormData(event.currentTarget), 'q') });
     }
 
-    return <Panel title={<>{translate("Logistics documents")} <small className="font-normal text-muted-foreground">{allDepartments ? translate("All departments") : 'Your department'}</small></>}>
+    return <Panel title={<>{translate("Logistics documents")} <small className="font-normal text-muted-foreground">{allDepartments ? translate("All departments") : translate("Your department")}</small></>}>
         <form onSubmit={search} role="search" className="flex flex-wrap gap-3">
             <div className="w-56"><Select aria-label="Document type" blank={translate("All documents")} options={Object.entries(types).map(([value, label]) => ({ value, label }))} value={type} onChange={(e) => go({ type: e.target.value, q })} /></div>
             <Input type="search" name="q" defaultValue={q} placeholder="Document number or description" aria-label="Search documents" className="w-72" />
@@ -117,7 +117,7 @@ function Register({ docs, types, type, q, allDepartments }: Omit<Props, 'view'>)
         <DataTable label={translate("Logistics documents")} rows={docs} rowKey={(d) => d.doc_type + d.doc_id} empty="No documents match." columns={[
             { label: translate("Document"), cell: (d) => <><Link className={linkClass} href={base + query({ type: d.doc_type, id: d.doc_id })}><strong>{d.doc_no}</strong></Link><br /><small className="text-muted-foreground">{types[d.doc_type]} · {date(d.doc_date)}</small></> },
             { label: translate("Department"), cell: (d) => d.department_name ?? '—' },
-            { label: 'About', cell: (d) => d.about },
+            { label: translate("About"), cell: (d) => d.about },
             { label: translate("Amount"), numeric: true, cell: (d) => d.amount !== null ? money(d.amount) : '—' },
             { label: translate("Status"), cell: (d) => <StatusBadge status={d.status} /> },
             { label: 'Files', numeric: true, cell: (d) => Number(d.files ?? 0) },

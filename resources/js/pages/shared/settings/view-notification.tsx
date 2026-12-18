@@ -278,7 +278,7 @@ export default function ViewNotification() {
                             </span>
                             {codes.length > 0
                                 ? "No notifications match this filter"
-                                : "No notifications yet"}
+                                : translate("No notifications yet")}
                         </div>
                     ) : (
                         items.map((item) => {

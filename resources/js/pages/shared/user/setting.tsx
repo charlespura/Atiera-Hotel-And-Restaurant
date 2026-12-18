@@ -47,7 +47,7 @@ export default function Setting(props: Props) {
                                     : "text-red-600 dark:text-red-400"
                             }
                         >
-                            {props.twoFactor ? translate("on") : "off"}
+                            {props.twoFactor ? translate('On') : translate('Off')}
                         </strong>
                         ), passkeys, the browsers where you are signed in and
                         your trusted browsers are on one page.
@@ -164,8 +164,7 @@ export default function Setting(props: Props) {
                             className="bg-[#5865F2] text-white hover:bg-[#4752c4]"
                         >
                             <a href={`${base}/discord-connect`}>
-                                Connect with Discord
-                            </a>
+                                {translate("Connect with Discord")}</a>
                         </Button>
                     )}
                 </Panel>
