@@ -92,7 +92,11 @@ function replace(line: string, replacements?: Replacements): string {
 }
 
 /** The text in the page's language. */
-export function t(key: string, replacements?: Replacements, context?: string): string {
+export function t(
+    key: string,
+    replacements?: Replacements,
+    context?: string,
+): string {
     const contextual = context ? words[`${context}.${key}`] : undefined;
     return replace(contextual ?? words[key] ?? key, replacements);
 }
