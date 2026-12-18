@@ -1,232 +1,178 @@
-# HR3 Security Notes
+# Security in ATIERA
 
-The web root is `public/`; URL paths below map to files inside it unless an internal source path is given. Configuration, environment files, service-account keys, dependencies and generated reports stay outside that root. Existing public uploads retain their direct-download behavior. Apache blocks executable upload extensions, but confidential file access still needs application authorization. See [deployment instructions](public-root.md).
+What protects the system today, for every department, and the code behind each part. This replaces the older "HR3
+Security Notes", which described the plain-PHP pages from before the move to Laravel 13.
 
-This document summarizes the security features and security concerns visible in the PHP code under `AtieraHotelAndRestaurant`.
+## 1. The web root
 
-## 1. Authentication Controls
+- The web server's document root is `public/`. Code, `.env`, `storage/`, `database/`, `vendor/` and the docs live
+  outside it. The Docker site (`docker/apache/hr3.conf`) denies the project folder and allows only `public/`.
+- For XAMPP, where the project folder itself is served, `public/.htaccess` refuses dot files, the code folders
+  (`app`, `bootstrap`, `database`, `docs`, `resources`, `storage`, `tests`, `vendor` and others), `composer.json`,
+  `package.json` and the old service-account key file names. [public-root.md](public-root.md) explains the layout.
+- Old upload folders never run a script: `.htaccess` refuses `.php`, `.phar`, `.cgi`, `.py`, `.sh` and similar files
+  there, and the old private HR upload folders answer 404.
+- PHP errors go to the log, not the page, unless `APP_DEBUG=true`. Secrets (database, mail, Groq, reCAPTCHA, encryption
+  keys) come from `.env`, not from the code.
 
-Staff sign-in is described in full in [login-security.md](login-security.md). In short:
+## 2. Signing in
 
-- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `app_auth_complete_login()` (`app/System/login-security.php`), which issues a new session ID.
-- Separate locks per account (5 wrong passwords or codes in 5 minutes) and per IP address (30 failures in 15 minutes); reCAPTCHA after 2 failures.
-- The password is checked before any account state is shown; unknown names take as long as wrong passwords.
-- 2FA (authenticator app, single-use codes, recovery codes) on every password sign-in when it is on; required for Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer.
-- Email codes for new browsers (10 minutes, 5 tries); trusted browsers and Remember me stored as SHA-256 hashes, Remember me rotated on every use with copied-cookie detection.
-- Session list with remote sign-out; "This wasn't me" links in new-sign-in emails; password changes and resets sign out other sessions.
-- Form tokens on every sign-in form; session cookies HttpOnly, SameSite=Lax, Secure on HTTPS, strict mode; no framing by other sites.
+Full details: [login-security.md](login-security.md). Code: `app/Support/Auth/LoginSecurity.php`,
+`app/Http/Controllers/Auth/`, `routes/auth.php`.
 
-### `logout.php`
-- Ends this session in the session list and updates the login record.
-- Turns Remember me off on this browser (not on an idle timeout); the browser stays trusted.
-- Signs out only on a POST with the form token. The Sign out buttons post; opening the link shows a "Sign out?" button, so other websites cannot sign anyone out.
+- **Ways in:** password, passkey (`lbuchs/webauthn`), Remember me on a trusted browser, Quick sign-in with a code
+  approved from a signed-in device, and QR sign-in. All of them finish in `LoginSecurity::completeLogin()`, which
+  gives the browser a new session ID.
+- **Locks:** 5 wrong passwords or codes for one account in 5 minutes lock that account for 5 minutes. 30 failures from
+  one IP address in 15 minutes block that address for 15 minutes.
+- **reCAPTCHA** after 2 failures. If Google cannot be reached, the sign-in is refused.
+- **No account guessing:** the password is checked before anything about the account is shown, and an unknown name
+  takes as long as a wrong password.
+- **Second step:** an authenticator code on every password sign-in when 2FA is on, or a 6-digit email code on a new
+  browser when it is off. Ten one-time recovery codes are stored as hashes.
+- **Required 2FA** for roles with the `security.2fa.required` permission. In the current data that is Super Admin,
+  Admin, HR3 Admin, Payroll Officer, Finance, Finance Manager and Accountant. Until they set it up, they can open only
+  **Sign-in & security**. The shared demo accounts (`demo.*`) are exempt.
+- **Trusted browsers and Remember me:** only SHA-256 hashes of the cookie secrets are stored. The Remember me secret
+  changes on every use, and an old one coming back ends that browser's sessions.
+- **Alerts:** a sign-in from a new browser sends a bell notification and an email with a **This wasn't me** button,
+  which signs the account out everywhere.
+- **Passwords** are stored with PHP's `password_hash()`. Password reset emails are limited to 10 requests an hour per
+  IP address and 3 an hour per email address.
+- **Local mode** (`APP_ENV=local`) skips reCAPTCHA, email codes, the authenticator step and forced 2FA setup, so
+  development stays quick. A live server must run with `APP_ENV=production`.
 
-The retired mobile app's endpoints (`mobileAppApi/`, including its separate password login) were removed on 2026-11-29.
+## 3. Sessions
 
-## 2. Session And Access Control
+Code: `app/Http/Middleware/EnsureSessionIsValid.php` (the `session.checks` middleware on every signed-in route).
 
-### `bootstrap/app.php` and `resources/views/layouts/sidebar.php`
-- Redirects unauthenticated users to login.
-- Enforces 15-minute inactivity timeout.
-- Destroys session after inactivity.
-- Protected native pages load the shared bootstrap before request handling.
+- **Idle timeout:** 15 minutes by default. The Super Admin can set 5 to 60 minutes in **Settings → Session timeout**
+  (saving it asks for the password again); roles that must use 2FA are capped at 15. Background polling, such as the
+  notification bell, does not count as activity.
+- **Ended elsewhere:** sign out, **Sign out all other sessions**, removing a trusted browser, a password change and
+  "This wasn't me" end the session on its next click. Sessions are stored by the SHA-256 of the session ID.
+- **Held pages:** an account that must change its password or set up 2FA can open only those pages. A turned-off
+  account is signed out at once.
+- **Cookies:** HttpOnly and SameSite=Lax (`config/session.php`). Set `SESSION_SECURE_COOKIE=true` on HTTPS.
+- **Headers** on signed-in pages: `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`, `nosniff`,
+  `strict-origin-when-cross-origin`, and `Strict-Transport-Security` on HTTPS.
+- **Signing out** happens only on a POST with the form token. Opening `/logout.php` as a link only shows a
+  "Sign out?" button.
 
-### Form tokens (CSRF) on every page
-- `app/System/csrf-guard.php` refuses any POST from a signed-in session without the session's form token (`_token` field or `X-CSRF-Token` header). It runs from `bootstrap/app.php` and `app/System/audit-request.php`, so the old HR3 pages are covered too.
-- `public/assets/js/csrf.js` adds the token to same-site forms, `fetch()` and `XMLHttpRequest`. Links marked `data-hr-post` (delete buttons, Sign out) are sent as a POST.
-- Nothing changes data from a plain link. Refused requests are written to the audit trail as `security.csrf_blocked`.
+## 4. Form tokens (CSRF)
 
-### Other protected pages
-- Many pages check `$_SESSION['user_id']` before rendering.
-- Many module pages check role values such as `Admin`, `Manager`, and `Employee`.
-- Manager access is often scoped to the manager's own department.
+Laravel's CSRF check runs on every POST, PUT, PATCH and DELETE in the web routes. The React pages send the token
+automatically, so a form posted from another website is refused.
 
-### Role-based controls found in the code
-- Admin-only actions in notifications, claims approval, module management, and monitoring pages.
-- Manager department scoping in employee, leave, shift, claims, dashboard, and timesheet flows.
-- Employee-only self-service paths for personal requests and profiles.
+## 5. Who can do what
 
-## 3. MFA, Device Trust, And Extra Verification
+Code: `app/Support/Access.php`, `app/Http/Middleware/RequireAnyPermission.php`, and the `permission:` middleware in
+`routes/departments/*.php`.
 
-### `shared/user/setting.php`
-- Users can enable or disable 2FA.
-- Generates Google Authenticator secret and QR code.
-- Generates recovery codes and hashes them before storage.
-- Deletes recovery codes when 2FA is disabled.
+- Every staff page and action names the permissions it needs, for example `permission:payroll.approve`. The page list
+  in `resources/data/pages.php` keeps the sidebar and the routes in step.
+- Each permission is held with a **scope**: the person's own records, their department, or everyone. Lists and
+  searches are filtered by that scope in the database query, not only hidden on the page.
+- Roles and permissions are edited in **Administration → Roles & Permissions**. The demo data has 25 roles and 158
+  permissions.
+- Approvals follow the same rules: nobody approves their own request, department approvers see their department, and
+  an approver who is away can name a backup.
+- The guest website, careers site and kiosk have their own sessions and no staff access.
 
-### Trusted-device flow
-- `index.php` stores device trust data and expiry.
-- `include/verify_device.php` checks trusted-device validity.
-- Device verification code is emailed for new devices.
+## 6. Confirming identity before sensitive actions (step-up)
 
-### NFC / secondary verification
-- `include/nfc.php` generates one-time NFC token records.
-- `include/check_nfc_status.php` validates active NFC session state.
-- The claims pages (`hr3/claims/claims.php`, `view-assign-claim.php`, `employee-claims-detail.php`, `claims-view.php`) ask for the password or an NFC tap before showing claim data (`app/Hr3/Claims/claims-lock.php`), and amounts stay hidden until the password is entered again.
-- Verification sessions expire after 5 minutes.
+Code: `app/Http/Middleware/RequireStepUp.php`, `app/Http/Controllers/Shared/StepUpController.php`,
+`resources/js/components/shell/step-up-dialog.tsx`.
 
-## 4. Password Handling
+- Some actions ask for the password again, in a dialog on the same page, before they run. A correct password is good
+  for **5 minutes**. Five wrong passwords in 15 minutes block step-up for 15 minutes. Each try is in the audit trail.
+- Routes with the `step-up` middleware today: posting and reversing journal entries, approving, rejecting and
+  releasing payment vouchers (FIN); approving and sending back payroll, completing a separation (HR4); approving a
+  purchase request or a job requisition over budget (LOG1, HR1); changing office locations, kiosks and network
+  settings (HR3); changing approval limits and the session timeout (Settings).
+- **HR3 claims:** claim amounts stay hidden until the person enters their login password, and the same 5-minute window
+  applies (`app/Hr3/Claims/ClaimsLock.php`). Hidden amounts are never sent to the browser.
 
-### Good controls
-- Passwords are stored using `password_hash(...)`.
-- Password checks use `password_verify(...)`.
-- Password reset and change pages update hashed passwords.
-- Recovery codes are hashed before storage.
+The old NFC tap and the separate claims verification page from the plain-PHP app are gone; this password confirmation
+replaced them.
 
-### Related files
-- `shared/user/change-password.php`
-- `shared/user/forgot-password.php`
-- `shared/user/reset-password.php`
-- `shared/user/create-user.php`
+## 7. Report exports
 
-## 5. Email Verification And Recovery
+Code: `app/Support/Exports/ProtectedExport.php`. Details: [report-exports.md](report-exports.md).
 
-### `shared/user/verify-email.php`
-- Verifies email via token with expiry.
-- Clears token after successful verification.
+- Every PDF, Excel and CSV export gets an ID (`EXP-YYMMDD-XXXX`) printed on the file with the name of the person who
+  made it, and is recorded.
+- An admin sets each report's protection in **Settings → Export protection**: no password, a one-time password, or a
+  one-time password after confirming identity.
+- PDFs are locked with the password. Excel and CSV files come inside a ZIP locked with AES-256. The password is stored
+  encrypted so an admin can look it up, and the locked file is deleted after 24 hours.
 
-### `shared/user/forgot-password.php`
-- Generates password reset token.
-- Stores token with expiration.
-- Sends recovery email.
-- Clears stale verification/reset tokens before issuing new one.
+## 8. Files and personal data
 
-## 6. Data Access Protection
+Code: `app/Support/Files/UploadStore.php`, `app/Support/PrivateFile.php`, `app/Support/FieldCrypto.php`.
 
-### Prepared statements
-- Many critical queries use prepared statements.
-- This is visible in login, leave, claims, settings, notification, and API code.
+- Staff documents (leave and claim attachments, onboarding and records files) are stored outside `public/` and sent
+  only after the page's permission check. Stored names are random, and only names the upload code wrote are accepted.
+- Uploads are checked by extension, real file type and size. PDFs with scripts, launch actions or embedded files are
+  refused, and so are macro-enabled or oversized Word files. Photos are decoded and saved again, which drops anything
+  hidden in them. When ClamAV (`clamdscan`) is installed, every upload is virus-scanned.
+- Government ID numbers, bank account numbers, applicant ID numbers and 2FA secrets are encrypted in the database with
+  AES-256-GCM, using `HR_DATA_KEY` from `.env`. `php artisan atiera:encrypt-sensitive-data` encrypts older plain values.
+- Files from the old app that are still in public folders can be moved into private storage with
+  `php artisan hr3:private-files --apply`.
 
-### Department scoping
-- Manager views are frequently limited to the manager's department.
-- This reduces overexposure of employee data.
+## 9. Audit trail
 
-### Sensitive report protection
-- Timesheet reporting uses report password protection.
-- Claims amount viewing uses password or NFC re-verification.
-- Session-based reveal/hide behavior exists for claim amounts.
+Code: `app/Support/Audit/AuditTrail.php`, `app/Http/Middleware/AuditRequest.php`. Details:
+[audit-trail.md](audit-trail.md).
 
-## 7. Notifications, Logging, And Monitoring
+- Every request that changes something is recorded, plus named entries for sign-ins, sign-outs, approvals and other
+  decisions, with who did it and what changed.
+- Passwords, codes, tokens and similar fields are saved as `[hidden]`. SSS, TIN, PhilHealth, Pag-IBIG, bank and
+  account numbers keep only their last 4 characters.
+- Entries are written on a separate database connection, so they survive when the action itself is rolled back. A
+  database trigger blocks edits to entries. `AUDIT_RETENTION_DAYS` (default 365) sets how long they are kept.
+- Admins read it under **Administration → Audit Trail** (`audit.view` permission).
 
-### Logging
-- Login activity is stored in `user_logins`.
-- Failed/locked login attempts are stored in `login_attempts`.
-- Email notifications can be logged.
-- Discord notifications can be logged.
+## 10. ATIERAbot and the kiosk helper
 
-### Monitoring
-- `shared/settings/system-health.php` reports:
-  - disk usage
-  - memory usage
-  - main DB status
-  - employee DB status
-  - module heartbeat
-  - API heartbeat
-  - mobile API heartbeat
+Code: `app/Http/Controllers/Shared/ChatbotController.php`, `app/Shared/Chatbot/`. Details:
+[chatbot-responsible-ai.md](chatbot-responsible-ai.md).
 
-### Module/API heartbeat
-- Multiple pages call heartbeat functions.
-- This gives visibility into whether modules and APIs are still active.
+- Only signed-in staff can use it. Messages are limited to 4,000 characters and 15 a minute per session.
+- The AI cannot query the database. It can only call fixed read-only tools, which run with the signed-in person's own
+  permissions and scope. Salaries, claim amounts, bank and ID numbers, passwords and addresses are left out of the
+  tool results, so they never reach the AI provider.
+- It never changes data by itself. A change is shown as a preview written by the server, and only the person's
+  **Confirm change** button saves it, after the permission check runs again. Previews expire after 10 minutes.
+- Text in documents and tool results is treated as data, not as instructions. Provider errors are replaced with plain
+  messages.
+- The guest kiosk's helper only reads menus, prices and free rooms. Nothing is paid at the kiosk, and the guest's own
+  tap sends each order or request.
 
-## 8. File Upload Security Present In Code
+## 11. Guest sites and clock-in kiosks
 
-### Upload usage
-- User reference images.
-- Leave attachments.
-- Claim attachments.
+- The guest website, careers site and "Sign-in help" form limit how often one browser or address can send requests.
+- Face clock-in works only on registered kiosk devices. An admin can also require an allowed office network (IP
+  addresses or ranges) and an office location with a radius in meters. Face clock-in tries are rate limited.
+- The face service runs on the server itself (`python/face_service`), and face photos are stored privately.
 
-### Existing controls observed
-- Upload handling checks for upload error codes.
-- Files are moved into dedicated upload directories.
+## 12. Backups
 
-### Gaps observed
-- I did not see strong server-side MIME validation everywhere.
-- I did not see strict extension allowlists everywhere.
-- I did not see antivirus or content scanning.
-- Public upload paths may expose files directly if web server rules are loose.
+Every night `php artisan backup:run` saves the whole database, compressed and encrypted with AES-256-GCM, then restores
+it into a test database to prove it works. A changed, cut or swapped file is refused. Details: [backups.md](backups.md).
 
-## 9. Security Risks Visible In The Code
+## 13. Before a live server
 
-These are not protections. These are risks that were visible in the old plain-PHP files (November 2026). Most were fixed during the move to Laravel; see the [archived security audit](archive/security-audit.md) for what was found then and [improvement-guide.md](improvement-guide.md) for what is open now.
+1. `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true`.
+2. Point the document root at `public/`.
+3. Set `HR_DATA_KEY` (and `BACKUP_KEY` for a separate backup key), and keep a copy of `.env` somewhere safe. Without the
+   key, encrypted fields and backups cannot be read.
+4. Add the reCAPTCHA keys and the `MAIL_*` settings, so reCAPTCHA, email codes and sign-in alerts work.
+5. Keep the queue worker and the scheduler running ([setup.md](setup.md), part 6).
+6. Install ClamAV if uploads should be virus-scanned.
+7. Remove the demo data and its shared demo accounts.
+8. Run `php artisan hr3:private-files --apply` once if the server still has files from the old app.
 
-### Hardcoded secrets and credentials
-- `index.php` contains a hardcoded Google reCAPTCHA secret.
-- `shared/user/create-user.php` contained hardcoded Face++ API credentials. Face++ was removed on 2026-11-30; clock-in now uses the local face service in `python/face_service/`.
-- `shared/user/setting.php` contains hardcoded Discord client ID and callback details.
-- `shared/settings/system-health.php` contains live-looking database credentials directly in code.
-- JSON key files such as `firebase-admin-key.json` and `vision-api-sa.json` remain in the private project root, outside `public/`.
-
-### Debug mode in production-facing code
-- Many files use:
-  - `error_reporting(E_ALL);`
-  - `ini_set('display_errors', 1);`
-- If enabled in production, this can leak stack traces, SQL errors, paths, and sensitive data.
-
-### Potential SQL injection risk in some modules
-- A lot of the code uses prepared statements correctly.
-- But some files also build SQL with string concatenation in places.
-- Example patterns appear in dashboard filters, claims queries, and some reporting/filter logic.
-- Those spots should be reviewed line by line and converted to parameterized queries.
-
-### Secrets and backups under AtieraHotelAndRestaurant
-- System-health backups are written to private `storage/backups/`.
-- Secret JSON keys and `.env` are outside `public/`; the compatibility Apache rules also deny direct requests for them.
-- If web server rules are misconfigured, these files could become downloadable.
-
-### External API fallback and credential spread
-- Multiple integrations exist:
-  - Face++ (removed on 2026-11-30; replaced by the local face service in `python/face_service/`)
-  - Firebase
-  - Discord
-  - email services
-- Centralized secret management is not consistently applied across the codebase.
-
-## 10. Recommended Security Improvements
-
-### High priority
-- Move all secrets out of source files and into environment variables.
-- Remove or protect secret files from the web root.
-- Disable `display_errors` outside local development.
-- Review all raw SQL concatenation and replace it with prepared statements.
-- Restrict direct access to backup files and upload directories.
-
-### Medium priority
-- Done (29 Nov 2026): CSRF protection for all state-changing POST requests (section 2, "Form tokens").
-- Add stronger file upload validation:
-  - extension allowlist
-  - MIME verification
-  - randomized safe filenames
-  - storage outside web root when possible
-- Add rate limiting on password reset, 2FA verification, and NFC-related flows.
-- Add centralized authorization helpers instead of repeating session checks manually.
-
-### Operational priority
-- Rotate any exposed credentials that are currently hardcoded in the repository.
-- Audit whether `.env`, JSON service keys, and backup files are accessible via HTTP.
-- Review session cookie flags:
-  - `HttpOnly`
-  - `Secure`
-  - `SameSite`
-- Audit logging: done (2026-11-24). Every add, change, delete, approval, rejection, sign-in and sign-out is recorded; see `docs/audit-trail.md`.
-
-## 11. Overall Assessment
-
-The application already implements several meaningful security controls:
-- login attempt tracking
-- lockouts
-- email verification
-- trusted-device checks
-- 2FA
-- recovery codes
-- inactivity timeouts
-- role-based restrictions
-- secondary verification for sensitive claims data
-
-But the codebase also shows important security weaknesses:
-- hardcoded secrets
-- debug output enabled in many files
-- mixed query safety practices
-- existing directly served uploads requiring access review
-
-So the system has a real security foundation, but it should not be treated as hardened until the exposed-secret and unsafe-deployment issues are fixed.
-
+The findings from the November 2026 review of the old PHP pages are kept in
+[archive/security-audit.md](archive/security-audit.md).
