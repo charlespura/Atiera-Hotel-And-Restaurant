@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Shared\User;
 use App\Hr2\Ess\ProfileRequestService;
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Controllers\Shared\DashboardController;
+use App\Models\User;
 use App\Shared\Employee\EmployeeRecords;
 use App\Shared\Employee\EmployeeService;
+use App\Shared\User\PersonalData;
 use App\Shared\User\ProfileService;
 use App\Support\Access;
+use App\Support\Exports\ProtectedExport;
 use App\Support\Me;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,14 +29,33 @@ final class ProfileController
 {
     private const BASE = '/shared/user/profile';
 
+    public function download(Request $request, PersonalData $data, ProtectedExport $exports): never
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $dated = array_filter($request->array('sections'), fn ($key) => ! in_array($key, ['personal', 'employment'], true)) !== [];
+        $input = $request->validate([
+            'sections' => ['required', 'array', 'list', 'min:1'],
+            'sections.*' => ['required', 'string', 'distinct', Rule::in(array_keys($data->sections($user)))],
+            'format' => ['required', 'in:pdf,xlsx'],
+            'from' => [Rule::requiredIf($dated), 'date_format:Y-m-d'],
+            'to' => [Rule::requiredIf($dated), 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $ctx = $exports->begin('my_data', $input['format'], 'My data');
+        $rows = $data->rows($user, $input['sections'], $input['from'] ?? '', $input['to'] ?? '');
+        $exports->table($ctx, 'My data', ['Section', 'Date', 'Item', 'Details'], $rows,
+            ['filters' => $dated ? ['From' => $input['from'], 'To' => $input['to']] : []]);
+    }
+
     public function legacy(Request $request): RedirectResponse
     {
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(Request $request, ProfileService $profiles, ProfileRequestService $requests, Access $access): Response|RedirectResponse
+    public function index(Request $request, PersonalData $data, ProfileService $profiles, ProfileRequestService $requests, Access $access): Response|RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user instanceof User, 403);
         $userId = (string) $user->user_id;
         $me = Me::of($user);
         $employeeId = (string) ($me['employee_id'] ?? '');
@@ -95,6 +118,9 @@ final class ProfileController
         $fields = array_keys(ProfileRequestService::FIELDS);
 
         return Inertia::render('shared/user/profile', [
+            'dataSections' => $data->sections($user),
+            'history' => $data->history($user),
+            'today' => $today->toDateString(),
             'account' => [
                 'username' => (string) $account['username'],
                 'email' => (string) ($account['email'] ?? ''),

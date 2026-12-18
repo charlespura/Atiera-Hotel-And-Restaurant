@@ -184,6 +184,7 @@ Route::get('/shared/user/setting.php', [SettingController::class, 'legacy'])->mi
 
 // My profile: anyone signed in (edit own details, request a change, see what HR keeps).
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/profile', [ProfileController::class, 'index'])->name('shared.user.profile');
+Route::get('/shared/user/profile/download', [ProfileController::class, 'download'])->middleware(['auth', 'session.checks', 'throttle:10,1'])->name('shared.user.profile.download');
 Route::get('/shared/user/profile.php', [ProfileController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.profile.legacy');
 
 // User accounts: admins and managers view (checked in the controller); company-wide user.manage acts.
