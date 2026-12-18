@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -74,7 +75,7 @@ const name = (guest: Guest) => guest.first_name + ' ' + guest.last_name;
 
 function Status({ guest }: { guest: Guest }) {
     return <span className="inline-flex gap-1">
-        {Boolean(guest.vip) && <Badge variant="secondary">VIP</Badge>}
+        {Boolean(guest.vip) && <Badge variant="secondary">{translate("VIP")}</Badge>}
         {Boolean(guest.blacklisted) && <Badge variant="destructive">Blacklisted</Badge>}
     </span>;
 }
@@ -92,7 +93,7 @@ function Table({ headers, rows, empty }: {
     rows: { id: string; cells: ReactNode[] }[];
     empty: string;
 }) {
-    return <DataTable label={headers[0] ?? 'Records'} rows={rows} rowKey={(row) => row.id} empty={empty}
+    return <DataTable label={headers[0] ?? translate("Records")} rows={rows} rowKey={(row) => row.id} empty={empty}
         columns={headers.map((label, index) => ({ label, cell: (row: { id: string; cells: ReactNode[] }) => row.cells[index] }))} />;
 }
 
@@ -123,7 +124,7 @@ function ProfileForm({ guest, customers }: { guest: Profile; customers: Props['c
     }
 
     return <Card>
-        <CardHeader><CardTitle>Profile</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{translate("Profile")}</CardTitle></CardHeader>
         <CardContent>
             <form className="space-y-3" onSubmit={submit}>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
@@ -138,14 +139,13 @@ function ProfileForm({ guest, customers }: { guest: Profile; customers: Props['c
                 </Field>
                 <Field label="Company that pays (city ledger)" error={form.errors.customer_id}>
                     <select className={selectClass} value={form.data.customer_id} onChange={(event) => form.setData('customer_id', event.target.value)}>
-                        <option value="">None</option>
+                        <option value="">{translate("None")}</option>
                         {customers.map((customer) => <option key={customer.customer_id} value={customer.customer_id}>{customer.name}</option>)}
                     </select>
                 </Field>
                 <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={form.data.vip} onChange={(event) => form.setData('vip', event.target.checked)} />
-                    VIP
-                </label>
+                    {translate("VIP")}</label>
                 <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={form.data.blacklisted} onChange={(event) => form.setData('blacklisted', event.target.checked)} />
                     Blacklisted
@@ -171,18 +171,18 @@ function FeedbackForm({ id, stays }: { id: string; stays: Stay[] }) {
     return <form onSubmit={submit} className="space-y-3">
         <h3 className="font-semibold">Record feedback given in person</h3>
         <div className="grid items-start gap-3 md:grid-cols-2">
-            <Field label="Stay" error={form.errors.reservation_id}>
+            <Field label={translate("Stay")} error={form.errors.reservation_id}>
                 <select className={selectClass} value={form.data.reservation_id} onChange={(event) => form.setData('reservation_id', event.target.value)}>
                     {stays.map((stay) => <option key={stay.reservation_id} value={stay.reservation_id}>{stay.res_no}</option>)}
                 </select>
             </Field>
-            <Field label="Rating" error={form.errors.rating}>
+            <Field label={translate("Rating")} error={form.errors.rating}>
                 <select className={selectClass} value={form.data.rating} onChange={(event) => form.setData('rating', event.target.value)}>
                     {['5 - Excellent', '4 - Good', '3 - OK', '2 - Poor', '1 - Very poor'].map((option) => <option key={option} value={option[0]}>{option}</option>)}
                 </select>
             </Field>
         </div>
-        <Field label="Comments" error={form.errors.comments}>
+        <Field label={translate("Comments")} error={form.errors.comments}>
             <Input maxLength={2000} value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} />
         </Field>
         <Button type="submit" variant="outline" disabled={form.processing}>Save feedback</Button>
@@ -206,7 +206,7 @@ function ProfilePanel({ guest, stats, stays, customers }: { guest: Profile; stat
                     <Table headers={['Stay', 'Room', 'Spent', 'Feedback', 'Status']} empty="No stays yet."
                         rows={stays.map((stay) => ({ id: stay.reservation_id, cells: [
                             <><a href={'/core1/hotel/reservations.php?id=' + encodeURIComponent(stay.reservation_id)} className={linkClass}>{stay.res_no}</a>
-                                <p className={muted}>{stay.arrival} to {stay.departure}</p></>,
+                                <p className={muted}>{stay.arrival}  {translate("to")} {stay.departure}</p></>,
                             stay.room_no ? stay.type_name + ' / ' + stay.room_no : stay.type_name,
                             money(stay.spent),
                             stay.rating ? <>{stay.rating} / 5 <p className={muted}>{stay.comments}</p></> : '-',
@@ -231,7 +231,7 @@ function GuestList({ search, guests }: Pick<Props, 'search' | 'guests'>) {
     return <>
         <form onSubmit={submit} className="flex max-w-lg gap-2">
             <Input key={search} type="search" name="q" aria-label="Search guests" placeholder="Name, email or phone" defaultValue={search} maxLength={80} />
-            <Button type="submit">Search</Button>
+            <Button type="submit">{translate("Search")}</Button>
         </form>
         <Table headers={['Guest', 'Contact', 'Stays', 'Last arrival']} empty={search ? 'No guests match this search.' : 'No guests yet.'}
             rows={guests.map((guest) => ({ id: guest.guest_id, cells: [

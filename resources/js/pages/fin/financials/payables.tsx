@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -99,9 +100,9 @@ function ReleaseForm({ voucher, cashAccounts, methods }: { voucher: Voucher } & 
             form.post(base + '/vouchers/' + voucher.voucher_id + '/release', { preserveScroll: true });
         }
     }}>
-        <div className="w-36"><Select aria-label="Payment method" options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /><InputError message={form.errors.method} /></div>
-        <div className="w-48"><Select aria-label="Paid from" options={cashAccounts.map((a) => ({ value: a.account_code, label: a.account_code + ' · ' + a.name }))} value={form.data.cash_account} onChange={(e) => form.setData('cash_account', e.target.value)} /><InputError message={form.errors.cash_account} /></div>
-        <div><Input className="w-40" maxLength={64} placeholder="Check / transfer ref." aria-label="Reference" value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /><InputError message={form.errors.reference_no} /></div>
+        <div className="w-36"><Select aria-label={translate("Payment method")} options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /><InputError message={form.errors.method} /></div>
+        <div className="w-48"><Select aria-label={translate("Paid from")} options={cashAccounts.map((a) => ({ value: a.account_code, label: a.account_code + ' · ' + a.name }))} value={form.data.cash_account} onChange={(e) => form.setData('cash_account', e.target.value)} /><InputError message={form.errors.cash_account} /></div>
+        <div><Input className="w-40" maxLength={64} placeholder="Check / transfer ref." aria-label={translate("Reference")} value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /><InputError message={form.errors.reference_no} /></div>
         <Button size="sm" disabled={form.processing || !!voucher.blocked} title={voucher.blocked ?? undefined}>Release</Button>
         {voucher.blocked && <small className="text-muted-foreground">{voucher.blocked}</small>}
     </form>;
@@ -112,8 +113,8 @@ function Decide({ voucher }: { voucher: Voucher }) {
     const send = (action: 'approve' | 'reject') => form.post(base + '/vouchers/' + voucher.voucher_id + '/' + action, { preserveScroll: true });
     return <Panel title={voucher.status === 'Pending 2nd approval' ? 'Give second approval' : 'Approve payment'}>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send('approve'); }}>
-            <Field label="Note (needed to reject)" error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
-            <div className="flex gap-2"><Button disabled={form.processing}>Approve</Button><Button type="button" variant="secondary" disabled={form.processing} onClick={() => send('reject')}>Reject</Button></div>
+            <Field label={translate("Note (needed to reject)")} error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+            <div className="flex gap-2"><Button disabled={form.processing}>{translate("Approve")}</Button><Button type="button" variant="secondary" disabled={form.processing} onClick={() => send('reject')}>{translate("Reject")}</Button></div>
         </form>
     </Panel>;
 }
@@ -123,7 +124,7 @@ function Resubmit({ voucher }: { voucher: Voucher }) {
     return <Panel title="Send again">
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); form.post(base + '/vouchers/' + voucher.voucher_id + '/resubmit', { preserveScroll: true }); }}>
             <Field label="What was corrected" error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
-            <Button disabled={form.processing}>Send for approval</Button>
+            <Button disabled={form.processing}>{translate("Send for approval")}</Button>
         </form>
     </Panel>;
 }
@@ -155,7 +156,7 @@ function VoucherPage({ view, cashAccounts, methods }: { view: VoucherView } & Pi
             <Panel title={<>{v.voucher_no} <StatusBadge status={v.status} /> <small className="font-normal text-muted-foreground">{v.payee_type} · <a className={linkClass} href={view.sourceUrl}>open source</a></small></>}>
                 <Details items={items} />
                 {view.entries.length > 0 && <>
-                    <h3 className="font-semibold">Ledger</h3>
+                    <h3 className="font-semibold">{translate("Ledger")}</h3>
                     {view.entries.map((e) => <div key={e.entry_id} className="rounded-md border p-3 text-sm">
                         <Link className={linkClass} href={'/fin/financials/ledger?id=' + e.entry_id}>{e.entry_no}</Link> <span className="text-muted-foreground">{e.description}</span>
                     </div>)}
@@ -164,7 +165,7 @@ function VoucherPage({ view, cashAccounts, methods }: { view: VoucherView } & Pi
             {view.canApprove ? <Decide voucher={v} />
                 : view.canRelease ? <Panel title="Release payment"><ReleaseForm voucher={v} cashAccounts={cashAccounts} methods={methods} /></Panel>
                     : view.canResubmit ? <Resubmit voucher={v} />
-                        : <Panel title="Status"><p className="text-sm text-muted-foreground">{v.status}.</p></Panel>}
+                        : <Panel title={translate("Status")}><p className="text-sm text-muted-foreground">{v.status}.</p></Panel>}
         </div>
     </>;
 }
@@ -172,29 +173,29 @@ function VoucherPage({ view, cashAccounts, methods }: { view: VoucherView } & Pi
 const voucherColumns = (last: { label: string; cell: (v: Voucher) => ReactNode }) => [
     { label: 'Voucher', cell: (v: Voucher) => <><Link className={linkClass} href={voucherUrl(v.voucher_id)}><strong>{v.voucher_no}</strong></Link><br /><small className="text-muted-foreground">{v.payee_type}</small></> },
     { label: 'Pay to', cell: (v: Voucher) => <>{v.payee_name}<br /><small className="text-muted-foreground">{v.description}</small></> },
-    { label: 'Amount', numeric: true, cell: (v: Voucher) => <>{money(v.net_amount)}{Number(v.ewt_amount) > 0 && <><br /><small className="text-muted-foreground">EWT {money(v.ewt_amount)}</small></>}</> },
-    { label: 'Status', cell: (v: Voucher) => <StatusBadge status={v.status} /> },
+    { label: translate("Amount"), numeric: true, cell: (v: Voucher) => <>{money(v.net_amount)}{Number(v.ewt_amount) > 0 && <><br /><small className="text-muted-foreground">EWT {money(v.ewt_amount)}</small></>}</> },
+    { label: translate("Status"), cell: (v: Voucher) => <StatusBadge status={v.status} /> },
     last,
 ];
 
 function ApproveButton({ voucher }: { voucher: Voucher }) {
     const form = useForm({});
     return <Button size="sm" disabled={form.processing} onClick={() => form.post(base + '/vouchers/' + voucher.voucher_id + '/approve', { preserveScroll: true })}>
-        {voucher.status === 'Pending 2nd approval' ? 'Second approval' : 'Approve'}
+        {voucher.status === 'Pending 2nd approval' ? 'Second approval' : translate("Approve")}
     </Button>;
 }
 
 function Vouchers({ data, canRelease, cashAccounts, methods }: { data: VouchersData } & Pick<Props, 'canRelease' | 'cashAccounts' | 'methods'>) {
     return <Panel title={<>Payables and disbursement <small className="font-normal text-muted-foreground">Payroll, claims and final pay come from HR already approved</small></>}>
-        <h3 className="font-semibold">Waiting for approval <small className="font-normal text-muted-foreground">Supplier payments and large HR payments · Finance Manager</small></h3>
-        <DataTable label="Waiting for approval" rows={data.pending} rowKey={(v) => v.voucher_id} empty="Nothing waiting for approval."
-            columns={voucherColumns({ label: 'Action', cell: (v) => v.canApprove ? <ApproveButton voucher={v} /> : <span className="text-muted-foreground">Needs another approver</span> })} />
+        <h3 className="font-semibold">{translate("Waiting for approval")} <small className="font-normal text-muted-foreground">Supplier payments and large HR payments · Finance Manager</small></h3>
+        <DataTable label={translate("Waiting for approval")} rows={data.pending} rowKey={(v) => v.voucher_id} empty="Nothing waiting for approval."
+            columns={voucherColumns({ label: translate("Action"), cell: (v) => v.canApprove ? <ApproveButton voucher={v} /> : <span className="text-muted-foreground">Needs another approver</span> })} />
         <h3 className="font-semibold">Ready to release <small className="font-normal text-muted-foreground">Cashier</small></h3>
         <DataTable label="Ready to release" rows={data.approved} rowKey={(v) => v.voucher_id} empty="Nothing to release."
             columns={voucherColumns({ label: 'Release', cell: (v) => canRelease ? <ReleaseForm voucher={v} cashAccounts={cashAccounts} methods={methods} /> : <span className="text-muted-foreground">Waiting for the cashier</span> })} />
         <h3 className="font-semibold">Recent</h3>
         <DataTable label="Recent payments" rows={data.recent} rowKey={(v) => v.voucher_id} empty="No payments yet."
-            columns={voucherColumns({ label: 'When', cell: (v) => <>{dateTime(v.released_at ?? v.created_at)}{v.method && <><br /><small className="text-muted-foreground">{v.method} {v.reference_no ?? ''}</small></>}</> })} />
+            columns={voucherColumns({ label: translate("When"), cell: (v) => <>{dateTime(v.released_at ?? v.created_at)}{v.method && <><br /><small className="text-muted-foreground">{v.method} {v.reference_no ?? ''}</small></>}</> })} />
     </Panel>;
 }
 
@@ -232,7 +233,7 @@ function PoBillForm({ data, today }: { data: BillsData; today: string }) {
         {pick && <p className="text-sm text-muted-foreground">Received and not yet invoiced: <strong>{money(pick.value)}</strong> before VAT{pick.vat !== null ? ' (+ ' + money(pick.vat) + ' VAT)' : ''}. The invoice must match within {money(data.tolerance)}.</p>}
         <div className="grid grid-cols-2 gap-3">
             <Field label="Supplier invoice no." error={form.errors.supplier_invoice_no}><Input required maxLength={64} value={form.data.supplier_invoice_no} onChange={(e) => form.setData('supplier_invoice_no', e.target.value)} /></Field>
-            <Field label="Invoice date" error={form.errors.invoice_date}><Input type="date" required max={today} value={form.data.invoice_date} onChange={(e) => form.setData('invoice_date', e.target.value)} /></Field>
+            <Field label={translate("Invoice date")} error={form.errors.invoice_date}><Input type="date" required max={today} value={form.data.invoice_date} onChange={(e) => form.setData('invoice_date', e.target.value)} /></Field>
         </div>
         <Field label="Amount before VAT" error={form.errors.net_amount}><Input type="number" min="0.01" step="0.01" required value={form.data.net_amount} onChange={(e) => form.setData('net_amount', e.target.value)} /></Field>
         <Button disabled={form.processing}>Match and record</Button>
@@ -246,16 +247,16 @@ function DirectBillForm({ data, today }: { data: BillsData; today: string }) {
     });
     const set = (key: keyof typeof form.data) => (e: { target: { value: string } }) => form.setData(key, e.target.value);
     return <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); form.post(base + '/bills/direct', { preserveScroll: true, preserveState: true }); }}>
-        <Field label="Supplier" error={form.errors.supplier_id}><Select required blank="Select supplier…" options={data.suppliers} value={form.data.supplier_id} onChange={set('supplier_id')} /></Field>
-        <Field label="Department charged" error={form.errors.department_id}><Select required blank="Select department…" options={data.departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={set('department_id')} /></Field>
+        <Field label={translate("Supplier")} error={form.errors.supplier_id}><Select required blank={translate("Select supplier…")} options={data.suppliers} value={form.data.supplier_id} onChange={set('supplier_id')} /></Field>
+        <Field label="Department charged" error={form.errors.department_id}><Select required blank={translate("Select department…")} options={data.departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={set('department_id')} /></Field>
         <Field label="Expense account" error={form.errors.account_code}><Select required options={data.accounts} value={form.data.account_code} onChange={set('account_code')} /></Field>
-        <Field label="Description" error={form.errors.description}><Input required maxLength={255} placeholder="For example: November electricity" value={form.data.description} onChange={set('description')} /></Field>
+        <Field label={translate("Description")} error={form.errors.description}><Input required maxLength={255} placeholder="For example: November electricity" value={form.data.description} onChange={set('description')} /></Field>
         <Field label="For an HR2 training session (trainer's bill)" error={form.errors.training_session_id}><Select blank="Not a training bill" options={data.trainingSessions} value={form.data.training_session_id} onChange={set('training_session_id')} /></Field>
         <div className="grid grid-cols-2 gap-3">
             <Field label="Invoice no." error={form.errors.supplier_invoice_no}><Input required maxLength={64} value={form.data.supplier_invoice_no} onChange={set('supplier_invoice_no')} /></Field>
-            <Field label="Invoice date" error={form.errors.invoice_date}><Input type="date" required max={today} value={form.data.invoice_date} onChange={set('invoice_date')} /></Field>
+            <Field label={translate("Invoice date")} error={form.errors.invoice_date}><Input type="date" required max={today} value={form.data.invoice_date} onChange={set('invoice_date')} /></Field>
             <Field label="Amount before VAT" error={form.errors.net_amount}><Input type="number" min="0.01" step="0.01" required value={form.data.net_amount} onChange={set('net_amount')} /></Field>
-            <Field label="VAT" error={form.errors.vat}><Select options={[{ value: '1', label: 'Add 12% if VAT-registered' }, { value: '0', label: 'No VAT' }]} value={form.data.vat} onChange={set('vat')} /></Field>
+            <Field label={translate("VAT")} error={form.errors.vat}><Select options={[{ value: '1', label: 'Add 12% if VAT-registered' }, { value: '0', label: 'No VAT' }]} value={form.data.vat} onChange={set('vat')} /></Field>
         </div>
         {data.canOverride && <Field label="Reason if over budget (Finance Manager)" error={form.errors.override_reason}><Input maxLength={500} value={form.data.override_reason} onChange={set('override_reason')} /></Field>}
         <p className="text-sm text-muted-foreground">Checked against the department's budget for that account. Withholding tax follows the supplier's EWT rate.</p>
@@ -269,18 +270,18 @@ function Bills({ data, today }: { data: BillsData; today: string }) {
             {data.bill ? <BillView bill={data.bill} /> : <>
                 <h3 className="font-semibold">Deliveries waiting for the supplier's invoice</h3>
                 <DataTable label="Deliveries waiting for an invoice" rows={data.unbilled} rowKey={(u) => u.po_id} empty="Every delivery has its invoice." columns={[
-                    { label: 'PO', cell: (u) => <><a className={linkClass} href={'/log1/logistics/orders.php?id=' + u.po_id}>{u.po_no}</a><br /><small className="text-muted-foreground">{u.deliveries} delivery(ies)</small></> },
-                    { label: 'Supplier', cell: (u) => u.supplier },
+                    { label: translate("PO"), cell: (u) => <><a className={linkClass} href={'/log1/logistics/orders.php?id=' + u.po_id}>{u.po_no}</a><br /><small className="text-muted-foreground">{u.deliveries} delivery(ies)</small></> },
+                    { label: translate("Supplier"), cell: (u) => u.supplier },
                     { label: 'Received value', numeric: true, cell: (u) => money(u.value) },
-                    { label: 'Action', cell: (u) => <Link className={linkClass} href={base + query({ tab: 'bills', po: u.po_id })}>Record invoice</Link> },
+                    { label: translate("Action"), cell: (u) => <Link className={linkClass} href={base + query({ tab: 'bills', po: u.po_id })}>Record invoice</Link> },
                 ]} />
-                <h3 className="font-semibold">Bills</h3>
-                <DataTable label="Bills" rows={data.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
-                    { label: 'Bill', cell: (b) => <><Link className={linkClass} href={base + query({ tab: 'bills', id: b.bill_id })}><strong>{b.bill_no}</strong></Link><br /><small className="text-muted-foreground">Invoice {b.supplier_invoice_no} · {b.match_status}</small></> },
-                    { label: 'Supplier', cell: (b) => b.supplier },
-                    { label: 'Due', cell: (b) => <>{date(b.due_date)} {b.status === 'Open' && b.due_date < today && <StatusBadge status="Overdue" />}</> },
+                <h3 className="font-semibold">{translate("Bills")}</h3>
+                <DataTable label={translate("Bills")} rows={data.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
+                    { label: 'Bill', cell: (b) => <><Link className={linkClass} href={base + query({ tab: 'bills', id: b.bill_id })}><strong>{b.bill_no}</strong></Link><br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no} · {b.match_status}</small></> },
+                    { label: translate("Supplier"), cell: (b) => b.supplier },
+                    { label: translate("Due"), cell: (b) => <>{date(b.due_date)} {b.status === 'Open' && b.due_date < today && <StatusBadge status="Overdue" />}</> },
                     { label: 'To pay', numeric: true, cell: (b) => money(Number(b.gross_amount) - Number(b.ewt_amount)) },
-                    { label: 'Status', cell: (b) => <><StatusBadge status={b.status === 'Open' ? 'Unpaid' : b.status} />{b.voucher_status && b.status === 'Open' && <><br /><small className="text-muted-foreground">Voucher: {b.voucher_status}</small></>}</> },
+                    { label: translate("Status"), cell: (b) => <><StatusBadge status={b.status === 'Open' ? 'Unpaid' : b.status} />{b.voucher_status && b.status === 'Open' && <><br /><small className="text-muted-foreground">Voucher: {b.voucher_status}</small></>}</> },
                 ]} />
             </>}
         </Panel>

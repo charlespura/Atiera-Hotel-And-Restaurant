@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -94,9 +95,9 @@ export default function NotificationPreferences(props: Props) {
     }
     return (
         <>
-            <Head title="Notification preferences" />
+            <Head title={translate("Notification preferences")} />
             <div className="space-y-4">
-                <PageTitle title="Notification preferences" fallback />
+                <PageTitle title={translate("Notification preferences")} fallback />
                 <FlashMessage />
                 <form onSubmit={submit} className="space-y-4">
                     <Panel title="Channels">
@@ -147,7 +148,7 @@ export default function NotificationPreferences(props: Props) {
                             </Notice>
                         </div>
                     </Panel>
-                    <Panel title="By department">
+                    <Panel title={translate("By department")}>
                         <p className="mb-3 text-sm text-muted-foreground">
                             Choose where each department's notifications reach
                             you. A dimmed column is off under Channels.
@@ -156,7 +157,7 @@ export default function NotificationPreferences(props: Props) {
                             <table className="ui-table w-full text-sm">
                                 <thead>
                                     <tr className="border-b text-left">
-                                        <th className="py-2">Department</th>
+                                        <th className="py-2">{translate("Department")}</th>
                                         {channels.map(([channel, label]) => (
                                             <th
                                                 key={channel}
@@ -176,8 +177,7 @@ export default function NotificationPreferences(props: Props) {
                                                             )
                                                         }
                                                     >
-                                                        All
-                                                    </button>
+                                                        {translate("All")}</button>
                                                     <button
                                                         type="button"
                                                         className={linkClass}
@@ -190,8 +190,7 @@ export default function NotificationPreferences(props: Props) {
                                                             )
                                                         }
                                                     >
-                                                        None
-                                                    </button>
+                                                        {translate("None")}</button>
                                                 </span>
                                             </th>
                                         ))}

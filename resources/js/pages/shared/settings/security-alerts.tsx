@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -37,9 +38,9 @@ const base = "/shared/settings/security-alerts";
 export default function SecurityAlerts(props: Props) {
     return (
         <>
-            <Head title="Security alerts" />
+            <Head title={translate("Security alerts")} />
             <div className="space-y-4">
-                <PageTitle title="Security alerts" fallback />
+                <PageTitle title={translate("Security alerts")} fallback />
                 <FlashMessage />
                 <Panel
                     title={`Security alerts · ${props.highOpen} unchecked High`}
@@ -61,7 +62,7 @@ export default function SecurityAlerts(props: Props) {
                         </Button>
                     </div>
                     <DataTable
-                        label="Security alerts"
+                        label={translate("Security alerts")}
                         rows={props.alerts}
                         rowKey={(a) => a.alert_id}
                         empty={
@@ -71,7 +72,7 @@ export default function SecurityAlerts(props: Props) {
                         }
                         columns={[
                             {
-                                label: "When",
+                                label: translate("When"),
                                 cell: (a) => dateTime(a.created_at),
                             },
                             {
@@ -96,7 +97,7 @@ export default function SecurityAlerts(props: Props) {
                                 label: "People",
                                 cell: (a) => (
                                     <>
-                                        {a.actor_name ?? "System"}
+                                        {a.actor_name ?? translate("System")}
                                         {a.target_name && ` → ${a.target_name}`}
                                         {props.canAudit && a.actor_user_id && (
                                             <>
@@ -105,20 +106,18 @@ export default function SecurityAlerts(props: Props) {
                                                     className={linkClass}
                                                     href={`/shared/rbac/audit-trail?actor=${encodeURIComponent(a.actor_user_id)}`}
                                                 >
-                                                    Activity
-                                                </a>
+                                                    {translate("Activity")}</a>
                                             </>
                                         )}
                                     </>
                                 ),
                             },
                             {
-                                label: "Details",
+                                label: translate("Details"),
                                 cell: (a) => (
                                     <details>
                                         <summary className="cursor-pointer">
-                                            Show
-                                        </summary>
+                                            {translate("Show")}</summary>
                                         <pre className="max-w-md text-xs whitespace-pre-wrap">
                                             {a.details}
                                         </pre>
@@ -126,7 +125,7 @@ export default function SecurityAlerts(props: Props) {
                                 ),
                             },
                             {
-                                label: "Status",
+                                label: translate("Status"),
                                 cell: (a) =>
                                     a.checked_at ? (
                                         <>

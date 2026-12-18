@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Fragment, useEffect, type ReactNode } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
 
@@ -37,45 +38,42 @@ export default function LegalPage({
     return (
         <AuthLayout title={`ATIERA — ${title}`}>
             <a className="legal-skip-link" href="#legal-document">
-                Skip to content
-            </a>
+                {translate("Skip to content")}</a>
             <div className="legal-masthead" id="top">
                 <header className="legal-header">
                     <a
                         className="legal-brand"
                         href="/"
-                        aria-label="ATIERA home"
+                        aria-label={translate("ATIERA home")}
                     >
                         <img
                             src="/picture/logo.png"
                             alt="ATIERA Hotel and Restaurant"
                         />
                     </a>
-                    <nav className="legal-nav" aria-label="Legal pages">
+                    <nav className="legal-nav" aria-label={translate("Legal pages")}>
                         <a
                             href="privacy-policy.php"
                             aria-current={
                                 current === 'privacy' ? 'page' : undefined
                             }
                         >
-                            Privacy Policy
-                        </a>
+                            {translate("Privacy Policy")}</a>
                         <a
                             href="terms.php"
                             aria-current={
                                 current === 'terms' ? 'page' : undefined
                             }
                         >
-                            Terms &amp; Conditions
-                        </a>
+                            {translate("Terms & Conditions")}</a>
                     </nav>
                 </header>
                 <div className="legal-hero">
-                    <div className="legal-eyebrow">ATIERA Legal Center</div>
+                    <div className="legal-eyebrow">{translate("ATIERA Legal Center")}</div>
                     <h1>{title}</h1>
                     <p className="legal-hero-copy">{heroCopy}</p>
                     <div className="legal-updated">
-                        <span>Last updated</span>
+                        <span>{translate("Last updated")}</span>
                         <time dateTime={updated.iso}>{updated.text}</time>
                     </div>
                 </div>
@@ -87,7 +85,7 @@ export default function LegalPage({
                         className="legal-toc"
                         aria-label={`${label} sections`}
                     >
-                        <p className="legal-toc-title">On this page</p>
+                        <p className="legal-toc-title">{translate("On this page")}</p>
                         <nav aria-label={`${label} contents`}>
                             {sections.map((section, index) => (
                                 <a key={section.id} href={`#${section.id}`}>
@@ -102,8 +100,7 @@ export default function LegalPage({
                             className="legal-toc-switch"
                             href={other[current].href}
                         >
-                            Also see
-                            <br />
+                            {translate("Also see")}<br />
                             <strong>{other[current].label} →</strong>
                         </a>
                     </aside>
@@ -127,7 +124,7 @@ export default function LegalPage({
                         {note && <p className="legal-note">{note}</p>}
                         <footer className="legal-document-footer">
                             <span>© 2026 ATIERA BSIT 4101 CLUSTER 1</span>
-                            <a href="#top">Back to top ↑</a>
+                            <a href="#top">{translate("Back to top ↑")}</a>
                         </footer>
                     </main>
                 </div>

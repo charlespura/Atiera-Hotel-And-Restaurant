@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, router } from '@inertiajs/react';
 import {
     Activity,
@@ -970,9 +971,9 @@ function Snapshot({
                             <th scope="col" className="text-right">
                                 Current
                             </th>
-                            <th scope="col">Details</th>
+                            <th scope="col">{translate("Details")}</th>
                             <th scope="col">
-                                <span className="sr-only">Open</span>
+                                <span className="sr-only">{translate("Open")}</span>
                             </th>
                         </tr>
                     </thead>
@@ -1003,7 +1004,7 @@ function Snapshot({
                                         <span>{card.label}</span>
                                         <span
                                             className="rounded border px-1 text-[10px] text-muted-foreground"
-                                            title="Department"
+                                            title={translate("Department")}
                                         >
                                             {card.dept}
                                         </span>
@@ -1073,7 +1074,7 @@ function Attention({ props }: { props: Props }) {
             }
             actions={
                 <div className="dash-meta">
-                    <span>As of {props.asOf}</span>
+                    <span>{translate("As of")} {props.asOf}</span>
                     <a
                         href="#dash-todo-title"
                         onClick={(event) => {
@@ -1082,13 +1083,11 @@ function Attention({ props }: { props: Props }) {
                         }}
                     >
                         <RefreshCw aria-hidden="true" />
-                        Refresh
-                    </a>
+                        {translate("Refresh")}</a>
                     {props.links.inbox && props.approvals > 0 && (
                         <a href={props.links.inbox}>
                             <Inbox aria-hidden="true" />
-                            My approvals
-                        </a>
+                            {translate("My approvals")}</a>
                     )}
                 </div>
             }
@@ -1124,8 +1123,7 @@ function Attention({ props }: { props: Props }) {
                                         {todo.overdue && (
                                             <>
                                                 <span className="is-late">
-                                                    Overdue
-                                                </span>{' '}
+                                                    {translate("Overdue")}</span>{' '}
                                                 ·{' '}
                                             </>
                                         )}
@@ -1228,15 +1226,14 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         {props.departments.length > 0 && (
                             <label className="flex items-center gap-2">
-                                Department
-                                <select
+                                {translate("Department")}<select
                                     className="hr-input h-9"
                                     value={props.department}
                                     onChange={(e) =>
                                         filter({ dept: e.target.value })
                                     }
                                 >
-                                    <option value="">All departments</option>
+                                    <option value="">{translate("All departments")}</option>
                                     {props.departments.map((d) => (
                                         <option
                                             key={d.department_id}
@@ -1249,8 +1246,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                             </label>
                         )}
                         <label className="flex items-center gap-2">
-                            Period
-                            <select
+                            {translate("Period")}<select
                                 className="hr-input h-9"
                                 value={props.days}
                                 onChange={(e) =>
@@ -1259,8 +1255,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                             >
                                 {props.periods.map((p) => (
                                     <option key={p} value={p}>
-                                        Last {p} days
-                                    </option>
+                                        Last {p}  {translate("days")}</option>
                                 ))}
                             </select>
                         </label>
@@ -1358,30 +1353,26 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                         >
                             <li className="flex items-center gap-1">
                                 <i className="h-0.5 w-4 bg-chart-1" />
-                                Present
-                            </li>
+                                {translate("Present")}</li>
                             <li className="flex items-center gap-1">
                                 <i className="w-4 border-t border-dashed border-muted-foreground" />
-                                Expected
-                            </li>
+                                {translate("Expected")}</li>
                             <li className="flex items-center gap-1">
                                 <i className="size-2.5 rounded-sm bg-chart-3" />
-                                Late
-                            </li>
+                                {translate("Late")}</li>
                             <li className="flex items-center gap-1">
                                 <i className="size-2.5 rounded-sm bg-chart-5" />
-                                Absent
-                            </li>
+                                {translate("Absent")}</li>
                         </ul>
                         <TrendChart trend={w.trend} />
                         <ChartTable>
                             <thead>
                                 <tr>
-                                    <th>Day</th>
-                                    <th className="text-right">Expected</th>
-                                    <th className="text-right">Present</th>
-                                    <th className="text-right">Late</th>
-                                    <th className="text-right">Absent</th>
+                                    <th>{translate("Day")}</th>
+                                    <th className="text-right">{translate("Expected")}</th>
+                                    <th className="text-right">{translate("Present")}</th>
+                                    <th className="text-right">{translate("Late")}</th>
+                                    <th className="text-right">{translate("Absent")}</th>
                                     <th className="text-right">On leave</th>
                                 </tr>
                             </thead>
@@ -1422,7 +1413,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                 <Card
                     id="dash-late-title"
                     title="Today's attendance"
-                    aside={<CardLink href={links.time}>Attendance</CardLink>}
+                    aside={<CardLink href={links.time}>{translate("Attendance")}</CardLink>}
                 >
                     <p className="mb-2 text-sm text-muted-foreground">
                         {t.present} present of {expected} expected · approved
@@ -1504,7 +1495,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                                         {row.minutes} min late
                                                     </Badge>
                                                     <strong className="mt-1 block">
-                                                        In {row.in_at}
+                                                        {translate("In")} {row.in_at}
                                                     </strong>
                                                 </>
                                             ) : (
@@ -1569,9 +1560,9 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                     <ChartTable>
                         <thead>
                             <tr>
-                                <th>Month</th>
-                                <th className="text-right">Requests</th>
-                                <th className="text-right">Days</th>
+                                <th>{translate("Month")}</th>
+                                <th className="text-right">{translate("Requests")}</th>
+                                <th className="text-right">{translate("Days")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1603,7 +1594,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                 <Card
                     id="dash-out-title"
                     title="Who's out, next 14 days"
-                    aside={<CardLink href={links.leave}>Leave</CardLink>}
+                    aside={<CardLink href={links.leave}>{translate("Leave")}</CardLink>}
                 >
                     {w.leave_soon.length ? (
                         <ul className="divide-y">
@@ -1717,7 +1708,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                             {w.headcount.length > 8 && (
                                 <details>
                                     <summary className="cursor-pointer text-sm text-muted-foreground">
-                                        Show {w.headcount.length - 8} more
+                                        {translate("Show")} {w.headcount.length - 8} more
                                     </summary>
                                     <div className="mt-2 space-y-2">
                                         {w.headcount.slice(8).map(headRow)}
@@ -1735,7 +1726,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                     title="Claims filed"
                     aside={
                         links.claims ? (
-                            <CardLink href={links.claims}>Claims</CardLink>
+                            <CardLink href={links.claims}>{translate("Claims")}</CardLink>
                         ) : (
                             <small className="text-xs text-muted-foreground">
                                 {period[0].toUpperCase() + period.slice(1)}
@@ -1774,7 +1765,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                     ))}
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground">
-                                {plural(claimTotal, 'claim')} in the {period}.
+                                {plural(claimTotal, 'claim')}  {translate("in the")} {period}.
                                 {foreign
                                     ? ` Amounts add up peso claims only; ${foreign} in other currencies are counted, not added.`
                                     : ''}
@@ -1910,8 +1901,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                     title="Recently hired"
                     aside={
                         <CardLink href={links.employees}>
-                            All employees
-                        </CardLink>
+                            {translate("All employees")}</CardLink>
                     }
                 >
                     {w.hired.length ? (
@@ -2001,8 +1991,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                             href={links.ess}
                         >
                             <IdCard className="size-4" aria-hidden="true" />
-                            Self-Service
-                        </a>
+                            {translate("Self-Service")}</a>
                     )
                 }
             >
@@ -2044,7 +2033,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                             <>
                                 {m.present}{' '}
                                 <small className="text-sm font-normal text-muted-foreground">
-                                    of {m.scheduled} shifts
+                                    {translate("of")} {m.scheduled} shifts
                                 </small>
                             </>
                         }
@@ -2075,8 +2064,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                                 <>
                                     {num(p.leave_main.left)}{' '}
                                     <small className="text-sm font-normal text-muted-foreground">
-                                        of {num(p.leave_main.total)} days
-                                    </small>
+                                        {translate("of")} {num(p.leave_main.total)}  {translate("days")}</small>
                                 </>
                             }
                             note={
@@ -2150,7 +2138,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                 <Card
                     id="dash-balance-title"
                     title="Leave balances"
-                    aside={<CardLink href={links.balance}>Details</CardLink>}
+                    aside={<CardLink href={links.balance}>{translate("Details")}</CardLink>}
                 >
                     {p.balances.length ? (
                         <>
@@ -2185,7 +2173,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                 <Card
                     id="dash-shifts-title"
                     title="My next 7 days"
-                    aside={<CardLink href={links.schedule}>Schedule</CardLink>}
+                    aside={<CardLink href={links.schedule}>{translate("Schedule")}</CardLink>}
                 >
                     {p.shifts.length ? (
                         <ul className="divide-y">
@@ -2204,7 +2192,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                                     }
                                     title={
                                         s.work_date === props.todayDate
-                                            ? 'Today'
+                                            ? translate("Today")
                                             : date(s.work_date, {
                                                   weekday: 'long',
                                               })
@@ -2216,7 +2204,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                                                 <strong className="block">
                                                     {s.starts_at}
                                                 </strong>
-                                                to {s.ends_at}
+                                                {translate("to")} {s.ends_at}
                                             </>
                                         ) : (
                                             'Time not set'
@@ -2294,7 +2282,7 @@ export default function Dashboard(props: Props) {
     const { myDay } = props;
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={translate("Dashboard")} />
             {/* main's home dashboard markup (public/assets/css/dashboard.css) */}
             <div className="dash">
                 <section className="dash-hero" aria-labelledby="dash-hello">

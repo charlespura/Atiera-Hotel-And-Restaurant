@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -15,12 +16,12 @@ const base = '/hr2/learning/my-learning';
 function SessionRating({ session }: { session: Session }) {
     const form = useForm({ session_id: session.session_id, rating: '', feedback: '' });
     return <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true }); }}>
-        <label className="sr-only" htmlFor={'rating-' + session.session_id}>Rate {session.title}</label>
+        <label className="sr-only" htmlFor={'rating-' + session.session_id}>{translate("Rate")} {session.title}</label>
         <select id={'rating-' + session.session_id} required className="hr-input" value={form.data.rating} onChange={(event) => form.setData('rating', event.target.value)}>
             <option value="">Rate session</option>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 5 ? '★' : ''}</option>)}
         </select>
-        <input aria-label="Feedback" maxLength={1000} className="hr-input" placeholder="Feedback" value={form.data.feedback} onChange={(event) => form.setData('feedback', event.target.value)} />
-        <Button size="sm" disabled={form.processing}>Send</Button>
+        <input aria-label={translate("Feedback")} maxLength={1000} className="hr-input" placeholder={translate("Feedback")} value={form.data.feedback} onChange={(event) => form.setData('feedback', event.target.value)} />
+        <Button size="sm" disabled={form.processing}>{translate("Send")}</Button>
     </form>;
 }
 
@@ -28,7 +29,7 @@ export default function MyLearning(props: Props) {
     if (props.certificate) {
         const certificate = props.certificate;
         return <><Head title="Certificate of completion" /><div className="space-y-6 print:p-0">
-            <p className="print:hidden"><Link className="underline" href={base}>← My learning</Link> · <button className="underline" type="button" onClick={() => window.print()}>Print</button></p>
+            <p className="print:hidden"><Link className="underline" href={base}>← My learning</Link> · <button className="underline" type="button" onClick={() => window.print()}>{translate("Print")}</button></p>
             <article className="mx-auto max-w-3xl border-4 border-double p-10 text-center print:border-black">
                 <p className="text-sm uppercase tracking-[0.2em] text-blue-800">Certificate of completion</p>
                 <h1 className="mt-8 text-3xl font-semibold">{certificate.name}</h1><p className="mt-4">has successfully completed</p>
@@ -38,14 +39,14 @@ export default function MyLearning(props: Props) {
             </article>
         </div></>;
     }
-    return <><Head title="My learning" /><div className="space-y-6">
-        <header><PageTitle title="My learning" fallback /><p className="text-sm text-muted-foreground">Your courses, certificates and training sessions</p><Link className="text-sm underline" href="/hr2/learning/courses">Browse courses</Link></header>
+    return <><Head title={translate("My learning")} /><div className="space-y-6">
+        <header><PageTitle title={translate("My learning")} fallback /><p className="text-sm text-muted-foreground">Your courses, certificates and training sessions</p><Link className="text-sm underline" href="/hr2/learning/courses">Browse courses</Link></header>
         <FlashMessage />
         <div className="hr-split">
-            <Card><CardHeader><CardTitle>My courses</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="My courses" rows={props.enrollments} rowKey={(enrollment) => String(enrollment.enrollment_id)} empty="Nothing to show." columns={[
-    { label: 'Course', cell: (enrollment) => <><Link className="underline" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">Required</span>}</> },
-    { label: 'Status', cell: (enrollment) => enrollment.status },
-    { label: 'Score', cell: (enrollment) => enrollment.score === null ? '—' : enrollment.score + '%' },
+            <Card><CardHeader><CardTitle>My courses</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="My courses" rows={props.enrollments} rowKey={(enrollment) => String(enrollment.enrollment_id)} empty={translate("Nothing to show.")} columns={[
+    { label: 'Course', cell: (enrollment) => <><Link className="underline" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">{translate("Required")}</span>}</> },
+    { label: translate("Status"), cell: (enrollment) => enrollment.status },
+    { label: translate("Score"), cell: (enrollment) => enrollment.score === null ? '—' : enrollment.score + '%' },
     { label: 'Certificate', cell: (enrollment) => enrollment.certificate_no ? <Link className="underline" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—' },
 ]} />{props.enrollments.length === 0 && <p className="py-4 text-sm text-muted-foreground">You are not enrolled in any course. Browse Courses to start.</p>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>My training sessions</CardTitle></CardHeader><CardContent className="space-y-4">

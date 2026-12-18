@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
@@ -51,13 +52,13 @@ export default function NoShift(props: Props) {
 
         <Card><CardContent className="pt-6">
             <form method="get" action={base} className="flex flex-wrap items-end gap-3">
-                <label className="space-y-1 text-sm"><span>From</span><Input type="date" name="start_date" required defaultValue={start} /></label>
-                <label className="space-y-1 text-sm"><span>To</span><Input type="date" name="end_date" required defaultValue={end} /></label>
-                {allDepartments && <label className="space-y-1 text-sm"><span>Department</span><select name="department_id" defaultValue={department} className="block rounded border bg-background p-2">
-                    <option value="">All departments</option>{Object.entries(departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                <label className="space-y-1 text-sm"><span>{translate("From")}</span><Input type="date" name="start_date" required defaultValue={start} /></label>
+                <label className="space-y-1 text-sm"><span>{translate("To")}</span><Input type="date" name="end_date" required defaultValue={end} /></label>
+                {allDepartments && <label className="space-y-1 text-sm"><span>{translate("Department")}</span><select name="department_id" defaultValue={department} className="block rounded border bg-background p-2">
+                    <option value="">{translate("All departments")}</option>{Object.entries(departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select></label>}
-                <label className="space-y-1 text-sm"><span>Employee</span><EmployeePicker name="employee_id" defaultValue={employee} placeholder="All employees" options={employeeOptions.map((option) => ({ value: String(option.employee_id), label: `${option.full_name} · ${option.department_name ?? 'No department'}` }))} /></label>
-                <div className="flex gap-2"><Button type="submit">Show</Button><Button asChild variant="outline"><Link href={base}>This week</Link></Button></div>
+                <label className="space-y-1 text-sm"><span>{translate("Employee")}</span><EmployeePicker name="employee_id" defaultValue={employee} placeholder={translate("All employees")} options={employeeOptions.map((option) => ({ value: String(option.employee_id), label: `${option.full_name} · ${option.department_name ?? 'No department'}` }))} /></label>
+                <div className="flex gap-2"><Button type="submit">{translate("Show")}</Button><Button asChild variant="outline"><Link href={base}>This week</Link></Button></div>
             </form>
         </CardContent></Card>
 
@@ -68,16 +69,16 @@ export default function NoShift(props: Props) {
             </div>
             <div className="hr-split">
                 <Card><CardHeader><CardTitle>By employee <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">Assign shifts</Link></CardTitle></CardHeader>
-                    <CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="Records" rows={people} rowKey={(person) => String(person.employee_id)} empty="Nothing to show." columns={[
-    { label: 'Employee', cell: (person) => <><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</> },
-    { label: 'Department', cell: (person) => person.department_name ?? 'Unassigned' },
-    { label: 'Position', cell: (person) => person.position_title ?? '—' },
-    { label: 'Days', cell: (person) => person.missing.length },
+                    <CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Records")} rows={people} rowKey={(person) => String(person.employee_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Employee"), cell: (person) => <><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</> },
+    { label: translate("Department"), cell: (person) => person.department_name ?? 'Unassigned' },
+    { label: translate("Position"), cell: (person) => person.position_title ?? '—' },
+    { label: translate("Days"), cell: (person) => person.missing.length },
     { label: 'Dates without a schedule', cell: (person) => person.missing.map((date) => dateLabel(date)).join(', ') },
 ]} />{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">Everyone has a shift or a rest day on these dates.</p>}</div></CardContent>
                 </Card>
                 <Card><CardHeader><CardTitle>By date</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
-                    <thead><tr className="border-b"><th className="p-2">Date and who</th><th className="p-2 text-right">Employees</th></tr></thead>
+                    <thead><tr className="border-b"><th className="p-2">Date and who</th><th className="p-2 text-right">{translate("Employees")}</th></tr></thead>
                     <tbody>{Object.entries(byDate).map(([date, peopleForDate]) => <tr key={date} className="border-b">
                         <td className="p-2"><strong>{dateLabel(date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</strong><small className="block">{peopleForDate.map((person) => `${person.first_name} ${person.last_name}`).join(', ')}</small></td>
                         <td className="p-2 text-right">{peopleForDate.length}</td>

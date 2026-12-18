@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -233,8 +234,7 @@ export function ConfirmHost() {
                         className="ui-button ui-button-secondary"
                         onClick={() => set(null)}
                     >
-                        Cancel
-                    </button>
+                        {translate("Cancel")}</button>
                     <button
                         ref={acceptButton}
                         type="button"

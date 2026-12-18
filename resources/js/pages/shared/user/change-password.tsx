@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, KeyRound, LockKeyhole } from 'lucide-react';
@@ -34,7 +35,7 @@ function passwordStrength(password: string): {
     if (/[^A-Za-z0-9]/.test(password)) strength++;
     const percent = (strength / 6) * 100;
     if (strength <= 2) return { percent, label: 'Weak', tone: 'red' };
-    if (strength <= 4) return { percent, label: 'Medium', tone: 'yellow' };
+    if (strength <= 4) return { percent, label: translate("Medium"), tone: 'yellow' };
     return { percent, label: 'Strong', tone: 'green' };
 }
 
@@ -213,9 +214,9 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
 
     return (
         <>
-            <Head title="Change Password" />
+            <Head title={translate("Change Password")} />
             <div className="space-y-4">
-                <PageTitle title="Change Password" fallback />
+                <PageTitle title={translate("Change Password")} fallback />
                 {mustChange && (
                     <Notice tone="info">
                         <strong>Welcome!</strong> You signed in with a one-time
@@ -337,8 +338,7 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
                                 type="submit"
                                 disabled={form.processing || signOut}
                             >
-                                Change Password
-                            </Button>
+                                {translate("Change Password")}</Button>
                         </div>
                     </form>
                 </Panel>

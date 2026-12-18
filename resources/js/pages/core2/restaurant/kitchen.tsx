@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useEffect } from 'react';
@@ -55,7 +56,7 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <PageTitle title="Kitchen display" fallback />
                     <select
-                        aria-label="Outlet"
+                        aria-label={translate("Outlet")}
                         className="hr-input h-9"
                         value={outletId}
                         onChange={(e) => router.get(base, e.target.value ? { outlet: e.target.value } : {})}

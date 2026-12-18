@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -171,7 +172,7 @@ export default function PayrollRates({
                                     ),
                                 },
                                 {
-                                    label: 'Value',
+                                    label: translate("Value"),
                                     cell: (s) =>
                                         canEdit ? (
                                             <Input
@@ -242,7 +243,7 @@ export default function PayrollRates({
                                     Pag-IBIG
                                 </dt>
                                 <dd>{money(statutory.pagibig)}</dd>
-                                <dt className="text-muted-foreground">Tax</dt>
+                                <dt className="text-muted-foreground">{translate("Tax")}</dt>
                                 <dd>{money(tax)}</dd>
                             </dl>
                             <p className="text-sm text-muted-foreground">

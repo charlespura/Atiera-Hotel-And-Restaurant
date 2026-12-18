@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -65,7 +66,7 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
 
     const textFields = [
         { field: 'counterparty', label: 'Party or agency', max: 200 },
-        { field: 'reference_no', label: 'Reference number', max: 100 },
+        { field: 'reference_no', label: translate("Reference number"), max: 100 },
         { field: 'next_action', label: 'Next action', max: 255 },
     ] as const;
     const dateFields = [
@@ -75,20 +76,20 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
     ] as const;
     const listFields = [
         { field: 'supplier_id', label: 'LOG1 supplier', empty: 'No supplier', choices: options?.suppliers },
-        { field: 'department_id', label: 'Department', empty: 'Company-wide', choices: options?.departments },
-        { field: 'document_id', label: 'Linked record', empty: 'No linked record', choices: options?.documents },
+        { field: 'department_id', label: translate("Department"), empty: 'Company-wide', choices: options?.departments },
+        { field: 'document_id', label: translate("Linked record"), empty: 'No linked record', choices: options?.documents },
     ] as const;
 
     return <Card>
         <CardHeader><CardTitle>{editing ? 'Edit legal item' : 'Add a contract, permit, or case'}</CardTitle></CardHeader>
         <CardContent>
             <form onSubmit={submit} className="space-y-3">
-                <Field label={<>Type{canManageTypes && <> · <a className={link} href="/adm/administrative/legal-types">Manage types</a></>}</>} error={form.errors.type}>
+                <Field label={<>{translate("Type")}{canManageTypes && <> · <a className={link} href="/adm/administrative/legal-types">{translate("Manage types")}</a></>}</>} error={form.errors.type}>
                     <select className={control} required value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                         {formTypes.map((type) => <option key={type}>{type}</option>)}
                     </select>
                 </Field>
-                <Field label="Title" error={form.errors.title}>
+                <Field label={translate("Title")} error={form.errors.title}>
                     <Input required maxLength={200} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
                 </Field>
                 {listFields.map(({ field, label, empty, choices }) => <Field key={field} label={label} error={form.errors[field]}>
@@ -111,7 +112,7 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
                 </Field>}
                 <div className="flex items-center gap-3">
                     <Button disabled={form.processing}>Save legal item</Button>
-                    {editing && <Link className={link + ' text-sm'} href={pageUrl({ id: editing.matter_id })}>Cancel edit</Link>}
+                    {editing && <Link className={link + ' text-sm'} href={pageUrl({ id: editing.matter_id })}>{translate("Cancel edit")}</Link>}
                 </div>
             </form>
         </CardContent>
@@ -149,7 +150,7 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
                             <dt className="font-medium">{label}</dt><dd>{value}</dd>
                         </div>)}
                         {matter.document_id && matter.document_title && <>
-                            <dt className="font-medium">Linked record</dt>
+                            <dt className="font-medium">{translate("Linked record")}</dt>
                             <dd><a className={link} href={'/adm/administrative/records.php?id=' + encodeURIComponent(matter.document_id)}>{matter.document_title}</a></dd>
                         </>}
                     </dl>
@@ -157,7 +158,7 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
                         <Link className={link + ' text-sm'} href={pageUrl({ edit: matter.matter_id })}>Edit legal item</Link>
                         <Button type="button" variant="outline" onClick={() => router.post(action + '/status', {
                             status: matter.status === 'Open' ? 'Closed' : 'Open',
-                        }, { preserveScroll: true })}>{matter.status === 'Open' ? 'Mark closed' : 'Reopen'}</Button>
+                        }, { preserveScroll: true })}>{matter.status === 'Open' ? 'Mark closed' : translate("Reopen")}</Button>
                     </div>}
                 </CardContent>
             </Card>
@@ -165,7 +166,7 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
                 <CardHeader><CardTitle>Notes and updates</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     {canManage && <form onSubmit={addNote} className="space-y-3">
-                        <Field label="Add a note" error={form.errors.note}>
+                        <Field label={translate("Add a note")} error={form.errors.note}>
                             <textarea required className={control} rows={2} maxLength={5000} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
                         </Field>
                         <Button disabled={form.processing}>Add note</Button>
@@ -188,18 +189,18 @@ export default function Legal(props: Props) {
     const filter = (kind: string, closed: boolean) => pageUrl({ type: kind, closed: closed ? '1' : '0' });
 
     return <>
-        <Head title={view?.title ?? 'Legal'} />
+        <Head title={view?.title ?? translate("Legal")} />
         <div className="space-y-5">
-            <PageTitle title="Legal" fallback />
+            <PageTitle title={translate("Legal")} fallback />
             <FlashMessage />
             {view ? <Detail key={view.matter_id} matter={view} canManage={canManage} notes={notes} /> :
                 <div className={canManage ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                     <Card>
-                        <CardHeader><CardTitle>Legal items</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{translate("Legal items")}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
                             <nav aria-label="Filter legal items" className="hr-pills">
                                 {['', ...types].map((kind) => <Link key={kind} href={filter(kind, showClosed)} preserveScroll aria-current={type === kind ? 'page' : undefined}
-                                    className={type === kind ? 'hr-pill is-active' : 'hr-pill'}>{kind || 'All'}</Link>)}
+                                    className={type === kind ? 'hr-pill is-active' : 'hr-pill'}>{kind || translate("All")}</Link>)}
                                 <Link href={filter(type, !showClosed)} preserveScroll className={showClosed ? 'hr-pill is-active' : 'hr-pill'}>Show closed</Link>
                             </nav>
                             {items.length === 0 && <p className="text-sm text-muted-foreground">No matching legal items.</p>}

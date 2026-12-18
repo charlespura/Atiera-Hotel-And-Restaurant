@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import { useRef, useState } from "react";
@@ -120,12 +121,10 @@ function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
                     <DialogTitle>See your workspace in action</DialogTitle>
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground">
-                    A narrated walkthrough of the actual system · Names masked ·
-                    Forms shown without submitting
-                </p>
+                    {translate("A narrated walkthrough of the actual system · Names masked · Forms shown without submitting")}</p>
                 <div
                     role="group"
-                    aria-label="Choose demonstration"
+                    aria-label={translate("Choose demonstration")}
                     className="flex flex-wrap gap-2"
                 >
                     {demos.map((d) => (
@@ -155,12 +154,12 @@ function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
                             kind="captions"
                             src={demo.track}
                             srcLang="en"
-                            label="English"
+                            label={translate("English")}
                             default
                         />
                     )}
-                    Your browser does not support this video.{" "}
-                    <a href={demo.source}>Download the demonstration</a>.
+                    {translate("Your browser does not support this video.")}{" "}
+                    <a href={demo.source}>{translate("Download the demonstration")}</a>.
                 </video>
                 <nav
                     aria-label={`${demo.label} chapters`}
@@ -189,8 +188,7 @@ function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
                 </nav>
                 <details className="text-sm">
                     <summary className="cursor-pointer font-medium">
-                        Read the transcript
-                    </summary>
+                        {translate("Read the transcript")}</summary>
                     {demo.chapters.map((c) => (
                         <div key={c.start} className="mt-2">
                             <h3 className="font-semibold">{c.chapter}</h3>
@@ -209,9 +207,9 @@ export default function Help(props: Props) {
     const [demoOpen, setDemoOpen] = useState(false);
     return (
         <>
-            <Head title="System Help" />
+            <Head title={translate("System Help")} />
             <div className="space-y-4">
-                <PageTitle title="System Help" fallback />
+                <PageTitle title={translate("System Help")} fallback />
                 <Panel title="How to do your work: step by step">
                     <p className="mb-4 text-sm text-muted-foreground">
                         Click a task to see the steps. You only see the tasks
@@ -285,8 +283,7 @@ export default function Help(props: Props) {
                         >
                             ▶ Watch the HR3 walkthrough{" "}
                             <span className="text-xs text-muted-foreground">
-                                With narration
-                            </span>
+                                {translate("With narration")}</span>
                         </Button>
                     </Panel>
                 )}

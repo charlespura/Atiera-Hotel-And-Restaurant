@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { router, usePage } from "@inertiajs/react";
 import {
     Bell,
@@ -116,7 +117,7 @@ export function NotificationBell() {
                     aria-label={
                         unread
                             ? `Notifications, ${unread} unread`
-                            : "Notifications"
+                            : translate("Notifications")
                     }
                 >
                     <span className="notification-bell-glyph" aria-hidden>
@@ -134,7 +135,7 @@ export function NotificationBell() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[22rem] overflow-hidden rounded-2xl border-[var(--border)] bg-[var(--surface)] p-0 shadow-xl">
                 <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-                    <strong className="text-sm text-[var(--text)]">Notifications</strong>
+                    <strong className="text-sm text-[var(--text)]">{translate("Notifications")}</strong>
                     {unread > 0 && (
                         <button
                             type="button"
@@ -146,8 +147,7 @@ export function NotificationBell() {
                                 void load();
                             }}
                         >
-                            Mark all as read
-                        </button>
+                            {translate("Mark all as read")}</button>
                     )}
                 </div>
                 <ul className="max-h-96 overflow-auto">
@@ -326,8 +326,8 @@ export function HelpLink() {
         <a
             href="/shared/help"
             className={iconButton}
-            aria-label="System Help"
-            title="System Help"
+            aria-label={translate("System Help")}
+            title={translate("System Help")}
             onClick={(e) => {
                 e.preventDefault();
                 router.visit("/shared/help");

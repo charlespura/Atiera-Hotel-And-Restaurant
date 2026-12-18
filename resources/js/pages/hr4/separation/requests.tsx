@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
@@ -119,8 +120,7 @@ function Certificate({ props }: { props: Props }) {
                     variant="outline"
                     onClick={() => window.print()}
                 >
-                    Print
-                </Button>
+                    {translate("Print")}</Button>
             </p>
             <article className="mx-auto max-w-2xl space-y-4 rounded-lg border bg-white p-10 leading-7 text-black">
                 <p className="flex flex-col items-center text-center">
@@ -134,9 +134,9 @@ function Certificate({ props }: { props: Props }) {
                     This is to certify that{" "}
                     <strong>{employee.full_name}</strong> was employed by ATIERA
                     Hotel &amp; Restaurant as{" "}
-                    <strong>{employee.position_title}</strong> in the{" "}
+                    <strong>{employee.position_title}</strong>  {translate("in the")}{" "}
                     {employee.department_name} department from{" "}
-                    <strong>{coe.hired}</strong> to{" "}
+                    <strong>{coe.hired}</strong>  {translate("to")}{" "}
                     <strong>{coe.last_day}</strong>.
                 </p>
                 <p>
@@ -183,9 +183,9 @@ function Clearance({ props }: { props: Props }) {
         };
     }
     return (
-        <Panel title="Clearance">
+        <Panel title={translate("Clearance")}>
             <DataTable
-                label="Clearance"
+                label={translate("Clearance")}
                 rows={items}
                 rowKey={(item) => item.area}
                 empty="No clearance items."
@@ -226,7 +226,7 @@ function Clearance({ props }: { props: Props }) {
                         ),
                     },
                     {
-                        label: "Status",
+                        label: translate("Status"),
                         cell: (item) => <StatusBadge status={item.status} />,
                     },
                     {
@@ -260,7 +260,7 @@ function Clearance({ props }: { props: Props }) {
                                 >
                                     <Input
                                         name="remarks"
-                                        placeholder="Remarks"
+                                        placeholder={translate("Remarks")}
                                         maxLength={500}
                                         aria-label={`${item.area} remarks`}
                                     />
@@ -269,8 +269,7 @@ function Clearance({ props }: { props: Props }) {
                                         size="sm"
                                         disabled={form.processing}
                                     >
-                                        Clear
-                                    </Button>
+                                        {translate("Clear")}</Button>
                                 </form>
                             ) : null,
                     },
@@ -341,7 +340,7 @@ function ExitInterviewForm({ props }: { props: Props }) {
                     />
                     Would return / recommend ATIERA
                 </label>
-                <Field label="Comments">
+                <Field label={translate("Comments")}>
                     <textarea
                         className="hr-input min-h-16 w-full"
                         rows={2}
@@ -356,7 +355,7 @@ function ExitInterviewForm({ props }: { props: Props }) {
                     variant="secondary"
                     disabled={form.processing}
                 >
-                    {exit ? "Update" : "Save"} exit interview
+                    {exit ? "Update" : translate("Save")} exit interview
                 </Button>
             </form>
         </Panel>
@@ -415,7 +414,7 @@ function FinalPayPanel({ props }: { props: Props }) {
         ]);
     }
     items.push([
-        <strong key="t">Total</strong>,
+        <strong key="t">{translate("Total")}</strong>,
         <strong key="v">{money(finalPay.total)}</strong>,
     ]);
     return (
@@ -596,8 +595,7 @@ function Detail({ props }: { props: Props }) {
                                         variant="destructive"
                                         disabled={decide.processing}
                                     >
-                                        Reject
-                                    </Button>
+                                        {translate("Reject")}</Button>
                                 </form>
                             </div>
                         )}
@@ -633,22 +631,20 @@ function NewSeparation({ props }: { props: Props }) {
     return (
         <Panel title="Record a separation">
             <form onSubmit={submit} className="space-y-3">
-                <Field label="Employee">
+                <Field label={translate("Employee")}>
                     <EmployeePicker required options={props.employees ?? []} value={form.data.employee_id} onChange={(id) => form.setData("employee_id", id)} />
                 </Field>
                 <Field
                     label={
                         <>
-                            Type
-                            {props.canManageTypes && (
+                            {translate("Type")}{props.canManageTypes && (
                                 <>
                                     {" · "}
                                     <Link
                                         className={linkClass}
                                         href="/hr4/separation/types"
                                     >
-                                        Manage types
-                                    </Link>
+                                        {translate("Manage types")}</Link>
                                 </>
                             )}
                         </>
@@ -671,7 +667,7 @@ function NewSeparation({ props }: { props: Props }) {
                         }
                     />
                 </Field>
-                <Field label="Reason">
+                <Field label={translate("Reason")}>
                     <textarea
                         className="hr-input min-h-20 w-full"
                         rows={3}
@@ -681,8 +677,7 @@ function NewSeparation({ props }: { props: Props }) {
                     />
                 </Field>
                 <Button type="submit" disabled={form.processing}>
-                    Save
-                </Button>
+                    {translate("Save")}</Button>
             </form>
             <p className="text-sm text-muted-foreground">
                 Employees file their own resignation in Self-Service.
@@ -701,19 +696,19 @@ function List({ props }: { props: Props }) {
                     : ""
             }
         >
-            <Panel title="Separations">
+            <Panel title={translate("Separations")}>
                 <p className="text-sm text-muted-foreground">
                     Resignation → approval → clearance → final pay → account
                     closed
                 </p>
                 <DataTable
-                    label="Separations"
+                    label={translate("Separations")}
                     rows={props.list}
                     rowKey={(s) => s.separation_id}
                     empty="No separations."
                     columns={[
                         {
-                            label: "Employee",
+                            label: translate("Employee"),
                             cell: (s) => (
                                 <>
                                     {s.name}
@@ -724,17 +719,17 @@ function List({ props }: { props: Props }) {
                                 </>
                             ),
                         },
-                        { label: "Type", cell: (s) => s.type },
+                        { label: translate("Type"), cell: (s) => s.type },
                         { label: "Last day", cell: (s) => date(s.last_day) },
                         {
-                            label: "Clearance",
+                            label: translate("Clearance"),
                             cell: (s) =>
                                 ["Clearance", "Completed"].includes(s.status)
                                     ? `${Number(s.cleared)}/${count}`
                                     : "—",
                         },
                         {
-                            label: "Status",
+                            label: translate("Status"),
                             cell: (s) => <StatusBadge status={s.status} />,
                         },
                         {
@@ -744,8 +739,7 @@ function List({ props }: { props: Props }) {
                                     className={linkClass}
                                     href={detailHref(s.separation_id)}
                                 >
-                                    Open
-                                </Link>
+                                    {translate("Open")}</Link>
                             ),
                         },
                     ]}

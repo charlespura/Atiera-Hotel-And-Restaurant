@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -41,7 +42,7 @@ function Scorecard({ interview, choices, recommendations }: { interview: PanelIn
 
     if (interview.submitted_at) {
         return <div className="mt-3 space-y-1 text-sm">
-            <p><strong>{interview.score}/5</strong> <Badge variant="secondary">{interview.recommendation}</Badge> <span className="text-xs text-muted-foreground">Submitted {dateLabel(interview.submitted_at)}</span></p>
+            <p><strong>{interview.score}/5</strong> <Badge variant="secondary">{interview.recommendation}</Badge> <span className="text-xs text-muted-foreground">{translate("Submitted")} {dateLabel(interview.submitted_at)}</span></p>
             {interview.comments && <p className="whitespace-pre-wrap text-muted-foreground">{interview.comments}</p>}
         </div>;
     }
@@ -49,18 +50,18 @@ function Scorecard({ interview, choices, recommendations }: { interview: PanelIn
 
     return <form className="mt-4 space-y-3 border-t pt-4" onSubmit={submit}>
         <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium"><span>Score</span>
+            <label className="grid gap-1.5 text-sm font-medium"><span>{translate("Score")}</span>
                 <select className="hr-input h-9" required value={form.data.score} onChange={(event) => form.setData('score', event.target.value)}>
                     <option value="">Choose a score</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
                 </select><InputError message={form.errors.score} />
             </label>
-            <label className="grid gap-1.5 text-sm font-medium"><span>Recommendation</span>
+            <label className="grid gap-1.5 text-sm font-medium"><span>{translate("Recommendation")}</span>
                 <select className="hr-input h-9" required value={form.data.recommendation} onChange={(event) => form.setData('recommendation', event.target.value)}>
                     <option value="">Choose a recommendation</option>{recommendations.map((item) => <option key={item}>{item}</option>)}
                 </select><InputError message={form.errors.recommendation} />
             </label>
         </div>
-        <label className="grid gap-1.5 text-sm font-medium"><span>Comments</span>
+        <label className="grid gap-1.5 text-sm font-medium"><span>{translate("Comments")}</span>
             <textarea className="hr-input min-h-20 w-full font-normal" maxLength={2000} value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} />
             <InputError message={form.errors.comments} />
         </label>
@@ -87,12 +88,12 @@ function Schedule({ rows }: { rows: ScheduledInterview[] }) {
         <CardHeader><CardTitle>Interview schedule</CardTitle><p>Last 30 days and upcoming</p></CardHeader>
         <CardContent>
             <DataTable label="Interview schedule" rows={rows} rowKey={(row) => row.interview_id} empty="No interviews in this period." columns={[
-                { label: 'When', cell: (row) => dateLabel(row.scheduled_at), sort: (row) => row.scheduled_at },
-                { label: 'Applicant', cell: (row) => <Link className="hr-link" href={'/hr1/applicants/application?id=' + encodeURIComponent(row.application_id)}>{row.applicant}</Link> },
-                { label: 'Job', cell: (row) => <>{row.title}<span className="block text-xs text-muted-foreground">{row.department_name ?? '—'}</span></> },
+                { label: translate("When"), cell: (row) => dateLabel(row.scheduled_at), sort: (row) => row.scheduled_at },
+                { label: translate("Applicant"), cell: (row) => <Link className="hr-link" href={'/hr1/applicants/application?id=' + encodeURIComponent(row.application_id)}>{row.applicant}</Link> },
+                { label: translate("Job"), cell: (row) => <>{row.title}<span className="block text-xs text-muted-foreground">{row.department_name ?? '—'}</span></> },
                 { label: 'Round', cell: (row) => `${row.round} · ${row.mode}` },
                 { label: 'Scores', cell: (row) => `${row.scored}/${row.panel_size}${row.avg_score ? ` · avg ${row.avg_score}` : ''}` },
-                { label: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+                { label: translate("Status"), cell: (row) => <StatusBadge status={row.status} /> },
             ]} />
         </CardContent>
     </Card>;
@@ -100,9 +101,9 @@ function Schedule({ rows }: { rows: ScheduledInterview[] }) {
 
 export default function Interviews(props: Props) {
     return <>
-        <Head title="Interviews" />
+        <Head title={translate("Interviews")} />
         <div className="space-y-4">
-            <header><PageTitle title="Interviews" fallback /></header>
+            <header><PageTitle title={translate("Interviews")} fallback /></header>
             <FlashMessage />
             {props.canScore && <MyPanels props={props} />}
             {props.canSchedule && <Schedule rows={props.scheduled} />}

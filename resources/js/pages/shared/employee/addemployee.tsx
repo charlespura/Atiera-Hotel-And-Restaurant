@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import { useEffect } from "react";
@@ -89,7 +90,7 @@ export default function AddEmployee(props: Props) {
     );
     return (
         <>
-            <Head title="Add employee" />
+            <Head title={translate("Add employee")} />
             <div className="space-y-4">
                 <p>
                     <Link
@@ -99,7 +100,7 @@ export default function AddEmployee(props: Props) {
                         ← All employees
                     </Link>
                 </p>
-                <PageTitle title="Add employee" fallback />
+                <PageTitle title={translate("Add employee")} fallback />
                 <FlashMessage />
                 {props.formErrors.length > 0 && (
                     <Notice tone="danger">
@@ -111,7 +112,7 @@ export default function AddEmployee(props: Props) {
                     </Notice>
                 )}
                 <form onSubmit={submit} className="space-y-4">
-                    <Panel title="Personal information">
+                    <Panel title={translate("Personal information")}>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {text(
                                 "employee_code",
@@ -136,7 +137,7 @@ export default function AddEmployee(props: Props) {
                                 { maxLength: 50 },
                             )}
                             {text("dob", "Date of birth", "date")}
-                            <Field label="Gender">
+                            <Field label={translate("Gender")}>
                                 <Select
                                     blank="Select Gender"
                                     options={["Male", "Female", "Other"]}
@@ -167,7 +168,7 @@ export default function AddEmployee(props: Props) {
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {text("hire_date", "Hire date", "date", true)}
                             {text("end_date", "End date", "date")}
-                            <Field label="Department">
+                            <Field label={translate("Department")}>
                                 <Select
                                     required
                                     blank="Select Department"
@@ -185,11 +186,11 @@ export default function AddEmployee(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Position">
+                            <Field label={translate("Position")}>
                                 <Select
                                     required
                                     disabled={!form.data.department_id}
-                                    blank={!form.data.department_id ? "Select department first" : positions.length ? "Select position" : "No positions available"}
+                                    blank={!form.data.department_id ? "Select department first" : positions.length ? translate("Select position") : "No positions available"}
                                     options={positions.map((p) => ({
                                         value: p.position_id,
                                         label: p.title,
@@ -211,8 +212,7 @@ export default function AddEmployee(props: Props) {
                                             className={linkClass}
                                             href="/shared/employee/contract-type"
                                         >
-                                            Manage types
-                                        </Link>
+                                            {translate("Manage types")}</Link>
                                     </>
                                 }
                             >
@@ -231,7 +231,7 @@ export default function AddEmployee(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Status">
+                            <Field label={translate("Status")}>
                                 <Select
                                     required
                                     blank="Select Status"
@@ -247,7 +247,7 @@ export default function AddEmployee(props: Props) {
                             </Field>
                         </div>
                     </Panel>
-                    <Panel title="Compensation">
+                    <Panel title={translate("Compensation")}>
                         <div className="grid gap-3 sm:grid-cols-2">
                             {text(
                                 "salary_currency",
@@ -289,7 +289,7 @@ export default function AddEmployee(props: Props) {
                             </span>
                         </label>
                     )}
-                    <Button disabled={form.processing}>Add employee</Button>
+                    <Button disabled={form.processing}>{translate("Add employee")}</Button>
                 </form>
             </div>
         </>

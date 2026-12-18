@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -90,7 +91,7 @@ function SlotPhotos({
                                             Show first
                                         </Button>
                                     )}
-                                    <RowAction kind="delete" label="Remove" onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)} />
+                                    <RowAction kind="delete" label={translate("Remove")} onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)} />
                                 </div>
                             </div>
                         </div>
@@ -123,8 +124,7 @@ function SlotPhotos({
                             />
                         </Field>
                         <Button type="submit" variant="secondary" disabled={form.processing}>
-                            Upload
-                        </Button>
+                            {translate("Upload")}</Button>
                     </form>
                 )}
             </CardContent>
@@ -146,7 +146,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
 
     return (
         <AppLayout>
-            <Head title="Website" />
+            <Head title={translate("Website")} />
             <div className="space-y-4">
                 {info.sample && (
                     <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -216,15 +216,15 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                 </span>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Restaurants on the website" rows={outlets} rowKey={(o) => String(o.name)} empty="Nothing to show." columns={[
-    { label: 'Outlet', cell: (o) => o.name },
+                                <DataTable label="Restaurants on the website" rows={outlets} rowKey={(o) => String(o.name)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Outlet"), cell: (o) => o.name },
     { label: 'On the website', cell: (o) => <><Badge variant={o.show_online ? 'default' : 'outline'}>
-                                                            {o.show_online ? 'Yes' : 'No'}
+                                                            {o.show_online ? translate("Yes") : translate("No")}
                                                         </Badge></> },
     { label: 'Table requests', cell: (o) => <><Badge variant={o.takes_bookings ? 'default' : 'outline'}>
-                                                            {o.takes_bookings ? 'Yes' : 'No'}
+                                                            {o.takes_bookings ? translate("Yes") : translate("No")}
                                                         </Badge></> },
-    { label: 'Hours', cell: (o) => o.opens_at && o.closes_at
+    { label: translate("Hours"), cell: (o) => o.opens_at && o.closes_at
                                                             ? `${o.opens_at.slice(0, 5)} – ${o.closes_at.slice(0, 5)}`
                                                             : '—' },
 ]} />
@@ -278,7 +278,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                         onChange={(e) => form.setData('events_text', e.target.value)}
                                     />
                                 </Field>
-                                <Field label="Address" error={form.errors.address}>
+                                <Field label={translate("Address")} error={form.errors.address}>
                                     <Input
                                         required
                                         maxLength={200}
@@ -287,7 +287,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                     />
                                 </Field>
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Phone" error={form.errors.phone}>
+                                    <Field label={translate("Phone")} error={form.errors.phone}>
                                         <Input
                                             required
                                             maxLength={40}
@@ -295,7 +295,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                             onChange={(e) => form.setData('phone', e.target.value)}
                                         />
                                     </Field>
-                                    <Field label="Email" error={form.errors.email}>
+                                    <Field label={translate("Email")} error={form.errors.email}>
                                         <Input
                                             type="email"
                                             maxLength={128}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, FormModal, DataTable, RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
@@ -147,7 +148,7 @@ function HolidayForm({
                     </label>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <label className="space-y-1 text-sm">
-                            <span>Date</span>
+                            <span>{translate("Date")}</span>
                             <Input
                                 type="date"
                                 required
@@ -164,8 +165,7 @@ function HolidayForm({
                                     className="underline"
                                     href={`${base}?tab=types`}
                                 >
-                                    Manage types
-                                </Link>
+                                    {translate("Manage types")}</Link>
                             </span>
                             <select
                                 className={control}
@@ -178,7 +178,7 @@ function HolidayForm({
                                     )
                                 }
                             >
-                                <option value="">Select type…</option>
+                                <option value="">{translate("Select type…")}</option>
                                 {types.map((type) => (
                                     <option
                                         key={type.holiday_type_id}
@@ -191,7 +191,7 @@ function HolidayForm({
                         </label>
                     </div>
                     <label className="block space-y-1 text-sm">
-                        <span>Status</span>
+                        <span>{translate("Status")}</span>
                         <select
                             className={control}
                             value={form.data.status}
@@ -199,12 +199,12 @@ function HolidayForm({
                                 form.setData('status', e.target.value)
                             }
                         >
-                            <option>Active</option>
-                            <option>Inactive</option>
+                            <option>{translate("Active")}</option>
+                            <option>{translate("Inactive")}</option>
                         </select>
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Description</span>
+                        <span>{translate("Description")}</span>
                         <textarea
                             className={control}
                             rows={2}
@@ -243,8 +243,7 @@ function HolidayForm({
                             className="text-sm underline"
                             href={`${base}?year=${year}`}
                         >
-                            Cancel
-                        </Link>
+                            {translate("Cancel")}</Link>
                     </div>
                 </form>
             </CardContent>
@@ -286,7 +285,7 @@ function TypeForm({
                     }}
                 >
                     <label className="block space-y-1 text-sm">
-                        <span>Type name</span>
+                        <span>{translate("Type name")}</span>
                         <Input
                             required
                             maxLength={100}
@@ -323,7 +322,7 @@ function TypeForm({
                         />
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Description</span>
+                        <span>{translate("Description")}</span>
                         <textarea
                             className={control}
                             rows={2}
@@ -364,8 +363,7 @@ function TypeForm({
                             className="text-sm underline"
                             href={`${base}?tab=types`}
                         >
-                            Cancel
-                        </Link>
+                            {translate("Cancel")}</Link>
                     </div>
                 </form>
             </CardContent>
@@ -402,7 +400,7 @@ function HolidayFilters({
             }}
         >
             <label className="space-y-1 text-sm">
-                <span>Year</span>
+                <span>{translate("Year")}</span>
                 <select
                     className={control}
                     value={filters.data.year}
@@ -414,7 +412,7 @@ function HolidayFilters({
                 </select>
             </label>
             <label className="space-y-1 text-sm">
-                <span>Month</span>
+                <span>{translate("Month")}</span>
                 <select
                     className={control}
                     value={filters.data.month}
@@ -431,8 +429,7 @@ function HolidayFilters({
                 </select>
             </label>
             <Button variant="outline" disabled={filters.processing}>
-                View
-            </Button>
+                {translate("View")}</Button>
         </form>
     );
 }
@@ -452,11 +449,11 @@ export default function Holidays(props: Props) {
     } = props;
     return (
         <>
-            <Head title="Holidays" />
+            <Head title={translate("Holidays")} />
             <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <PageTitle title="Holidays" fallback />
+                        <PageTitle title={translate("Holidays")} fallback />
                         <p className="text-sm text-muted-foreground">
                             Holiday dates and the types used by payroll.
                         </p>
@@ -490,8 +487,7 @@ export default function Holidays(props: Props) {
                                 {label === 'Next holiday' && next && (
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         {next.holiday_name} · in {next.days}{' '}
-                                        day(s)
-                                    </p>
+                                        {translate("day(s)")}</p>
                                 )}
                             </CardContent>
                         </Card>
@@ -568,8 +564,8 @@ export default function Holidays(props: Props) {
                                     )}
                                 </div>
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable label="Records" rows={holidays} rowKey={(h) => String(h.holiday_id)} empty="Nothing to show." columns={[
-    { label: 'Holiday', cell: (h) => <>{canEdit ? (
+                                    <DataTable label={translate("Records")} rows={holidays} rowKey={(h) => String(h.holiday_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Holiday"), cell: (h) => <>{canEdit ? (
                                                             <Link
                                                                 className="font-medium underline"
                                                                 href={`${base}?year=${year}&edit=${h.holiday_id}`}
@@ -586,7 +582,7 @@ export default function Holidays(props: Props) {
                                                                 {h.description}
                                                             </p>
                                                         )}</> },
-    { label: 'Date', cell: (h) => <>{date(h.holiday_date)}
+    { label: translate("Date"), cell: (h) => <>{date(h.holiday_date)}
                                                         <p className="text-xs text-muted-foreground">
                                                             {new Date(
                                                                 `${h.holiday_date}T00:00:00`,
@@ -598,7 +594,7 @@ export default function Holidays(props: Props) {
                                                                 },
                                                             )}
                                                         </p></> },
-    { label: 'Type', cell: (h) => <><Swatch
+    { label: translate("Type"), cell: (h) => <><Swatch
                                                             color={h.color_code}
                                                         />
                                                         {h.type_name}</> },
@@ -612,15 +608,15 @@ export default function Holidays(props: Props) {
                                                         )
                                                             ? 'Every year'
                                                             : 'This year' },
-    { label: 'Status', cell: (h) => h.status },
-    ...(canEdit ? [{ label: 'Actions', cell: (h: (typeof holidays)[number]) => <><Action
+    { label: translate("Status"), cell: (h) => h.status },
+    ...(canEdit ? [{ label: translate("Actions"), cell: (h: (typeof holidays)[number]) => <><Action
                                                                 destructive
                                                                 data={{
                                                                     action: 'delete_holiday',
                                                                     holiday_id:
                                                                         h.holiday_id,
                                                                 }}
-                                                                label="Delete"
+                                                                label={translate("Delete")}
                                                                 confirm={`Delete ${h.holiday_name} on ${date(h.holiday_date)}? Payroll no longer pays it as a holiday.`}
                                                             /></> }] : []),
 ]} />
@@ -637,8 +633,8 @@ export default function Holidays(props: Props) {
                             </>
                         ) : (
                             <div className="ui-table-scroll overflow-x-auto">
-                                <DataTable label="Records" rows={types} rowKey={(t) => String(t.holiday_type_id)} empty="Nothing to show." columns={[
-    { label: 'Type', cell: (t) => <><Swatch
+                                <DataTable label={translate("Records")} rows={types} rowKey={(t) => String(t.holiday_type_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Type"), cell: (t) => <><Swatch
                                                         color={t.color_code}
                                                     />
                                                     {canEdit ? (
@@ -660,11 +656,11 @@ export default function Holidays(props: Props) {
                                                     )}</> },
     { label: 'Pay rule', cell: (t) => payRules[t.pay_rule] ??
                                                         t.pay_rule },
-    { label: 'Paid', cell: (t) => Number(t.is_paid)
+    { label: translate("Paid"), cell: (t) => Number(t.is_paid)
                                                         ? 'Paid'
                                                         : 'Unpaid' },
-    { label: 'Holidays', cell: (t) => t.used },
-    ...(canEdit ? [{ label: 'Actions', cell: (t: (typeof types)[number]) => Number(t.used) ===
+    { label: translate("Holidays"), cell: (t) => t.used },
+    ...(canEdit ? [{ label: translate("Actions"), cell: (t: (typeof types)[number]) => Number(t.used) ===
                                                             0 && (
                                                             <Action
                                                                 destructive
@@ -673,7 +669,7 @@ export default function Holidays(props: Props) {
                                                                     type_id:
                                                                         t.holiday_type_id,
                                                                 }}
-                                                                label="Delete"
+                                                                label={translate("Delete")}
                                                                 confirm={`Delete ${t.type_name}?`}
                                                             />
                                                         ) }] : []),

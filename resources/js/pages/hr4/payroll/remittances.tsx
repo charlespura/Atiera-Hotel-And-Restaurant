@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -79,8 +80,8 @@ const amount = (key: string, label: string, strong = false): Column => ({
 /** The columns of each report, in the agency's layout; `total` marks the columns summed in the footer. */
 function columns(tab: string): Column[] {
     const names = [
-        { label: 'Last name', cell: (r: Row) => r.last_name },
-        { label: 'First name', cell: (r: Row) => r.first_name },
+        { label: translate("Last name"), cell: (r: Row) => r.last_name },
+        { label: translate("First name"), cell: (r: Row) => r.first_name },
         { label: 'M.I.', cell: (r: Row) => r.middle_initial },
     ];
     switch (tab) {
@@ -90,7 +91,7 @@ function columns(tab: string): Column[] {
                     label: 'SS number',
                     cell: (r) => <Missing value={r.sss_no} />,
                 },
-                { label: 'Employee name', cell: name },
+                { label: translate("Employee name"), cell: name },
                 { label: 'MSC', numeric: true, cell: (r) => money(r.msc) },
                 amount('ss_ee', 'SS EE'),
                 amount('ss_er', 'SS ER'),
@@ -154,7 +155,7 @@ function columns(tab: string): Column[] {
                         />
                     ),
                 },
-                { label: 'Employee name', cell: name },
+                { label: translate("Employee name"), cell: name },
                 { label: 'Loan type', cell: (r) => r.loan_type },
                 ...(tab === 'other_loans'
                     ? [{ label: 'Agency', cell: (r: Row) => r.agency }]
@@ -168,7 +169,7 @@ function columns(tab: string): Column[] {
         case 'bir':
             return [
                 { label: 'TIN', cell: (r) => <Missing value={r.tin} /> },
-                { label: 'Employee name', cell: name },
+                { label: translate("Employee name"), cell: name },
                 amount('gross', 'Compensation'),
                 amount('thirteenth_exempt', '13th month (exempt)'),
                 amount('statutory', 'SSS/PHIC/HDMF'),
@@ -179,7 +180,7 @@ function columns(tab: string): Column[] {
         default:
             return [
                 { label: 'TIN', cell: (r) => <Missing value={r.tin} /> },
-                { label: 'Employee name', cell: name },
+                { label: translate("Employee name"), cell: name },
                 {
                     label: 'Employed',
                     cell: (r) => (
@@ -217,8 +218,7 @@ function Footer({ cols, rows }: { cols: Column[]; rows: Row[] }) {
     return (
         <tr>
             <th colSpan={first} scope="row">
-                Total
-            </th>
+                {translate("Total")}</th>
             {cols.slice(first).map((c) => (
                 <th key={c.label} className="text-right tabular-nums">
                     {c.total ? money(sum(c.total)) : ''}
@@ -253,14 +253,13 @@ function PeriodPicker({
                 type={isYear ? 'number' : 'month'}
                 min={isYear ? 2020 : undefined}
                 max={isYear ? 2100 : undefined}
-                aria-label={isYear ? 'Year' : 'Month'}
+                aria-label={isYear ? translate("Year") : translate("Month")}
                 className={isYear ? 'w-28' : 'w-44'}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
             />
             <Button type="submit" variant="outline">
-                Show
-            </Button>
+                {translate("Show")}</Button>
         </form>
     );
 }
@@ -382,7 +381,7 @@ export default function Remittances(props: Props) {
                 <FlashMessage />
                 {/* In FIN the report tabs are main's module tabs above the page (components/shell). */}
                 {!isFin && <Tabs
-                    label="Reports"
+                    label={translate("Reports")}
                     tabs={tabs}
                     current={tab}
                     href={(key) =>
@@ -454,18 +453,18 @@ export default function Remittances(props: Props) {
                                     label={`BIR 1601-C ${period}`}
                                     rows={lines}
                                     rowKey={([line]) => line}
-                                    empty="No lines."
+                                    empty={translate("No lines.")}
                                     columns={[
                                         {
                                             label: 'Line',
                                             cell: ([line]) => line,
                                         },
                                         {
-                                            label: 'Item',
+                                            label: translate("Item"),
                                             cell: ([, item]) => item,
                                         },
                                         {
-                                            label: 'Amount',
+                                            label: translate("Amount"),
                                             numeric: true,
                                             cell: ([line, , value]) =>
                                                 ['22', '27'].includes(line) ? (

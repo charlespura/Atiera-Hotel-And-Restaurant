@@ -410,3 +410,6 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 .language-toggle-option:hover { background: var(--surface-muted, #f3f4f6); }
 .language-toggle-option[aria-pressed="true"] { background: var(--accent, #1f2937); color: #fff; }
 .language-toggle-option:focus-visible { outline: 2px solid var(--accent, #1f2937); outline-offset: 1px; }
+
+/* Language choice stays available above the sign-in form at phone widths. */
+.public-language-setting { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 40; padding: 0.25rem; border-radius: 0.5rem; background: var(--surface, #fff); color: var(--text, #172033); box-shadow: 0 1px 6px #0002; }

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
@@ -88,7 +89,7 @@ export default function ExportProtection(props: Props) {
                 <FlashMessage />
                 {!props.ready && (
                     <Notice>
-                        Import{" "}
+                        {translate("Import")}{" "}
                         <strong>
                             database/migrations/20261124_export_protection.sql
                         </strong>{" "}
@@ -165,9 +166,9 @@ export default function ExportProtection(props: Props) {
                                         </>
                                     ),
                                 },
-                                { label: "Module", cell: (r) => r.module },
+                                { label: translate("Module"), cell: (r) => r.module },
                                 {
-                                    label: "Where",
+                                    label: translate("Where"),
                                     cell: (r) => (
                                         <small className="text-muted-foreground">
                                             {r.where}
@@ -219,7 +220,7 @@ export default function ExportProtection(props: Props) {
                                 placeholder="Export ID, report or name"
                                 onChange={(e) => setQ(e.target.value)}
                             />
-                            <Button variant="outline">Search</Button>
+                            <Button variant="outline">{translate("Search")}</Button>
                         </form>
                     }
                 >
@@ -239,11 +240,11 @@ export default function ExportProtection(props: Props) {
                                 cell: (r) => r.exported_by_name,
                             },
                             {
-                                label: "When",
+                                label: translate("When"),
                                 cell: (r) => dateTime(r.created_at),
                             },
                             {
-                                label: "File",
+                                label: translate("File"),
                                 cell: (r) => (
                                     <>
                                         {r.format.toUpperCase()}
@@ -279,8 +280,7 @@ export default function ExportProtection(props: Props) {
                                             variant="outline"
                                             onClick={() => reveal(r.export_id)}
                                         >
-                                            Show password
-                                        </Button>
+                                            {translate("Show password")}</Button>
                                     ) : null,
                             },
                         ]}

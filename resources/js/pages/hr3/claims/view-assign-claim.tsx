@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
@@ -125,7 +126,7 @@ function Verification({
                 variant={locked ? 'default' : 'outline'}
                 disabled={form.processing}
             >
-                {locked ? 'Verify' : revealed ? 'Hide amounts' : 'Show amounts'}
+                {locked ? translate("Verify") : revealed ? 'Hide amounts' : 'Show amounts'}
             </Button>
             {Object.entries(form.errors).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">
@@ -145,13 +146,13 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
         options?: Record<string, string>;
     };
     const fields: Field[] = [
-        { key: 'employee_name', label: 'Employee name' },
-        { key: 'reference_id', label: 'Reference' },
+        { key: 'employee_name', label: translate("Employee name") },
+        { key: 'reference_id', label: translate("Reference") },
         ...(props.departments?.length
             ? [
                   {
                       key: 'department_id' as const,
-                      label: 'Department',
+                      label: translate("Department"),
                       options: Object.fromEntries(
                           props.departments.map((d) => [
                               d.department_id,
@@ -163,7 +164,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
             : []),
         {
             key: 'event_type',
-            label: 'Event',
+            label: translate("Event"),
             options: Object.fromEntries(
                 (props.eventTypes ?? []).map((e) => [
                     e.event_name,
@@ -173,16 +174,16 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
         },
         {
             key: 'status',
-            label: 'Status',
+            label: translate("Status"),
             options: Object.fromEntries(
                 (props.statuses ?? []).map((s) => [s, s]),
             ),
         },
-        { key: 'from_date', label: 'From', type: 'date' },
-        { key: 'to_date', label: 'To', type: 'date' },
+        { key: 'from_date', label: translate("From"), type: 'date' },
+        { key: 'to_date', label: translate("To"), type: 'date' },
         {
             key: 'amount_range',
-            label: 'Amount',
+            label: translate("Amount"),
             options: props.amountRanges ?? {},
         },
         {
@@ -192,7 +193,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
         },
         {
             key: 'currency',
-            label: 'Currency',
+            label: translate("Currency"),
             options: Object.fromEntries(
                 (props.currencies ?? []).map((c) => [
                     c.currency_code,
@@ -206,8 +207,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
             <CardHeader>
                 <CardTitle>Filters</CardTitle>
                 <Link className="text-sm underline" href={base}>
-                    Clear filters
-                </Link>
+                    {translate("Clear filters")}</Link>
             </CardHeader>
             <CardContent className="space-y-4">
                 <nav
@@ -256,7 +256,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                                         form.setData(field.key, e.target.value)
                                     }
                                 >
-                                    <option value="">All</option>
+                                    <option value="">{translate("All")}</option>
                                     {Object.entries(field.options).map(
                                         ([value, label]) => (
                                             <option key={value} value={value}>
@@ -286,7 +286,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                         />
                         Current employees only
                     </label>
-                    <Button disabled={form.processing}>Filter</Button>
+                    <Button disabled={form.processing}>{translate("Filter")}</Button>
                 </form>
                 {props.scope !== 'own' && (
                     <a
@@ -342,8 +342,7 @@ export default function ClaimsToReview(props: Props) {
                             className="hr-link"
                             href="/hr3/claims/employee-claims-list"
                         >
-                            Employees with claims
-                        </Link></nav>
+                            {translate("Employees with claims")}</Link></nav>
                 </header>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
@@ -377,18 +376,18 @@ export default function ClaimsToReview(props: Props) {
                                     locked={false}
                                     revealed={props.revealed}
                                 />
-                                <DataTable label="Employees" rows={props.employees ?? []} rowKey={(e) => String(e.employee_id)} empty="No claims match these filters." columns={[
-    { label: 'Employee', cell: (e) => <span className="font-medium">{e.employee_name}</span> },
-    { label: 'Department', cell: (e) => e.department_name ?? '—' },
-    { label: 'Total', numeric: true, cell: (e) => e.total_claims },
-    { label: 'Draft', numeric: true, cell: (e) => e.initiated_claims },
-    { label: 'Waiting', numeric: true, cell: (e) => e.pending_claims },
-    { label: 'Approved', numeric: true, cell: (e) => e.approved_claims },
-    { label: 'Paid', numeric: true, cell: (e) => e.paid_claims },
-    { label: 'Rejected', numeric: true, cell: (e) => e.rejected_claims },
-    { label: 'Cancelled', numeric: true, cell: (e) => e.cancelled_claims },
-    { label: 'Amount', numeric: true, cell: (e) => amount(e.total_amount) },
-    { label: 'Actions', cell: (e) => <Link className="underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>View claims</Link> },
+                                <DataTable label={translate("Employees")} rows={props.employees ?? []} rowKey={(e) => String(e.employee_id)} empty="No claims match these filters." columns={[
+    { label: translate("Employee"), cell: (e) => <span className="font-medium">{e.employee_name}</span> },
+    { label: translate("Department"), cell: (e) => e.department_name ?? '—' },
+    { label: translate("Total"), numeric: true, cell: (e) => e.total_claims },
+    { label: translate("Draft"), numeric: true, cell: (e) => e.initiated_claims },
+    { label: translate("Waiting"), numeric: true, cell: (e) => e.pending_claims },
+    { label: translate("Approved"), numeric: true, cell: (e) => e.approved_claims },
+    { label: translate("Paid"), numeric: true, cell: (e) => e.paid_claims },
+    { label: translate("Rejected"), numeric: true, cell: (e) => e.rejected_claims },
+    { label: translate("Cancelled"), numeric: true, cell: (e) => e.cancelled_claims },
+    { label: translate("Amount"), numeric: true, cell: (e) => amount(e.total_amount) },
+    { label: translate("Actions"), cell: (e) => <Link className="underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>View claims</Link> },
 ]} />
                                 {props.metrics && (
                                     <p className="text-sm text-muted-foreground">

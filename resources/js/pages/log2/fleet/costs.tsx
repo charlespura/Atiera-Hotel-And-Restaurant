@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
@@ -66,9 +67,9 @@ function Period({ tab, from, to }: Pick<Props, 'tab' | 'from' | 'to'>) {
     }
 
     return <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm">From<Input type="date" name="from" defaultValue={from} /></label>
-        <label className="grid gap-1 text-sm">To<Input type="date" name="to" defaultValue={to} /></label>
-        <Button type="submit" variant="outline">Show</Button>
+        <label className="grid gap-1 text-sm">{translate("From")}<Input type="date" name="from" defaultValue={from} /></label>
+        <label className="grid gap-1 text-sm">{translate("To")}<Input type="date" name="to" defaultValue={to} /></label>
+        <Button type="submit" variant="outline">{translate("Show")}</Button>
     </form>;
 }
 
@@ -91,7 +92,7 @@ function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab'
             <Stat label="Guest transfer revenue" value={money(report.revenue)} detail="Charged to room folios" />
         </div>
         <Card>
-            <CardHeader><CardTitle>Fleet</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{translate("Fleet")}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <Period tab={tab} from={from} to={to} />
                 <DataTable<VehicleCost>
@@ -100,10 +101,10 @@ function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab'
                     rowKey={(vehicle) => vehicle.vehicle_id}
                     empty="No vehicles yet."
                     columns={[
-                        { label: 'Vehicle', sort: (vehicle) => vehicle.plate_no, cell: (vehicle) => <><strong>{vehicle.plate_no}</strong> {vehicle.name}</> },
-                        { label: 'Trips', numeric: true, cell: (vehicle) => vehicle.trips },
+                        { label: translate("Vehicle"), sort: (vehicle) => vehicle.plate_no, cell: (vehicle) => <><strong>{vehicle.plate_no}</strong> {vehicle.name}</> },
+                        { label: translate("Trips"), numeric: true, cell: (vehicle) => vehicle.trips },
                         { label: 'km', numeric: true, sort: (vehicle) => vehicle.km, cell: (vehicle) => whole(vehicle.km) },
-                        { label: 'Fuel', numeric: true, sort: (vehicle) => vehicle.fuel, cell: (vehicle) => <>{money(vehicle.fuel)}<br /><small className="text-muted-foreground">{qty(vehicle.liters)} L</small></> },
+                        { label: translate("Fuel"), numeric: true, sort: (vehicle) => vehicle.fuel, cell: (vehicle) => <>{money(vehicle.fuel)}<br /><small className="text-muted-foreground">{qty(vehicle.liters)} L</small></> },
                         { label: 'km / L', numeric: true, sort: (vehicle) => vehicle.liters > 0 ? vehicle.km / vehicle.liters : 0, cell: (vehicle) => vehicle.liters > 0 ? (vehicle.km / vehicle.liters).toFixed(1) : '—' },
                         { label: 'Repairs', numeric: true, sort: (vehicle) => vehicle.repairs, cell: (vehicle) => money(vehicle.repairs) },
                         { label: 'Cost / km', numeric: true, sort: (vehicle) => vehicle.km ? (vehicle.fuel + vehicle.repairs) / vehicle.km : 0, cell: (vehicle) => vehicle.km ? money((vehicle.fuel + vehicle.repairs) / vehicle.km) : '—' },
@@ -118,7 +119,7 @@ function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab'
                         columns={[
                             { label: 'Department (fuel)', cell: (row) => row.name ?? 'No department' },
                             { label: 'Fill-ups', numeric: true, cell: (row) => row.count },
-                            { label: 'Amount', numeric: true, sort: (row) => row.amount, cell: (row) => money(row.amount) },
+                            { label: translate("Amount"), numeric: true, sort: (row) => row.amount, cell: (row) => money(row.amount) },
                         ]}
                     />
                     <DataTable<Report['byType'][number]>
@@ -128,7 +129,7 @@ function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab'
                         empty="No completed trips."
                         columns={[
                             { label: 'Trip type', cell: (row) => row.trip_type },
-                            { label: 'Trips', numeric: true, cell: (row) => row.count },
+                            { label: translate("Trips"), numeric: true, cell: (row) => row.count },
                             { label: 'km', numeric: true, sort: (row) => row.km, cell: (row) => whole(row.km) },
                         ]}
                     />
@@ -160,23 +161,23 @@ function FuelForm({ today, vehicles, cashAccounts, departments }: Pick<Props, 't
         <CardHeader><CardTitle>Record fuel</CardTitle></CardHeader>
         <CardContent>
             <form onSubmit={save} className="space-y-3">
-                <Field label="Vehicle" error={form.errors.vehicle_id}>
+                <Field label={translate("Vehicle")} error={form.errors.vehicle_id}>
                     <select className={selectClass} value={form.data.vehicle_id} onChange={(event) => form.setData('vehicle_id', event.target.value)} required>
-                        <option value="">Select vehicle…</option>
+                        <option value="">{translate("Select vehicle…")}</option>
                         {vehicles.map((vehicle) => <option key={vehicle.value} value={vehicle.value}>{vehicle.label}</option>)}
                     </select>
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Date" error={form.errors.fuel_date}>
+                    <Field label={translate("Date")} error={form.errors.fuel_date}>
                         <Input type="date" max={today} value={form.data.fuel_date} onChange={(event) => form.setData('fuel_date', event.target.value)} />
                     </Field>
                     <Field label="Odometer" error={form.errors.odometer}>
                         <Input type="number" min="0" value={form.data.odometer} onChange={(event) => form.setData('odometer', event.target.value)} />
                     </Field>
-                    <Field label="Liters" error={form.errors.liters}>
+                    <Field label={translate("Liters")} error={form.errors.liters}>
                         <Input type="number" min="0.01" step="0.01" value={form.data.liters} onChange={(event) => form.setData('liters', event.target.value)} required />
                     </Field>
-                    <Field label="Amount" error={form.errors.amount}>
+                    <Field label={translate("Amount")} error={form.errors.amount}>
                         <Input type="number" min="0.01" step="0.01" value={form.data.amount} onChange={(event) => form.setData('amount', event.target.value)} required />
                     </Field>
                     <Field label="Station" error={form.errors.station}>
@@ -186,7 +187,7 @@ function FuelForm({ today, vehicles, cashAccounts, departments }: Pick<Props, 't
                         <Input maxLength={40} value={form.data.receipt_no} onChange={(event) => form.setData('receipt_no', event.target.value)} />
                     </Field>
                 </div>
-                <Field label="Paid from" error={form.errors.paid_from}>
+                <Field label={translate("Paid from")} error={form.errors.paid_from}>
                     <select className={selectClass} value={form.data.paid_from} onChange={(event) => form.setData('paid_from', event.target.value)}>
                         {cashAccounts.map((account) => <option key={account.account_code} value={account.account_code}>{account.account_code} · {account.name}</option>)}
                     </select>
@@ -210,7 +211,7 @@ function Fuel(props: Props) {
 
     return <div className="hr-split hr-split-form">
         <Card className="min-w-0">
-            <CardHeader><CardTitle>Fleet</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{translate("Fleet")}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <Period tab={tab} from={from} to={to} />
                 <DataTable<FuelRow>
@@ -219,13 +220,13 @@ function Fuel(props: Props) {
                     rowKey={(row) => row.fuel_id}
                     empty="No fuel in this period."
                     columns={[
-                        { label: 'Date', sort: (row) => row.fuel_date, cell: (row) => date(row.fuel_date) },
-                        { label: 'Vehicle', sort: (row) => row.plate_no, cell: (row) => <>{row.plate_no}{row.trip_no && <><br /><small className="text-muted-foreground">{row.trip_no}</small></>}</> },
-                        { label: 'Liters', numeric: true, sort: (row) => Number(row.liters), cell: (row) => qty(row.liters) },
-                        { label: 'Amount', numeric: true, sort: (row) => Number(row.amount), cell: (row) => <>{money(row.amount)}<br /><small className="text-muted-foreground">{[row.station, row.receipt_no].filter(Boolean).join(' ')}</small></> },
+                        { label: translate("Date"), sort: (row) => row.fuel_date, cell: (row) => date(row.fuel_date) },
+                        { label: translate("Vehicle"), sort: (row) => row.plate_no, cell: (row) => <>{row.plate_no}{row.trip_no && <><br /><small className="text-muted-foreground">{row.trip_no}</small></>}</> },
+                        { label: translate("Liters"), numeric: true, sort: (row) => Number(row.liters), cell: (row) => qty(row.liters) },
+                        { label: translate("Amount"), numeric: true, sort: (row) => Number(row.amount), cell: (row) => <>{money(row.amount)}<br /><small className="text-muted-foreground">{[row.station, row.receipt_no].filter(Boolean).join(' ')}</small></> },
                         { label: 'Charged to', cell: (row) => row.department_name ?? '—' },
                     ]}
-                    footer={<tr><th colSpan={2}>Total</th><td className="hr-num font-semibold tabular-nums">{qty(liters)}</td><td className="hr-num font-semibold tabular-nums">{money(amount)}</td><td /></tr>}
+                    footer={<tr><th colSpan={2}>{translate("Total")}</th><td className="hr-num font-semibold tabular-nums">{qty(liters)}</td><td className="hr-num font-semibold tabular-nums">{money(amount)}</td><td /></tr>}
                 />
             </CardContent>
         </Card>

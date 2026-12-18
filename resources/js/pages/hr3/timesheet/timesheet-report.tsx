@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
@@ -84,22 +85,22 @@ export default function TimesheetReport(props: Props) {
                 {selected && (
                     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <Stat
-                            label="Total hours"
+                            label={translate("Total hours")}
                             value={hm(stats.totalHours)}
                             note={`${rows.length} timesheet(s)`}
                         />
                         <Stat
-                            label="Overtime"
+                            label={translate("Overtime")}
                             value={`${stats.overtime.toFixed(1)}h`}
                             note={rangeNote}
                         />
                         <Stat
-                            label="Undertime"
+                            label={translate("Undertime")}
                             value={`${stats.undertime.toFixed(1)}h`}
                             note={rangeNote}
                         />
                         <Stat
-                            label="Approved"
+                            label={translate("Approved")}
                             value={`${stats.approved} / ${rows.length}`}
                             note="Timesheets approved"
                         />
@@ -124,11 +125,11 @@ export default function TimesheetReport(props: Props) {
                         className="flex flex-wrap items-end gap-3 text-sm"
                     >
                         <label className="space-y-1">
-                            <span className="block">Employee</span>
+                            <span className="block">{translate("Employee")}</span>
                             <EmployeePicker required name="employee_id" defaultValue={filters.employee_id} options={props.employees} />
                         </label>
                         <label className="space-y-1">
-                            <span className="block">From</span>
+                            <span className="block">{translate("From")}</span>
                             <input
                                 className="hr-input"
                                 type="date"
@@ -137,7 +138,7 @@ export default function TimesheetReport(props: Props) {
                             />
                         </label>
                         <label className="space-y-1">
-                            <span className="block">To</span>
+                            <span className="block">{translate("To")}</span>
                             <input
                                 className="hr-input"
                                 type="date"
@@ -152,8 +153,8 @@ export default function TimesheetReport(props: Props) {
 
                     {selected ? (
                         <>
-                            <DataTable label="Records" rows={rows} rowKey={(row) => String(row.timesheet_id)} empty="No timesheets found for this employee and dates." columns={[
-    { label: 'Period', cell: (row) => <>{dateLabel(
+                            <DataTable label={translate("Records")} rows={rows} rowKey={(row) => String(row.timesheet_id)} empty="No timesheets found for this employee and dates." columns={[
+    { label: translate("Period"), cell: (row) => <>{dateLabel(
                                                         row.period_start,
                                                     )}
                                                     {row.period_end &&
@@ -161,20 +162,20 @@ export default function TimesheetReport(props: Props) {
                                                         row.period_start
                                                         ? ` – ${dateLabel(row.period_end)}`
                                                         : ''}</> },
-    { label: 'Total hours', numeric: true, cell: (row) => <><strong>
+    { label: translate("Total hours"), numeric: true, cell: (row) => <><strong>
                                                         {hm(row.total_hours)}
                                                     </strong></> },
-    { label: 'Overtime', numeric: true, cell: (row) => <>{row.overtime_hours.toFixed(
+    { label: translate("Overtime"), numeric: true, cell: (row) => <>{row.overtime_hours.toFixed(
                                                         2,
                                                     )}{' '}
                                                     h</> },
-    { label: 'Undertime', numeric: true, cell: (row) => <>{row.undertime_hours.toFixed(
+    { label: translate("Undertime"), numeric: true, cell: (row) => <>{row.undertime_hours.toFixed(
                                                         2,
                                                     )}{' '}
                                                     h</> },
-    { label: 'Break', numeric: true, cell: (row) => <>{row.break_hours.toFixed(2)}{' '}
+    { label: translate("Break"), numeric: true, cell: (row) => <>{row.break_hours.toFixed(2)}{' '}
                                                     h</> },
-    { label: 'Status', cell: (row) => row.status },
+    { label: translate("Status"), cell: (row) => row.status },
 ]} />
                             {rows.length > 0 && (
                                 <p className="text-sm text-muted-foreground">

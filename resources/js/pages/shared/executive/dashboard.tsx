@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -166,8 +167,7 @@ function Tile({
                         <>
                             {" · "}
                             <a className={linkClass} href={href}>
-                                Open
-                            </a>
+                                {translate("Open")}</a>
                         </>
                     )}
                 </>
@@ -409,7 +409,7 @@ function TrendTable({
                 <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
                         <tr>
-                            <th>Day</th>
+                            <th>{translate("Day")}</th>
                             {occupancy ? (
                                 <th className="text-right">Occupancy</th>
                             ) : (
@@ -419,7 +419,7 @@ function TrendTable({
                                             {s.label}
                                         </th>
                                     ))}
-                                    <th className="text-right">Total</th>
+                                    <th className="text-right">{translate("Total")}</th>
                                 </>
                             )}
                         </tr>
@@ -471,9 +471,9 @@ export default function ExecutiveDashboard(props: Props) {
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm [&_dt]:text-muted-foreground [&_dd]:text-right";
     return (
         <>
-            <Head title="GM dashboard" />
+            <Head title={translate("GM dashboard")} />
             <div className="space-y-4">
-                <PageTitle title="GM dashboard" fallback />
+                <PageTitle title={translate("GM dashboard")} fallback />
                 {f.highSecurityAlerts > 0 && (
                     <Notice tone="danger">
                         <strong>
@@ -490,12 +490,11 @@ export default function ExecutiveDashboard(props: Props) {
                 )}
                 <form
                     onSubmit={show}
-                    aria-label="Period"
+                    aria-label={translate("Period")}
                     className="flex flex-wrap items-center gap-2 text-sm"
                 >
                     <label htmlFor="gm-month" className="text-muted-foreground">
-                        Period
-                    </label>
+                        {translate("Period")}</label>
                     <Input
                         id="gm-month"
                         type="month"
@@ -505,8 +504,7 @@ export default function ExecutiveDashboard(props: Props) {
                         onChange={(e) => setMonth(e.target.value)}
                     />
                     <Button variant="outline" type="submit">
-                        Show
-                    </Button>
+                        {translate("Show")}</Button>
                     <span className="text-muted-foreground">
                         {props.periodLabel} · compared with {props.compareLabel}
                     </span>
@@ -595,7 +593,7 @@ export default function ExecutiveDashboard(props: Props) {
                     </Panel>
                 </div>
 
-                <h2 className="text-base font-semibold">Today</h2>
+                <h2 className="text-base font-semibold">{translate("Today")}</h2>
                 <Stats>
                     <Tile
                         label="In-house tonight"
@@ -604,13 +602,13 @@ export default function ExecutiveDashboard(props: Props) {
                         href="/core1/hotel/frontdesk"
                     />
                     <Tile
-                        label="Staff"
+                        label={translate("Staff")}
                         value={`${f.today.clocked_in} clocked in`}
                         note={`${f.today.headcount} active · ${f.today.on_leave} on leave today`}
                         href="/hr3/time-attendance/time"
                     />
                     <Tile
-                        label="Restaurant"
+                        label={translate("Restaurant")}
                         value={`${f.today.open_tables} open bill(s)`}
                         note={`${f.today.table_bookings} table booking(s) today`}
                         href="/core2/restaurant/tables"
@@ -667,9 +665,9 @@ export default function ExecutiveDashboard(props: Props) {
                             <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                 <thead className="border-b bg-muted/40">
                                     <tr>
-                                        <th>Department</th>
-                                        <th>Kind</th>
-                                        <th className="text-right">Waiting</th>
+                                        <th>{translate("Department")}</th>
+                                        <th>{translate("Kind")}</th>
+                                        <th className="text-right">{translate("Waiting")}</th>
                                         <th className="text-right">Oldest</th>
                                     </tr>
                                 </thead>

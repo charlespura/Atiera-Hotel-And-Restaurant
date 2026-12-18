@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -32,11 +33,11 @@ export default function Setting(props: Props) {
     }
     return (
         <>
-            <Head title="Settings" />
+            <Head title={translate("Settings")} />
             <div className="space-y-4">
-                <PageTitle title="Settings" fallback />
+                <PageTitle title={translate("Settings")} fallback />
 
-                <Panel title="Sign-in & security">
+                <Panel title={translate("Sign-in & security")}>
                     <p className="mb-3 text-sm text-muted-foreground">
                         Two-factor authentication (
                         <strong
@@ -46,7 +47,7 @@ export default function Setting(props: Props) {
                                     : "text-red-600 dark:text-red-400"
                             }
                         >
-                            {props.twoFactor ? "on" : "off"}
+                            {props.twoFactor ? translate("on") : "off"}
                         </strong>
                         ), passkeys, the browsers where you are signed in and
                         your trusted browsers are on one page.
@@ -63,7 +64,7 @@ export default function Setting(props: Props) {
                         <p className="mb-3 text-sm text-muted-foreground">
                             When you mark an ATIERAbot answer{" "}
                             <strong>Incorrect</strong>, you can tick{" "}
-                            <strong>Share</strong> so the system admins can fix
+                            <strong>{translate("Share")}</strong> so the system admins can fix
                             it. Only that question and answer is shared, with
                             your name, emails, phone, ID numbers and peso
                             amounts hidden. Admins do not see who sent it, and
@@ -80,15 +81,15 @@ export default function Setting(props: Props) {
                                     empty="You have not shared any answers."
                                     columns={[
                                         {
-                                            label: "Shared",
+                                            label: translate("Shared"),
                                             cell: (r) => date(r.created_at),
                                         },
                                         {
-                                            label: "Question",
+                                            label: translate("Question"),
                                             cell: (r) => r.question,
                                         },
                                         {
-                                            label: "Status",
+                                            label: translate("Status"),
                                             cell: (r) => (
                                                 <StatusBadge
                                                     status={r.status}
@@ -121,7 +122,7 @@ export default function Setting(props: Props) {
                     </Panel>
                 )}
 
-                <Panel title="Discord">
+                <Panel title={translate("Discord")}>
                     <p className="mb-3 text-sm text-muted-foreground">
                         Connect your Discord account to receive your shift
                         schedules and updates directly in Discord. Choose what
@@ -130,8 +131,7 @@ export default function Setting(props: Props) {
                             className="font-medium underline underline-offset-4"
                             href="/shared/settings/notification-preferences"
                         >
-                            Notification preferences
-                        </Link>
+                            {translate("Notification preferences")}</Link>
                         .
                     </p>
                     {!props.hasEmployee ? (

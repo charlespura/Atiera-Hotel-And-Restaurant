@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable, ManageTypesLink } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
@@ -120,7 +121,7 @@ function Form({
                                 form.setData(field.name, e.target.value)
                             }
                         >
-                            <option value="">Choose…</option>
+                            <option value="">{translate("Choose…")}</option>
                             {field.options?.map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
@@ -203,7 +204,7 @@ type Column = {
     render?: (row: Row) => ReactNode;
 };
 function Table({ rows, columns }: { rows: Row[]; columns: Column[] }) {
-    return <DataTable label={columns[0]?.label ?? 'Records'} rows={rows} rowKey={(row) => String(row.claim_id ?? row.expense_type_id ?? JSON.stringify(row))} empty="No records found."
+    return <DataTable label={columns[0]?.label ?? translate("Records")} rows={rows} rowKey={(row) => String(row.claim_id ?? row.expense_type_id ?? JSON.stringify(row))} empty={translate("No records found.")}
         columns={columns.map((column) => ({ label: column.label, numeric: column.money, cell: (row: Row) => column.render ? column.render(row) : column.money ? amount(row[column.key]) : text(row[column.key]) }))} />;
 }
 const claimColumns: Column[] = [
@@ -322,10 +323,10 @@ function ClaimDetail({ props }: { props: Props }) {
                                     min: props.earliestExpenseDate,
                                     max: props.today,
                                 },
-                                { name: 'note', label: 'Note', maxLength: 500 },
+                                { name: 'note', label: translate("Note"), maxLength: 500 },
                                 {
                                     name: 'amount',
-                                    label: 'Amount',
+                                    label: translate("Amount"),
                                     type: 'number',
                                     required: true,
                                     min: '0.01',
@@ -336,10 +337,10 @@ function ClaimDetail({ props }: { props: Props }) {
                     <Table
                         rows={props.expenses ?? []}
                         columns={[
-                            { key: 'expense_name', label: 'Type' },
-                            { key: 'expense_date', label: 'Date' },
-                            { key: 'note', label: 'Note' },
-                            { key: 'amount', label: 'Amount', money: true },
+                            { key: 'expense_name', label: translate("Type") },
+                            { key: 'expense_date', label: translate("Date") },
+                            { key: 'note', label: translate("Note") },
+                            { key: 'amount', label: translate("Amount"), money: true },
                         ]}
                     />
                     <p className="font-semibold">
@@ -368,7 +369,7 @@ function ClaimDetail({ props }: { props: Props }) {
                                 },
                                 {
                                     name: 'description',
-                                    label: 'Description',
+                                    label: translate("Description"),
                                     maxLength: 255,
                                 },
                             ]}
@@ -377,9 +378,9 @@ function ClaimDetail({ props }: { props: Props }) {
                     <Table
                         rows={props.attachments ?? []}
                         columns={[
-                            { key: 'file_name', label: 'File' },
-                            { key: 'description', label: 'Description' },
-                            { key: 'date_added', label: 'Added' },
+                            { key: 'file_name', label: translate("File") },
+                            { key: 'description', label: translate("Description") },
+                            { key: 'date_added', label: translate("Added") },
                             {
                                 key: 'action',
                                 label: 'View / download',
@@ -477,8 +478,7 @@ export default function Claims(props: Props) {
                         className="hr-link"
                         href="/hr3/claims/expenses-type"
                     >
-                        Expense types
-                    </Link><ManageTypesLink href="/hr3/claims/event-types" permission="claims.approve" label="Event types" /></nav>
+                        {translate("Expense types")}</Link><ManageTypesLink href="/hr3/claims/event-types" permission="claims.approve" label="Event types" /></nav>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
                     .map(([key, value]) => (
@@ -565,7 +565,7 @@ export default function Claims(props: Props) {
                                                     ? [
                                                           {
                                                               name: 'employee_id',
-                                                              label: 'Employee',
+                                                              label: translate("Employee"),
                                                               type: 'select' as const,
                                                               required: true,
                                                               options: options(
@@ -579,7 +579,7 @@ export default function Claims(props: Props) {
                                                     : []),
                                                 {
                                                     name: 'event_type_id',
-                                                    label: 'Event',
+                                                    label: translate("Event"),
                                                     type: 'select',
                                                     required: true,
                                                     options: options(
@@ -590,7 +590,7 @@ export default function Claims(props: Props) {
                                                 },
                                                 {
                                                     name: 'currency_code',
-                                                    label: 'Currency',
+                                                    label: translate("Currency"),
                                                     type: 'select',
                                                     value: 'PHP',
                                                     required: true,
@@ -602,7 +602,7 @@ export default function Claims(props: Props) {
                                                 },
                                                 {
                                                     name: 'remarks',
-                                                    label: 'Remarks',
+                                                    label: translate("Remarks"),
                                                     type: 'textarea',
                                                     required: true,
                                                 },

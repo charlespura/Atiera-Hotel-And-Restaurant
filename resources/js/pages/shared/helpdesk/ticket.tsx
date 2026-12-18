@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -413,7 +414,7 @@ export default function TicketPage(props: Props) {
                                                     />
                                                     <br />
                                                     <small className="text-muted-foreground">
-                                                        Due {dateTime(due)}
+                                                        {translate("Due")} {dateTime(due)}
                                                     </small>
                                                 </span>
                                             ),
@@ -463,8 +464,7 @@ export default function TicketPage(props: Props) {
                                                 variant="secondary"
                                                 disabled={assign.processing}
                                             >
-                                                Assign
-                                            </Button>
+                                                {translate("Assign")}</Button>
                                         </form>
                                     )}
                                 {["Open", "Assigned"].includes(ticket.status) &&
@@ -498,7 +498,7 @@ export default function TicketPage(props: Props) {
                                                 }
                                             />
                                         </Field>
-                                        <Field label="Note (optional)">
+                                        <Field label={translate("Note (optional)")}>
                                             <textarea
                                                 className="hr-input w-full"
                                                 rows={2}
@@ -521,7 +521,7 @@ export default function TicketPage(props: Props) {
                                     !props.canPickUp &&
                                     ticket.status !== "Resolved" && (
                                         <p className="text-sm text-muted-foreground">
-                                            Assigned to{" "}
+                                            {translate("Assigned to")}{" "}
                                             {String(
                                                 ticket.assignee_name ||
                                                     "someone else",
@@ -615,8 +615,7 @@ export default function TicketPage(props: Props) {
                                                     })
                                                 }
                                             >
-                                                Cancel request
-                                            </Button>
+                                                {translate("Cancel request")}</Button>
                                         )}
                                     </div>
                                 </Panel>
@@ -629,7 +628,7 @@ export default function TicketPage(props: Props) {
                                     )}
                                     className="space-y-2"
                                 >
-                                    <Field label="Message">
+                                    <Field label={translate("Message")}>
                                         <textarea
                                             className="hr-input w-full"
                                             rows={3}

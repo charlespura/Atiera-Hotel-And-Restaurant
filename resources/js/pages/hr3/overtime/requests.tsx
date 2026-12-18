@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -129,7 +130,7 @@ export default function OvertimeRequests(props: Props) {
             <Head title="Overtime requests" />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Overtime" fallback />
+                    <PageTitle title={translate("Overtime")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         Request overtime, review your hours, and approve
                         requests in your scope.
@@ -142,15 +143,14 @@ export default function OvertimeRequests(props: Props) {
                         {props.canApprove && (
                             <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
-                                    Waiting for your approval{' '}
+                                    {translate("Waiting for your approval")}{' '}
                                     <span className="text-sm text-muted-foreground">
                                         ({props.queue.length})
                                     </span>
                                 </h2>
                                 {props.queue.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        Nothing waiting for you.
-                                    </p>
+                                        {translate("Nothing waiting for you.")}</p>
                                 ) : (
                                     props.queue.map((item) => (
                                         <article
@@ -232,7 +232,7 @@ export default function OvertimeRequests(props: Props) {
                                                     className="hr-input min-w-52 flex-1"
                                                     name="review_note"
                                                     maxLength={500}
-                                                    placeholder="Note (needed to reject)"
+                                                    placeholder={translate("Note (needed to reject)")}
                                                     aria-label={`Note for ${item.name}`}
                                                 />
                                                 <button
@@ -240,15 +240,13 @@ export default function OvertimeRequests(props: Props) {
                                                     name="action"
                                                     value="approve"
                                                 >
-                                                    Approve
-                                                </button>
+                                                    {translate("Approve")}</button>
                                                 <button
                                                     className="ui-button ui-button-secondary"
                                                     name="action"
                                                     value="reject"
                                                 >
-                                                    Reject
-                                                </button>
+                                                    {translate("Reject")}</button>
                                             </form>
                                         </article>
                                     ))
@@ -310,8 +308,7 @@ export default function OvertimeRequests(props: Props) {
                                                         value={item.request_id}
                                                     />
                                                     <button className="ui-button ui-button-secondary">
-                                                        Cancel
-                                                    </button>
+                                                        {translate("Cancel")}</button>
                                                 </form>
                                             )}
                                         </article>
@@ -357,7 +354,7 @@ export default function OvertimeRequests(props: Props) {
                                     value="request"
                                 />
                                 <label className="block space-y-1 text-sm">
-                                    <span>Date</span>
+                                    <span>{translate("Date")}</span>
                                     <input
                                         className="hr-input w-full"
                                         type="date"
@@ -369,7 +366,7 @@ export default function OvertimeRequests(props: Props) {
                                     />
                                 </label>
                                 <label className="block space-y-1 text-sm">
-                                    <span>From</span>
+                                    <span>{translate("From")}</span>
                                     <input
                                         className="hr-input w-full"
                                         type="time"
@@ -378,7 +375,7 @@ export default function OvertimeRequests(props: Props) {
                                     />
                                 </label>
                                 <label className="block space-y-1 text-sm">
-                                    <span>To</span>
+                                    <span>{translate("To")}</span>
                                     <input
                                         className="hr-input w-full"
                                         type="time"
@@ -391,7 +388,7 @@ export default function OvertimeRequests(props: Props) {
                                     </small>
                                 </label>
                                 <label className="block space-y-1 text-sm">
-                                    <span>Reason</span>
+                                    <span>{translate("Reason")}</span>
                                     <textarea
                                         className="hr-input w-full"
                                         name="reason"
@@ -408,12 +405,11 @@ export default function OvertimeRequests(props: Props) {
                                     {props.approvalNeeded
                                         ? 'Payroll pays only approved overtime, '
                                         : 'Overtime is paid '}
-                                    at {Math.round(props.multiplier * 100)}% of
+                                    {translate("at")} {Math.round(props.multiplier * 100)}% of
                                     your hourly rate.
                                 </p>
                                 <button className="ui-button ui-button-secondary">
-                                    Send for approval
-                                </button>
+                                    {translate("Send for approval")}</button>
                             </form>
                         </aside>
                     )}

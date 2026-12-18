@@ -1,10 +1,11 @@
+import { t as translate } from '@/lib/i18n';
 import LegalPage from '@/components/auth/legal-page';
 
 export default function PrivacyPolicy() {
     return (
         <LegalPage
             current="privacy"
-            title="Privacy Policy"
+            title={translate("Privacy Policy")}
             heroCopy="How we handle personal information across ATIERA’s hotel, restaurant, careers, and team services."
             updated={{ iso: '2026-11-27', text: 'November 27, 2026' }}
             intro="This notice covers the ATIERA Hotel & Restaurant workspace and public services, including the careers portal, hotel and restaurant booking website, guest accounts, and staff systems used for hotel operations, human resources, administration, finance, and logistics. It applies when you are an applicant, employee, guest, diner, event or business customer, supplier, visitor, or an authorized user of the workspace."

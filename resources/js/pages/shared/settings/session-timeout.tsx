@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -28,7 +29,7 @@ export default function SessionTimeout(props: Props) {
                 <FlashMessage />
                 {!props.ready && (
                     <Notice>
-                        Import{" "}
+                        {translate("Import")}{" "}
                         <strong>
                             database/migrations/20261219_session_timeout.sql
                         </strong>{" "}
@@ -68,7 +69,7 @@ export default function SessionTimeout(props: Props) {
                     <ul className="list-disc space-y-1 pl-5 text-sm">
                         <li>
                             A warning appears one minute before sign-out, with a{" "}
-                            <strong>Stay signed in</strong> button.
+                            <strong>{translate("Stay signed in")}</strong> button.
                         </li>
                         <li>
                             Activity in any open ATIERA tab keeps all tabs

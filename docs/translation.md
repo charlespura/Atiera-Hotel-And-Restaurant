@@ -1,6 +1,6 @@
 # English and Filipino
 
-The whole app speaks English (`en`) and Filipino (`fil`). Each person picks a language in the account menu
+The app supports English (`en`) and Filipino (`fil`). Page conversion is in progress; untranslated text falls back to English. Each person picks a language in the account menu
 (**Language**), or with the EN / FIL switch on the sign-in, careers, booking and kiosk pages.
 
 ## How it works
@@ -32,6 +32,7 @@ import { t, tc } from '@/lib/i18n';
 <input placeholder={t('Search name or ID')} aria-label={t('Search')} />
 ```
 
+- Department pages may import `t as translate` to avoid collisions with local variables named `t`. The coverage test recognizes both names.
 - Call `t()` while rendering, never at the top of a module. A list of labels at the top of a file keeps the English,
   marked with `tk('…')` so the test can find it, and the JSX calls `t(label)` when it draws it:
   `const TABS = [['open', tk('Open')], ['done', tk('Done')]];` then `{t(label)}`.
@@ -98,3 +99,13 @@ messages on the booking, careers and kiosk pages).
 | Sign in / Sign out | Mag-sign in / Mag-sign out |
 | Settings | Settings |
 | Language | Wika |
+
+## Conversion status and review
+
+The language preference and translators are implemented. Common static labels across department pages, public language controls, status badges and table controls now use the translator. The sign-in accessibility menu uses the same saved language; it no longer overrides the document language from local storage. Kiosk language follows the saved preference.
+
+This is still a partial page conversion. Longer page-specific sentences, label maps, PHP business messages, generated documents, email content and legal copy need further translation and review. A passing missing-key test means every declared key has a translation; it does not prove that every visible word has been converted.
+
+Run `npm run i18n:audit` for remaining static React text candidates, or `node tools/i18n/audit.mjs --json` for their file and line. Counts include repeated text across files and require review: brands, codes and user-owned data should remain unchanged. The audit also reports templates; it does not inspect PHP or infer every dynamic label.
+
+Switching language reloads the page. Save form changes first. Apply `database/migrations/20270110_user_locale.sql` before relying on preferences following an account across devices.

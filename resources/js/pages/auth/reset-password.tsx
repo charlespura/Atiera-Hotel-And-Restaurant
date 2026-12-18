@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import PasswordLayout from '@/components/auth/password-layout';
 import NewPassword from '@/components/auth/new-password';
 type Props = {
@@ -35,34 +36,26 @@ export default function ResetPassword({
                     className="ui-button ui-button-primary w-full"
                     href="/index.php"
                 >
-                    Go to sign in
-                </a>
+                    {translate("Go to sign in")}</a>
             ) : linkValid ? (
                 <>
                     {username && (
                         <p className="mb-4">
-                            Your username is <strong>{username}</strong>. Choose
-                            a password to finish setting up your account.
-                        </p>
+                            {translate("Your username is")} <strong>{username}</strong>{translate(". Choose a password to finish setting up your account.")}</p>
                     )}
                     <NewPassword csrf={csrf} />
                 </>
             ) : (
                 <>
                     <p className="alert alert-error" role="alert">
-                        This link has expired, was already used, or is not
-                        valid.
-                    </p>
+                        {translate("This link has expired, was already used, or is not valid.")}</p>
                     <p className="mb-4">
-                        Request a new link with your registered email, or ask HR
-                        to send you a new one.
-                    </p>
+                        {translate("Request a new link with your registered email, or ask HR to send you a new one.")}</p>
                     <a
                         href="/shared/user/forgot-password.php"
                         className="ui-button ui-button-primary w-full"
                     >
-                        Request a new link
-                    </a>
+                        {translate("Request a new link")}</a>
                 </>
             )}
         </PasswordLayout>

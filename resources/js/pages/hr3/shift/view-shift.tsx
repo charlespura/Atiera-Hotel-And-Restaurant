@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
@@ -113,7 +114,7 @@ export default function DepartmentSchedule({
                     <p className="text-sm text-muted-foreground">
                         {scope === 'department'
                             ? 'Your department'
-                            : 'All departments'}
+                            : translate("All departments")}
                         {' · Today: '}
                         {dateLabel(today)}
                     </p>
@@ -166,7 +167,7 @@ export default function DepartmentSchedule({
                             className="mb-5 flex flex-wrap items-end gap-3"
                         >
                             <label className="space-y-1 text-sm">
-                                <span>Date</span>
+                                <span>{translate("Date")}</span>
                                 <Input
                                     type="date"
                                     name="date"
@@ -174,16 +175,16 @@ export default function DepartmentSchedule({
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                <span>Employee</span>
+                                <span>{translate("Employee")}</span>
                                 <Input
                                     type="search"
                                     name="employee"
-                                    placeholder="Name"
+                                    placeholder={translate("Name")}
                                     defaultValue={filters.employee}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                <span>Shift</span>
+                                <span>{translate("Shift")}</span>
                                 <Input
                                     type="search"
                                     name="shift"
@@ -192,21 +193,21 @@ export default function DepartmentSchedule({
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                <span>Status</span>
+                                <span>{translate("Status")}</span>
                                 <select
                                     name="status"
                                     defaultValue={filters.status}
                                     className="block rounded border bg-background p-2"
                                 >
-                                    <option value="">All statuses</option>
+                                    <option value="">{translate("All statuses")}</option>
                                     <option value="scheduled">Scheduled</option>
-                                    <option value="rest_day">Rest day</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="absent">Absent</option>
+                                    <option value="rest_day">{translate("Rest day")}</option>
+                                    <option value="completed">{translate("Completed")}</option>
+                                    <option value="absent">{translate("Absent")}</option>
                                 </select>
                             </label>
                             <label className="space-y-1 text-sm">
-                                <span>Notes</span>
+                                <span>{translate("Notes")}</span>
                                 <Input
                                     type="search"
                                     name="notes"
@@ -229,15 +230,15 @@ export default function DepartmentSchedule({
                                 </select>
                             </label>
                             <div className="flex gap-2">
-                                <Button type="submit">Filter</Button>
+                                <Button type="submit">{translate("Filter")}</Button>
                                 <Button asChild variant="outline">
-                                    <Link href={base}>Reset</Link>
+                                    <Link href={base}>{translate("Reset")}</Link>
                                 </Button>
                             </div>
                         </form>
 
-                        <DataTable label="Records" rows={rows} rowKey={(row) => `${row.date}-${row.employee}-${row.status}`} empty="No schedules match these filters." columns={[
-    { label: 'Date', cell: (row) => <><strong>
+                        <DataTable label={translate("Records")} rows={rows} rowKey={(row) => `${row.date}-${row.employee}-${row.status}`} empty="No schedules match these filters." columns={[
+    { label: translate("Date"), cell: (row) => <><strong>
                                                     {dateLabel(row.date)}
                                                 </strong>
                                                 <small className="block text-muted-foreground">
@@ -250,13 +251,13 @@ export default function DepartmentSchedule({
                                                         ),
                                                     )}
                                                 </small></> },
-    { label: 'Employee', cell: (row) => <><strong>{row.employee}</strong>
+    { label: translate("Employee"), cell: (row) => <><strong>{row.employee}</strong>
                                                 {row.department && (
                                                     <small className="block text-muted-foreground">
                                                         {row.department}
                                                     </small>
                                                 )}</> },
-    { label: 'Shift', cell: (row) => row.shiftCode ? (
+    { label: translate("Shift"), cell: (row) => row.shiftCode ? (
                                                     <>
                                                         <strong>
                                                             {row.shiftCode}
@@ -268,18 +269,18 @@ export default function DepartmentSchedule({
                                                 ) : (
                                                     '—'
                                                 ) },
-    { label: 'Time', numeric: true, cell: (row) => row.startTime
+    { label: translate("Time"), numeric: true, cell: (row) => row.startTime
                                                     ? `${timeLabel(row.startTime)} – ${timeLabel(row.endTime)}`
                                                     : '—' },
-    { label: 'Status', cell: (row) => <><span className="rounded-full border px-2 py-1 text-xs">
+    { label: translate("Status"), cell: (row) => <><span className="rounded-full border px-2 py-1 text-xs">
                                                     {statusLabel(row.status)}
                                                 </span></> },
-    { label: 'Notes', cell: (row) => row.notes || '—' },
+    { label: translate("Notes"), cell: (row) => row.notes || '—' },
 ]} />
 
                         <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
                             <span className="text-muted-foreground">
-                                Showing {first}–{last} of{' '}
+                                {translate("Showing")} {first}–{last}  {translate("of")}{' '}
                                 {pagination.total.toLocaleString()} schedules
                             </span>
                             <nav
@@ -302,11 +303,10 @@ export default function DepartmentSchedule({
                                             pagination.currentPage <= 1
                                         }
                                     >
-                                        Previous
-                                    </Link>
+                                        {translate("Previous")}</Link>
                                 </Button>
                                 <span>
-                                    Page {pagination.currentPage} of{' '}
+                                    {translate("Page")} {pagination.currentPage}  {translate("of")}{' '}
                                     {pagination.lastPage}
                                 </span>
                                 <Button
@@ -329,8 +329,7 @@ export default function DepartmentSchedule({
                                             pagination.lastPage
                                         }
                                     >
-                                        Next
-                                    </Link>
+                                        {translate("Next")}</Link>
                                 </Button>
                             </nav>
                         </footer>

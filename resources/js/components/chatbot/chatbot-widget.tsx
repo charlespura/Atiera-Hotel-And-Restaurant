@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { CircleHelp, Maximize2, Mic, Settings2, X } from 'lucide-react';
 import { memo, useEffect } from 'react';
 import mountChatbot, { type ChatbotConfig } from '@/lib/chatbot-controller';
@@ -52,8 +53,8 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         id="wakeSettingsBtn"
                         type="button"
                         className="chatbot-launcher-gear absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs"
-                        title="Voice settings"
-                        aria-label="Voice settings"
+                        title={translate("Voice settings")}
+                        aria-label={translate("Voice settings")}
                     >
                         <Settings2 className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -66,8 +67,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                     aria-labelledby="wakeSettingsTitle"
                 >
                     <h2 id="wakeSettingsTitle" className="wake-settings-title">
-                        Voice settings
-                    </h2>
+                        {translate("Voice settings")}</h2>
                     <label className="wake-settings-option">
                         <input type="checkbox" id="wakeWordEnabled" />
                         <span>Enable "Hey Chatbot"</span>
@@ -112,7 +112,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <a
                             href={data.helpPath}
                             className="chatbot-tool ui-icon-button"
-                            title="Help"
+                            title={translate("Help")}
                             aria-label="Assistant help"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -122,8 +122,8 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="zoomBtn"
                             type="button"
-                            aria-label="Expand assistant"
-                            title="Expand assistant"
+                            aria-label={translate("Expand assistant")}
+                            title={translate("Expand assistant")}
                             aria-controls="chatbotBox"
                             aria-pressed="false"
                             className="chatbot-tool ui-icon-button"
@@ -133,7 +133,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="closeBtnMobile"
                             type="button"
-                            aria-label="Close assistant"
+                            aria-label={translate("Close assistant")}
                             className="chatbot-tool ui-icon-button mobile-close-btn"
                         >
                             <svg
@@ -154,7 +154,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="closeBtn"
                             type="button"
-                            aria-label="Close assistant"
+                            aria-label={translate("Close assistant")}
                             className="chatbot-tool ui-icon-button desktop-close-btn"
                         >
                             <X aria-hidden="true" />
@@ -290,8 +290,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         type="button"
                         className="ui-button ui-button-primary"
                     >
-                        Send
-                    </button>
+                        {translate("Send")}</button>
                     <ul
                         id="commandList"
                         className="absolute bottom-full left-0 z-10 mb-1 hidden w-full overflow-hidden rounded-lg border"

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowActionLink, FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
@@ -16,14 +17,14 @@ function CourseForm({ course }: { course: Course | null }) {
     const form = useForm({ action: 'save', course_id: course?.course_id ?? '', title: course?.title ?? '', description: course?.description ?? '', category: course?.category ?? '', passing_score: String(course?.passing_score ?? 70), status: course?.status ?? 'Draft', is_mandatory: Boolean(course?.is_mandatory) });
     return <Card><CardHeader><CardTitle>{course ? 'Edit course' : 'Add course'}</CardTitle></CardHeader><CardContent>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); form.post(base); }}>
-            <label className="block space-y-1 text-sm"><span>Title</span><Input required maxLength={200} value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} /></label>
-            <label className="block space-y-1 text-sm"><span>Description</span><textarea className={control} rows={3} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
-            <label className="block space-y-1 text-sm"><span>Category</span><Input maxLength={64} placeholder="Food safety" value={form.data.category} onChange={(event) => form.setData('category', event.target.value)} /></label>
+            <label className="block space-y-1 text-sm"><span>{translate("Title")}</span><Input required maxLength={200} value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} /></label>
+            <label className="block space-y-1 text-sm"><span>{translate("Description")}</span><textarea className={control} rows={3} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
+            <label className="block space-y-1 text-sm"><span>{translate("Category")}</span><Input maxLength={64} placeholder="Food safety" value={form.data.category} onChange={(event) => form.setData('category', event.target.value)} /></label>
             <div className="grid gap-3 sm:grid-cols-2"><label className="block space-y-1 text-sm"><span>Passing score %</span><Input type="number" min={1} max={100} value={form.data.passing_score} onChange={(event) => form.setData('passing_score', event.target.value)} /></label>
-                <label className="block space-y-1 text-sm"><span>Status</span><select className={control} value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}>{['Draft', 'Published', 'Archived'].map((status) => <option key={status}>{status}</option>)}</select></label></div>
+                <label className="block space-y-1 text-sm"><span>{translate("Status")}</span><select className={control} value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}>{['Draft', 'Published', 'Archived'].map((status) => <option key={status}>{status}</option>)}</select></label></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_mandatory} onChange={(event) => form.setData('is_mandatory', event.target.checked)} /> Required for new hires</label>
             {Object.values(form.errors).map((message, index) => <p role="alert" key={index} className="text-sm text-destructive">{message}</p>)}
-            <div className="flex flex-wrap items-center gap-3"><Button disabled={form.processing}>Save course</Button>{course && <Link className="text-sm underline" href={base}>Cancel edit</Link>}</div>
+            <div className="flex flex-wrap items-center gap-3"><Button disabled={form.processing}>Save course</Button>{course && <Link className="text-sm underline" href={base}>{translate("Cancel edit")}</Link>}</div>
         </form>
     </CardContent></Card>;
 }
@@ -37,19 +38,19 @@ function Assign({ course, departments }: { course: Course; departments: Props['d
     const form = useForm({ action: 'assign', course_id: course.course_id, department_id: '' });
     return <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); form.post(base); }}>
         <select aria-label={'Assign ' + course.title} className="hr-input" value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}>
-            <option value="">All departments</option>{departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
-        </select><Button size="sm" variant="outline" disabled={form.processing}>Assign</Button>
+            <option value="">{translate("All departments")}</option>{departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
+        </select><Button size="sm" variant="outline" disabled={form.processing}>{translate("Assign")}</Button>
     </form>;
 }
 
 export default function Courses(props: Props) {
     return <><Head title="Courses" /><div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-3"><div><PageTitle title="Course catalog" fallback /><p className="text-sm text-muted-foreground">Learning courses, required training and quizzes</p></div><Link className="text-sm underline" href="/hr2/learning/my-learning">My learning</Link></header>
+        <header className="flex flex-wrap items-end justify-between gap-3"><div><PageTitle title="Course catalog" fallback /><p className="text-sm text-muted-foreground">Learning courses, required training and quizzes</p></div><Link className="text-sm underline" href="/hr2/learning/my-learning">{translate("My learning")}</Link></header>
         <FlashMessage />
         <div className={'grid items-start gap-6 ' + (props.canManage ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : '')}>
-            <section className="grid items-start gap-4 md:grid-cols-2">{props.courses.map((course) => <Card key={course.course_id}><CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2 text-lg"><Link className="underline" href={'/hr2/learning/course?id=' + encodeURIComponent(course.course_id)}>{course.title}</Link><span className="flex gap-2 text-xs font-normal">{Boolean(course.is_mandatory) && <span className="rounded border px-2 py-1">Required</span>}{course.status !== 'Published' && <span className="rounded border px-2 py-1">{course.status}</span>}</span></CardTitle></CardHeader>
+            <section className="grid items-start gap-4 md:grid-cols-2">{props.courses.map((course) => <Card key={course.course_id}><CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2 text-lg"><Link className="underline" href={'/hr2/learning/course?id=' + encodeURIComponent(course.course_id)}>{course.title}</Link><span className="flex gap-2 text-xs font-normal">{Boolean(course.is_mandatory) && <span className="rounded border px-2 py-1">{translate("Required")}</span>}{course.status !== 'Published' && <span className="rounded border px-2 py-1">{course.status}</span>}</span></CardTitle></CardHeader>
                 <CardContent className="space-y-3"><p className="text-sm text-muted-foreground">{course.description}</p><p className="text-xs text-muted-foreground">{course.category || 'General'} · {course.lessons} lesson(s) · {course.questions}-question quiz · pass {course.passing_score}%{props.canManage ? ` · ${course.completed}/${course.enrolled} completed` : ''}</p>
-                    <div className="flex flex-wrap items-center gap-3">{course.my_status ? <><span className="rounded border px-2 py-1 text-xs">{course.my_status}</span><Link className="text-sm underline" href={'/hr2/learning/course?id=' + encodeURIComponent(course.course_id)}>{course.my_status === 'Completed' ? 'Review' : 'Continue'}</Link></> : course.status === 'Published' && props.canEnroll && <Enroll courseId={course.course_id} />}
+                    <div className="flex flex-wrap items-center gap-3">{course.my_status ? <><span className="rounded border px-2 py-1 text-xs">{course.my_status}</span><Link className="text-sm underline" href={'/hr2/learning/course?id=' + encodeURIComponent(course.course_id)}>{course.my_status === 'Completed' ? translate("Review") : translate("Continue")}</Link></> : course.status === 'Published' && props.canEnroll && <Enroll courseId={course.course_id} />}
                         {props.canManage && <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(course.course_id)} />}{props.canManage && course.status === 'Published' && <Assign course={course} departments={props.departments} />}</div>
                 </CardContent></Card>)}
                 {props.courses.length === 0 && <Card className="md:col-span-2"><CardContent className="py-6 text-sm text-muted-foreground">No courses yet.</CardContent></Card>}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -89,7 +90,7 @@ function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
             columns={[
                 { label: "ID", cell: (r) => r.log_id },
                 {
-                    label: "Date",
+                    label: translate("Date"),
                     cell: (r) => (
                         <span className="whitespace-nowrap">
                             {dateTime(r.created_at)}
@@ -99,7 +100,7 @@ function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
                 ...(full
                     ? [
                           {
-                              label: "Notification",
+                              label: translate("Notification"),
                               cell: (r: Log) => r.notification_id ?? "—",
                           },
                           {
@@ -113,7 +114,7 @@ function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
                       ]
                     : [
                           {
-                              label: "Notification",
+                              label: translate("Notification"),
                               cell: (r: Log) => (
                                   <>
                                       <div>
@@ -129,9 +130,9 @@ function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
                           },
                       ]),
                 { label: "Recipient", cell: (r) => r.recipient_email ?? "N/A" },
-                { label: "Role", cell: (r) => r.recipient_role ?? "N/A" },
+                { label: translate("Role"), cell: (r) => r.recipient_role ?? "N/A" },
                 {
-                    label: "Status",
+                    label: translate("Status"),
                     cell: (r) => <StatusBadge status={statusLabel(r.status)} />,
                 },
                 {
@@ -176,9 +177,9 @@ export default function EmailNotification(props: Props) {
                                 label="Total (30 days)"
                                 value={props.stats.total}
                             />
-                            <Stat label="Sent" value={props.stats.sent} />
-                            <Stat label="Failed" value={props.stats.failed} />
-                            <Stat label="Pending" value={props.stats.pending} />
+                            <Stat label={translate("Sent")} value={props.stats.sent} />
+                            <Stat label={translate("Failed")} value={props.stats.failed} />
+                            <Stat label={translate("Pending")} value={props.stats.pending} />
                         </Stats>
                         <Panel title="The 50 newest emails">
                             <Logs logs={props.stats.recent_logs} />
@@ -216,12 +217,12 @@ export default function EmailNotification(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: "Name",
+                                        label: translate("Name"),
                                         cell: (r) =>
                                             `${r.first_name} ${r.last_name}`,
                                     },
                                     {
-                                        label: "Email",
+                                        label: translate("Email"),
                                         cell: (r) => r.personal_email,
                                     },
                                     {
@@ -247,9 +248,9 @@ export default function EmailNotification(props: Props) {
                                 ]}
                             />
                         </Panel>
-                        <Panel title="Pending notifications">
+                        <Panel title={translate("Pending notifications")}>
                             <DataTable
-                                label="Pending notifications"
+                                label={translate("Pending notifications")}
                                 rows={props.diagnosis.pending}
                                 rowKey={(r) => String(r.notification_id)}
                                 empty="No pending notifications."
@@ -259,7 +260,7 @@ export default function EmailNotification(props: Props) {
                                         cell: (r) => r.notification_id,
                                     },
                                     {
-                                        label: "Role",
+                                        label: translate("Role"),
                                         cell: (r) => r.recipient_role,
                                     },
                                     {
@@ -270,12 +271,12 @@ export default function EmailNotification(props: Props) {
                                             </code>
                                         ),
                                     },
-                                    { label: "Title", cell: (r) => r.title },
+                                    { label: translate("Title"), cell: (r) => r.title },
                                     {
-                                        label: "Created",
+                                        label: translate("Created"),
                                         cell: (r) => dateTime(r.created_at),
                                     },
-                                    { label: "Status", cell: (r) => r.status },
+                                    { label: translate("Status"), cell: (r) => r.status },
                                 ]}
                             />
                         </Panel>
@@ -315,12 +316,12 @@ export default function EmailNotification(props: Props) {
                                 }
                             />
                             <Stat
-                                label="Sent this week"
+                                label={translate("Sent this week")}
                                 value={d.sent}
                                 detail={`Last email: ${d.last_ago}`}
                             />
                             <Stat
-                                label="Failed this week"
+                                label={translate("Failed this week")}
                                 value={d.failed}
                                 detail={
                                     d.failed

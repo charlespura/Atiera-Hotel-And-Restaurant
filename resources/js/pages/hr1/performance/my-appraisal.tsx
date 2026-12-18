@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -36,7 +37,7 @@ export default function MyAppraisal(props: Props) {
                     <CardHeader><CardTitle>{props.appraisal ? <>{props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></> : 'My appraisal'}</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                         {!props.appraisal ? <p className="text-sm text-muted-foreground">You have no appraisal yet. HR opens cycles for regular employees; new hires receive probation reviews.</p> : <>
-                            <p className="text-sm text-muted-foreground">Period {props.appraisal.period_start} to {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
+                            <p className="text-sm text-muted-foreground">{translate("Period")} {props.appraisal.period_start}  {translate("to")} {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
                             {props.appraisal.status === 'Goal setting' && <p className="rounded-md border p-3 text-sm">Your manager is still setting your goals. You will be notified when your self-review opens.</p>}
                             {['Manager review', 'Returned', 'Submitted'].includes(props.appraisal.status) && <p className="rounded-md border p-3 text-sm">Your self-review is done. Your manager and HR are finishing the evaluation. The result will appear here after approval.</p>}
                             <div className="space-y-3">
@@ -86,7 +87,7 @@ export default function MyAppraisal(props: Props) {
                             {item.status === 'Approved' && <span className="block text-sm text-muted-foreground">{Number(item.final_score ?? 0).toFixed(2)} · {item.overall_rating}</span>}
                         </Link>)}
                         {props.mine.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
-                        <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">Probation reviews</Link>
+                        <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">{translate("Probation reviews")}</Link>
                     </CardContent>
                 </Card>
             </div>

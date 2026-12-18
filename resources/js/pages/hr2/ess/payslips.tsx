@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
@@ -32,10 +33,10 @@ export function PayslipDetail({ p }: { p: Payslip }) {
     const employer = Number(p.sss_er || 0) + Number(p.sss_ec || 0) + Number(p.philhealth_er || 0) + Number(p.pagibig_er || 0);
     return <article className="hr-card mx-auto max-w-4xl space-y-5 print:border-0 print:p-0">
         <header className="flex flex-wrap justify-between gap-4 border-b pb-4"><div><h2 className="text-xl font-semibold">ATIERA Hotel &amp; Restaurant</h2><p>{p.run_type === '13th Month' ? '13th-month pay' : 'Payslip'}  -  {p.period_name}</p></div><div className="text-right text-sm">Pay date: {date(p.pay_date)}{p.run_type !== '13th Month' && <p>{date(p.start_date)}  -  {date(p.end_date)}</p>}</div></header>
-        <section><strong>{p.employee_name}</strong><p className="text-sm text-muted-foreground">{p.employee_code}  -  {p.position_title || ''}  -  {p.department_name || ''}</p>{p.run_type !== '13th Month' && <p className="text-sm text-muted-foreground">Monthly salary {money(p.monthly_salary)}  -  {p.timesheet_count} approved HR3 timesheet(s)</p>}</section>
-        <table className="ui-table w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2">Earnings</th><th className="py-2 text-right">Amount</th></tr></thead><tbody>{earnings.map(([label, value, note]) => <tr key={label} className="border-b"><td className="py-2">{label} {note && <small className="text-muted-foreground">{note}</small>}</td><td className="py-2 text-right">{money(value)}</td></tr>)}<tr className="font-semibold"><td className="py-2">Gross pay</td><td className="py-2 text-right">{money(p.gross_pay)}</td></tr></tbody></table>
-        {p.run_type !== '13th Month' && <table className="ui-table w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2">Deductions</th><th className="py-2 text-right">Amount</th></tr></thead><tbody>{deductions.map(([label, value, note]) => <tr key={label} className="border-b"><td className="py-2">{label} {note && <small className="text-muted-foreground">{note}</small>}</td><td className="py-2 text-right">{money(value)}</td></tr>)}<tr className="font-semibold"><td className="py-2">Total deductions</td><td className="py-2 text-right">{money(p.total_deductions)}</td></tr></tbody></table>}
-        <p className="text-right text-xl font-semibold">Net pay {money(p.net_pay)}</p>
+        <section><strong>{p.employee_name}</strong><p className="text-sm text-muted-foreground">{p.employee_code}  -  {p.position_title || ''}  -  {p.department_name || ''}</p>{p.run_type !== '13th Month' && <p className="text-sm text-muted-foreground">{translate("Monthly salary")} {money(p.monthly_salary)}  -  {p.timesheet_count} approved HR3 timesheet(s)</p>}</section>
+        <table className="ui-table w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2">{translate("Earnings")}</th><th className="py-2 text-right">{translate("Amount")}</th></tr></thead><tbody>{earnings.map(([label, value, note]) => <tr key={label} className="border-b"><td className="py-2">{label} {note && <small className="text-muted-foreground">{note}</small>}</td><td className="py-2 text-right">{money(value)}</td></tr>)}<tr className="font-semibold"><td className="py-2">{translate("Gross pay")}</td><td className="py-2 text-right">{money(p.gross_pay)}</td></tr></tbody></table>
+        {p.run_type !== '13th Month' && <table className="ui-table w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2">{translate("Deductions")}</th><th className="py-2 text-right">{translate("Amount")}</th></tr></thead><tbody>{deductions.map(([label, value, note]) => <tr key={label} className="border-b"><td className="py-2">{label} {note && <small className="text-muted-foreground">{note}</small>}</td><td className="py-2 text-right">{money(value)}</td></tr>)}<tr className="font-semibold"><td className="py-2">Total deductions</td><td className="py-2 text-right">{money(p.total_deductions)}</td></tr></tbody></table>}
+        <p className="text-right text-xl font-semibold">{translate("Net pay")} {money(p.net_pay)}</p>
         {p.run_type !== '13th Month' && employer > 0 && <p className="text-sm text-muted-foreground">Paid by ATIERA for you, not deducted: SSS {money(Number(p.sss_er) + Number(p.sss_ec))} (incl. EC {money(p.sss_ec)}), PhilHealth {money(p.philhealth_er)}, Pag-IBIG {money(p.pagibig_er)}  -  total {money(employer)}.</p>}
         {p.notes && <p className="text-sm text-muted-foreground">{p.notes}</p>}
     </article>;
@@ -43,13 +44,13 @@ export function PayslipDetail({ p }: { p: Payslip }) {
 
 export default function Payslips({ me, payslip, list }: Props) {
     return <><Head title={payslip ? 'Payslip ' + payslip.period_name : 'My payslips'} /><div className="space-y-5">
-        {payslip ? <><div className="flex items-center gap-3 print:hidden"><a className="text-sm underline" href={payslip.employee_id === me.employee_id ? '/hr2/ess/payslips' : '/hr4/payroll/periods?id=' + encodeURIComponent(payslip.period_id)}> -  Back</a><button type="button" className="ui-button ui-button-secondary" onClick={() => window.print()}>Print / save as PDF</button>{payslip.period_status !== 'Released' && <span className="text-sm text-muted-foreground">Draft preview: not released to the employee yet</span>}</div><PayslipDetail p={payslip} /></> : <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><PageTitle title="My payslips" fallback /><p className="text-sm text-muted-foreground">Released by Finance after HR approval</p></header><DataTable label="Records" rows={list} rowKey={(row) => String(row.payslip_id)} empty="No payslips released yet." columns={[
-    { label: 'Period', cell: (row) => row.name },
-    { label: 'Pay date', cell: (row) => date(row.pay_date) },
-    { label: 'Gross', numeric: true, cell: (row) => money(row.gross_pay) },
-    { label: 'Deductions', numeric: true, cell: (row) => money(row.total_deductions) },
-    { label: 'Net pay', numeric: true, cell: (row) => money(row.net_pay) },
-    { label: 'Actions', cell: (row) => <><a className="underline" href={'/hr2/ess/payslips?id=' + encodeURIComponent(row.payslip_id)}>View</a></> },
+        {payslip ? <><div className="flex items-center gap-3 print:hidden"><a className="text-sm underline" href={payslip.employee_id === me.employee_id ? '/hr2/ess/payslips' : '/hr4/payroll/periods?id=' + encodeURIComponent(payslip.period_id)}> -  Back</a><button type="button" className="ui-button ui-button-secondary" onClick={() => window.print()}>Print / save as PDF</button>{payslip.period_status !== 'Released' && <span className="text-sm text-muted-foreground">Draft preview: not released to the employee yet</span>}</div><PayslipDetail p={payslip} /></> : <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><PageTitle title="My payslips" fallback /><p className="text-sm text-muted-foreground">Released by Finance after HR approval</p></header><DataTable label={translate("Records")} rows={list} rowKey={(row) => String(row.payslip_id)} empty="No payslips released yet." columns={[
+    { label: translate("Period"), cell: (row) => row.name },
+    { label: translate("Pay date"), cell: (row) => date(row.pay_date) },
+    { label: translate("Gross"), numeric: true, cell: (row) => money(row.gross_pay) },
+    { label: translate("Deductions"), numeric: true, cell: (row) => money(row.total_deductions) },
+    { label: translate("Net pay"), numeric: true, cell: (row) => money(row.net_pay) },
+    { label: translate("Actions"), cell: (row) => <><a className="underline" href={'/hr2/ess/payslips?id=' + encodeURIComponent(row.payslip_id)}>{translate("View")}</a></> },
 ]} /></section>}
     </div></>;
 }

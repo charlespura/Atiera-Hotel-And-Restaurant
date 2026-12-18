@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { SidebarIcon } from '@/components/shell/sidebar-icon';
 
 /*
@@ -73,7 +74,7 @@ function cutoffSection(
             : undefined,
         badge:
             days <= 0
-                ? { text: 'Today', tone: 'danger' }
+                ? { text: translate("Today"), tone: 'danger' }
                 : days === 1
                   ? { text: 'Tomorrow', tone: 'warning' }
                   : {
@@ -93,7 +94,7 @@ export function clockSections(
             {
                 key: 'today',
                 icon: 'calendar',
-                label: 'Today',
+                label: translate("Today"),
                 value: 'Loading…',
             },
         ];
@@ -105,7 +106,7 @@ export function clockSections(
         sections.push({
             key: 'shift',
             icon: 'clock',
-            label: 'Your shift',
+            label: translate("Your shift"),
             value: `${info.shift.name} · ${timeText(start)} – ${timeText(end)}`,
             detail:
                 t < start.getTime()
@@ -118,7 +119,7 @@ export function clockSections(
         sections.push({
             key: 'attendance',
             icon: 'calendar-check',
-            label: 'Attendance',
+            label: translate("Attendance"),
             value: att?.clock_out
                 ? `Clocked out ${timeText(new Date(att.clock_out))}`
                 : att?.clock_in
@@ -136,7 +137,7 @@ export function clockSections(
         sections.push({
             key: 'shift',
             icon: 'clock',
-            label: 'Your shift',
+            label: translate("Your shift"),
             value: info.rest_day ? 'Rest day' : 'No shift today',
         });
     }
@@ -144,7 +145,7 @@ export function clockSections(
         sections.push({
             key: 'holiday',
             icon: 'party',
-            label: 'Holiday',
+            label: translate("Holiday"),
             value: info.holiday.name,
             detail: info.holiday.type,
         });
@@ -153,7 +154,7 @@ export function clockSections(
         sections.push({
             key: 'today',
             icon: 'calendar',
-            label: 'Today',
+            label: translate("Today"),
             value: 'Nothing scheduled',
         });
     return sections;

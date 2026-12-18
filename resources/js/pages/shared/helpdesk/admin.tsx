@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -51,9 +52,9 @@ function CategoryForm({
     return (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
             <Select
-                aria-label="Department"
+                aria-label={translate("Department")}
                 required
-                blank="Department"
+                blank={translate("Department")}
                 options={departments.map((d) => ({
                     value: d.department_id,
                     label: d.name,
@@ -78,10 +79,9 @@ function CategoryForm({
                         form.setData("is_active", e.target.checked ? "1" : "")
                     }
                 />{" "}
-                Active
-            </label>
+                {translate("Active")}</label>
             <Button size="sm" disabled={form.processing}>
-                {category ? "Save" : "Add category"}
+                {category ? translate("Save") : "Add category"}
             </Button>
         </form>
     );
@@ -136,8 +136,7 @@ function SlaForm({
                 />
             </Field>
             <Button size="sm" variant="secondary" disabled={form.processing}>
-                Save
-            </Button>
+                {translate("Save")}</Button>
         </form>
     );
 }
@@ -169,7 +168,7 @@ export default function HelpdeskAdmin(props: Props) {
                         empty="No categories."
                         columns={[
                             {
-                                label: "Category",
+                                label: translate("Category"),
                                 cell: (c) => (
                                     <CategoryForm
                                         departments={props.departments}
@@ -178,7 +177,7 @@ export default function HelpdeskAdmin(props: Props) {
                                 ),
                             },
                             {
-                                label: "Status",
+                                label: translate("Status"),
                                 cell: (c) => (
                                     <StatusBadge
                                         status={

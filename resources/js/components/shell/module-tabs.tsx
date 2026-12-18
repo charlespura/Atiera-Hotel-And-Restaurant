@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { ChevronDown, Settings } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
@@ -47,7 +48,7 @@ export function ModuleTabs({
                         onClick={() => setOpen((value) => !value)}
                     >
                         <Settings aria-hidden="true" />
-                        <span>Configure</span>
+                        <span>{translate("Configure")}</span>
                         <ChevronDown
                             aria-hidden="true"
                             className={open ? 'rotate-180' : undefined}

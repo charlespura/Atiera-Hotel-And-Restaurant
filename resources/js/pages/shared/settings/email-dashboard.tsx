@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -33,24 +34,24 @@ export default function EmailDashboard({ stats, pending }: Props) {
                 <PageTitle title="Email dashboard" fallback />
                 <Stats>
                     <Stat
-                        label="Pending notifications"
+                        label={translate("Pending notifications")}
                         value={pending}
                         detail="Awaiting email"
                     />
                     <Stat
-                        label="Today"
+                        label={translate("Today")}
                         value={stats.today.total}
                         detail={`${stats.today.sent} sent / ${stats.today.failed} failed`}
                     />
                     <Stat
-                        label="Last 7 days"
+                        label={translate("Last 7 days")}
                         value={stats.week.total}
                         detail={`${stats.week.sent} sent / ${stats.week.failed} failed`}
                     />
                     <Stat
                         label="Success rate"
                         value={`${rate}%`}
-                        detail="Last 7 days"
+                        detail={translate("Last 7 days")}
                     />
                 </Stats>
                 <Panel title="Latest email logs">
@@ -61,11 +62,11 @@ export default function EmailDashboard({ stats, pending }: Props) {
                         empty="No emails have been sent yet."
                         columns={[
                             {
-                                label: "Time",
+                                label: translate("Time"),
                                 cell: (l) => dateTime(l.created_at),
                             },
                             {
-                                label: "Notification",
+                                label: translate("Notification"),
                                 cell: (l) => (
                                     <>
                                         <div
@@ -85,11 +86,11 @@ export default function EmailDashboard({ stats, pending }: Props) {
                                 cell: (l) => l.recipient_email ?? "N/A",
                             },
                             {
-                                label: "Role",
+                                label: translate("Role"),
                                 cell: (l) => l.recipient_role ?? "N/A",
                             },
                             {
-                                label: "Status",
+                                label: translate("Status"),
                                 cell: (l) => <StatusBadge status={l.status} />,
                             },
                             {

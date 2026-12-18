@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
@@ -22,20 +23,20 @@ export default function PurchaseRequests({ tab, tabs, requests, checks }: Props)
             <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <PageTitle title="Purchase requests" fallback />
+                        <PageTitle title={translate("Purchase requests")} fallback />
                     </div>
-                    {tabs.new && <Link className="ui-button ui-button-primary font-medium" href={`${base}/create`}>New request</Link>}
+                    {tabs.new && <Link className="ui-button ui-button-primary font-medium" href={`${base}/create`}>{translate("New request")}</Link>}
                 </header>
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
                 <Card>
                     <CardContent className="overflow-x-auto p-0">
-                        <DataTable label="Records" rows={requests} rowKey={(pr) => String(pr.pr_id)} empty="No purchase requests here." columns={[
+                        <DataTable label={translate("Records")} rows={requests} rowKey={(pr) => String(pr.pr_id)} empty="No purchase requests here." columns={[
     { label: 'PR', cell: (pr) => <><Link className="font-medium text-primary underline-offset-4 hover:underline" href={`${base}/${pr.pr_id}`}>{pr.pr_no}</Link></> },
-    { label: 'Department', cell: (pr) => pr.department_name },
-    { label: 'Purpose', cell: (pr) => pr.purpose },
-    { label: 'Estimate', numeric: true, cell: (pr) => money(pr.estimated_total) },
-    { label: 'Status', cell: (pr) => <><Badge variant={pr.status === 'Rejected' || pr.status === 'Cancelled' ? 'destructive' : 'secondary'}>{pr.status}</Badge>{Boolean(pr.over_budget) && <Badge className="ml-1" variant="destructive">Over budget</Badge>}{tab === 'budget' && checks[pr.pr_id] && !checks[pr.pr_id].ok && <Badge className="ml-1" variant="outline">Over budget</Badge>}</> },
-    { label: 'PO', cell: (pr) => pr.po_no ?? '—' },
+    { label: translate("Department"), cell: (pr) => pr.department_name },
+    { label: translate("Purpose"), cell: (pr) => pr.purpose },
+    { label: translate("Estimate"), numeric: true, cell: (pr) => money(pr.estimated_total) },
+    { label: translate("Status"), cell: (pr) => <><Badge variant={pr.status === 'Rejected' || pr.status === 'Cancelled' ? 'destructive' : 'secondary'}>{pr.status}</Badge>{Boolean(pr.over_budget) && <Badge className="ml-1" variant="destructive">{translate("Over budget")}</Badge>}{tab === 'budget' && checks[pr.pr_id] && !checks[pr.pr_id].ok && <Badge className="ml-1" variant="outline">{translate("Over budget")}</Badge>}</> },
+    { label: translate("PO"), cell: (pr) => pr.po_no ?? '—' },
 ]} />
                     </CardContent>
                 </Card>

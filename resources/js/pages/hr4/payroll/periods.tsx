@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -203,8 +204,7 @@ function Actions({ props }: { props: Props }) {
                         disabled={form.processing || !!approveBlocked}
                         title={approveBlocked}
                     >
-                        Approve
-                    </Button>
+                        {translate("Approve")}</Button>
                 </form>
             )}
             {period.status === 'Approved' && can.approve && (
@@ -279,7 +279,7 @@ function Detail({ props }: { props: Props }) {
                         name={period.computed_name}
                     />
                     <Step
-                        label="Approved"
+                        label={translate("Approved")}
                         at={period.approved_at}
                         name={period.approved_name}
                     />
@@ -312,8 +312,7 @@ function Detail({ props }: { props: Props }) {
                             className={linkClass}
                             href={`/hr4/payroll/service-charge?period=${encodeURIComponent(period.period_id)}`}
                         >
-                            Details
-                        </Link>
+                            {translate("Details")}</Link>
                     </Notice>
                 )}
                 {!thirteenth && open && (
@@ -335,8 +334,7 @@ function Detail({ props }: { props: Props }) {
                             className={linkClass}
                             href="/hr3/timesheet/timesheet"
                         >
-                            Timesheet
-                        </Link>
+                            {translate("Timesheet")}</Link>
                         , then compute again.
                     </Notice>
                 )}
@@ -344,23 +342,23 @@ function Detail({ props }: { props: Props }) {
             </Panel>
             {payslips.length > 0 && totals && (
                 <Stats>
-                    <Stat label="Employees" value={totals.employees} />
-                    <Stat label="Gross pay" value={money(totals.gross)} />
+                    <Stat label={translate("Employees")} value={totals.employees} />
+                    <Stat label={translate("Gross pay")} value={money(totals.gross)} />
                     <Stat
                         label="Statutory + tax"
                         value={money(totals.statutory)}
                         detail={`Employer share on top: ${money(totals.employer_share)}`}
                     />
-                    <Stat label="Net pay" value={money(totals.net)} />
+                    <Stat label={translate("Net pay")} value={money(totals.net)} />
                 </Stats>
             )}
-            <Panel title="Payslips">
+            <Panel title={translate("Payslips")}>
                 <p className="text-sm text-muted-foreground">
                     From approved HR3 timesheets, attendance, unpaid leave and
                     HR4 benefits
                 </p>
                 <DataTable
-                    label="Payslips"
+                    label={translate("Payslips")}
                     rows={payslips}
                     rowKey={(p) => p.payslip_id}
                     empty={
@@ -370,7 +368,7 @@ function Detail({ props }: { props: Props }) {
                     }
                     columns={[
                         {
-                            label: 'Employee',
+                            label: translate("Employee"),
                             cell: (p) => (
                                 <>
                                     {p.name}
@@ -427,17 +425,17 @@ function Detail({ props }: { props: Props }) {
                                 ),
                         },
                         {
-                            label: 'Gross',
+                            label: translate("Gross"),
                             numeric: true,
                             cell: (p) => money(p.gross_pay),
                         },
                         {
-                            label: 'Deductions',
+                            label: translate("Deductions"),
                             numeric: true,
                             cell: (p) => money(p.total_deductions),
                         },
                         {
-                            label: 'Net',
+                            label: translate("Net"),
                             numeric: true,
                             cell: (p) => <strong>{money(p.net_pay)}</strong>,
                         },
@@ -483,7 +481,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                 />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-                <Field label="Start" error={form.errors.start_date}>
+                <Field label={translate("Start")} error={form.errors.start_date}>
                     <Input
                         type="date"
                         name="start_date"
@@ -494,7 +492,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                         }
                     />
                 </Field>
-                <Field label="End" error={form.errors.end_date}>
+                <Field label={translate("End")} error={form.errors.end_date}>
                     <Input
                         type="date"
                         name="end_date"
@@ -506,7 +504,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                     />
                 </Field>
             </div>
-            <Field label="Pay date" error={form.errors.pay_date}>
+            <Field label={translate("Pay date")} error={form.errors.pay_date}>
                 <Input
                     type="date"
                     name="pay_date"
@@ -540,7 +538,7 @@ function NewThirteenth({
         <form onSubmit={submit} className="space-y-3">
             <h3 className="text-sm font-semibold">13th-month pay</h3>
             <div className="grid grid-cols-2 gap-3">
-                <Field label="Year" error={form.errors.year}>
+                <Field label={translate("Year")} error={form.errors.year}>
                     <select
                         className={selectClass}
                         name="year"
@@ -554,7 +552,7 @@ function NewThirteenth({
                         ))}
                     </select>
                 </Field>
-                <Field label="Pay date" error={form.errors.pay_date}>
+                <Field label={translate("Pay date")} error={form.errors.pay_date}>
                     <Input
                         type="date"
                         name="pay_date"
@@ -594,7 +592,7 @@ function List({ props }: { props: Props }) {
                     empty="No payroll periods yet."
                     columns={[
                         {
-                            label: 'Period',
+                            label: translate("Period"),
                             cell: (p) => (
                                 <>
                                     <Link
@@ -613,23 +611,23 @@ function List({ props }: { props: Props }) {
                             ),
                         },
                         {
-                            label: 'Dates',
+                            label: translate("Dates"),
                             cell: (p) =>
                                 `${date(p.start_date)} – ${date(p.end_date)}`,
                         },
-                        { label: 'Pay date', cell: (p) => date(p.pay_date) },
+                        { label: translate("Pay date"), cell: (p) => date(p.pay_date) },
                         {
-                            label: 'Payslips',
+                            label: translate("Payslips"),
                             numeric: true,
                             cell: (p) => Number(p.slips),
                         },
                         {
-                            label: 'Net pay',
+                            label: translate("Net pay"),
                             numeric: true,
                             cell: (p) => money(p.net),
                         },
                         {
-                            label: 'Status',
+                            label: translate("Status"),
                             cell: (p) => <StatusBadge status={p.status} />,
                         },
                     ]}

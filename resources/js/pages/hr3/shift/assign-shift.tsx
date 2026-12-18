@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { ExportLinks } from '@/components/erp';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -209,23 +210,23 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
             <CardHeader><CardTitle>Weekly team roster <span className="text-sm font-normal text-muted-foreground">{dateLabel(monday, { month: 'long', day: 'numeric', year: 'numeric' })} – {dateLabel(week.days[6], { month: 'long', day: 'numeric', year: 'numeric' })}</span></CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <form method="get" action={base} className="flex flex-wrap items-end gap-3">
-                    <label className="space-y-1 text-sm"><span>Department</span><select name="department" defaultValue={department} disabled={ownDepartment} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
-                        <option value="">Select department…</option>{departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
+                    <label className="space-y-1 text-sm"><span>{translate("Department")}</span><select name="department" defaultValue={department} disabled={ownDepartment} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
+                        <option value="">{translate("Select department…")}</option>{departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
                     </select></label>
-                    <label className="space-y-1 text-sm"><span>Position</span><select name="role" disabled={!department || positions.length === 0} defaultValue={position} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
-                        <option value="">{!department ? "Select department first" : positions.length ? "Select position" : "No positions available"}</option>{positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.title}</option>)}
+                    <label className="space-y-1 text-sm"><span>{translate("Position")}</span><select name="role" disabled={!department || positions.length === 0} defaultValue={position} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
+                        <option value="">{!department ? "Select department first" : positions.length ? translate("Select position") : "No positions available"}</option>{positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.title}</option>)}
                     </select></label>
                     <label className="space-y-1 text-sm"><span>Week of</span><Input type="date" name="week_start" defaultValue={monday} onChange={(event) => event.currentTarget.form?.requestSubmit()} /></label>
-                    <div className="flex gap-2"><Button asChild variant="outline"><Link href={weekLink(dateValue(previous))}>‹ Previous</Link></Button><Button asChild variant="outline"><Link href={weekLink()}>This week</Link></Button><Button asChild variant="outline"><Link href={weekLink(dateValue(next))}>Next ›</Link></Button></div>
+                    <div className="flex gap-2"><Button asChild variant="outline"><Link href={weekLink(dateValue(previous))}>{translate("‹ Previous")}</Link></Button><Button asChild variant="outline"><Link href={weekLink()}>This week</Link></Button><Button asChild variant="outline"><Link href={weekLink(dateValue(next))}>{translate("Next ›")}</Link></Button></div>
                 </form>
-                {department && !published && <p className="hr-alert hr-alert-info">Draft: employees see this week once it is published. <a className="underline" href="/hr3/shift/publish.php">Publish roster</a></p>}
+                {department && !published && <p className="hr-alert hr-alert-info">Draft: employees see this week once it is published. <a className="underline" href="/hr3/shift/publish.php">{translate("Publish roster")}</a></p>}
             </CardContent>
         </Card>
 
         {week.employees.length > 0 ? <div className="min-w-0">
             <Card>
                 <CardHeader>
-                    <CardTitle id="weekly-schedule-heading">Schedule</CardTitle>
+                    <CardTitle id="weekly-schedule-heading">{translate("Schedule")}</CardTitle>
                     <ExportLinks links={[['PDF', exportUrl('pdf')], ['Excel', exportUrl('xlsx')]]} level={exportLevel} newTab />
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -235,7 +236,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                             <select className="block w-full rounded border bg-background p-2" value={fillValue} onChange={(event) => setFillValue(event.target.value)}>
                                 <option value="">Choose a shift or action</option>
                                 <option value="clear">Clear assignment</option>
-                                <option value="rest">Rest day</option>
+                                <option value="rest">{translate("Rest day")}</option>
                                 {shifts.map((shift) => <option key={shift.shift_id} value={shift.shift_id}>{shiftLabel(shift.shift_id)}</option>)}
                             </select>
                         </label>
@@ -261,7 +262,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                                     <p className="text-sm" role="status">{changes.length} to change · {preview.length - changes.length} skipped</p>
                                     <div className="max-h-64 overflow-auto rounded-md border">
                                         <table className="ui-table w-full text-left text-sm">
-                                            <thead><tr><th scope="col">Employee</th><th scope="col">Day</th><th scope="col">Current</th><th scope="col">Result</th></tr></thead>
+                                            <thead><tr><th scope="col">{translate("Employee")}</th><th scope="col">{translate("Day")}</th><th scope="col">Current</th><th scope="col">{translate("Result")}</th></tr></thead>
                                             <tbody>{preview.map((cell) => <tr key={cell.key}>
                                                 <td>{cell.name}</td><td>{dateLabel(cell.day, { weekday: 'short', month: 'short', day: 'numeric' })}</td>
                                                 <td>{shiftLabel(cell.value)}</td><td>{cell.outcome}</td>
@@ -270,7 +271,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                                     </div>
                                 </div>
                                 <DialogFooter>
-                                    <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                                    <DialogClose asChild><Button type="button" variant="outline">{translate("Cancel")}</Button></DialogClose>
                                     <Button type="button" disabled={changes.length === 0 || form.processing} onClick={applyFill}>Apply to roster</Button>
                                 </DialogFooter>
                             </DialogContent>
@@ -285,7 +286,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                         <div className="ui-table-scroll overflow-x-auto" role="region" tabIndex={0} aria-labelledby="weekly-schedule-heading" aria-describedby="weekly-schedule-help">
                         <table className="ui-table w-full min-w-[62rem] table-fixed text-left text-sm">
                             <colgroup><col className="w-[15%]" /><col span={week.days.length} /></colgroup>
-                            <thead><tr className="border-b"><th scope="col" className="sm:sticky sm:left-0 sm:z-10">Employee</th>{week.days.map((day) => <th key={day} scope="col" className="align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
+                            <thead><tr className="border-b"><th scope="col" className="sm:sticky sm:left-0 sm:z-10">{translate("Employee")}</th>{week.days.map((day) => <th key={day} scope="col" className="align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
                                 <div className="flex items-center gap-2">
                                     <input type="checkbox" className="shrink-0" aria-label={`Select all employees for ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
                                         checked={week.employees.every(({ employee_id }) => selected.has(`${employee_id}:${day}`))}
@@ -309,16 +310,16 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                                         <input type="checkbox" aria-label={`Select ${employee.fullname} on ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
                                             checked={isSelected} onChange={(event) => toggleSelection([key], event.target.checked)} />
                                         {cell.locked ? <span className="block text-xs text-muted-foreground">{cell.locked}</span> : <select aria-label={`${employee.fullname} ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`} value={cell.value} onChange={(event) => updateCell(employee.employee_id, day, event.target.value)} className="w-full rounded border bg-background p-2">
-                                            <option value="">{week.holidays[day] ? 'Holiday · Off' : 'Off'}</option><option value="rest">Rest day</option>
+                                            <option value="">{week.holidays[day] ? 'Holiday · Off' : 'Off'}</option><option value="rest">{translate("Rest day")}</option>
                                             {shifts.map((shift) => <option key={shift.shift_id} value={shift.shift_id}>{shift.shift_code} ({timeLabel(shift.start_time)}–{timeLabel(shift.end_time)})</option>)}
                                         </select>}
                                         {week.restWork[employee.employee_id]?.[day] && <small className="block text-muted-foreground">Rest-day work</small>}
-                                        <Input maxLength={500} placeholder="Note" aria-label={`Note for ${employee.fullname} on ${dateLabel(day)}`} value={form.data.note[employee.employee_id]?.[day] ?? week.notes[employee.employee_id]?.[day] ?? ''} onChange={(event) => updateNote(employee.employee_id, day, event.target.value)} />
+                                        <Input maxLength={500} placeholder={translate("Note")} aria-label={`Note for ${employee.fullname} on ${dateLabel(day)}`} value={form.data.note[employee.employee_id]?.[day] ?? week.notes[employee.employee_id]?.[day] ?? ''} onChange={(event) => updateNote(employee.employee_id, day, event.target.value)} />
                                     </td>;
                                 })}
                             </tr>)}</tbody>
                         </table></div>
-                        <div className="mt-4 flex flex-wrap items-center gap-3"><Button disabled={form.processing || !dirty} type="submit">Save changes</Button><span className="text-sm text-muted-foreground">{dirty ? 'Unsaved roster changes' : 'No unsaved changes'}</span></div>
+                        <div className="mt-4 flex flex-wrap items-center gap-3"><Button disabled={form.processing || !dirty} type="submit">{translate("Save changes")}</Button><span className="text-sm text-muted-foreground">{dirty ? 'Unsaved roster changes' : 'No unsaved changes'}</span></div>
                         </fieldset>
                     </form>
                     {Object.entries(form.errors).map(([field, message]) => <p key={field} role="alert" className="text-sm text-destructive">{message}</p>)}
@@ -341,9 +342,9 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
     const today = dateValue(new Date());
 
     return <Card>
-        <CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>{date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</CardTitle><div className="flex gap-2"><Button asChild variant="outline"><Link href={monthLink(prev)}>‹ Previous</Link></Button><Button asChild variant="outline"><Link href={monthLink(next)}>Next ›</Link></Button></div></div></CardHeader>
+        <CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>{date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</CardTitle><div className="flex gap-2"><Button asChild variant="outline"><Link href={monthLink(prev)}>{translate("‹ Previous")}</Link></Button><Button asChild variant="outline"><Link href={monthLink(next)}>{translate("Next ›")}</Link></Button></div></div></CardHeader>
         <CardContent className="space-y-4">
-            {draftWeeks.length > 0 && <p className="hr-alert hr-alert-info">Not published yet: the week{draftWeeks.length > 1 ? 's' : ''} of {draftWeeks.map((draftWeek) => dateLabel(draftWeek)).join(', ')}. Your manager sends your schedule when it is ready.</p>}
+            {draftWeeks.length > 0 && <p className="hr-alert hr-alert-info">Not published yet: the week{draftWeeks.length > 1 ? 's' : ''}  {translate("of")} {draftWeeks.map((draftWeek) => dateLabel(draftWeek)).join(', ')}. Your manager sends your schedule when it is ready.</p>}
             <div className="flex flex-wrap gap-2"><Button asChild><a href={icsUrl}>Download ICS file</a></Button>{feedUrl && <><Button asChild variant="outline"><a href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal ?? '')}`} target="_blank" rel="noreferrer">Add to Google Calendar</a></Button><Button asChild variant="outline"><a href={webcal}>Sync to device</a></Button></>}</div>
             {feedUrl && <details className="rounded border p-3 text-sm"><summary className="cursor-pointer">Your private calendar link</summary><p className="my-3 text-muted-foreground">Google Calendar and your phone read your published schedule from this link. Anyone who has it can see your schedule, so do not share it.</p><div className="flex flex-wrap items-center gap-2"><Input readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} aria-label="Private calendar link" className="min-w-72 flex-1" /><form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Reset your calendar link? Calendars that use the old link stop updating.')) reset.post(`${base}?year=${year}&month=${month}`); }}><Button variant="outline" disabled={reset.processing}>Reset link</Button></form></div></details>}
             <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[720px] table-fixed text-left text-sm"><thead><tr className="border-b">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <th key={day} className="p-2">{day}</th>)}</tr></thead><tbody>
@@ -357,7 +358,7 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
                             {myLeave[day] ? <span className="block text-xs text-blue-700">On leave</span>
                                 : holiday && !Number(holiday.is_paid) ? <span className="block text-xs text-muted-foreground">{holiday.holiday_name} (unpaid)</span>
                                     : schedule?.status === 'scheduled' && shift ? <><span className="block font-medium">{shift.shift_code}</span><small>{timeLabel(shift.start_time)}–{timeLabel(shift.end_time)}</small>{Number(schedule.rest_day_work) === 1 && <small className="block text-muted-foreground">Rest-day work</small>}</>
-                                        : schedule?.status === 'rest_day' ? <span className="block text-xs text-muted-foreground">Rest day</span>
+                                        : schedule?.status === 'rest_day' ? <span className="block text-xs text-muted-foreground">{translate("Rest day")}</span>
                                             : <span className="block text-xs text-muted-foreground">Off</span>}
                             {holiday && Number(holiday.is_paid) === 1 && <small className="block text-muted-foreground">{holiday.holiday_name}</small>}
                             {schedule?.notes && <small className="block">{schedule.notes}</small>}

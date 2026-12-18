@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -48,9 +49,9 @@ export default function CareersIndex(props: Props) {
                 <p className="mt-2 max-w-2xl text-muted-foreground">Hotel and restaurant careers in guest service, kitchen, housekeeping, and operations.</p>
                 <form onSubmit={search} className="mt-6 grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto]">
                     <label className="grid gap-1 text-sm"><span>Job or skill</span><input className="h-10 rounded-md border bg-background px-3" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search open roles" /></label>
-                    <label className="grid gap-1 text-sm"><span>Department</span><select className="h-10 rounded-md border bg-background px-3" value={dept} onChange={(e) => setDept(e.target.value)}><option value="">All departments</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+                    <label className="grid gap-1 text-sm"><span>{translate("Department")}</span><select className="h-10 rounded-md border bg-background px-3" value={dept} onChange={(e) => setDept(e.target.value)}><option value="">{translate("All departments")}</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
                     <label className="grid gap-1 text-sm"><span>Job type</span><select className="h-10 rounded-md border bg-background px-3" value={type} onChange={(e) => setType(e.target.value)}><option value="">All job types</option>{props.types.map((item) => <option key={item}>{item}</option>)}</select></label>
-                    <button className="self-end rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Search</button>
+                    <button className="self-end rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">{translate("Search")}</button>
                 </form>
             </section>
             <section className="grid gap-6 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.4fr)]">

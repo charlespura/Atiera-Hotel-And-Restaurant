@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 export type ApprovalKind = 'quick' | 'qr';
@@ -168,7 +169,7 @@ export default function Approval({
                                 width={220}
                                 height={220}
                                 src={code}
-                                alt="QR code for signing in"
+                                alt={translate("QR code for signing in")}
                             />
                         </div>
                     ) : (
@@ -177,13 +178,11 @@ export default function Approval({
                         </p>
                     ))}
                 <p className="modal-description">
-                    On a device where you are signed in, open your profile menu
-                    and choose <strong>Approve a sign-in</strong>.{' '}
+                    {translate("On a device where you are signed in, open your profile menu and choose")} <strong>{translate("Approve a sign-in")}</strong>.{' '}
                     {qr
                         ? 'Choose Scan QR code and scan this code.'
                         : 'Enter this code.'}{' '}
-                    Check this browser’s details before approving.
-                </p>
+                    {translate("Check this browser’s details before approving.")}</p>
                 <p className="auth-sign-in-status" role="status">
                     {status}
                 </p>
@@ -194,8 +193,7 @@ export default function Approval({
                     className="ui-button ui-button-secondary"
                     onClick={close}
                 >
-                    Close
-                </button>
+                    {translate("Close")}</button>
             </div>
         </div>
     );

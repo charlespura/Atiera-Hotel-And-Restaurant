@@ -24,7 +24,7 @@ final class TranslationKeys
     {
         $keys = [];
         foreach (self::files('resources/js', '/\.(ts|tsx)$/') as $file) {
-            self::collect($keys, $file, '/(?<![\w.$])t[ck]?\(\s*(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"|`(?:\\\\.|[^`\\\\$])*`)/s', 'js');
+            self::collect($keys, $file, '/(?<![\w.$])(?:t[ck]?|translate)\(\s*(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"|`(?:\\\\.|[^`\\\\$])*`)/s', 'js');
         }
         foreach ([...self::files('app', '/\.php$/'), ...self::files('routes', '/\.php$/'), ...self::files('resources/views', '/\.php$/')] as $file) {
             self::collect($keys, $file, '/(?<![\w>:$])(?:__|trans|trans_choice|@lang)\(\s*(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\$])*")/s', 'php');

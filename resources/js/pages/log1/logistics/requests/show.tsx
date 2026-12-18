@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -29,20 +30,20 @@ export default function ShowPurchaseRequest({ pr, lines, purchaseOrder, helpdesk
     return <>
         <Head title={`${pr.pr_no} | Purchase request`} />
         <div className="space-y-6">
-            <header className="flex flex-wrap items-start justify-between gap-3"><div><Link href={base} className="text-sm text-muted-foreground hover:underline">Purchase requests</Link><PageTitle title={`Purchase Requests | ${pr.pr_no}`} /><p className="text-sm text-muted-foreground">{pr.department_name} · Requested by {pr.requester}</p></div><div className="flex gap-2"><Badge variant="secondary">{pr.status}</Badge>{Boolean(pr.over_budget) && <Badge variant="destructive">Over budget</Badge>}</div></header>
+            <header className="flex flex-wrap items-start justify-between gap-3"><div><Link href={base} className="text-sm text-muted-foreground hover:underline">{translate("Purchase requests")}</Link><PageTitle title={`Purchase Requests | ${pr.pr_no}`} /><p className="text-sm text-muted-foreground">{pr.department_name} · Requested by {pr.requester}</p></div><div className="flex gap-2"><Badge variant="secondary">{pr.status}</Badge>{Boolean(pr.over_budget) && <Badge variant="destructive">{translate("Over budget")}</Badge>}</div></header>
             <FlashMessage />
-            <Card><CardHeader><CardTitle>Request details</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Purpose</p><p>{pr.purpose}</p></div><div><p className="text-xs text-muted-foreground">Needed by</p><p>{pr.needed_by ?? 'Not specified'}</p></div><div><p className="text-xs text-muted-foreground">Estimate</p><p className="font-semibold">{money(pr.estimated_total)}</p></div><div><p className="text-xs text-muted-foreground">PO</p><p>{purchaseOrder
+            <Card><CardHeader><CardTitle>Request details</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">{translate("Purpose")}</p><p>{pr.purpose}</p></div><div><p className="text-xs text-muted-foreground">{translate("Needed by")}</p><p>{pr.needed_by ?? 'Not specified'}</p></div><div><p className="text-xs text-muted-foreground">{translate("Estimate")}</p><p className="font-semibold">{money(pr.estimated_total)}</p></div><div><p className="text-xs text-muted-foreground">{translate("PO")}</p><p>{purchaseOrder
                     ? <><a className="underline underline-offset-4" href={'/log1/logistics/orders.php?id=' + encodeURIComponent(purchaseOrder.po_id)}>{purchaseOrder.po_no}</a> &middot; {purchaseOrder.status}</>
                     : 'Not ordered yet'}</p></div>
                 {helpdeskUrl && <a className="text-sm underline underline-offset-4" href={helpdeskUrl}>Open related helpdesk ticket</a>}
                 {can.documents && <a className="text-sm underline underline-offset-4" href={'/log1/logistics/documents.php?q=' + encodeURIComponent(pr.pr_no)}>Documents and attachments</a>}
-                {pr.review_note && <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Review note</p><p>{pr.review_note}</p></div>}
+                {pr.review_note && <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">{translate("Review note")}</p><p>{pr.review_note}</p></div>}
             </CardContent></Card>
-            <Card><CardHeader><CardTitle>Line items</CardTitle></CardHeader><CardContent className="overflow-x-auto p-0"><DataTable label="Line items" rows={lines} rowKey={(line) => String(line.line_id)} empty="Nothing to show." columns={[
-    { label: 'Description', cell: (line) => line.description },
-    { label: 'Qty', cell: (line) => <>{line.qty} {line.unit}</> },
-    { label: 'Account', cell: (line) => line.account_code },
-    { label: 'Unit cost', numeric: true, cell: (line) => money(line.est_unit_cost) },
+            <Card><CardHeader><CardTitle>Line items</CardTitle></CardHeader><CardContent className="overflow-x-auto p-0"><DataTable label="Line items" rows={lines} rowKey={(line) => String(line.line_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Description"), cell: (line) => line.description },
+    { label: translate("Qty"), cell: (line) => <>{line.qty} {line.unit}</> },
+    { label: translate("Account"), cell: (line) => line.account_code },
+    { label: translate("Unit cost"), numeric: true, cell: (line) => money(line.est_unit_cost) },
     { label: 'Line total', numeric: true, cell: (line) => money(Number(line.qty) * Number(line.est_unit_cost)) },
 ]} /></CardContent></Card>
             {approverNames.length > 0 && <p className="text-sm text-muted-foreground">Department approvers: {approverNames.join(', ')}</p>}
@@ -51,7 +52,7 @@ export default function ShowPurchaseRequest({ pr, lines, purchaseOrder, helpdesk
             {can.budget && <DecisionCard title="Finance budget check" action="budget" prId={pr.pr_id} />}
             {can.budget && can.override && check && !check.ok && <DecisionCard title="Finance Manager override" action="override" allowReject={false} noteLabel="Reason for approving over budget (at least 10 characters)" approveLabel="Approve over budget" prId={pr.pr_id} />}
             {can.order && <Button asChild><a href={'/log1/logistics/orders.php?pr=' + encodeURIComponent(pr.pr_id)}>Get quotations and order</a></Button>}
-            {can.cancel && <div className="flex justify-end"><Button variant="outline" disabled={cancel.processing} onClick={() => cancel.post(`${base}/${pr.pr_id}/cancel`)}>Cancel request</Button></div>}
+            {can.cancel && <div className="flex justify-end"><Button variant="outline" disabled={cancel.processing} onClick={() => cancel.post(`${base}/${pr.pr_id}/cancel`)}>{translate("Cancel request")}</Button></div>}
             {mine && <p className="text-sm text-muted-foreground">You raised this request. Another person must review it.</p>}
         </div>
     </>;

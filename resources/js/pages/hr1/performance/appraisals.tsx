@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, FlashMessage, DataTable, ManageTypesLink } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -67,19 +68,19 @@ export default function Appraisals(props: Props) {
     const reviewForm = useForm({ a: props.appraisal?.appraisal_id ?? '', tab: props.tab, action: 'submit_review', score: {} as Record<string, string>, strengths: props.appraisal?.strengths ?? '', improvements: props.appraisal?.improvements ?? '', recommendation: props.appraisal?.recommendation ?? '' });
 
     return <>
-        <Head title="Performance appraisals" />
+        <Head title={translate("Performance appraisals")} />
         <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
-                <div><PageTitle title="Performance appraisals" fallback />
+                <div><PageTitle title={translate("Performance appraisals")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Regular employees. New hires use probation reviews.</p></div>
-                <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">Probation reviews</Link>
+                <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">{translate("Probation reviews")}</Link>
             </header>
             <FlashMessage />
 
             {props.appraisal && props.employee ? <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.employee.full_name} · {props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></CardTitle>
-                        <p className="text-sm text-muted-foreground">{props.employee.position_title ?? 'Position'} · {props.employee.department_name ?? 'No department'} · {props.appraisal.period_start} to {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
+                        <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")} · {props.employee.department_name ?? 'No department'} · {props.appraisal.period_start}  {translate("to")} {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
                         <Link href={base + '?cycle=' + props.appraisal.cycle_id + '&tab=' + props.tab} className="text-sm underline">← Appraisal list</Link>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -117,7 +118,7 @@ export default function Appraisals(props: Props) {
                             <h2 className="font-medium">Your evaluation</h2>
                             <label className="block space-y-1 text-sm"><span>Strengths</span><textarea required maxLength={3000} rows={3} className="w-full rounded-md border bg-background p-3" value={reviewForm.data.strengths} onChange={(event) => reviewForm.setData('strengths', event.target.value)} /></label>
                             <label className="block space-y-1 text-sm"><span>Areas to improve</span><textarea required maxLength={3000} rows={3} className="w-full rounded-md border bg-background p-3" value={reviewForm.data.improvements} onChange={(event) => reviewForm.setData('improvements', event.target.value)} /></label>
-                            <label className="block space-y-1 text-sm"><span>Recommendation</span><select required className={control} value={reviewForm.data.recommendation} onChange={(event) => reviewForm.setData('recommendation', event.target.value)}>
+                            <label className="block space-y-1 text-sm"><span>{translate("Recommendation")}</span><select required className={control} value={reviewForm.data.recommendation} onChange={(event) => reviewForm.setData('recommendation', event.target.value)}>
                                 <option value="">Choose recommendation</option>{props.recommendations.map((item) => <option key={item}>{item}</option>)}
                             </select></label>
                             <Button disabled={reviewForm.processing}>Submit to HR for approval</Button>
@@ -125,8 +126,8 @@ export default function Appraisals(props: Props) {
                         {props.appraisal.status === 'Submitted' && props.canManage && props.cycleOpen && <section className="space-y-3 border-t pt-4">
                             {props.employeeIsSelf || props.appraisal.reviewed_by === currentUserId
                                 ? <p className="text-sm text-muted-foreground">You rated this appraisal (or it is yours), so another HR approver must approve it.</p>
-                                : <><h2 className="font-medium">HR approval</h2><p className="text-sm">Score {Number(props.appraisal.final_score ?? 0).toFixed(2)} / 5 · {props.appraisal.overall_rating}</p>
-                                    <div className="flex flex-wrap items-end gap-3"><ApprovalAction appraisalId={props.appraisal.appraisal_id} tab={props.tab} action="approve" label="Approve" variant="default" />
+                                : <><h2 className="font-medium">HR approval</h2><p className="text-sm">{translate("Score")} {Number(props.appraisal.final_score ?? 0).toFixed(2)} / 5 · {props.appraisal.overall_rating}</p>
+                                    <div className="flex flex-wrap items-end gap-3"><ApprovalAction appraisalId={props.appraisal.appraisal_id} tab={props.tab} action="approve" label={translate("Approve")} variant="default" />
                                         <ApprovalAction appraisalId={props.appraisal.appraisal_id} tab={props.tab} action="return" label="Return to manager" variant="outline" /></div></>}
                         </section>}
                         {props.appraisal.status === 'Approved' && <p className="text-sm">Final score {Number(props.appraisal.final_score ?? 0).toFixed(2)} / 5 · {props.appraisal.overall_rating}{props.appraisal.acknowledged_at ? ' · acknowledged' : ''}</p>}
@@ -141,25 +142,25 @@ export default function Appraisals(props: Props) {
                     onChange={(event) => router.get(base, { cycle: event.target.value, tab: props.tab }, { preserveState: true })}>{props.cycles.map((cycle) => <option key={cycle.cycle_id} value={cycle.cycle_id}>{cycle.name}{cycle.status === 'Closed' ? ' (closed)' : ''}</option>)}</select>}</CardHeader>
                     <CardContent className="space-y-4">
                         {!props.cycle ? <p className="text-sm text-muted-foreground">{props.canManage ? 'No appraisal cycle yet. Open one on the right.' : 'HR has not opened an appraisal cycle yet.'}</p> : <>
-                            <div className="grid gap-3 sm:grid-cols-4"><Stat label="Employees" value={props.stats.total} note={props.cycle.cycle_type + ' · due ' + props.cycle.due_date} /><Stat label="Approved" value={props.stats.approved} note={(props.stats.total ? Math.round(props.stats.approved * 100 / props.stats.total) : 0) + '% complete'} /><Stat label="Average score" value={props.stats.avg === null ? '—' : Number(props.stats.avg).toFixed(2)} note="Approved ratings" /><Stat label="For HR" value={props.counts.Submitted ?? 0} note={props.cycle.status} /></div>
+                            <div className="grid gap-3 sm:grid-cols-4"><Stat label={translate("Employees")} value={props.stats.total} note={props.cycle.cycle_type + ' · due ' + props.cycle.due_date} /><Stat label={translate("Approved")} value={props.stats.approved} note={(props.stats.total ? Math.round(props.stats.approved * 100 / props.stats.total) : 0) + '% complete'} /><Stat label="Average score" value={props.stats.avg === null ? '—' : Number(props.stats.avg).toFixed(2)} note="Approved ratings" /><Stat label="For HR" value={props.counts.Submitted ?? 0} note={props.cycle.status} /></div>
                             <nav className="flex flex-wrap gap-2">{props.tabs.map((tab) => <Link key={tab.key} href={base + '?cycle=' + props.cycle!.cycle_id + '&tab=' + tab.key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === tab.key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{tab.label} ({tabCount(props.counts, tab.key)})</Link>)}</nav>
                             <DataTable label="Appraisal cycles" rows={props.rows} rowKey={(row) => String(row.appraisal_id)} empty="No appraisals in this list." columns={[
-    { label: 'Employee', cell: (row) => <>{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? 'No department'}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></> },
+    { label: translate("Employee"), cell: (row) => <>{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? 'No department'}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></> },
     { label: 'Goals', cell: (row) => row.goal_count },
-    { label: 'Status', cell: (row) => <><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">Acknowledged</span>}</> },
-    { label: 'Score', cell: (row) => row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating },
-    { label: 'Actions', cell: (row) => <><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>Open</Link></> },
+    { label: translate("Status"), cell: (row) => <><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">Acknowledged</span>}</> },
+    { label: translate("Score"), cell: (row) => row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating },
+    { label: translate("Actions"), cell: (row) => <><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>{translate("Open")}</Link></> },
 ]} />
                         </>}
                     </CardContent>
                 </Card>
                 <Card><CardHeader><CardTitle>{props.canManage ? 'Open a new cycle' : 'How appraisals work'}</CardTitle></CardHeader><CardContent className="space-y-4">
                     {props.canManage && <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); cycleForm.post(base); }}>
-                        <label className="block space-y-1 text-sm"><span>Name</span><Input required maxLength={100} value={cycleForm.data.name} onChange={(event) => cycleForm.setData('name', event.target.value)} /></label>
-                        <label className="block space-y-1 text-sm"><span>Type<ManageTypesLink href="/hr1/performance/cycle-types" permission="performance.manage" /></span><select className={control + ' w-full'} value={cycleForm.data.cycle_type} onChange={(event) => cycleForm.setData('cycle_type', event.target.value)}>{props.cycleTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
+                        <label className="block space-y-1 text-sm"><span>{translate("Name")}</span><Input required maxLength={100} value={cycleForm.data.name} onChange={(event) => cycleForm.setData('name', event.target.value)} /></label>
+                        <label className="block space-y-1 text-sm"><span>{translate("Type")}<ManageTypesLink href="/hr1/performance/cycle-types" permission="performance.manage" /></span><select className={control + ' w-full'} value={cycleForm.data.cycle_type} onChange={(event) => cycleForm.setData('cycle_type', event.target.value)}>{props.cycleTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
                         <div className="grid gap-2 sm:grid-cols-2"><label className="space-y-1 text-sm"><span>Period start</span><Input type="date" required value={cycleForm.data.period_start} onChange={(event) => cycleForm.setData('period_start', event.target.value)} /></label><label className="space-y-1 text-sm"><span>Period end</span><Input type="date" required value={cycleForm.data.period_end} onChange={(event) => cycleForm.setData('period_end', event.target.value)} /></label></div>
-                        <label className="block space-y-1 text-sm"><span>Due date</span><Input type="date" required value={cycleForm.data.due_date} onChange={(event) => cycleForm.setData('due_date', event.target.value)} /></label>
+                        <label className="block space-y-1 text-sm"><span>{translate("Due date")}</span><Input type="date" required value={cycleForm.data.due_date} onChange={(event) => cycleForm.setData('due_date', event.target.value)} /></label>
                         <Button disabled={cycleForm.processing}>Open cycle</Button>
                     </form>}
                     {props.canManage && props.cycle?.status === 'Open' && <CycleClose cycleId={props.cycle.cycle_id} label={'Close ' + props.cycle.name} />}

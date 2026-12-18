@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, RowActionLink, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -76,7 +77,7 @@ function Panel({ title, children, action }: { title: string; children: ReactNode
 }
 
 function Table({ headers, rows, empty }: { headers: string[]; rows: { id: string; cells: ReactNode[] }[]; empty: string }) {
-    return <DataTable label={headers[0] ?? 'Records'} rows={rows} rowKey={(row) => row.id} empty={empty}
+    return <DataTable label={headers[0] ?? translate("Records")} rows={rows} rowKey={(row) => row.id} empty={empty}
         columns={headers.map((label, index) => ({ label, cell: (row: { id: string; cells: ReactNode[] }) => row.cells[index] }))} />;
 }
 
@@ -103,7 +104,7 @@ function Board({ board, canOpenFolio, today }: BoardData & { today: string }) {
                         <p>{room.guest ? room.guest + ' leaves ' + room.departure + (room.departure === today ? ' (today)' : '') : room.type_name}</p>
                         {room.arriving && <p>Arriving today: {room.arriving}</p>}
                         {!room.reservation_id && <p className={muted}>Cleaning: {room.housekeeping_status}{room.status_note ? ' / ' + room.status_note : ''}</p>}
-                        {room.reservation_id && canOpenFolio && <a className={linkClass} href={'/core1/hotel/frontdesk.php?id=' + encodeURIComponent(room.reservation_id)}>Folio</a>}
+                        {room.reservation_id && canOpenFolio && <a className={linkClass} href={'/core1/hotel/frontdesk.php?id=' + encodeURIComponent(room.reservation_id)}>{translate("Folio")}</a>}
                     </article>)}
                 </div>
             </section>)}
@@ -153,8 +154,8 @@ function TypeForm({ type }: { type: RoomType | null }) {
 
     return <Panel title={type ? 'Edit room type' : 'New room type'} action={type && <Link href={typeTab} className={linkClass}>New type</Link>}>
         <form className="space-y-3" onSubmit={submit}>
-            <Field label="Code" error={form.errors.code}><Input required maxLength={12} value={form.data.code} onChange={(event) => form.setData('code', event.target.value)} /></Field>
-            <Field label="Name" error={form.errors.name}><Input required maxLength={80} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} /></Field>
+            <Field label={translate("Code")} error={form.errors.code}><Input required maxLength={12} value={form.data.code} onChange={(event) => form.setData('code', event.target.value)} /></Field>
+            <Field label={translate("Name")} error={form.errors.name}><Input required maxLength={80} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} /></Field>
             <div className="grid gap-2 sm:grid-cols-2">
                 {numberFields.map(([key, label, minimum, step, required]) => <Field key={key} label={label} error={form.errors[key]}>
                     <Input required={required} type="number" min={minimum} max={key === 'max_guests' ? 12 : undefined} step={step} value={form.data[key]}
@@ -166,7 +167,7 @@ function TypeForm({ type }: { type: RoomType | null }) {
                 <textarea className="rounded-md border bg-background p-2" rows={2} maxLength={500} value={form.data.description}
                     onChange={(event) => form.setData('description', event.target.value)} />
             </Field>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} /> Active</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />  {translate("Active")}</label>
             <Button type="submit" disabled={form.processing}>Save room type</Button>
         </form>
     </Panel>;
@@ -190,8 +191,8 @@ function RoomEditor({ room, types, returnTo }: { room: Room | null; types: RoomT
             <form className="space-y-3" onSubmit={submit}>
                 <Field label="Room number" error={form.errors.room_no}><Input required maxLength={10} value={form.data.room_no} onChange={(event) => form.setData('room_no', event.target.value)} /></Field>
                 <Field label="Floor" error={form.errors.floor}><Input type="number" min={0} max={99} value={form.data.floor} onChange={(event) => form.setData('floor', event.target.value)} /></Field>
-                <Field label="Room type" error={form.errors.type_id}><TypePicker include={room?.type_id} value={form.data.type_id} change={(id) => form.setData('type_id', id)} types={types} /></Field>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} /> Active</label>
+                <Field label={translate("Room type")} error={form.errors.type_id}><TypePicker include={room?.type_id} value={form.data.type_id} change={(id) => form.setData('type_id', id)} types={types} /></Field>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />  {translate("Active")}</label>
                 <Button type="submit" disabled={form.processing}>Save room</Button>
             </form>
         </DialogContent>
@@ -221,7 +222,7 @@ function PhotoGallery({ type, photos, limit }: { type: RoomType; photos: Photo[]
                 <figcaption className={muted}>{position === 0 ? 'First / ' : ''}{photo.caption}{photo.sample ? ' (sample)' : ''}</figcaption>
                 <div className="flex flex-wrap gap-1">
                     {position > 0 && <Button type="button" variant="outline" size="sm" onClick={() => router.post(endpoint + '/' + encodeURIComponent(photo.id) + '/first', {}, { preserveScroll: true })}>Show first</Button>}
-                    <RowAction kind="delete" label="Remove" onClick={() => {
+                    <RowAction kind="delete" label={translate("Remove")} onClick={() => {
                         if (window.confirm('Remove this photo from the website?')) router.delete(endpoint + '/' + encodeURIComponent(photo.id), { preserveScroll: true });
                     }} />
                 </div>
@@ -244,7 +245,7 @@ function RevenueDepartment({ departments, selected }: { departments: TypeData['d
         <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); form.post(base + '/revenue-department', { preserveScroll: true }); }}>
             <Field label="Room revenue is earned by" error={form.errors.department_id}>
                 <select className={selectClass} value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}>
-                    <option value="">None</option>
+                    <option value="">{translate("None")}</option>
                     {departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
                 </select>
             </Field>
@@ -264,7 +265,7 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
                     rows={types.map((type) => ({ id: type.type_id, cells: [
                         <div className="flex min-w-52 items-center gap-2">
                             <img src={galleries[type.type_id].cover} alt="" className="size-12 rounded-md object-cover" loading="lazy" />
-                            <div><strong>{type.code} / {type.name}</strong>{!type.is_active && <Badge variant="outline">Inactive</Badge>}
+                            <div><strong>{type.code} / {type.name}</strong>{!type.is_active && <Badge variant="outline">{translate("Inactive")}</Badge>}
                                 <p className={muted}>{type.amenities}</p>
                                 <p className={muted}>{galleries[type.type_id].photos.length ? galleries[type.type_id].photos.length + ' photos' : 'Sample photo on the website'}</p></div>
                         </div>,
@@ -273,10 +274,10 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
                     ] }))}
                 />
             </Panel>
-            <Panel title="Rooms" action={<Button size="sm" asChild><Link href={returnTo + '&room=new'}>Add room</Link></Button>}>
+            <Panel title={translate("Rooms")} action={<Button size="sm" asChild><Link href={returnTo + '&room=new'}>Add room</Link></Button>}>
                 <Table headers={['Room', 'Type', 'Floor', 'Cleaning', '']} empty="No rooms yet."
                     rows={rooms.map((room) => ({ id: room.room_id, cells: [
-                        <>{room.room_no} {!room.is_active && <Badge variant="outline">Inactive</Badge>}</>,
+                        <>{room.room_no} {!room.is_active && <Badge variant="outline">{translate("Inactive")}</Badge>}</>,
                         room.type_name, room.floor, room.housekeeping_status,
                         <RowActionLink kind="edit" label={'Edit room ' + room.room_no} href={returnTo + '&room=' + encodeURIComponent(room.room_id)} />,
                     ] }))}
@@ -306,9 +307,9 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
         <Panel title="Seasonal rates">
             <Table headers={['Season', 'Room type', 'Dates', 'Rate per night', '']} empty="No seasonal rates. The base rate applies every night."
                 rows={rates.map((rate) => ({ id: rate.rate_id, cells: [
-                    <>{rate.name} {rate.end_date < today && <Badge variant="outline">Closed</Badge>}</>,
+                    <>{rate.name} {rate.end_date < today && <Badge variant="outline">{translate("Closed")}</Badge>}</>,
                     rate.type_name, rate.start_date + ' to ' + rate.end_date, <>{price(rate.rate)}<p className={muted}>Base {price(rate.base_rate)}</p></>,
-                    <RowAction kind="delete" label="Remove" onClick={() => {
+                    <RowAction kind="delete" label={translate("Remove")} onClick={() => {
                         if (window.confirm('Remove this seasonal rate?')) router.delete(base + '/rates/' + encodeURIComponent(rate.rate_id), { preserveScroll: true });
                     }} />,
                 ] }))}
@@ -316,10 +317,10 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
         </Panel>
         <Panel title="New seasonal rate">
             <form className="space-y-3" onSubmit={save}>
-                <Field label="Name" error={form.errors.name}><Input required maxLength={80} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} /></Field>
-                <Field label="Room type" error={form.errors.type_id}><TypePicker value={form.data.type_id} change={(id) => form.setData('type_id', id)} types={types} /></Field>
-                <Field label="From" error={form.errors.start_date}><Input type="date" required value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} /></Field>
-                <Field label="To" error={form.errors.end_date}><Input type="date" required min={form.data.start_date} value={form.data.end_date} onChange={(event) => form.setData('end_date', event.target.value)} /></Field>
+                <Field label={translate("Name")} error={form.errors.name}><Input required maxLength={80} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} /></Field>
+                <Field label={translate("Room type")} error={form.errors.type_id}><TypePicker value={form.data.type_id} change={(id) => form.setData('type_id', id)} types={types} /></Field>
+                <Field label={translate("From")} error={form.errors.start_date}><Input type="date" required value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} /></Field>
+                <Field label={translate("To")} error={form.errors.end_date}><Input type="date" required min={form.data.start_date} value={form.data.end_date} onChange={(event) => form.setData('end_date', event.target.value)} /></Field>
                 <Field label="Rate per night (VAT included)" error={form.errors.rate}><Input type="number" min="0.01" step="0.01" required value={form.data.rate} onChange={(event) => form.setData('rate', event.target.value)} /></Field>
                 <Button type="submit" disabled={form.processing}>Save rate</Button>
             </form>
@@ -330,10 +331,10 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
 export default function Rooms(props: Props) {
     const { today } = props;
 
-    return <AppLayout breadcrumbs={[{ title: 'Rooms & rates', href: base }]}>
-        <Head title="Rooms & rates" />
+    return <AppLayout breadcrumbs={[{ title: translate("Rooms & rates"), href: base }]}>
+        <Head title={translate("Rooms & rates")} />
         <div className="space-y-4">
-            <PageTitle title="Rooms & rates" fallback />
+            <PageTitle title={translate("Rooms & rates")} fallback />
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {props.tab === 'board' && <Board {...props.data} today={today} />}

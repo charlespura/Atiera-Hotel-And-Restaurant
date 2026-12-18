@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, ManageTypesLink } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -92,7 +93,7 @@ function MoveStage({ props }: { props: Props }) {
             <Field label="Assessment score (optional)" error={form.errors.assessment_score}>
                 <Input type="number" min="0" max="100" step="0.01" value={form.data.assessment_score} onChange={(event) => form.setData('assessment_score', event.target.value)} />
             </Field>
-            <Field label="Note" error={form.errors.note}>
+            <Field label={translate("Note")} error={form.errors.note}>
                 <textarea className={control + ' min-h-20'} maxLength={1000} value={form.data.note} onChange={(event) => form.setData('note', event.target.value)} />
             </Field>
             <Button disabled={form.processing}>Save stage</Button>
@@ -123,7 +124,7 @@ function ScheduleInterview({ props }: { props: Props }) {
             </select>
         </Field>
         <InputError message={form.errors['panel.0']} />
-        <Button disabled={form.processing || props.employees.length === 0}>Schedule</Button>
+        <Button disabled={form.processing || props.employees.length === 0}>{translate("Schedule")}</Button>
     </form>;
 }
 
@@ -134,7 +135,7 @@ function InterviewStatus({ applicationId, interview, statuses }: { applicationId
         <select aria-label="Interview status" className="hr-input h-8 text-xs" value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}>
             {statuses.map((status) => <option key={status}>{status}</option>)}
         </select>
-        <Button size="sm" variant="outline" disabled={form.processing} onClick={() => form.post(base + '/actions', { preserveScroll: true })}>Save</Button>
+        <Button size="sm" variant="outline" disabled={form.processing} onClick={() => form.post(base + '/actions', { preserveScroll: true })}>{translate("Save")}</Button>
     </div>;
 }
 
@@ -146,14 +147,14 @@ function ApplicantDetails({ props }: { props: Props }) {
     const resume = '/hr1/applicants/file?application=' + encodeURIComponent(applicant.application_id);
     const coverFile = '/hr1/applicants/file?application=' + encodeURIComponent(applicant.application_id) + '&file=cover';
     return <Card>
-        <CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="flex flex-wrap items-center gap-2">{fullName}<Badge>{applicant.stage}</Badge></CardTitle><p className="mt-1 text-sm text-muted-foreground">{applicant.posting_title} · {applicant.department_name ?? 'Department'}</p></div>
+        <CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="flex flex-wrap items-center gap-2">{fullName}<Badge>{applicant.stage}</Badge></CardTitle><p className="mt-1 text-sm text-muted-foreground">{applicant.posting_title} · {applicant.department_name ?? translate("Department")}</p></div>
             <div className="flex gap-2"><a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={resume} target="_blank" rel="noopener">Open resume</a>{applicant.cover_letter_path && <a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={coverFile} target="_blank" rel="noopener">Cover letter file</a>}</div>
         </div></CardHeader>
         <CardContent className="space-y-5">
             <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_1fr]">
-                <dt className="text-muted-foreground">Reference</dt><dd>{applicant.reference_no}</dd>
+                <dt className="text-muted-foreground">{translate("Reference")}</dt><dd>{applicant.reference_no}</dd>
                 <dt className="text-muted-foreground">Applied</dt><dd>{safeDate(applicant.created_at, true)}</dd>
-                {props.application.email !== undefined && <><dt className="text-muted-foreground">Email</dt><dd>{applicant.email || '—'}</dd><dt className="text-muted-foreground">Mobile</dt><dd>{applicant.phone || '—'}</dd><dt className="text-muted-foreground">Birth date</dt><dd>{safeDate(applicant.dob)} · {applicant.gender || '—'}</dd><dt className="text-muted-foreground">Address</dt><dd>{applicant.address || '—'}</dd></>}
+                {props.application.email !== undefined && <><dt className="text-muted-foreground">{translate("Email")}</dt><dd>{applicant.email || '—'}</dd><dt className="text-muted-foreground">{translate("Mobile")}</dt><dd>{applicant.phone || '—'}</dd><dt className="text-muted-foreground">{translate("Birth date")}</dt><dd>{safeDate(applicant.dob)} · {applicant.gender || '—'}</dd><dt className="text-muted-foreground">{translate("Address")}</dt><dd>{applicant.address || '—'}</dd></>}
                 {applicant.assessment_score !== null && <><dt className="text-muted-foreground">Assessment</dt><dd>{applicant.assessment_score}</dd></>}
             </dl>
             {Object.keys(answers).length > 0 && <section className="space-y-2"><h3 className="font-medium">Screening answers</h3><dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(160px,0.4fr)_1fr]">{Object.entries(answers).map(([question, answer]) => <div key={question} className="contents"><dt className="text-muted-foreground">{question}</dt><dd>{answer}{flags.includes(question) && <span className="ml-2 text-destructive">Knock-out answer</span>}</dd></div>)}</dl></section>}
@@ -164,7 +165,7 @@ function ApplicantDetails({ props }: { props: Props }) {
 
 function Interviews({ props }: { props: Props }) {
     return <Card>
-        <CardHeader><CardTitle className="flex items-center justify-between">Interviews<Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/interviews">Scorecards</Link></CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center justify-between">{translate("Interviews")}<Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/interviews">Scorecards</Link></CardTitle></CardHeader>
         <CardContent className="space-y-4">
             {props.interviews.length === 0 ? <p className="text-sm text-muted-foreground">No interviews yet.</p> : <div className="space-y-3">{props.interviews.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><strong>{interview.round}</strong><p className="text-sm text-muted-foreground">{interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''} · {safeDate(interview.scheduled_at, true)}</p></div>
@@ -220,7 +221,7 @@ function OfferActions({ props, offer }: { props: Props; offer: Offer }) {
                             rejectForm.setData('note', event.target.value);
                         }} />
                     <Button disabled={approveForm.processing} onClick={() => approveForm.post(base + '/actions', { preserveScroll: true })}>Approve and send</Button>
-                    <Button variant="outline" disabled={rejectForm.processing} onClick={() => rejectForm.post(base + '/actions', { preserveScroll: true })}>Reject</Button>
+                    <Button variant="outline" disabled={rejectForm.processing} onClick={() => rejectForm.post(base + '/actions', { preserveScroll: true })}>{translate("Reject")}</Button>
                 </div>
                 : <p className="border-t pt-3 text-sm text-muted-foreground">
                     Waiting for approval by a manager or HR admin other than the person who prepared it.
@@ -262,8 +263,7 @@ function OffersSection({ props }: { props: Props }) {
 
     return <Card>
         <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">
-            Job offers
-            <div className="flex gap-3">
+            {translate("Job offers")}<div className="flex gap-3">
                 {(props.canCreateOffer || props.canApproveOffer) && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/offers">All offers</Link>}
                 {props.canReviewRequirements && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/onboarding/requirements">Requirements</Link>}
             </div>
@@ -273,16 +273,16 @@ function OffersSection({ props }: { props: Props }) {
                 ? <p className="text-sm text-muted-foreground">No offer yet.</p>
                 : <div className="space-y-3">{props.offers.map((offer) => <article key={offer.offer_id} className="space-y-3 rounded-lg border p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div><strong>{offer.position_title ?? 'Position'} <span className="font-normal text-muted-foreground">({offer.contract_name ?? 'Employment type'})</span></strong>
+                        <div><strong>{offer.position_title ?? translate("Position")} <span className="font-normal text-muted-foreground">({offer.contract_name ?? translate("Employment type")})</span></strong>
                             <p className="text-sm text-muted-foreground">Prepared by {offer.prepared_by ?? offer.created_by} - {safeDate(offer.created_at, true)}</p>
                         </div>
                         <Badge variant="secondary">{offer.status}</Badge>
                     </div>
                     <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[140px_1fr]">
-                        <dt className="text-muted-foreground">Salary</dt><dd>{money.format(Number(offer.salary_amount))} / month</dd>
-                        <dt className="text-muted-foreground">Start date</dt><dd>{safeDate(offer.start_date)}</dd>
+                        <dt className="text-muted-foreground">{translate("Salary")}</dt><dd>{money.format(Number(offer.salary_amount))} / month</dd>
+                        <dt className="text-muted-foreground">{translate("Start date")}</dt><dd>{safeDate(offer.start_date)}</dd>
                         <dt className="text-muted-foreground">Answer by</dt><dd>{safeDate(offer.expires_at)}</dd>
-                        {offer.notes && <><dt className="text-muted-foreground">Notes</dt><dd className="whitespace-pre-wrap">{offer.notes}</dd></>}
+                        {offer.notes && <><dt className="text-muted-foreground">{translate("Notes")}</dt><dd className="whitespace-pre-wrap">{offer.notes}</dd></>}
                     </dl>
                     <OfferActions props={props} offer={offer} />
                 </article>)}</div>
@@ -290,12 +290,12 @@ function OffersSection({ props }: { props: Props }) {
             {!props.closed && !props.activeOffer && props.canCreateOffer && <form className="space-y-3 border-t pt-4" onSubmit={submit}>
                 <h3 className="font-medium">Prepare an offer</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Position" error={form.errors.position_id}>
+                    <Field label={translate("Position")} error={form.errors.position_id}>
                         <select className={control} required value={form.data.position_id} onChange={(event) => form.setData('position_id', event.target.value)}>
                             {props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.label}</option>)}
                         </select>
                     </Field>
-                    <Field label={<>Employment type<ManageTypesLink href="/shared/employee/contract-type" permission="employee.edit" /></>} error={form.errors.contract_type_id}>
+                    <Field label={<>{translate("Employment type")}<ManageTypesLink href="/shared/employee/contract-type" permission="employee.edit" /></>} error={form.errors.contract_type_id}>
                         <select className={control} required value={form.data.contract_type_id} onChange={(event) => form.setData('contract_type_id', event.target.value)}>
                             {contracts.map((contract) => <option key={contract.contract_type_id} value={contract.contract_type_id}>{contract.name}</option>)}
                         </select>
@@ -306,7 +306,7 @@ function OffersSection({ props }: { props: Props }) {
                             Approved range: {money.format(Number(props.application.salary_min))} - {money.format(Number(props.application.salary_max))}
                         </span>}
                     </Field>
-                    <Field label="Start date" error={form.errors.start_date}>
+                    <Field label={translate("Start date")} error={form.errors.start_date}>
                         <Input type="date" required value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} />
                     </Field>
                     <Field label="Answer by" error={form.errors.expires_at}>

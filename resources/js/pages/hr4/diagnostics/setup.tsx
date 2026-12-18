@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
@@ -99,7 +100,7 @@ function Branches({ props }: { props: Props }) {
                         role="search"
                     >
                         <input type="hidden" name="tab" value="branches" />
-                        <Field label="Search">
+                        <Field label={translate("Search")}>
                             <Input
                                 type="search"
                                 name="q"
@@ -107,14 +108,14 @@ function Branches({ props }: { props: Props }) {
                                 placeholder="Code, branch name or region…"
                             />
                         </Field>
-                        <Field label="Status">
+                        <Field label={translate("Status")}>
                             <Select
                                 name="status"
                                 defaultValue={props.statusFilter}
-                                blank="All statuses"
+                                blank={translate("All statuses")}
                                 options={[
-                                    { value: 'active', label: 'Active' },
-                                    { value: 'inactive', label: 'Inactive' },
+                                    { value: 'active', label: translate("Active") },
+                                    { value: 'inactive', label: translate("Inactive") },
                                 ]}
                                 onChange={(event) =>
                                     event.currentTarget.form?.requestSubmit()
@@ -122,8 +123,7 @@ function Branches({ props }: { props: Props }) {
                             />
                         </Field>
                         <Button type="submit" variant="outline">
-                            Search
-                        </Button>
+                            {translate("Search")}</Button>
                     </form>
                     <DataTable<Branch>
                         label="Clinic branches"
@@ -158,7 +158,7 @@ function Branches({ props }: { props: Props }) {
                             },
                             { label: 'Contact no.', cell: (b) => b.contact_no },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (b) => (
                                     <StatusBadge
                                         status={
@@ -168,7 +168,7 @@ function Branches({ props }: { props: Props }) {
                                 ),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (b) => (
                                     <div className="flex flex-wrap gap-2">
                                         <RowActionLink kind="edit" href={BASE +
@@ -264,8 +264,8 @@ function Branches({ props }: { props: Props }) {
                                     name="is_active"
                                     defaultValue={active}
                                     options={[
-                                        { value: '1', label: 'Active' },
-                                        { value: '0', label: 'Inactive' },
+                                        { value: '1', label: translate("Active") },
+                                        { value: '0', label: translate("Inactive") },
                                     ]}
                                 />
                             </Field>
@@ -355,8 +355,7 @@ function Branches({ props }: { props: Props }) {
                                     }
                                 }}
                             >
-                                Cancel
-                            </Button>
+                                {translate("Cancel")}</Button>
                         </div>
                     </form>
                 </Panel>
@@ -430,8 +429,7 @@ function Packages({ props }: { props: Props }) {
                                     value="1"
                                     defaultChecked={p.is_active}
                                 />{' '}
-                                Active
-                            </label>
+                                {translate("Active")}</label>
                             <Button type="submit">Save package</Button>
                         </form>
                     </Panel>
@@ -491,14 +489,14 @@ function Signatories({ props }: { props: Props }) {
                         higher-ranking official).
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Name">
+                        <Field label={translate("Name")}>
                             <Input
                                 name="alt_signatory_name"
                                 maxLength={120}
                                 defaultValue={s.alt_signatory_name}
                             />
                         </Field>
-                        <Field label="Title">
+                        <Field label={translate("Title")}>
                             <Input
                                 name="alt_signatory_title"
                                 maxLength={160}
@@ -561,7 +559,7 @@ function Signatories({ props }: { props: Props }) {
                     </Field>
                 </Panel>
             </div>
-            <Button type="submit">Save settings</Button>
+            <Button type="submit">{translate("Save settings")}</Button>
         </form>
     );
 }

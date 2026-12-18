@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
@@ -235,11 +236,9 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
                     variant="outline"
                     onClick={() => void navigator.clipboard?.writeText(text)}
                 >
-                    Copy
-                </Button>
+                    {translate("Copy")}</Button>
                 <Button type="button" variant="outline" onClick={download}>
-                    Download
-                </Button>
+                    {translate("Download")}</Button>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
                 Keep them somewhere safe and private, away from your phone (a
@@ -253,9 +252,9 @@ export default function Security(props: Props) {
     const tf = props.twoFactor;
     return (
         <>
-            <Head title="Sign-in & security" />
+            <Head title={translate("Sign-in & security")} />
             <div className="space-y-4">
-                <PageTitle title="Sign-in & security" fallback />
+                <PageTitle title={translate("Sign-in & security")} fallback />
                 {!props.ready && (
                     <Notice>
                         Sign-in security is not installed yet. An administrator
@@ -448,7 +447,7 @@ export default function Security(props: Props) {
                         empty="No passkeys yet."
                         columns={[
                             {
-                                label: "Name",
+                                label: translate("Name"),
                                 cell: (p) => (
                                     <ActionForm
                                         action="passkey_rename"
@@ -463,7 +462,7 @@ export default function Security(props: Props) {
                                             name="name"
                                             defaultValue={p.name}
                                             maxLength={80}
-                                            aria-label="Passkey name"
+                                            aria-label={translate("Passkey name")}
                                             className="h-8"
                                         />
                                         <Button size="sm" variant="outline">
@@ -473,20 +472,20 @@ export default function Security(props: Props) {
                                 ),
                             },
                             {
-                                label: "Added",
+                                label: translate("Added"),
                                 cell: (p) => dateTime(p.created_at),
                             },
                             {
-                                label: "Last used",
+                                label: translate("Last used"),
                                 cell: (p) =>
                                     p.last_used_at
                                         ? dateTime(p.last_used_at)
                                         : "Never",
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (p) => (
-                                    <RowAction kind="delete" label="Remove" onClick={() =>
+                                    <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                             act(
                                                 "passkey_delete",
                                                 { passkey_id: p.passkey_id },
@@ -502,13 +501,13 @@ export default function Security(props: Props) {
 
                 <Panel title="Where you're signed in">
                     <DataTable<Session>
-                        label="Sessions"
+                        label={translate("Sessions")}
                         rows={props.sessions}
                         rowKey={(s) => s.id}
                         empty="No active sessions."
                         columns={[
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (s) => (
                                     <>
                                         <strong>{s.label}</strong>
@@ -525,7 +524,7 @@ export default function Security(props: Props) {
                                     </>
                                 ),
                             },
-                            { label: "IP address", cell: (s) => s.ip },
+                            { label: translate("IP address"), cell: (s) => s.ip },
                             {
                                 label: "Signed in",
                                 cell: (s) => dateTime(s.created_at),
@@ -535,7 +534,7 @@ export default function Security(props: Props) {
                                 cell: (s) => dateTime(s.last_seen_at),
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (s) =>
                                     !s.current && (
                                         <Button
@@ -547,8 +546,7 @@ export default function Security(props: Props) {
                                                 })
                                             }
                                         >
-                                            Sign out
-                                        </Button>
+                                            {translate("Sign out")}</Button>
                                     ),
                             },
                         ]}
@@ -578,7 +576,7 @@ export default function Security(props: Props) {
                         empty="No trusted browsers."
                         columns={[
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (d) => (
                                     <>
                                         <strong>{d.label}</strong>
@@ -597,9 +595,9 @@ export default function Security(props: Props) {
                                     </>
                                 ),
                             },
-                            { label: "IP address", cell: (d) => d.ip },
+                            { label: translate("IP address"), cell: (d) => d.ip },
                             {
-                                label: "Last used",
+                                label: translate("Last used"),
                                 cell: (d) =>
                                     dateTime(d.last_used_at ?? d.created_at),
                             },
@@ -608,9 +606,9 @@ export default function Security(props: Props) {
                                 cell: (d) => date(d.trusted_until),
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (d) => (
-                                    <RowAction kind="delete" label="Remove" onClick={() =>
+                                    <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                             act(
                                                 "device_remove",
                                                 { device: d.id },
@@ -633,16 +631,16 @@ export default function Security(props: Props) {
                         empty="No sign-ins yet."
                         columns={[
                             {
-                                label: "When",
+                                label: translate("When"),
                                 cell: (l) => dateTime(l.login_time),
                             },
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (l) => l.user_agent || "Unknown",
                             },
-                            { label: "IP address", cell: (l) => l.ip_address },
+                            { label: translate("IP address"), cell: (l) => l.ip_address },
                             {
-                                label: "Result",
+                                label: translate("Result"),
                                 cell: (l) => (
                                     <StatusBadge
                                         status={

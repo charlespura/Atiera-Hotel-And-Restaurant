@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
@@ -21,7 +22,7 @@ function CreatePlan({ props }: { props: Props }) {
             <label className="block space-y-1 text-sm"><span>Key position</span><select required className={field} value={form.data.position_id} onChange={(event) => form.setData('position_id', event.target.value)}><option value="">Choose position</option>{props.positions.map((row) => <option key={row.position_id} value={row.position_id}>{row.title}{row.department_name ? ` · ${row.department_name}` : ''}</option>)}</select></label>
             <label className="block space-y-1 text-sm"><span>Current incumbent</span><select className={field} value={form.data.incumbent} onChange={(event) => form.setData('incumbent', event.target.value)}><option value="">Vacant or unassigned</option>{props.employees.map((row) => <option key={row.employee_id} value={row.employee_id}>{row.name} · {row.department_name ?? 'No department'}</option>)}</select></label>
             <label className="block space-y-1 text-sm"><span>Risk of losing the incumbent</span><select className={field} value={form.data.risk} onChange={(event) => form.setData('risk', event.target.value)}>{props.risks.map((risk) => <option key={risk}>{risk}</option>)}</select></label>
-            <label className="block space-y-1 text-sm"><span>Notes</span><textarea className={field} rows={3} maxLength={5000} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} /></label>
+            <label className="block space-y-1 text-sm"><span>{translate("Notes")}</span><textarea className={field} rows={3} maxLength={5000} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} /></label>
             {Object.values(form.errors).map((message, index) => <p key={index} role="alert" className="text-sm text-destructive">{message}</p>)}
             <Button disabled={form.processing || !form.data.position_id}>Create plan</Button>
         </form>
@@ -50,12 +51,12 @@ function PlanCard({ plan, props }: { plan: Plan; props: Props }) {
     };
     return <Card><CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>{plan.position_title}</CardTitle><p className="mt-1 text-sm text-muted-foreground">{plan.department_name ?? 'Unassigned department'} · Incumbent: {plan.incumbent ?? 'vacant'}</p></div><span className={`rounded-full border px-3 py-1 text-sm ${plan.risk === 'High' ? 'border-destructive text-destructive' : ''}`}>{plan.risk} risk</span></CardHeader>
         <CardContent>{plan.notes && <p className="mb-4 text-sm text-muted-foreground">{plan.notes}</p>}
-            <div className="ui-table-scroll overflow-x-auto"><DataTable label="Records" rows={candidates} rowKey={(candidate) => String(candidate.employee_id)} empty="Nothing to show." columns={[
+            <div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Records")} rows={candidates} rowKey={(candidate) => String(candidate.employee_id)} empty={translate("Nothing to show.")} columns={[
     { label: 'Candidate', cell: (candidate) => <><strong>{candidate.name}</strong><p className="text-muted-foreground">{candidate.current_position ?? 'No current position'} · {candidate.courses} course(s) completed</p></> },
     { label: 'Readiness', cell: (candidate) => candidate.readiness },
     { label: 'Competency fit', cell: (candidate) => candidate.required ? <><div className="h-2 w-28 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${Math.round(candidate.met / candidate.required * 100)}%` }} /></div><small>{candidate.met}/{candidate.required} met</small></> : <span className="text-muted-foreground">No requirements set</span> },
     { label: 'Development plan', cell: (candidate) => candidate.development_plan ?? '—' },
-    ...(props.canManage ? [{ label: 'Actions', cell: (candidate: NonNullable<typeof candidates>[number]) => <><RowAction kind="delete" label="Remove" onClick={() => remove(candidate.employee_id)} /></> }] : []),
+    ...(props.canManage ? [{ label: translate("Actions"), cell: (candidate: NonNullable<typeof candidates>[number]) => <><RowAction kind="delete" label={translate("Remove")} onClick={() => remove(candidate.employee_id)} /></> }] : []),
 ]} />{candidates.length === 0 && <p className="py-4 text-sm text-muted-foreground">No candidates yet.</p>}</div>
             {props.canManage && <><CandidateEditor plan={plan} props={props} /><div className="mt-3 flex justify-end"><RowAction kind="delete" label="Delete plan" onClick={removePlan} /></div></>}
         </CardContent></Card>;

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { isValidElement, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -29,7 +30,7 @@ export function textOf(node: ReactNode): string {
 }
 
 export function sortable(label: string): boolean {
-    return !NOT_SORTABLE.test(label.trim());
+    return !NOT_SORTABLE.test(label.trim()) && !['Actions', 'Action', 'Options'].some((key) => t(key) === label.trim());
 }
 
 const collator = new Intl.Collator(undefined, {

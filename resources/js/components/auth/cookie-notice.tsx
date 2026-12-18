@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 const isDark = () =>
@@ -61,7 +62,7 @@ export default function CookieNotice() {
                     ref={trigger}
                     id="cookieBtn"
                     className="ui-icon-button cookie-btn"
-                    aria-label="Cookie notice"
+                    aria-label={translate("Cookie notice")}
                     onMouseEnter={() => setLabel(true)}
                     onMouseLeave={() => setLabel(false)}
                     onClick={() => {
@@ -85,8 +86,7 @@ export default function CookieNotice() {
                             : 'max-w-0 px-0 opacity-0')
                     }
                 >
-                    Cookies notice
-                </span>
+                    {translate("Cookies notice")}</span>
             </div>
 
             <div
@@ -120,25 +120,17 @@ export default function CookieNotice() {
                         className="mb-3 text-center text-lg font-semibold sm:text-left"
                         style={{ color: dark ? '#60A5FA' : '#0A2A66' }}
                     >
-                        Cookies must be enabled
-                    </h2>
+                        {translate("Cookies must be enabled")}</h2>
                     <p
                         id="cookieModalText"
                         className="text-sm leading-relaxed"
                         style={{ color: dark ? '#D1D5DB' : '#4B5563' }}
                     >
-                        Cookies must be enabled in your browser.
+                        {translate("Cookies must be enabled in your browser.")}<br />
                         <br />
+                        {translate("This system uses essential cookies to support secure authentication and maintain your login session. Optional cookies may be used to remember your username for convenience.")}<br />
                         <br />
-                        This system uses essential cookies to support secure
-                        authentication and maintain your login session. Optional
-                        cookies may be used to remember your username for
-                        convenience.
-                        <br />
-                        <br />
-                        By logging in, you agree to the use of essential
-                        cookies.
-                    </p>
+                        {translate("By logging in, you agree to the use of essential cookies.")}</p>
                     <div className="mt-6 flex justify-center sm:justify-end">
                         <button
                             ref={accept}
@@ -146,8 +138,7 @@ export default function CookieNotice() {
                             className="ui-button ui-button-primary"
                             onClick={() => setOpen(false)}
                         >
-                            Got it
-                        </button>
+                            {translate("Got it")}</button>
                     </div>
                 </div>
             </div>

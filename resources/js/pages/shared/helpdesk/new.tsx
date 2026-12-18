@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -91,7 +92,7 @@ export default function NewTicket(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Category">
+                            <Field label={translate("Category")}>
                                 <Select
                                     required
                                     blank="Choose a category"
@@ -108,7 +109,7 @@ export default function NewTicket(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Priority">
+                            <Field label={translate("Priority")}>
                                 <Select
                                     required
                                     options={props.priorities}
@@ -119,7 +120,7 @@ export default function NewTicket(props: Props) {
                                 />
                             </Field>
                         </div>
-                        <Field label="Title">
+                        <Field label={translate("Title")}>
                             <Input
                                 required
                                 maxLength={200}
@@ -129,7 +130,7 @@ export default function NewTicket(props: Props) {
                                 }
                             />
                         </Field>
-                        <Field label="Description">
+                        <Field label={translate("Description")}>
                             <textarea
                                 className="hr-input min-h-28 w-full"
                                 required
@@ -208,7 +209,7 @@ export default function NewTicket(props: Props) {
                                 }
                             />
                         </Field>
-                        <Button disabled={form.processing}>Send request</Button>
+                        <Button disabled={form.processing}>{translate("Send request")}</Button>
                     </form>
                 </Panel>
             </div>

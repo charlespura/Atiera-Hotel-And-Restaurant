@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -87,19 +88,19 @@ export default function Exceptions(props: Props) {
 
                 <section className="hr-card space-y-4">
                     <form method="get" action={page} className="flex flex-wrap items-end gap-3">
-                        <label className="space-y-1 text-sm"><span className="block">Show</span><select className="hr-input" name="status" defaultValue={props.filters.status}>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Show")}</span><select className="hr-input" name="status" defaultValue={props.filters.status}>
                             <option value="open">Open and explained</option><option value="closed">Resolved and dismissed</option><option value="all">Everything</option>
                         </select></label>
-                        <label className="space-y-1 text-sm"><span className="block">Type</span><select className="hr-input" name="type" defaultValue={props.filters.type}>
-                            <option value="">All types</option>{Object.entries(props.types).map(([type, [label]]) => <option key={type} value={type}>{label}</option>)}
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Type")}</span><select className="hr-input" name="type" defaultValue={props.filters.type}>
+                            <option value="">{translate("All types")}</option>{Object.entries(props.types).map(([type, [label]]) => <option key={type} value={type}>{label}</option>)}
                         </select></label>
-                        <label className="space-y-1 text-sm"><span className="block">From</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
-                        <label className="space-y-1 text-sm"><span className="block">To</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
-                        {Object.keys(props.departments).length > 0 && <label className="space-y-1 text-sm"><span className="block">Department</span><select className="hr-input" name="department" defaultValue={props.filters.department}>
-                            <option value="">All departments</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                        <label className="space-y-1 text-sm"><span className="block">{translate("From")}</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("To")}</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
+                        {Object.keys(props.departments).length > 0 && <label className="space-y-1 text-sm"><span className="block">{translate("Department")}</span><select className="hr-input" name="department" defaultValue={props.filters.department}>
+                            <option value="">{translate("All departments")}</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                         </select></label>}
-                        {props.scope !== 'own' && <label className="space-y-1 text-sm"><span className="block">Employee</span><input className="hr-input" type="search" name="q" defaultValue={props.filters.q} placeholder="Name or code" /></label>}
-                        <button className="ui-button ui-button-secondary">Filter</button>
+                        {props.scope !== 'own' && <label className="space-y-1 text-sm"><span className="block">{translate("Employee")}</span><input className="hr-input" type="search" name="q" defaultValue={props.filters.q} placeholder="Name or code" /></label>}
+                        <button className="ui-button ui-button-secondary">{translate("Filter")}</button>
                     </form>
                     {props.canDecide && <form onSubmit={post} className="flex flex-wrap items-center gap-3 border-t pt-4">
                         <input type="hidden" name="action" value="recheck" />
@@ -150,8 +151,8 @@ export default function Exceptions(props: Props) {
                                     <summary className="cursor-pointer text-sm font-medium">Decide</summary>
                                     <form onSubmit={post} className="mt-3 space-y-3">
                                         <input type="hidden" name="action" value="resolve" /><input type="hidden" name="exception_id" value={item.exception_id} />
-                                        {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>Leave type</span><select className="hr-input block w-full" name="leave_type_id" defaultValue="">
-                                            <option value="">Choose…</option>{Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                                        {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>{translate("Leave type")}</span><select className="hr-input block w-full" name="leave_type_id" defaultValue="">
+                                            <option value="">{translate("Choose…")}</option>{Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                         </select></label>}
                                         <input className="hr-input w-full" name="note" maxLength={500} placeholder="Note (required to excuse or dismiss)" />
                                         <div className="flex flex-wrap gap-2">{Object.entries(props.resolutions[item.type] || {}).map(([resolution, label]) => <button key={resolution} className="rounded border px-3 py-2 text-sm" name="resolution" value={resolution}>{label}</button>)}</div>

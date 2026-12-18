@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/language-toggle';
 import { Head } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
 
@@ -17,6 +18,7 @@ export default function AuthLayout({
     return (
         <>
             <Head title={title} />
+            <div className="public-language-setting"><LanguageToggle /></div>
             {children}
         </>
     );

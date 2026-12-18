@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import { type ReactNode } from 'react';
@@ -77,14 +78,14 @@ export default function Pipeline(props: Props) {
                             </select>
                         </label>
                         <label className="grid min-w-56 flex-1 gap-1.5 text-sm font-medium">
-                            <span>Search</span>
+                            <span>{translate("Search")}</span>
                             <input name="q" defaultValue={props.search} placeholder="Name, email or application reference" className="hr-input h-9 font-normal" />
                         </label>
                         <label className="flex h-9 items-center gap-2 text-sm">
                             <input type="checkbox" name="closed" value="1" defaultChecked={props.showClosed} />
                             Show hired / rejected / withdrawn
                         </label>
-                        <Button type="submit">Filter</Button>
+                        <Button type="submit">{translate("Filter")}</Button>
                     </form>
                     {props.scope === 'own' && <p className="mt-3 text-sm text-muted-foreground">You see applicants whose interviews you are assigned to.</p>}
                 </CardContent>

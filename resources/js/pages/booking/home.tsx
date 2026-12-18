@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import DatePair from '@/components/booking/date-pair';
 import Gallery, { type Photo } from '@/components/booking/gallery';
@@ -147,13 +148,13 @@ function Done({
             <span className="site-done-mark">
                 <Icon name="flame" />
             </span>
-            <p className="site-eyebrow">Request sent</p>
+            <p className="site-eyebrow">{translate("Request sent")}</p>
             <h1>Thank you. Your room is on hold for review.</h1>
             <div className="site-ticket">
-                <span>Reference</span>
+                <span>{translate("Reference")}</span>
                 <strong>{d.no}</strong>
                 <small>
-                    {d.room} · {d.arrival_text} to {d.departure_text} ·{' '}
+                    {d.room} · {d.arrival_text}  {translate("to")} {d.departure_text} ·{' '}
                     {d.total_text}
                 </small>
             </div>
@@ -163,7 +164,7 @@ function Done({
                     confirms your room, usually within the day.
                 </li>
                 <li>
-                    <strong>You get an email</strong> at {d.email} with the
+                    <strong>You get an email</strong>  {translate("at")} {d.email} with the
                     deposit details ({site.info.deposit_nights} night(s)).
                     Nothing was charged today.
                 </li>
@@ -179,8 +180,7 @@ function Done({
                         customer ? '/booking/account.php' : self({ status: 1 })
                     }
                 >
-                    Check my booking
-                </a>
+                    {translate("Check my booking")}</a>
                 <a
                     className="ui-button ui-button-primary site-btn"
                     href={self() + '#dine'}
@@ -192,8 +192,7 @@ function Done({
                         className="ui-button ui-button-secondary site-btn"
                         href={accountLink}
                     >
-                        Create account to track bookings
-                    </a>
+                        {translate("Create account to track bookings")}</a>
                 )}
             </p>
         </section>
@@ -213,11 +212,10 @@ function TableDone({
             <p className="site-eyebrow">Table request sent</p>
             <h1>We'll save you a seat.</h1>
             <div className="site-ticket">
-                <span>Reference</span>
+                <span>{translate("Reference")}</span>
                 <strong>{d.no}</strong>
                 <small>
-                    {d.outlet} · {d.at_text} · {d.party} guest(s)
-                </small>
+                    {d.outlet} · {d.at_text} · {d.party}  {translate("guest(s)")}</small>
             </div>
             <ol className="site-steps">
                 <li>
@@ -236,8 +234,7 @@ function TableDone({
                         customer ? '/booking/account.php' : self({ status: 1 })
                     }
                 >
-                    Check my booking
-                </a>
+                    {translate("Check my booking")}</a>
                 <a
                     className="ui-button ui-button-primary site-btn"
                     href={self() + '#stay'}
@@ -249,8 +246,7 @@ function TableDone({
                         className="ui-button ui-button-secondary site-btn"
                         href={accountLink}
                     >
-                        Create account to track bookings
-                    </a>
+                        {translate("Create account to track bookings")}</a>
                 )}
             </p>
         </section>
@@ -260,7 +256,7 @@ function TableDone({
 function Status({ csrf, lookup }: Props) {
     return (
         <section className="site-wrap site-panel site-narrow">
-            <p className="site-eyebrow">My booking</p>
+            <p className="site-eyebrow">{translate("My booking")}</p>
             <h1>Check a room or table request</h1>
             {lookup && (
                 <div className="site-result">
@@ -292,7 +288,7 @@ function Status({ csrf, lookup }: Props) {
                 <input type="hidden" name="_token" value={csrf} />
                 <input type="hidden" name="action" value="lookup" />
                 <label className="site-field">
-                    <span>Reference number</span>
+                    <span>{translate("Reference number")}</span>
                     <input
                         name="res_no"
                         required
@@ -325,7 +321,7 @@ function Status({ csrf, lookup }: Props) {
 function Honey() {
     return (
         <label className="site-honey" aria-hidden="true">
-            <span>Website</span>
+            <span>{translate("Website")}</span>
             <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
     );
@@ -367,8 +363,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                         ))}
                         <li>
                             <Icon name="guests" /> Up to {chosen.max_guests}{' '}
-                            guests
-                        </li>
+                            {translate("guests")}</li>
                     </ul>
                 </div>
                 <aside className="site-panel site-request-form">
@@ -399,7 +394,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                     />
                                 </div>
                                 <label className="site-field">
-                                    <span>Guests</span>
+                                    <span>{translate("Guests")}</span>
                                     <input
                                         type="number"
                                         name="guests"
@@ -428,7 +423,7 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                     </small>
                                 </div>
                                 <div>
-                                    <span>Leave</span>
+                                    <span>{translate("Leave")}</span>
                                     <strong>{props.departureShort}</strong>
                                     <small>
                                         {props.departureDay} · by{' '}
@@ -436,17 +431,16 @@ function RequestRoom(props: Props & { chosen: NonNullable<Props['chosen']> }) {
                                     </small>
                                 </div>
                                 <div>
-                                    <span>Total</span>
+                                    <span>{translate("Total")}</span>
                                     <strong>{q.total_text}</strong>
                                     <small>
-                                        {q.nights} night(s) · {guests} guest(s)
-                                    </small>
+                                        {q.nights}  {translate("night(s) ·")} {guests}  {translate("guest(s)")}</small>
                                 </div>
                             </div>
                             <p className="site-muted site-small">
                                 VAT included. Nothing is charged now: we confirm
                                 by email and ask for a deposit of{' '}
-                                {site.info.deposit_nights} night(s).{' '}
+                                {site.info.deposit_nights}  {translate("night(s).")}{' '}
                                 <a
                                     href={self({
                                         ...query,
@@ -638,8 +632,7 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                             <img src={hero[2].url} alt="" loading="lazy" />
                         </figure>
                         <p className="site-hero-badge">
-                            <Icon name="key" /> Check-in {info.checkin_text} ·
-                            Check-out {info.checkout_text}
+                            <Icon name="key" />  {translate("Check-in")} {info.checkin_text}  {translate("· Check-out")} {info.checkout_text}
                         </p>
                     </div>
                 </div>
@@ -659,14 +652,14 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                 <div className="site-wrap">
                     <div className="site-sec-head">
                         <div>
-                            <p className="site-eyebrow">Stay</p>
-                            <h2>Rooms</h2>
+                            <p className="site-eyebrow">{translate("Stay")}</p>
+                            <h2>{translate("Rooms")}</h2>
                         </div>
                         {searched && validDates ? (
                             <p className="site-search-note">
                                 {props.arrivalText} → {props.departureText} ·{' '}
-                                {props.nights} night(s) · {guests} guest(s){' '}
-                                <a href="#plan">Change</a>
+                                {props.nights}  {translate("night(s) ·")} {guests}  {translate("guest(s)")}{' '}
+                                <a href="#plan">{translate("Change")}</a>
                             </p>
                         ) : searched ? (
                             <p className="site-search-note site-warn">
@@ -719,7 +712,7 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                         )}
                     </div>
                     <div>
-                        <p className="site-eyebrow">Events</p>
+                        <p className="site-eyebrow">{translate("Events")}</p>
                         <h2>
                             Celebrate <em>here</em>
                         </h2>
@@ -765,14 +758,14 @@ function Landing(props: Props & { info: SiteProps['info'] & Extra }) {
                 <div className="site-wrap">
                     <div className="site-sec-head">
                         <div>
-                            <p className="site-eyebrow">Visit</p>
+                            <p className="site-eyebrow">{translate("Visit")}</p>
                             <h2>Find us</h2>
                         </div>
                     </div>
                     <div className="site-visit">
                         <div className="site-panel">
                             <Icon name="pin" />
-                            <h3>Address</h3>
+                            <h3>{translate("Address")}</h3>
                             <p>{info.address}</p>
                             {info.address !== '' && (
                                 <a
@@ -827,7 +820,7 @@ function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
         <form method="get" action="#stay" className="site-plan" id="plan">
             <p className="site-plan-label">
                 <span>Plan your stay</span>
-                <span>Prices include VAT</span>
+                <span>{translate("Prices include VAT")}</span>
             </p>
             <p className="site-plan-sentence">
                 <DatePair
@@ -839,7 +832,7 @@ function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
                 />
                 , with{' '}
                 <label>
-                    <span className="sr-only">Guests</span>
+                    <span className="sr-only">{translate("Guests")}</span>
                     <select
                         name="guests"
                         value={g}
@@ -852,7 +845,7 @@ function PlanForm({ arrival, departure, guests, today, tomorrow }: Props) {
                         ))}
                     </select>
                 </label>{' '}
-                {g === 1 ? 'guest' : 'guests'}.
+                {g === 1 ? 'guest' : translate("guests")}.
             </p>
             <button
                 className="ui-button ui-button-primary site-btn"
@@ -1100,7 +1093,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                     value="table"
                                 />
                                 <label className="site-field">
-                                    <span>Restaurant</span>
+                                    <span>{translate("Restaurant")}</span>
                                     <select
                                         name="outlet_id"
                                         required
@@ -1121,7 +1114,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                 </label>
                                 <div className="site-row">
                                     <label className="site-field">
-                                        <span>Date</span>
+                                        <span>{translate("Date")}</span>
                                         <input
                                             type="date"
                                             name="table_date"
@@ -1135,7 +1128,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                         />
                                     </label>
                                     <label className="site-field">
-                                        <span>Time</span>
+                                        <span>{translate("Time")}</span>
                                         <select
                                             name="table_time"
                                             required
@@ -1162,7 +1155,7 @@ function Dine(props: Props & { info: SiteProps['info'] & Extra }) {
                                     </label>
                                 </div>
                                 <label className="site-field">
-                                    <span>Guests</span>
+                                    <span>{translate("Guests")}</span>
                                     <select
                                         name="party_size"
                                         defaultValue={party}

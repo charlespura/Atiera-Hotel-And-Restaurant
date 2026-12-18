@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -80,7 +81,7 @@ function Decision({
             <Input
                 className="min-w-40"
                 maxLength={500}
-                placeholder="Note (needed to reject)"
+                placeholder={translate("Note (needed to reject)")}
                 aria-label={`Note for ${loan.name}`}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -91,15 +92,13 @@ function Decision({
                 title={own ? 'Your own loan' : undefined}
                 onClick={() => send('approve')}
             >
-                Approve
-            </Button>
+                {translate("Approve")}</Button>
             <Button
                 size="sm"
                 variant="destructive"
                 onClick={() => send('reject')}
             >
-                Reject
-            </Button>
+                {translate("Reject")}</Button>
         </div>
     );
 }
@@ -182,7 +181,7 @@ function GovernmentForm({
                     onChange={(e) => form.setData('loan_type', e.target.value)}
                 />
             </Field>
-            <Field label="Employee" error={form.errors.employee_id}>
+            <Field label={translate("Employee")} error={form.errors.employee_id}>
                 <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
             </Field>
             <Field label="Loan number" error={form.errors.reference_no}>
@@ -268,17 +267,16 @@ export default function LoanRequests(props: Props) {
     };
     const manageTypes = canManageTypes && (
         <Link className={linkClass} href="/hr4/loans/types">
-            Manage types
-        </Link>
+            {translate("Manage types")}</Link>
     );
     return (
         <>
-            <Head title="Loans and cash advances" />
+            <Head title={translate("Loans and cash advances")} />
             <div className="space-y-4">
-                <PageTitle title="Loans and cash advances" fallback />
+                <PageTitle title={translate("Loans and cash advances")} fallback />
                 <FlashMessage />
                 <Stats>
-                    <Stat label="Waiting for approval" value={queue.length} />
+                    <Stat label={translate("Waiting for approval")} value={queue.length} />
                     <Stat
                         label="Waiting for Finance"
                         value={approved.length}
@@ -308,13 +306,13 @@ export default function LoanRequests(props: Props) {
                                 title={`Waiting for your approval · ${queue.length} request(s)`}
                             >
                                 <DataTable
-                                    label="Waiting for your approval"
+                                    label={translate("Waiting for your approval")}
                                     rows={queue}
                                     rowKey={(loan) => loan.loan_id}
-                                    empty="Nothing waiting for you."
+                                    empty={translate("Nothing waiting for you.")}
                                     columns={[
                                         {
-                                            label: 'Employee',
+                                            label: translate("Employee"),
                                             cell: (loan) => (
                                                 <>
                                                     <strong>{loan.name}</strong>
@@ -330,7 +328,7 @@ export default function LoanRequests(props: Props) {
                                             ),
                                         },
                                         {
-                                            label: 'Loan',
+                                            label: translate("Loan"),
                                             cell: (loan) => (
                                                 <>
                                                     {loan.loan_type}
@@ -342,7 +340,7 @@ export default function LoanRequests(props: Props) {
                                             ),
                                         },
                                         {
-                                            label: 'Amount',
+                                            label: translate("Amount"),
                                             numeric: true,
                                             cell: (loan) =>
                                                 money(loan.principal),
@@ -353,11 +351,11 @@ export default function LoanRequests(props: Props) {
                                                 `${money(loan.installment)} × ${Number(loan.installments)} payroll(s)`,
                                         },
                                         {
-                                            label: 'Reason',
+                                            label: translate("Reason"),
                                             cell: (loan) => loan.reason,
                                         },
                                         {
-                                            label: 'Decision',
+                                            label: translate("Decision"),
                                             cell: (loan) => (
                                                 <Decision
                                                     loan={loan}
@@ -386,37 +384,36 @@ export default function LoanRequests(props: Props) {
                                     empty=""
                                     columns={[
                                         {
-                                            label: 'Employee',
+                                            label: translate("Employee"),
                                             cell: (loan) => loan.name,
                                         },
                                         {
-                                            label: 'Loan',
+                                            label: translate("Loan"),
                                             cell: (loan) =>
                                                 `${loan.loan_type} · ${loan.loan_no}`,
                                         },
                                         {
-                                            label: 'Amount',
+                                            label: translate("Amount"),
                                             numeric: true,
                                             cell: (loan) =>
                                                 money(loan.principal),
                                         },
                                         {
-                                            label: 'Actions',
+                                            label: translate("Actions"),
                                             cell: (loan) => (
                                                 <Button
                                                     size="sm"
                                                     variant="destructive"
                                                     onClick={() => cancel(loan)}
                                                 >
-                                                    Cancel
-                                                </Button>
+                                                    {translate("Cancel")}</Button>
                                             ),
                                         },
                                     ]}
                                 />
                             </Panel>
                         )}
-                        <Panel title="Loans">
+                        <Panel title={translate("Loans")}>
                             <Pills
                                 label="Show loans"
                                 current={show}
@@ -431,7 +428,7 @@ export default function LoanRequests(props: Props) {
                                 }))}
                             />
                             <DataTable
-                                label="Loans"
+                                label={translate("Loans")}
                                 rows={all}
                                 rowKey={(loan) => loan.loan_id}
                                 empty={
@@ -441,7 +438,7 @@ export default function LoanRequests(props: Props) {
                                 }
                                 columns={[
                                     {
-                                        label: 'Employee',
+                                        label: translate("Employee"),
                                         cell: (loan) => (
                                             <>
                                                 {loan.name}
@@ -453,7 +450,7 @@ export default function LoanRequests(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: 'Loan',
+                                        label: translate("Loan"),
                                         cell: (loan) => (
                                             <>
                                                 {loan.loan_type}
@@ -478,17 +475,17 @@ export default function LoanRequests(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: 'Amount',
+                                        label: translate("Amount"),
                                         numeric: true,
                                         cell: (loan) => money(loan.principal),
                                     },
                                     {
-                                        label: 'Paid',
+                                        label: translate("Paid"),
                                         numeric: true,
                                         cell: (loan) => money(loan.paid),
                                     },
                                     {
-                                        label: 'Balance',
+                                        label: translate("Balance"),
                                         numeric: true,
                                         cell: (loan) => (
                                             <strong>
@@ -508,13 +505,13 @@ export default function LoanRequests(props: Props) {
                                         cell: (loan) => money(loan.installment),
                                     },
                                     {
-                                        label: 'Status',
+                                        label: translate("Status"),
                                         cell: (loan) => (
                                             <StatusBadge status={loan.status} />
                                         ),
                                     },
                                     {
-                                        label: 'Actions',
+                                        label: translate("Actions"),
                                         cell: (loan) =>
                                             loan.status === 'Active' &&
                                             canManage ? (

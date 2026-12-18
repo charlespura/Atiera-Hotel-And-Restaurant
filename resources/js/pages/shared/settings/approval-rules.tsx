@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -31,9 +32,9 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
     }
     return (
         <>
-            <Head title="Approval limits" />
+            <Head title={translate("Approval limits")} />
             <div className="space-y-4">
-                <PageTitle title="Approval limits" fallback />
+                <PageTitle title={translate("Approval limits")} fallback />
                 <FlashMessage />
                 <div className="grid max-w-6xl items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
                     <Panel title="Payment and manager approval limits">

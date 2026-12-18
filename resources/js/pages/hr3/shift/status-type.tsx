@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, RowActionLink, FormModal, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from '@inertiajs/react';
@@ -71,11 +72,11 @@ export default function ShiftRequestStatuses({
                 <div className="space-y-3">
                     <Card>
                         <CardHeader>
-                            <CardTitle>All statuses</CardTitle>
+                            <CardTitle>{translate("All statuses")}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label="All statuses" rows={statuses} rowKey={(status) => String(status.status_id)} empty="No statuses yet." columns={[
-    { label: 'Status', cell: (status) => <><Link
+                            <DataTable label={translate("All statuses")} rows={statuses} rowKey={(status) => String(status.status_id)} empty="No statuses yet." columns={[
+    { label: translate("Status"), cell: (status) => <><Link
                                                         className="font-medium underline underline-offset-2"
                                                         href={`${base}?edit=${encodeURIComponent(status.status_id)}`}
                                                     >
@@ -91,12 +92,12 @@ export default function ShiftRequestStatuses({
                                                             built in
                                                         </span>
                                                     )}</> },
-    { label: 'Description', cell: (status) => status.description || '—' },
-    { label: 'Active', cell: (status) => status.is_active
+    { label: translate("Description"), cell: (status) => status.description || '—' },
+    { label: translate("Active"), cell: (status) => status.is_active
                                                         ? 'Active'
                                                         : 'Inactive' },
-    { label: 'Requests', numeric: true, cell: (status) => status.used },
-    { label: 'Actions', cell: (status) => <><div className="flex items-center gap-2">
+    { label: translate("Requests"), numeric: true, cell: (status) => status.used },
+    { label: translate("Actions"), cell: (status) => <><div className="flex items-center gap-2">
                                                         <RowActionLink kind="edit" label={`Edit ${status.status_name}`} href={`${base}?edit=${encodeURIComponent(status.status_id)}`} />
                                                         {!isSystem(status) && (
                                                             <form
@@ -210,7 +211,7 @@ export default function ShiftRequestStatuses({
                                     />
                                 </label>
                                 <label className="block space-y-1 text-sm">
-                                    <span>Description</span>
+                                    <span>{translate("Description")}</span>
                                     <Input
                                         name="description"
                                         maxLength={255}
@@ -226,12 +227,12 @@ export default function ShiftRequestStatuses({
                                             editing.is_active,
                                         )}
                                     />
-                                    <span>Active</span>
+                                    <span>{translate("Active")}</span>
                                 </label>
                                 <div className="flex gap-2">
                                     <Button type="submit">Save status</Button>
                                     <Button asChild variant="outline">
-                                        <Link href={base}>Cancel</Link>
+                                        <Link href={base}>{translate("Cancel")}</Link>
                                     </Button>
                                 </div>
                             </form>

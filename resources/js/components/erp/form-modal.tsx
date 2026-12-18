@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -62,7 +63,7 @@ export function ModalFooter({ onCancel, label, processing = false, children }: {
     return (
         <div className="ui-modal-footer">
             {children}
-            <button type="button" className="ui-button ui-button-secondary" onClick={onCancel}>Cancel</button>
+            <button type="button" className="ui-button ui-button-secondary" onClick={onCancel}>{translate("Cancel")}</button>
             <button type="submit" className="ui-button ui-button-primary" disabled={processing}>{label}</button>
         </div>
     );

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -70,9 +71,9 @@ export default function SystemStatus(props: Props) {
     const { email, discord, backups } = props;
     return (
         <>
-            <Head title="System status" />
+            <Head title={translate("System status")} />
             <div className="space-y-4">
-                <PageTitle title="System status" fallback />
+                <PageTitle title={translate("System status")} fallback />
                 <Stats>
                     <Stat
                         label="Departments ready"
@@ -89,12 +90,12 @@ export default function SystemStatus(props: Props) {
                         detail="Recorded in the audit trail."
                     />
                     <Stat
-                        label="Email"
+                        label={translate("Email")}
                         value={<StatusBadge status={DELIVERY[email.state]} />}
                         detail={`${email.waiting} waiting · ${email.sent} sent this week`}
                     />
                     <Stat
-                        label="Discord"
+                        label={translate("Discord")}
                         value={
                             <StatusBadge
                                 status={
@@ -109,8 +110,8 @@ export default function SystemStatus(props: Props) {
                 </Stats>
 
                 <Panel title="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)">
-                    <DataTable label="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)" rows={props.departments} rowKey={(d) => String(d.code)} empty="Nothing to show." columns={[
-    { label: 'Department', cell: (d) => <><span className="mr-2 inline-block min-w-12 text-xs font-bold tracking-wide text-muted-foreground">
+                    <DataTable label="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)" rows={props.departments} rowKey={(d) => String(d.code)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Department"), cell: (d) => <><span className="mr-2 inline-block min-w-12 text-xs font-bold tracking-wide text-muted-foreground">
                                                 {d.code}
                                             </span>
                                             <strong>{d.name}</strong></> },
@@ -120,7 +121,7 @@ export default function SystemStatus(props: Props) {
                                                 <>
                                                     <StatusBadge status="Needs setup" />
                                                     <div className="mt-1.5 text-xs text-muted-foreground">
-                                                        Import{" "}
+                                                        {translate("Import")}{" "}
                                                         {d.files.map(
                                                             (file, i) => (
                                                                 <span
@@ -157,13 +158,12 @@ export default function SystemStatus(props: Props) {
                                                     this week
                                                 </div>
                                             )}</> },
-    { label: 'Open', cell: (d) => d.state === "ready" && (
+    { label: translate("Open"), cell: (d) => d.state === "ready" && (
                                                 <a
                                                     className={linkClass}
                                                     href={d.page}
                                                 >
-                                                    Open
-                                                </a>
+                                                    {translate("Open")}</a>
                                             ) },
 ]} />
                 </Panel>
@@ -212,10 +212,10 @@ export default function SystemStatus(props: Props) {
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Panel title="Email and Discord delivery">
-                        <h3 className="mb-2 text-sm font-semibold">Email</h3>
+                        <h3 className="mb-2 text-sm font-semibold">{translate("Email")}</h3>
                         {email.missing.length > 0 ? (
                             <Notice tone="info">
-                                Add {email.missing.join(", ")} to .env to send
+                                {translate("Add")} {email.missing.join(", ")} to .env to send
                                 notification emails.
                             </Notice>
                         ) : (
@@ -238,11 +238,11 @@ export default function SystemStatus(props: Props) {
                             )
                         )}
                         <dl className={`${kv} mt-2`}>
-                            <dt>Waiting</dt>
+                            <dt>{translate("Waiting")}</dt>
                             <dd>{email.waiting}</dd>
-                            <dt>Sent this week</dt>
+                            <dt>{translate("Sent this week")}</dt>
                             <dd>{email.sent}</dd>
-                            <dt>Failed this week</dt>
+                            <dt>{translate("Failed this week")}</dt>
                             <dd>
                                 {email.failed}
                                 {email.last_error && (
@@ -257,8 +257,7 @@ export default function SystemStatus(props: Props) {
                             <dd>{email.last_ago}</dd>
                         </dl>
                         <h3 className="mt-4 mb-2 text-sm font-semibold">
-                            Discord
-                        </h3>
+                            {translate("Discord")}</h3>
                         {!discord.configured && (
                             <Notice tone="info">
                                 Add DISCORD_BOT_TOKEN to .env to send shift and
@@ -266,9 +265,9 @@ export default function SystemStatus(props: Props) {
                             </Notice>
                         )}
                         <dl className={`${kv} mt-2`}>
-                            <dt>Sent this week</dt>
+                            <dt>{translate("Sent this week")}</dt>
                             <dd>{discord.sent}</dd>
-                            <dt>Failed this week</dt>
+                            <dt>{translate("Failed this week")}</dt>
                             <dd>{discord.failed}</dd>
                             <dt>Last message</dt>
                             <dd>{discord.last_ago}</dd>
@@ -315,7 +314,7 @@ export default function SystemStatus(props: Props) {
                     <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
                         <thead className="border-b">
                             <tr>
-                                <th>Page</th>
+                                <th>{translate("Page")}</th>
                                 <th>Last opened</th>
                             </tr>
                         </thead>

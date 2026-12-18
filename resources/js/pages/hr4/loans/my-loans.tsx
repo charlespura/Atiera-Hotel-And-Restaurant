@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -67,7 +68,7 @@ function RequestForm({
     }
     return (
         <form onSubmit={submit} className="space-y-4">
-            <Field label="Type" error={form.errors.loan_type}>
+            <Field label={translate("Type")} error={form.errors.loan_type}>
                 <Select
                     required
                     options={types}
@@ -75,7 +76,7 @@ function RequestForm({
                     onChange={(e) => form.setData('loan_type', e.target.value)}
                 />
             </Field>
-            <Field label="Amount" error={form.errors.amount}>
+            <Field label={translate("Amount")} error={form.errors.amount}>
                 <Input
                     type="number"
                     required
@@ -151,7 +152,7 @@ export default function MyLoans({
             <Head title="My loans" />
             <div className="space-y-4">
                 <header>
-                    <PageTitle title="My loans and cash advances" fallback />
+                    <PageTitle title={translate("My loans and cash advances")} fallback />
                     <p className="text-sm text-muted-foreground">
                         Government loans are added by Payroll from the agency
                         billing
@@ -170,7 +171,7 @@ export default function MyLoans({
                         detail={`No interest · up to ${limits.max_installments} payrolls`}
                     />
                     <Stat
-                        label="Loans"
+                        label={translate("Loans")}
                         value={`${active} active`}
                         detail={`${loans.length} in total`}
                     />
@@ -183,7 +184,7 @@ export default function MyLoans({
                         empty="No loans or cash advances."
                         columns={[
                             {
-                                label: 'Loan',
+                                label: translate("Loan"),
                                 cell: (loan) => (
                                     <>
                                         <strong>{loan.loan_type}</strong>
@@ -203,7 +204,7 @@ export default function MyLoans({
                                 ),
                             },
                             {
-                                label: 'Amount',
+                                label: translate("Amount"),
                                 numeric: true,
                                 cell: (loan) => money(loan.principal),
                             },
@@ -221,7 +222,7 @@ export default function MyLoans({
                                 ),
                             },
                             {
-                                label: 'Balance',
+                                label: translate("Balance"),
                                 numeric: true,
                                 cell: (loan) =>
                                     ['Rejected', 'Cancelled'].includes(
@@ -231,7 +232,7 @@ export default function MyLoans({
                                         : money(loan.balance),
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (loan) => (
                                     <>
                                         <StatusBadge status={loan.status} />
@@ -245,7 +246,7 @@ export default function MyLoans({
                                 ),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (loan) =>
                                     loan.status === 'Pending' ? (
                                         <Button
@@ -253,19 +254,16 @@ export default function MyLoans({
                                             variant="destructive"
                                             onClick={() => cancel(loan)}
                                         >
-                                            Cancel
-                                        </Button>
+                                            {translate("Cancel")}</Button>
                                     ) : loan.status === 'Active' ? (
                                         <details>
                                             <summary className="cursor-pointer text-sm underline">
-                                                Schedule
-                                            </summary>
+                                                {translate("Schedule")}</summary>
                                             <table className="ui-table mt-2 text-sm">
                                                 <thead>
                                                     <tr>
                                                         <th className="pr-3 text-left">
-                                                            Payroll
-                                                        </th>
+                                                            {translate("Payroll")}</th>
                                                         <th className="pr-3 text-right">
                                                             Deducted
                                                         </th>
@@ -283,7 +281,7 @@ export default function MyLoans({
                                                         ]) => (
                                                             <tr key={n}>
                                                                 <td className="pr-3">
-                                                                    Next{' '}
+                                                                    {translate("Next")}{' '}
                                                                     {n === 1
                                                                         ? ''
                                                                         : `+${n - 1}`}

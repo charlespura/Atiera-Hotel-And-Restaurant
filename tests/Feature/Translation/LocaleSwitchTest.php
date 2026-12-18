@@ -76,6 +76,13 @@ final class LocaleSwitchTest extends TestCase
         $this->from('https://example.org/phish')->post('/locale', ['locale' => 'fil'])->assertRedirect('/');
     }
 
+    public function test_language_switch_rejects_unsafe_return_addresses(): void
+    {
+        foreach (['javascript:alert(1)', '//example.org/phish', '/\\\\example.org/phish', 'https://localhost:9999/phish'] as $referer) {
+            $this->from($referer)->post('/locale', ['locale' => 'fil'])->assertRedirect('/');
+        }
+    }
+
     public function test_the_pages_get_the_language(): void
     {
         $request = Request::create('/shared/dashboard');

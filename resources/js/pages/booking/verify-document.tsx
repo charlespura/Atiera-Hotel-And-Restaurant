@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 import '../../../css/verify-document.css';
 
@@ -38,8 +39,7 @@ export default function VerifyDocument({ code, limited, result }: Props) {
                     </p>
                     <form method="get">
                         <label>
-                            Verification code
-                            <input
+                            {translate("Verification code")}<input
                                 name="code"
                                 defaultValue={code}
                                 maxLength={12}
@@ -48,7 +48,7 @@ export default function VerifyDocument({ code, limited, result }: Props) {
                                 placeholder="10 characters, for example 3FA91C07BE"
                             />
                         </label>
-                        <button type="submit">Verify</button>
+                        <button type="submit">{translate("Verify")}</button>
                     </form>
                     {limited ? (
                         <div className="alert warn" role="status">
@@ -59,7 +59,7 @@ export default function VerifyDocument({ code, limited, result }: Props) {
                             <strong>Valid document.</strong> {result.type}
                             {result.period_name &&
                                 ` (${result.period_name})`}{' '}
-                            issued to <strong>{result.name}</strong> on{' '}
+                            issued to <strong>{result.name}</strong>  {translate("on")}{' '}
                             {result.issued_text} by ATIERA Hotel &amp;
                             Restaurant Human Resources.
                         </div>

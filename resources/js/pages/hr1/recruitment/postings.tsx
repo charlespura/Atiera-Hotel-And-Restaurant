@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowActionLink, FlashMessage, DataTable, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -80,7 +81,7 @@ function Editor({ props }: { props: Props }) {
                         </select>
                     </Field>
                     <Field label="Job title" error={form.errors.title}><Input required maxLength={128} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} /></Field>
-                    <Field label="Description" error={form.errors.description}><textarea className={control + ' min-h-28'} required maxLength={10000} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
+                    <Field label={translate("Description")} error={form.errors.description}><textarea className={control + ' min-h-28'} required maxLength={10000} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
                     <Field label="Qualifications" error={form.errors.qualifications}><textarea className={control + ' min-h-28'} required maxLength={10000} placeholder="One qualification per line" value={form.data.qualifications} onChange={(e) => form.setData('qualifications', e.target.value)} /></Field>
                     <Field label="Screening questions" error={form.errors.screening_questions}>
                         <textarea className={control + ' min-h-24'} maxLength={5000} placeholder={'Do you have a health card? | yes/no | Yes\nExpected salary'} value={form.data.screening_questions} onChange={(e) => form.setData('screening_questions', e.target.value)} />
@@ -94,14 +95,14 @@ function Editor({ props }: { props: Props }) {
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.show_salary} onChange={(e) => form.setData('show_salary', e.target.checked)} /> Show the salary range on the careers page</label>
                     <InputError message={form.errors.publish} />
                     <div className="flex flex-wrap gap-2">
-                        {props.editing ? <Button type="submit" disabled={form.processing}>Save changes</Button> : <>
+                        {props.editing ? <Button type="submit" disabled={form.processing}>{translate("Save changes")}</Button> : <>
                             <Button type="button" disabled={form.processing} onClick={() => {
                                 form.transform((data) => ({ ...data, publish: '1' }));
                                 form.post(base, { preserveScroll: true });
                             }}>Publish now</Button>
                             <Button type="submit" variant="outline" disabled={form.processing}>Save as draft</Button>
                         </>}
-                        {props.editing && <Link className="ui-button ui-button-secondary inline-flex h-9 items-center" href={base}>Cancel</Link>}
+                        {props.editing && <Link className="ui-button ui-button-secondary inline-flex h-9 items-center" href={base}>{translate("Cancel")}</Link>}
                     </div>
                 </form>}
         </CardContent>
@@ -121,28 +122,28 @@ function PostingQuestions(json: string | null) {
 function PostingActions({ posting }: { posting: Posting }) {
     return <div className="flex flex-wrap gap-2">
         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(posting.posting_id)} />
-        {posting.status === 'Published' && <a className="ui-button ui-button-secondary inline-flex h-8 items-center" href={'/careers/index.php?id=' + encodeURIComponent(posting.posting_id)} target="_blank" rel="noopener">View</a>}
+        {posting.status === 'Published' && <a className="ui-button ui-button-secondary inline-flex h-8 items-center" href={'/careers/index.php?id=' + encodeURIComponent(posting.posting_id)} target="_blank" rel="noopener">{translate("View")}</a>}
         {(posting.status === 'Draft' || posting.status === 'Closed') && <Button size="sm" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'publish' }, { preserveScroll: true })}>Publish</Button>}
-        {posting.status === 'Published' && <Button size="sm" variant="outline" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'close' }, { preserveScroll: true })}>Close</Button>}
+        {posting.status === 'Published' && <Button size="sm" variant="outline" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'close' }, { preserveScroll: true })}>{translate("Close")}</Button>}
     </div>;
 }
 
 export default function Postings(props: Props) {
     return <>
-        <Head title="Job postings" />
+        <Head title={translate("Job postings")} />
         <div className="space-y-5">
-            <header><PageTitle title="Job postings" fallback /></header>
+            <header><PageTitle title={translate("Job postings")} fallback /></header>
             <FlashMessage />
             <div className="hr-split hr-split-form">
                 <Card>
-                    <CardHeader><CardTitle>Job postings</CardTitle><p>Published postings appear on the public careers page</p></CardHeader>
+                    <CardHeader><CardTitle>{translate("Job postings")}</CardTitle><p>Published postings appear on the public careers page</p></CardHeader>
                     <CardContent>
-                        <DataTable label="Job postings" rows={props.postings} rowKey={(posting) => posting.posting_id} empty="No job postings yet. Create one from an approved manpower request." columns={[
-                            { label: 'Job', cell: (posting) => <><strong>{posting.title}</strong><br /><span className="text-xs text-muted-foreground">{posting.department_name ?? 'Department'} · {posting.slots} slot(s)</span></>, sort: (posting) => posting.title },
+                        <DataTable label={translate("Job postings")} rows={props.postings} rowKey={(posting) => posting.posting_id} empty="No job postings yet. Create one from an approved manpower request." columns={[
+                            { label: translate("Job"), cell: (posting) => <><strong>{posting.title}</strong><br /><span className="text-xs text-muted-foreground">{posting.department_name ?? translate("Department")} · {posting.slots} slot(s)</span></>, sort: (posting) => posting.title },
                             { label: 'Open dates', cell: (posting) => <span className="whitespace-nowrap">{dateOnly(posting.opens_at)} – {posting.closes_at ? dateOnly(posting.closes_at) : 'no end'}</span>, sort: (posting) => posting.opens_at },
-                            { label: 'Applicants', cell: (posting) => <><Link className="hr-link" href={'/hr1/applicants/pipeline.php?posting=' + encodeURIComponent(posting.posting_id)}>{posting.applicants} applied</Link>{Number(posting.hired) > 0 ? ' · ' + posting.hired + ' hired' : ''}</>, sort: (posting) => Number(posting.applicants) },
-                            { label: 'Status', cell: (posting) => <StatusBadge status={posting.status} /> },
-                            { label: 'Actions', cell: (posting) => <PostingActions posting={posting} /> },
+                            { label: translate("Applicants"), cell: (posting) => <><Link className="hr-link" href={'/hr1/applicants/pipeline.php?posting=' + encodeURIComponent(posting.posting_id)}>{posting.applicants} applied</Link>{Number(posting.hired) > 0 ? ' · ' + posting.hired + ' hired' : ''}</>, sort: (posting) => Number(posting.applicants) },
+                            { label: translate("Status"), cell: (posting) => <StatusBadge status={posting.status} /> },
+                            { label: translate("Actions"), cell: (posting) => <PostingActions posting={posting} /> },
                         ]} />
                     </CardContent>
                 </Card>

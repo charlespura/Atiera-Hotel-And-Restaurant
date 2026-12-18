@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Link, router } from '@inertiajs/react';
 import { ChevronRight, Settings } from 'lucide-react';
 import { useState } from 'react';
@@ -233,8 +234,7 @@ export function ConfigurationLayout({
                                     className="hr-link text-sm"
                                     href="/core1/hotel/rooms"
                                 >
-                                    Rooms &amp; rates
-                                </Link>
+                                    {translate("Rooms & rates")}</Link>
                             )}
                         </div>
                     )}

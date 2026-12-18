@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 import { memo, useEffect, useState } from 'react';
 import { mountClock } from '@/lib/face-clock-python';
@@ -53,7 +54,7 @@ const Screen = memo(function Screen() {
                             type="button"
                             id="fullscreenBtn"
                             className="fk-icon-btn"
-                            aria-label="Full screen"
+                            aria-label={translate("Full screen")}
                             title="Full screen (kiosk)"
                         >
                             <svg
@@ -219,7 +220,7 @@ const Screen = memo(function Screen() {
                             disabled
                         >
                             <span id="snapLabel">Clock In / Clock Out</span>
-                            <kbd>Enter</kbd>
+                            <kbd>{translate("Enter")}</kbd>
                         </button>
                         <p id="actionHint" className="fk-hint">
                             The button turns green when the three steps are
@@ -269,8 +270,7 @@ export default function ClockInPython({ vision }: Props) {
                             className="fk-action"
                             onClick={() => location.reload()}
                         >
-                            Try again
-                        </button>
+                            {translate("Try again")}</button>
                     </div>
                 </main>
             )}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -53,12 +54,11 @@ function TypeForm({
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Type name" error={form.errors.name}>
+                <Field label={translate("Type name")} error={form.errors.name}>
                     <Input
                         required
                         maxLength={100}
@@ -90,8 +90,7 @@ function TypeForm({
                                 )
                             }
                         />
-                        Active
-                    </label>
+                        {translate("Active")}</label>
                 )}
                 <Button disabled={form.processing}>Save separation type</Button>
             </form>
@@ -116,10 +115,10 @@ export default function SeparationTypes({
 }: Props) {
     return (
         <>
-            <Head title="Separation types" />
+            <Head title={translate("Separation types")} />
             <div className="space-y-4">
                 <header>
-                    <PageTitle title="Separation types" fallback />
+                    <PageTitle title={translate("Separation types")} fallback />
                     <p className="text-sm text-muted-foreground">
                         Used when HR records an employee separation.
                     </p>
@@ -127,13 +126,13 @@ export default function SeparationTypes({
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Separation types"
+                        label={translate("Separation types")}
                         rows={types}
                         rowKey={(type) => type.separation_type_id}
                         empty="No separation types yet."
                         columns={[
                             {
-                                label: 'Type',
+                                label: translate("Type"),
                                 cell: (type) => (
                                     <>
                                         <Link
@@ -151,7 +150,7 @@ export default function SeparationTypes({
                                 ),
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (type) => (
                                     <StatusBadge
                                         status={
@@ -163,12 +162,12 @@ export default function SeparationTypes({
                                 ),
                             },
                             {
-                                label: 'Records',
+                                label: translate("Records"),
                                 numeric: true,
                                 cell: (type) => Number(type.used),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (type) =>
                                     type.system_key ? null : (
                                         <RowAction kind="delete"

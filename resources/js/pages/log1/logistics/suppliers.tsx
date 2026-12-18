@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { DataTable, Details, Field, FlashMessage, FormErrors, Page, Panel, Pills, Select, Stat, Stats, StatusBadge, linkClass, query } from '@/components/erp';
@@ -84,26 +85,26 @@ function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier;
         </Panel>
         <Panel title={<>Contracts and permits <small className="font-normal text-muted-foreground">From ADM Legal</small></>}>
             <DataTable label="Contracts and permits" rows={detail.contracts} rowKey={(c) => c.matter_id} empty="No contract on file. The Administrative office records supplier contracts in ADM Legal." columns={[
-                { label: 'Title', cell: (c) => detail.canViewLegal ? <a className={linkClass} href={'/adm/administrative/legal?id=' + encodeURIComponent(c.matter_id)}>{c.title}</a> : c.title },
-                { label: 'Type', cell: (c) => c.type },
-                { label: 'Reference', cell: (c) => c.reference_no ?? '—' },
+                { label: translate("Title"), cell: (c) => detail.canViewLegal ? <a className={linkClass} href={'/adm/administrative/legal?id=' + encodeURIComponent(c.matter_id)}>{c.title}</a> : c.title },
+                { label: translate("Type"), cell: (c) => c.type },
+                { label: translate("Reference"), cell: (c) => c.reference_no ?? '—' },
                 { label: 'Ends', cell: (c) => <>{date(c.end_date)} {c.end_date && c.end_date < today && c.status === 'Open' && <StatusBadge status="Expired" />}</> },
-                { label: 'Status', cell: (c) => <StatusBadge status={c.status} /> },
+                { label: translate("Status"), cell: (c) => <StatusBadge status={c.status} /> },
             ]} />
         </Panel>
         <Panel title="Purchase orders and bills">
             <div className="grid gap-4 xl:grid-cols-2">
-                <DataTable label="Purchase orders" rows={detail.orders} rowKey={(o) => o.po_id} empty="No purchase orders yet." columns={[
-                    { label: 'PO', cell: (o) => <a className={linkClass} href={'/log1/logistics/orders.php?id=' + encodeURIComponent(o.po_id)}>{o.po_no}</a> },
-                    { label: 'Date', cell: (o) => date(o.order_date) },
-                    { label: 'Total', numeric: true, cell: (o) => money(o.total) },
-                    { label: 'Status', cell: (o) => <StatusBadge status={o.status} /> },
+                <DataTable label={translate("Purchase orders")} rows={detail.orders} rowKey={(o) => o.po_id} empty="No purchase orders yet." columns={[
+                    { label: translate("PO"), cell: (o) => <a className={linkClass} href={'/log1/logistics/orders.php?id=' + encodeURIComponent(o.po_id)}>{o.po_no}</a> },
+                    { label: translate("Date"), cell: (o) => date(o.order_date) },
+                    { label: translate("Total"), numeric: true, cell: (o) => money(o.total) },
+                    { label: translate("Status"), cell: (o) => <StatusBadge status={o.status} /> },
                 ]} />
-                <DataTable label="Bills" rows={detail.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
-                    { label: 'Bill', cell: (b) => <>{detail.canViewBills ? <Link className={linkClass} href={'/fin/financials/payables' + query({ tab: 'bills', id: b.bill_id })}>{b.bill_no}</Link> : b.bill_no}<br /><small className="text-muted-foreground">Invoice {b.supplier_invoice_no}</small></> },
-                    { label: 'Due', cell: (b) => date(b.due_date) },
-                    { label: 'Amount', numeric: true, cell: (b) => money(b.gross_amount) },
-                    { label: 'Status', cell: (b) => <StatusBadge status={b.status === 'Open' ? 'Unpaid' : b.status} /> },
+                <DataTable label={translate("Bills")} rows={detail.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
+                    { label: 'Bill', cell: (b) => <>{detail.canViewBills ? <Link className={linkClass} href={'/fin/financials/payables' + query({ tab: 'bills', id: b.bill_id })}>{b.bill_no}</Link> : b.bill_no}<br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no}</small></> },
+                    { label: translate("Due"), cell: (b) => date(b.due_date) },
+                    { label: translate("Amount"), numeric: true, cell: (b) => money(b.gross_amount) },
+                    { label: translate("Status"), cell: (b) => <StatusBadge status={b.status === 'Open' ? 'Unpaid' : b.status} /> },
                 ]} />
             </div>
         </Panel>
@@ -118,21 +119,21 @@ function SupplierList({ suppliers, status, q, counts, statuses }: Pick<Props, 's
         router.get(base + query({ status, q: text }), {}, { preserveState: true });
     }
 
-    return <Panel title={<>Suppliers <small className="font-normal text-muted-foreground">Only accredited suppliers can receive purchase orders</small></>}>
+    return <Panel title={<>{translate("Suppliers")} <small className="font-normal text-muted-foreground">Only accredited suppliers can receive purchase orders</small></>}>
         <div className="flex flex-wrap items-center justify-between gap-3">
             <Pills label="Supplier status" current={status} items={[
-                { value: '', label: 'All', count: total, href: base + query({ q }) },
+                { value: '', label: translate("All"), count: total, href: base + query({ q }) },
                 ...statuses.map((s) => ({ value: s, label: s, count: Number(counts[s] ?? 0), href: base + query({ status: s, q }) })),
             ]} />
             <form onSubmit={search} role="search"><Input type="search" name="q" defaultValue={q} placeholder="Search name, code, contact or TIN" aria-label="Search suppliers" className="w-72" /></form>
         </div>
-        <DataTable label="Suppliers" rows={suppliers} rowKey={(s) => s.supplier_id} empty={q !== '' || status !== '' ? 'No supplier matches.' : 'No suppliers yet.'} columns={[
-            { label: 'Supplier', cell: (s) => <><Link className={linkClass} href={base + query({ id: s.supplier_id })}><strong>{s.name}</strong></Link><br /><small className="text-muted-foreground">{s.code} · {Number(s.payment_terms_days)} days</small></> },
-            { label: 'Category', cell: (s) => s.category },
-            { label: 'Contact', cell: (s) => <>{s.contact_person ?? '—'}<br /><small className="text-muted-foreground">{s.phone ?? ''}</small></> },
-            { label: 'Performance', cell: (s) => performance(s.rating ?? null) ?? <span className="text-muted-foreground">No deliveries yet</span> },
-            { label: 'Purchased', numeric: true, cell: (s) => <>{money(s.purchased)}<br /><small className="text-muted-foreground">{Number(s.po_count)} PO</small></> },
-            { label: 'Status', cell: (s) => <StatusBadge status={s.status} /> },
+        <DataTable label={translate("Suppliers")} rows={suppliers} rowKey={(s) => s.supplier_id} empty={q !== '' || status !== '' ? 'No supplier matches.' : 'No suppliers yet.'} columns={[
+            { label: translate("Supplier"), cell: (s) => <><Link className={linkClass} href={base + query({ id: s.supplier_id })}><strong>{s.name}</strong></Link><br /><small className="text-muted-foreground">{s.code} · {Number(s.payment_terms_days)}  {translate("days")}</small></> },
+            { label: translate("Category"), cell: (s) => s.category },
+            { label: translate("Contact"), cell: (s) => <>{s.contact_person ?? '—'}<br /><small className="text-muted-foreground">{s.phone ?? ''}</small></> },
+            { label: translate("Performance"), cell: (s) => performance(s.rating ?? null) ?? <span className="text-muted-foreground">No deliveries yet</span> },
+            { label: 'Purchased', numeric: true, cell: (s) => <>{money(s.purchased)}<br /><small className="text-muted-foreground">{Number(s.po_count)}  {translate("PO")}</small></> },
+            { label: translate("Status"), cell: (s) => <StatusBadge status={s.status} /> },
         ]} />
     </Panel>;
 }
@@ -159,25 +160,25 @@ function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier:
 
     return <form onSubmit={submit} className="space-y-3">
         <FormErrors errors={form.errors} />
-        <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field label={<>Category{canManageTypes && <> · <a className={linkClass} href="/log1/logistics/supplier-categories">Manage types</a></>}</>}>
+        <Field label={translate("Name")}><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
+        <Field label={<>{translate("Category")}{canManageTypes && <> · <a className={linkClass} href="/log1/logistics/supplier-categories">{translate("Manage types")}</a></>}</>}>
             <Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
         </Field>
-        <Field label="Contact person"><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>
+        <Field label={translate("Contact person")}><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Phone"><Input maxLength={40} value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} /></Field>
-            <Field label="Email"><Input type="email" maxLength={128} value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} /></Field>
+            <Field label={translate("Phone")}><Input maxLength={40} value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} /></Field>
+            <Field label={translate("Email")}><Input type="email" maxLength={128} value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} /></Field>
         </div>
-        <Field label="Address"><Input maxLength={255} value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} /></Field>
+        <Field label={translate("Address")}><Input maxLength={255} value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} /></Field>
         <Field label="TIN (from BIR 2303)"><Input maxLength={20} placeholder="000-000-000-000" value={form.data.tin} onChange={(e) => form.setData('tin', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label="VAT"><Select options={[{ value: '1', label: 'VAT-registered (12%)' }, { value: '0', label: 'Non-VAT' }]} value={form.data.vat_registered} onChange={(e) => form.setData('vat_registered', e.target.value)} /></Field>
+            <Field label={translate("VAT")}><Select options={[{ value: '1', label: 'VAT-registered (12%)' }, { value: '0', label: 'Non-VAT' }]} value={form.data.vat_registered} onChange={(e) => form.setData('vat_registered', e.target.value)} /></Field>
             <Field label="Withholding (EWT)"><Select options={Object.entries(ewt).map(([value, label]) => ({ value, label }))} value={form.data.ewt_rate} onChange={(e) => form.setData('ewt_rate', e.target.value)} /></Field>
         </div>
         <Field label="Payment terms (days)"><Input type="number" min="0" max="180" value={form.data.payment_terms_days} onChange={(e) => form.setData('payment_terms_days', e.target.value)} /></Field>
         <div className="flex items-center gap-3">
             <Button disabled={form.processing}>Save supplier</Button>
-            <Link className={linkClass} href={base + query({ id: s?.supplier_id })}>Cancel</Link>
+            <Link className={linkClass} href={base + query({ id: s?.supplier_id })}>{translate("Cancel")}</Link>
         </div>
     </form>;
 }
@@ -191,8 +192,8 @@ function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) 
 
     return <form onSubmit={submit} className="space-y-3">
         <FormErrors errors={form.errors} />
-        <Field label="Status"><Select options={statuses} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>
-        <Field label="Note">
+        <Field label={translate("Status")}><Select options={statuses} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>
+        <Field label={translate("Note")}>
             <textarea className="hr-input min-h-20 w-full" rows={3} maxLength={500} placeholder="Documents checked (BIR 2303, business permit), or why blacklisted"
                 value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
         </Field>
@@ -205,9 +206,9 @@ export default function Suppliers(props: Props) {
     const { view, detail, editing, canManage } = props;
     const supplier = editing && !Array.isArray(editing) ? editing : null;
 
-    return <AppLayout breadcrumbs={[{ title: 'Suppliers', href: base }]}>
-        <Head title="Suppliers" />
-        <Page title="Suppliers">
+    return <AppLayout breadcrumbs={[{ title: translate("Suppliers"), href: base }]}>
+        <Head title={translate("Suppliers")} />
+        <Page title={translate("Suppliers")}>
             <FlashMessage />
             <div className="hr-split hr-split-form">
                 <div className="min-w-0 space-y-4">

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
@@ -53,8 +54,7 @@ function TextSave({
                 onChange={(e) => setValue(e.target.value)}
             />
             <Button size="sm" variant="outline" disabled={value === initial}>
-                Save
-            </Button>
+                {translate("Save")}</Button>
         </form>
     );
 }
@@ -67,9 +67,9 @@ export default function Roles({ roles, canManage }: Props) {
     }
     return (
         <>
-            <Head title="Roles" />
+            <Head title={translate("Roles")} />
             <div className="space-y-4">
-                <PageTitle title="Roles" fallback />
+                <PageTitle title={translate("Roles")} fallback />
                 <FlashMessage />
                 <div
                     className={
@@ -80,13 +80,13 @@ export default function Roles({ roles, canManage }: Props) {
                 >
                     <Panel title="Roles · a user can have several roles; they get the widest scope of each permission">
                         <DataTable
-                            label="Roles"
+                            label={translate("Roles")}
                             rows={roles}
                             rowKey={(r) => r.role_id}
                             empty="No roles yet."
                             columns={[
                                 {
-                                    label: "Role",
+                                    label: translate("Role"),
                                     cell: (r) =>
                                         canManage && !r.builtIn ? (
                                             <TextSave
@@ -113,7 +113,7 @@ export default function Roles({ roles, canManage }: Props) {
                                         ),
                                 },
                                 {
-                                    label: "Description",
+                                    label: translate("Description"),
                                     cell: (r) =>
                                         canManage ? (
                                             <TextSave
@@ -133,7 +133,7 @@ export default function Roles({ roles, canManage }: Props) {
                                         ),
                                 },
                                 {
-                                    label: "Users",
+                                    label: translate("Users"),
                                     cell: (r) => (
                                         <Link
                                             className={linkClass}
@@ -181,7 +181,7 @@ export default function Roles({ roles, canManage }: Props) {
                     {canManage && (
                         <Panel title="New role">
                             <form onSubmit={create} className="space-y-3">
-                                <Field label="Name" error={form.errors.name}>
+                                <Field label={translate("Name")} error={form.errors.name}>
                                     <Input
                                         required
                                         maxLength={64}
@@ -192,7 +192,7 @@ export default function Roles({ roles, canManage }: Props) {
                                         }
                                     />
                                 </Field>
-                                <Field label="Description" error={form.errors.description}>
+                                <Field label={translate("Description")} error={form.errors.description}>
                                     <Input
                                         maxLength={255}
                                         value={form.data.description}

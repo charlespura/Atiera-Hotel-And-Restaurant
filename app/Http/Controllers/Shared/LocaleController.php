@@ -30,8 +30,16 @@ final class LocaleController
 
         // Back to the page the switch was on, only on this site.
         $back = (string) $request->headers->get('referer', '');
-        $host = parse_url($back, PHP_URL_HOST);
+        $parts = parse_url($back);
+        $sameOrigin = is_array($parts)
+            && ! isset($parts['user'], $parts['pass'])
+            && (! isset($parts['scheme']) || $parts['scheme'] === $request->getScheme())
+            && (! isset($parts['host']) || $parts['host'] === $request->getHost())
+            && (! isset($parts['port']) || $parts['port'] === $request->getPort())
+            && ! str_starts_with($back, '//')
+            && ! str_contains($back, '\\')
+            && (isset($parts['host']) || str_starts_with($back, '/'));
 
-        return redirect($back !== '' && ($host === null || $host === $request->getHost()) ? $back : '/');
+        return redirect($back !== '' && $sameOrigin ? $back : '/');
     }
 }

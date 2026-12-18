@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable, Pills } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -41,12 +42,12 @@ function ReviewDocument({ document }: { document: Document }) {
     if (!canReview) return <Badge variant="secondary">{document.status}</Badge>;
 
     return <div className="space-y-2">
-        <Input aria-label="Review remarks" maxLength={255} placeholder={document.status === 'Submitted' ? 'Remarks' : 'Reason or note'}
+        <Input aria-label="Review remarks" maxLength={255} placeholder={document.status === 'Submitted' ? translate("Remarks") : 'Reason or note'}
             value={rejectForm.data.remarks} onChange={(event) => setRemarks(event.target.value)} />
         <InputError message={rejectForm.errors.remarks ?? verifyForm.errors.remarks ?? waiveForm.errors.remarks} />
         <div className="flex flex-wrap gap-2">
-            {document.file_path && <Button size="sm" disabled={busy} onClick={() => verifyForm.post(base + '/review', { preserveScroll: true })}>Verify</Button>}
-            {document.file_path && <Button size="sm" variant="outline" disabled={busy} onClick={() => rejectForm.post(base + '/review', { preserveScroll: true })}>Reject</Button>}
+            {document.file_path && <Button size="sm" disabled={busy} onClick={() => verifyForm.post(base + '/review', { preserveScroll: true })}>{translate("Verify")}</Button>}
+            {document.file_path && <Button size="sm" variant="outline" disabled={busy} onClick={() => rejectForm.post(base + '/review', { preserveScroll: true })}>{translate("Reject")}</Button>}
             <Button size="sm" variant="outline" disabled={busy} onClick={() => waiveForm.post(base + '/review', { preserveScroll: true })}>Waive</Button>
         </div>
     </div>;
@@ -54,21 +55,21 @@ function ReviewDocument({ document }: { document: Document }) {
 export default function Requirements(props: Props) {
 
     return <>
-        <Head title="Pre-employment requirements" />
+        <Head title={translate("Pre-employment requirements")} />
         <div className="space-y-4">
-            <header><PageTitle title="Pre-employment requirements" fallback /></header>
+            <header><PageTitle title={translate("Pre-employment requirements")} fallback /></header>
             <FlashMessage />
             <Card>
-                <CardHeader><CardTitle>Pre-employment requirements</CardTitle><p>Applicants upload these after accepting an offer</p></CardHeader>
+                <CardHeader><CardTitle>{translate("Pre-employment requirements")}</CardTitle><p>Applicants upload these after accepting an offer</p></CardHeader>
                 <CardContent className="space-y-4">
                     <Pills label="Filter requirements" current={props.status} items={props.statuses.map((item) => ({ value: item.value, label: item.label, count: props.counts[item.value] ?? 0, href: base + '?status=' + encodeURIComponent(item.value) }))} />
-                    <DataTable label="Pre-employment requirements" rows={props.documents} rowKey={(document) => document.document_id} empty="Nothing here." columns={[
-                        { label: 'Applicant', cell: (document) => <><Link className="hr-link font-medium" href={'/hr1/applicants/application?id=' + encodeURIComponent(document.application_id)}>{document.applicant}</Link><span className="block text-xs text-muted-foreground">{document.title} - {document.reference_no}</span></> },
+                    <DataTable label={translate("Pre-employment requirements")} rows={props.documents} rowKey={(document) => document.document_id} empty="Nothing here." columns={[
+                        { label: translate("Applicant"), cell: (document) => <><Link className="hr-link font-medium" href={'/hr1/applicants/application?id=' + encodeURIComponent(document.application_id)}>{document.applicant}</Link><span className="block text-xs text-muted-foreground">{document.title} - {document.reference_no}</span></> },
                         { label: 'Requirement', cell: (document) => <>{document.document_label}<span className="block text-xs text-muted-foreground">{document.status}</span></> },
                         { label: 'ID number', cell: (document) => document.id_number || '-' },
-                        { label: 'File', cell: (document) => document.file_path ? <a className="hr-link" href={'/hr1/applicants/file?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">Open</a> : <span className="text-muted-foreground">-</span> },
-                        { label: 'Updated', cell: (document) => dateLabel(document.updated_at), sort: (document) => document.updated_at },
-                        { label: 'Review', cell: (document) => <div className="w-[280px]"><ReviewDocument document={document} /></div> },
+                        { label: translate("File"), cell: (document) => document.file_path ? <a className="hr-link" href={'/hr1/applicants/file?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">{translate("Open")}</a> : <span className="text-muted-foreground">-</span> },
+                        { label: translate("Updated"), cell: (document) => dateLabel(document.updated_at), sort: (document) => document.updated_at },
+                        { label: translate("Review"), cell: (document) => <div className="w-[280px]"><ReviewDocument document={document} /></div> },
                     ]} />
                 </CardContent>
             </Card>

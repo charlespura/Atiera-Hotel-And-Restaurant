@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useEffect, useState } from "react";
@@ -221,7 +222,7 @@ export default function SystemHealth(props: Props) {
                     </p>
                 </Panel>
 
-                <Panel title="Face recognition">
+                <Panel title={translate("Face recognition")}>
                     <div
                         id="face-service"
                         className="flex flex-wrap items-center gap-3"
@@ -282,16 +283,16 @@ export default function SystemHealth(props: Props) {
                 </Panel>
 
                 <Panel title="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time">
-                    <DataTable label="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time" rows={props.jobs} rowKey={(job) => String(job.key)} empty="Nothing to show." columns={[
-    { label: 'Job', cell: (job) => <><strong>{job.label}</strong>
+                    <DataTable label="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time" rows={props.jobs} rowKey={(job) => String(job.key)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Job"), cell: (job) => <><strong>{job.label}</strong>
                                             <div className="text-xs text-muted-foreground">
                                                 {job.does}
                                             </div></> },
-    { label: 'Schedule', cell: (job) => <>{job.when}
+    { label: translate("Schedule"), cell: (job) => <>{job.when}
                                             <div className="text-xs text-muted-foreground">
                                                 <code>{job.command}</code>
                                             </div></> },
-    { label: 'Status', cell: (job) => <><StatusBadge
+    { label: translate("Status"), cell: (job) => <><StatusBadge
                                                 status={JOB_BADGE[job.state]}
                                             />
                                             <div className="text-xs text-muted-foreground">
@@ -311,7 +312,7 @@ export default function SystemHealth(props: Props) {
                                             ) : (
                                                 "Never"
                                             ) },
-    { label: 'Result', cell: (job) => job.message ?? "" },
+    { label: translate("Result"), cell: (job) => job.message ?? "" },
     ...(props.canManage ? [{ label: 'Run', cell: (job: NonNullable<typeof props.jobs>[number]) => job.run_now ? (
                                                     <Button
                                                         size="sm"
@@ -343,7 +344,7 @@ export default function SystemHealth(props: Props) {
                 </Panel>
 
                 <Panel
-                    title="Departments"
+                    title={translate("Departments")}
                     actions={
                         <Link
                             className={linkClass}

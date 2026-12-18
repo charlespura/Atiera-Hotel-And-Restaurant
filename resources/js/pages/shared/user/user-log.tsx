@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -108,7 +109,7 @@ function DayBars({
             </div>
             <div className="mt-2 flex justify-between text-xs text-muted-foreground">
                 <span>30 days ago</span>
-                <span>Today</span>
+                <span>{translate("Today")}</span>
             </div>
         </div>
     );
@@ -132,12 +133,12 @@ export default function UserLog(props: Props) {
                     <Stat
                         label="Successful sign-ins"
                         value={a.success.toLocaleString()}
-                        detail="Last 30 days"
+                        detail={translate("Last 30 days")}
                     />
                     <Stat
                         label="Failed sign-ins"
                         value={a.failed.toLocaleString()}
-                        detail="Last 30 days"
+                        detail={translate("Last 30 days")}
                     />
                     <Stat
                         label="Success rate"
@@ -168,14 +169,14 @@ export default function UserLog(props: Props) {
                         onSubmit={filter}
                         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                     >
-                        <Field label="Search" className="lg:col-span-2">
+                        <Field label={translate("Search")} className="lg:col-span-2">
                             <Input
                                 value={f.q}
                                 placeholder="User, name, role, IP or browser"
                                 onChange={set("q")}
                             />
                         </Field>
-                        <Field label="Result">
+                        <Field label={translate("Result")}>
                             <Select
                                 blank="Any result"
                                 options={Object.entries(props.statuses).map(
@@ -192,7 +193,7 @@ export default function UserLog(props: Props) {
                                 onChange={set("sort")}
                             />
                         </Field>
-                        <Field label="Order">
+                        <Field label={translate("Order")}>
                             <Select
                                 options={[
                                     {
@@ -209,9 +210,9 @@ export default function UserLog(props: Props) {
                             />
                         </Field>
                         <div className="flex gap-2">
-                            <Button>Filter</Button>
+                            <Button>{translate("Filter")}</Button>
                             <Button asChild variant="outline">
-                                <Link href={base}>Reset</Link>
+                                <Link href={base}>{translate("Reset")}</Link>
                             </Button>
                         </div>
                     </form>
@@ -225,7 +226,7 @@ export default function UserLog(props: Props) {
                         empty="No sign-ins recorded yet."
                         columns={[
                             {
-                                label: "User",
+                                label: translate("User"),
                                 cell: (r) => (
                                     <div className="space-y-0.5">
                                         <div className="font-medium">
@@ -240,9 +241,9 @@ export default function UserLog(props: Props) {
                                     </div>
                                 ),
                             },
-                            { label: "Role", cell: (r) => r.roles || "—" },
+                            { label: translate("Role"), cell: (r) => r.roles || "—" },
                             {
-                                label: "Sign-in",
+                                label: translate("Sign-in"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {dateTime(r.login_time)}
@@ -260,11 +261,11 @@ export default function UserLog(props: Props) {
                                 ),
                             },
                             {
-                                label: "IP address",
+                                label: translate("IP address"),
                                 cell: (r) => r.ip_address || "—",
                             },
                             {
-                                label: "Browser",
+                                label: translate("Browser"),
                                 cell: (r) => (
                                     <small className="block max-w-xs break-words text-muted-foreground">
                                         {r.user_agent || "—"}
@@ -272,7 +273,7 @@ export default function UserLog(props: Props) {
                                 ),
                             },
                             {
-                                label: "Result",
+                                label: translate("Result"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={

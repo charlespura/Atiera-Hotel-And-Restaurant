@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
@@ -180,9 +181,9 @@ export default function QuickSignin({ pending, me }: Props) {
     }
     return (
         <>
-            <Head title="Approve a sign-in" />
+            <Head title={translate("Approve a sign-in")} />
             <div className="space-y-4">
-                <PageTitle title="Approve a sign-in" fallback />
+                <PageTitle title={translate("Approve a sign-in")} fallback />
                 {pending ? (
                     <Panel
                         title="Is this you? Only approve if you are in front of that screen right now"
@@ -224,8 +225,7 @@ export default function QuickSignin({ pending, me }: Props) {
                                     router.post(url, { action: "approve" })
                                 }
                             >
-                                Approve
-                            </Button>
+                                {translate("Approve")}</Button>
                             <Button
                                 variant="destructive"
                                 onClick={() =>
@@ -263,7 +263,7 @@ export default function QuickSignin({ pending, me }: Props) {
                                         placeholder="ABC234"
                                     />
                                 </label>
-                                <Button>Continue</Button>
+                                <Button>{translate("Continue")}</Button>
                             </form>
                         </Panel>
                         <Panel title='Scan QR code · the other screen shows it after "QR sign in"'>

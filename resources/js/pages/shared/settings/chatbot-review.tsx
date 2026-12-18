@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -100,7 +101,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
             className="space-y-3 rounded-xl border bg-card p-4"
         >
             <h2 className="font-semibold">
-                Decision{" "}
+                {translate("Decision")}{" "}
                 <small className="font-normal text-muted-foreground">
                     Now {item.status}
                 </small>
@@ -110,7 +111,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                     {error}
                 </p>
             )}
-            <Field label="Status">
+            <Field label={translate("Status")}>
                 <Select
                     options={props.statuses}
                     value={form.data.status}
@@ -139,7 +140,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                     Dela Cruz, Front Office…), not live data, so write the
                     checks for those records.
                 </p>
-                <Field label="Question">
+                <Field label={translate("Question")}>
                     <textarea
                         className={textArea}
                         maxLength={2000}
@@ -148,7 +149,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                     />
                 </Field>
                 <div className="grid gap-2 sm:grid-cols-2">
-                    <Field label="Category">
+                    <Field label={translate("Category")}>
                         <Select
                             options={props.categories}
                             value={form.data.case_category}
@@ -189,8 +190,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                 </Field>
             </fieldset>
             <Button type="submit" disabled={!props.ready || form.processing}>
-                Save decision
-            </Button>
+                {translate("Save decision")}</Button>
         </form>
     );
 }
@@ -234,7 +234,7 @@ function Answer({ item }: { item: Item }) {
                     )}
                 </div>
             </div>
-            <h3 className="mb-1 text-sm font-semibold">Question</h3>
+            <h3 className="mb-1 text-sm font-semibold">{translate("Question")}</h3>
             <p className={block}>{item.question}</p>
             <h3 className="mt-3 mb-1 text-sm font-semibold">
                 ATIERAbot's answer
@@ -273,7 +273,7 @@ export default function ChatbotReview(props: Props) {
                 <PageTitle title="ATIERAbot review" fallback />
                 {!props.ready && (
                     <Notice>
-                        Import{" "}
+                        {translate("Import")}{" "}
                         <strong>
                             database/migrations/20261223_chatbot_review.sql
                         </strong>{" "}
@@ -364,7 +364,7 @@ export default function ChatbotReview(props: Props) {
                                 }
                                 columns={[
                                     {
-                                        label: "Shared",
+                                        label: translate("Shared"),
                                         cell: (r) => date(r.created_at),
                                     },
                                     {
@@ -373,7 +373,7 @@ export default function ChatbotReview(props: Props) {
                                             props.reasons[r.reason] ?? r.reason,
                                     },
                                     {
-                                        label: "Question",
+                                        label: translate("Question"),
                                         cell: (r) => excerpt(r.question),
                                     },
                                     {
@@ -381,13 +381,13 @@ export default function ChatbotReview(props: Props) {
                                         cell: (r) => r.asker_role || "—",
                                     },
                                     {
-                                        label: "Status",
+                                        label: translate("Status"),
                                         cell: (r) => (
                                             <StatusBadge status={r.status} />
                                         ),
                                     },
                                     {
-                                        label: "Review",
+                                        label: translate("Review"),
                                         cell: (r) => (
                                             <Link
                                                 className={linkClass}
@@ -442,7 +442,7 @@ export default function ChatbotReview(props: Props) {
                             <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
                                 <li>
                                     Answers appear here only when the person
-                                    ticked <strong>Share</strong> after marking
+                                    ticked <strong>{translate("Share")}</strong> after marking
                                     an answer Incorrect. You never see who sent
                                     it.
                                 </li>

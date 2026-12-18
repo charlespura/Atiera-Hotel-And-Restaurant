@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useState, type ChangeEvent } from 'react';
 import MobileInput from '@/components/booking/mobile-input';
 import GuestLayout from '@/layouts/guest-layout';
@@ -106,7 +107,7 @@ export default function LostFound(props: Props) {
                 </section>
             ) : view === 'status' ? (
                 <section className="site-wrap site-panel site-narrow">
-                    <p className="site-eyebrow">Lost &amp; Found</p>
+                    <p className="site-eyebrow">{translate("Lost & Found")}</p>
                     <h1>Check your report</h1>
                     {status && (
                         <div className="site-result">
@@ -121,7 +122,7 @@ export default function LostFound(props: Props) {
                         <input type="hidden" name="_token" value={csrf} />
                         <input type="hidden" name="action" value="status" />
                         <label className="site-field">
-                            <span>Reference number</span>
+                            <span>{translate("Reference number")}</span>
                             <input
                                 name="ref_no"
                                 required
@@ -131,7 +132,7 @@ export default function LostFound(props: Props) {
                             />
                         </label>
                         <label className="site-field">
-                            <span>Email address</span>
+                            <span>{translate("Email address")}</span>
                             <input
                                 type="email"
                                 name="email"
@@ -154,7 +155,7 @@ export default function LostFound(props: Props) {
                 </section>
             ) : (
                 <section className="site-wrap site-panel site-narrow">
-                    <p className="site-eyebrow">Lost &amp; Found</p>
+                    <p className="site-eyebrow">{translate("Lost & Found")}</p>
                     <h1>Lost something?</h1>
                     <p className="site-muted">
                         Tell us what you lost during your stay or visit. Items
@@ -166,7 +167,7 @@ export default function LostFound(props: Props) {
                         <input type="hidden" name="_token" value={csrf} />
                         <input type="hidden" name="action" value="report" />
                         <label className="site-honey" aria-hidden="true">
-                            <span>Website</span>
+                            <span>{translate("Website")}</span>
                             <input
                                 name="website"
                                 tabIndex={-1}
@@ -174,7 +175,7 @@ export default function LostFound(props: Props) {
                             />
                         </label>
                         <label className="site-field">
-                            <span>Your name</span>
+                            <span>{translate("Your name")}</span>
                             <input
                                 required
                                 maxLength={128}
@@ -184,7 +185,7 @@ export default function LostFound(props: Props) {
                         </label>
                         <div className="site-row">
                             <label className="site-field">
-                                <span>Email address</span>
+                                <span>{translate("Email address")}</span>
                                 <input
                                     type="email"
                                     required
@@ -194,7 +195,7 @@ export default function LostFound(props: Props) {
                                 />
                             </label>
                             <label className="site-field">
-                                <span>Mobile (optional)</span>
+                                <span>{translate("Mobile (optional)")}</span>
                                 <MobileInput {...field('phone')} />
                             </label>
                         </div>

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
@@ -54,7 +55,7 @@ function EditRole({
         event.preventDefault();
         form.post(base, { preserveScroll: true });
     }
-    const save = <Button disabled={form.processing}>Save</Button>;
+    const save = <Button disabled={form.processing}>{translate("Save")}</Button>;
     return (
         <form onSubmit={submit}>
             <Panel title={`Permissions of ${roleName}`} actions={save}>
@@ -63,7 +64,7 @@ function EditRole({
                     <table className="ui-table w-full text-sm">
                         <thead>
                             <tr className="border-b text-left">
-                                <th className="py-2">Module</th>
+                                <th className="py-2">{translate("Module")}</th>
                                 <th className="py-2">Permission</th>
                                 <th className="py-2">Scope</th>
                             </tr>
@@ -102,7 +103,7 @@ function EditRole({
                                                     },
                                                     {
                                                         value: "all",
-                                                        label: "All",
+                                                        label: translate("All"),
                                                     },
                                                 ]}
                                                 value={

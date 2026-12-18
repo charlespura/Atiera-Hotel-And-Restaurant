@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -81,8 +82,7 @@ function PlanForm({
         <>
             Type ·{' '}
             <a className={linkClass} href="/hr4/benefits/types">
-                Manage types
-            </a>
+                {translate("Manage types")}</a>
         </>
     ) : (
         'Type'
@@ -92,12 +92,11 @@ function PlanForm({
             title={plan.plan_id ? `Edit plan: ${plan.name}` : 'Add plan'}
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-                <Field label="Name" className="md:col-span-2">
+                <Field label={translate("Name")} className="md:col-span-2">
                     <Input
                         required
                         maxLength={128}
@@ -181,7 +180,7 @@ function PlanForm({
                     </p>
                 )}
                 <div className="md:col-span-2">
-                    <Button disabled={form.processing}>Save</Button>
+                    <Button disabled={form.processing}>{translate("Save")}</Button>
                 </div>
             </form>
         </Panel>
@@ -211,10 +210,10 @@ function EnrollForm({
     return (
         <Panel title="Enroll an employee">
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Employee">
+                <Field label={translate("Employee")}>
                     <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
                 </Field>
-                <Field label="Plan">
+                <Field label={translate("Plan")}>
                     <Select
                         required
                         blank=""
@@ -230,7 +229,7 @@ function EnrollForm({
                         }
                     />
                 </Field>
-                <Field label="Dependents">
+                <Field label={translate("Dependents")}>
                     <Input
                         type="number"
                         min="0"
@@ -302,7 +301,7 @@ export default function BenefitPlans({
                             empty="No plans yet."
                             columns={[
                                 {
-                                    label: 'Plan',
+                                    label: translate("Plan"),
                                     cell: (plan) => (
                                         <>
                                             <strong>{plan.name}</strong>{' '}
@@ -317,7 +316,7 @@ export default function BenefitPlans({
                                         </>
                                     ),
                                 },
-                                { label: 'Type', cell: (plan) => plan.type },
+                                { label: translate("Type"), cell: (plan) => plan.type },
                                 {
                                     label: 'Employee / employer per month',
                                     numeric: true,
@@ -330,7 +329,7 @@ export default function BenefitPlans({
                                     cell: (plan) => Number(plan.members),
                                 },
                                 {
-                                    label: 'Actions',
+                                    label: translate("Actions"),
                                     cell: (plan) => (
                                         <RowActionLink kind="edit" label={`Edit ${plan.name}`} href={`${base}?edit=${plan.plan_id}`} />
                                     ),
@@ -345,27 +344,27 @@ export default function BenefitPlans({
                             empty="No enrollments yet."
                             columns={[
                                 {
-                                    label: 'Employee',
+                                    label: translate("Employee"),
                                     cell: (row) => row.employee,
                                 },
-                                { label: 'Plan', cell: (row) => row.plan_name },
+                                { label: translate("Plan"), cell: (row) => row.plan_name },
                                 {
-                                    label: 'Dependents',
+                                    label: translate("Dependents"),
                                     numeric: true,
                                     cell: (row) => Number(row.dependents),
                                 },
                                 {
-                                    label: 'Requested',
+                                    label: translate("Requested"),
                                     cell: (row) => date(row.requested_at),
                                 },
                                 {
-                                    label: 'Status',
+                                    label: translate("Status"),
                                     cell: (row) => (
                                         <StatusBadge status={row.status} />
                                     ),
                                 },
                                 {
-                                    label: 'Actions',
+                                    label: translate("Actions"),
                                     cell: (row) =>
                                         row.status === 'Pending' ? (
                                             <div className="flex gap-2">
@@ -375,8 +374,7 @@ export default function BenefitPlans({
                                                         decide(row, 'approve')
                                                     }
                                                 >
-                                                    Approve
-                                                </Button>
+                                                    {translate("Approve")}</Button>
                                                 <Button
                                                     size="sm"
                                                     variant="destructive"
@@ -384,8 +382,7 @@ export default function BenefitPlans({
                                                         decide(row, 'reject')
                                                     }
                                                 >
-                                                    Reject
-                                                </Button>
+                                                    {translate("Reject")}</Button>
                                             </div>
                                         ) : row.status === 'Active' ? (
                                             <Button
@@ -395,8 +392,7 @@ export default function BenefitPlans({
                                                     decide(row, 'cancel')
                                                 }
                                             >
-                                                Cancel
-                                            </Button>
+                                                {translate("Cancel")}</Button>
                                         ) : null,
                                 },
                             ]}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import MobileInput from '@/components/booking/mobile-input';
 import GuestLayout from '@/layouts/guest-layout';
 
@@ -72,7 +73,7 @@ export default function Account(props: Props) {
                     className="site-wrap site-panel"
                     style={{ maxWidth: 920, margin: '48px auto 80px' }}
                 >
-                    <p className="site-eyebrow">My booking</p>
+                    <p className="site-eyebrow">{translate("My booking")}</p>
                     <h1>Hello, {props.customer.first_name}.</h1>
                     <p className="site-muted">
                         Room and table requests made with{' '}
@@ -84,8 +85,7 @@ export default function Account(props: Props) {
                             className="ui-button ui-button-secondary site-btn"
                             type="submit"
                         >
-                            Sign out
-                        </button>
+                            {translate("Sign out")}</button>
                     </form>
                     {props.rows.length === 0 ? (
                         <>
@@ -134,7 +134,7 @@ export default function Account(props: Props) {
             ) : view === 'verify' ? (
                 <section className="site-wrap site-panel site-narrow">
                     <p className="site-eyebrow">One last step</p>
-                    <h1>Verify your email</h1>
+                    <h1>{translate("Verify your email")}</h1>
                     <p className="site-muted">
                         Confirm that you own this email address before viewing
                         bookings linked to it.
@@ -167,14 +167,12 @@ export default function Account(props: Props) {
                             className="ui-button ui-button-primary site-btn"
                             href={account}
                         >
-                            Sign in
-                        </a>
+                            {translate("Sign in")}</a>
                         <a
                             className="ui-button ui-button-secondary site-btn"
                             href={`${account}?action=forgot`}
                         >
-                            Reset password
-                        </a>
+                            {translate("Reset password")}</a>
                     </p>
                 </section>
             ) : view === 'verify-pending' ? (
@@ -190,14 +188,13 @@ export default function Account(props: Props) {
                             className="ui-button ui-button-primary site-btn"
                             href={account}
                         >
-                            Go to sign in
-                        </a>
+                            {translate("Go to sign in")}</a>
                     </p>
                 </section>
             ) : view === 'forgot' ? (
                 <section className="site-wrap site-panel site-narrow">
-                    <p className="site-eyebrow">Guest account</p>
-                    <h1>Reset your password</h1>
+                    <p className="site-eyebrow">{translate("Guest account")}</p>
+                    <h1>{translate("Reset your password")}</h1>
                     <p className="site-muted">
                         Enter your account email. If it belongs to a verified
                         account, we’ll send a reset link.
@@ -205,7 +202,7 @@ export default function Account(props: Props) {
                     <form method="post" className="site-form">
                         <Hidden csrf={csrf} action="forgot" />
                         <Field
-                            label="Email address"
+                            label={translate("Email address")}
                             type="email"
                             name="email"
                             required
@@ -216,17 +213,16 @@ export default function Account(props: Props) {
                             className="ui-button ui-button-primary site-btn"
                             type="submit"
                         >
-                            Send reset link
-                        </button>
+                            {translate("Send reset link")}</button>
                     </form>
                     <p className="site-muted site-small">
-                        <a href={account}>Back to sign in</a>
+                        <a href={account}>{translate("Back to sign in")}</a>
                     </p>
                 </section>
             ) : view === 'reset' ? (
                 <section className="site-wrap site-panel site-narrow">
-                    <p className="site-eyebrow">Guest account</p>
-                    <h1>Choose a new password</h1>
+                    <p className="site-eyebrow">{translate("Guest account")}</p>
+                    <h1>{translate("Choose a new password")}</h1>
                     <form method="post" className="site-form">
                         <Hidden csrf={csrf} action="reset" />
                         <input
@@ -234,9 +230,9 @@ export default function Account(props: Props) {
                             name="token"
                             value={props.resetToken}
                         />
-                        <Password label="New password" name="password" fresh />
+                        <Password label={translate("New password")} name="password" fresh />
                         <Password
-                            label="Confirm password"
+                            label={translate("Confirm password")}
                             name="password_confirm"
                             fresh
                         />
@@ -244,8 +240,7 @@ export default function Account(props: Props) {
                             className="ui-button ui-button-primary site-btn"
                             type="submit"
                         >
-                            Save password
-                        </button>
+                            {translate("Save password")}</button>
                     </form>
                 </section>
             ) : (
@@ -264,14 +259,14 @@ export default function Account(props: Props) {
                                 <Hidden csrf={csrf} action="register" />
                                 <div className="site-row">
                                     <Field
-                                        label="First name"
+                                        label={translate("First name")}
                                         name="first_name"
                                         required
                                         maxLength={80}
                                         autoComplete="given-name"
                                     />
                                     <Field
-                                        label="Last name"
+                                        label={translate("Last name")}
                                         name="last_name"
                                         required
                                         maxLength={80}
@@ -279,7 +274,7 @@ export default function Account(props: Props) {
                                     />
                                 </div>
                                 <Field
-                                    label="Email address"
+                                    label={translate("Email address")}
                                     type="email"
                                     name="email"
                                     required
@@ -287,19 +282,19 @@ export default function Account(props: Props) {
                                     autoComplete="email"
                                 />
                                 <label className="site-field">
-                                    <span>Mobile (optional)</span>
+                                    <span>{translate("Mobile (optional)")}</span>
                                     <MobileInput name="phone" />
                                     <small className="site-muted">
                                         {props.mobileHint}
                                     </small>
                                 </label>
                                 <Password
-                                    label="Password"
+                                    label={translate("Password")}
                                     name="password"
                                     fresh
                                 />
                                 <Password
-                                    label="Confirm password"
+                                    label={translate("Confirm password")}
                                     name="password_confirm"
                                     fresh
                                 />
@@ -320,17 +315,16 @@ export default function Account(props: Props) {
                                     className="ui-button ui-button-primary site-btn site-btn-wide"
                                     type="submit"
                                 >
-                                    Create account
-                                </button>
+                                    {translate("Create account")}</button>
                             </form>
                             <p className="site-muted site-small">
                                 Already have an account?{' '}
-                                <a href={account}>Sign in</a>.
+                                <a href={account}>{translate("Sign in")}</a>.
                             </p>
                         </>
                     ) : (
                         <>
-                            <p className="site-eyebrow">Welcome back</p>
+                            <p className="site-eyebrow">{translate("Welcome back")}</p>
                             <h1>Sign in to see your bookings</h1>
                             <p className="site-muted">
                                 Use your verified email address to view room and
@@ -339,25 +333,23 @@ export default function Account(props: Props) {
                             <form method="post" className="site-form">
                                 <Hidden csrf={csrf} action="login" />
                                 <Field
-                                    label="Email address"
+                                    label={translate("Email address")}
                                     type="email"
                                     name="email"
                                     required
                                     maxLength={128}
                                     autoComplete="email"
                                 />
-                                <Password label="Password" name="password" />
+                                <Password label={translate("Password")} name="password" />
                                 <button
                                     className="ui-button ui-button-primary site-btn site-btn-wide"
                                     type="submit"
                                 >
-                                    Sign in
-                                </button>
+                                    {translate("Sign in")}</button>
                             </form>
                             <p className="site-muted site-small">
                                 <a href={`${account}?action=forgot`}>
-                                    Forgot password?
-                                </a>{' '}
+                                    {translate("Forgot password?")}</a>{' '}
                                 · New here?{' '}
                                 <a href={`${account}?tab=register`}>
                                     Create an account

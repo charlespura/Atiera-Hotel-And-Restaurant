@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, RowActionLink, FormModal, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -117,8 +118,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                 <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                     <CardTitle>{editing.menu_item_id ? `Edit ${editing.name}` : 'New menu item'}</CardTitle>
                     <Link className={linkClass} href={`${base}?tab=menu`}>
-                        Close
-                    </Link>
+                        {translate("Close")}</Link>
                 </CardHeader>
                 <CardContent>
                     <form
@@ -142,7 +142,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     onChange={(e) => form.setData('price', e.target.value)}
                                 />
                             </Field>
-                            <Field label={<>Category{data.canManageCategories && <> · <Link className={linkClass} href="/core2/restaurant/menu-categories">Manage categories</Link></>}</>} error={form.errors.category}>
+                            <Field label={<>{translate("Category")}{data.canManageCategories && <> · <Link className={linkClass} href="/core2/restaurant/menu-categories">{translate("Manage categories")}</Link></>}</>} error={form.errors.category}>
                                 <select
                                     className={selectClass}
                                     required
@@ -157,7 +157,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                 </select>
                             </Field>
                         </div>
-                        <Field label="Description (optional)" error={form.errors.description}>
+                        <Field label={translate("Description (optional)")} error={form.errors.description}>
                             <Input
                                 maxLength={255}
                                 value={form.data.description}
@@ -188,9 +188,9 @@ function DishEditor({ data }: { data: MenuTabData }) {
                         <CardContent className="space-y-3">
                             <DataTable label="Recipe (LOG1 stock per serving)" rows={data.recipeLines} rowKey={(line) => String(line.item_id)} empty="No ingredients yet." columns={[
     { label: 'Stock item', cell: (line) => line.name },
-    { label: 'Qty', numeric: true, cell: (line) => <>{line.qty} {line.unit}</> },
-    { label: 'Cost', numeric: true, cell: (line) => money(Number(line.qty) * Number(line.avg_cost)) },
-    { label: 'Actions', cell: (line) => <><RowAction kind="delete" label="Remove" onClick={() =>
+    { label: translate("Qty"), numeric: true, cell: (line) => <>{line.qty} {line.unit}</> },
+    { label: translate("Cost"), numeric: true, cell: (line) => money(Number(line.qty) * Number(line.avg_cost)) },
+    { label: translate("Actions"), cell: (line) => <><RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                                             router.delete(`${base}/items/${editing.menu_item_id}/recipe/${line.item_id}`)
                                                         } /></> },
 ]} />
@@ -217,7 +217,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                         ))}
                                     </select>
                                 </Field>
-                                <Field label="Qty" error={recipeForm.errors.qty}>
+                                <Field label={translate("Qty")} error={recipeForm.errors.qty}>
                                     <Input
                                         type="number"
                                         min="0.0001"
@@ -229,8 +229,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     />
                                 </Field>
                                 <Button type="submit" variant="secondary" disabled={recipeForm.processing}>
-                                    Add
-                                </Button>
+                                    {translate("Add")}</Button>
                             </form>
                         </CardContent>
                     </Card>
@@ -243,7 +242,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {data.editingPhotos.map((p, idx) => (
                                     <div key={p.id} className="overflow-hidden rounded border">
-                                        <img src={p.url} alt={p.caption ?? editing.name ?? 'Dish'} className="h-28 w-full object-cover" />
+                                        <img src={p.url} alt={p.caption ?? editing.name ?? translate("Dish")} className="h-28 w-full object-cover" />
                                         <div className="flex justify-between gap-1 p-2 text-xs">
                                             {idx > 0 ? (
                                                 <Button
@@ -258,7 +257,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                             ) : (
                                                 <span className={muted}>Cover</span>
                                             )}
-                                            <RowAction kind="delete" label="Remove" onClick={() =>
+                                            <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                                     router.delete(`${base}/photos/menu_item/${editing.menu_item_id}/${p.id}`)
                                                 } />
                                         </div>
@@ -315,8 +314,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle>{o.outlet_id ? `Edit ${o.name}` : 'New outlet'}</CardTitle>
                 <Link className={linkClass} href={`${base}?tab=outlets`}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             </CardHeader>
             <CardContent>
                 <form
@@ -336,7 +334,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                                 value={form.data.storeroom_id}
                                 onChange={(e) => form.setData('storeroom_id', e.target.value)}
                             >
-                                <option value="">None</option>
+                                <option value="">{translate("None")}</option>
                                 {data.storerooms.map((s) => (
                                     <option key={s.storeroom_id} value={s.storeroom_id}>
                                         {s.name}
@@ -350,7 +348,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                                 value={form.data.department_id}
                                 onChange={(e) => form.setData('department_id', e.target.value)}
                             >
-                                <option value="">None</option>
+                                <option value="">{translate("None")}</option>
                                 {data.departments.map((d) => (
                                     <option key={d.department_id} value={d.department_id}>
                                         {d.name}
@@ -383,8 +381,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                                 checked={form.data.is_active}
                                 onChange={(e) => form.setData('is_active', e.target.checked)}
                             />
-                            Active
-                        </label>
+                            {translate("Active")}</label>
                         <label className="flex items-center gap-2">
                             <input
                                 type="checkbox"
@@ -435,13 +432,13 @@ export default function Menu({ tabs, tab, data }: Props) {
                                 <CardTitle>Outlets</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Outlets" rows={outletsData.outlets} rowKey={(o) => String(o.outlet_id)} empty="Nothing to show." columns={[
-    { label: 'Outlet', cell: (o) => <><strong>{o.name}</strong>
-                                                        {!o.is_active && <Badge variant="outline">Inactive</Badge>}</> },
-    { label: 'Storeroom', cell: (o) => o.storeroom_name ?? '—' },
-    { label: 'Department', cell: (o) => o.department_name ?? '—' },
-    { label: 'Website', cell: (o) => o.show_online ? (o.takes_bookings ? 'Shown + bookings' : 'Shown') : 'Hidden' },
-    { label: 'Actions', cell: (o) => <><RowActionLink kind="edit" href={`${base}?tab=outlets&outlet=${encodeURIComponent(o.outlet_id)}`} /></> },
+                                <DataTable label="Outlets" rows={outletsData.outlets} rowKey={(o) => String(o.outlet_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Outlet"), cell: (o) => <><strong>{o.name}</strong>
+                                                        {!o.is_active && <Badge variant="outline">{translate("Inactive")}</Badge>}</> },
+    { label: translate("Storeroom"), cell: (o) => o.storeroom_name ?? '—' },
+    { label: translate("Department"), cell: (o) => o.department_name ?? '—' },
+    { label: translate("Website"), cell: (o) => o.show_online ? (o.takes_bookings ? 'Shown + bookings' : 'Shown') : 'Hidden' },
+    { label: translate("Actions"), cell: (o) => <><RowActionLink kind="edit" href={`${base}?tab=outlets&outlet=${encodeURIComponent(o.outlet_id)}`} /></> },
 ]} />
                             </CardContent>
                         </Card>
@@ -455,27 +452,27 @@ export default function Menu({ tabs, tab, data }: Props) {
                                     <CardTitle>Menu and recipes</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <DataTable label="Menu" rows={menuData.items} rowKey={(item) => String(item.menu_item_id)} empty="No menu items yet." columns={[
-    { label: 'Dish', cell: (item) => (
+                                    <DataTable label={translate("Menu")} rows={menuData.items} rowKey={(item) => String(item.menu_item_id)} empty="No menu items yet." columns={[
+    { label: translate("Dish"), cell: (item) => (
         <div className="flex items-center gap-2">
             {menuData.photos[item.menu_item_id] && <img src={menuData.photos[item.menu_item_id]} alt="" className="h-9 w-9 rounded object-cover" />}
             <div><strong>{item.name}</strong><div className={muted}>{item.code}</div></div>
         </div>
     ) },
-    { label: 'Category', cell: (item) => <>{item.category}<div className={muted}>{item.kind}</div></> },
-    { label: 'Price', numeric: true, cell: (item) => money(item.price) },
+    { label: translate("Category"), cell: (item) => <>{item.category}<div className={muted}>{item.kind}</div></> },
+    { label: translate("Price"), numeric: true, cell: (item) => money(item.price) },
     { label: 'Food cost', numeric: true, cell: (item) => {
         const priceNum = Number(item.price);
         const costNum = Number(item.cost ?? 0);
         const pct = priceNum > 0 ? Math.round((costNum / priceNum) * 100) : 0;
         return <>{money(costNum)} <span className={muted}>({pct}% · {item.ingredients ?? 0} ing.)</span></>;
     } },
-    { label: 'Status', cell: (item) => (
+    { label: translate("Status"), cell: (item) => (
         <Button size="sm" variant={item.is_available ? 'default' : 'outline'} onClick={() => router.post(`${base}/items/${item.menu_item_id}/toggle`)}>
             {item.is_available ? 'Available' : '86 / Off'}
         </Button>
     ) },
-    { label: 'Actions', cell: (item) => <Link className={linkClass} href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}>Edit / Recipe</Link> },
+    { label: translate("Actions"), cell: (item) => <Link className={linkClass} href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}>Edit / Recipe</Link> },
 ]} />
                                 </CardContent>
                             </Card>

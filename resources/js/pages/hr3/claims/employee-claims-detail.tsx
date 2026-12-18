@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -102,7 +103,7 @@ function Verification({
                 variant={locked ? 'default' : 'outline'}
                 disabled={form.processing}
             >
-                {locked ? 'Verify' : revealed ? 'Hide amounts' : 'Show amounts'}
+                {locked ? translate("Verify") : revealed ? 'Hide amounts' : 'Show amounts'}
             </Button>
             {Object.entries(form.errors).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">
@@ -169,11 +170,11 @@ export default function EmployeeClaimsDetail(props: Props) {
                             </CardHeader>
                             <CardContent>
                                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                                    <dt className="font-medium">Department</dt>
+                                    <dt className="font-medium">{translate("Department")}</dt>
                                     <dd>
                                         {props.employee?.department_name ?? '—'}
                                     </dd>
-                                    <dt className="font-medium">Position</dt>
+                                    <dt className="font-medium">{translate("Position")}</dt>
                                     <dd>
                                         {props.employee?.position_title ?? '—'}
                                     </dd>
@@ -208,25 +209,24 @@ export default function EmployeeClaimsDetail(props: Props) {
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable label="Claim history" rows={props.claims ?? []} rowKey={(claim) => String(claim.claim_id)} empty="Nothing to show." columns={[
-    { label: 'Reference', cell: (claim) => claim.reference_id },
-    { label: 'Event', cell: (claim) => claim.event_name ??
+                                    <DataTable label="Claim history" rows={props.claims ?? []} rowKey={(claim) => String(claim.claim_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Reference"), cell: (claim) => claim.reference_id },
+    { label: translate("Event"), cell: (claim) => claim.event_name ??
                                                             '—' },
-    { label: 'Currency', cell: (claim) => claim.currency_code },
-    { label: 'Created', cell: (claim) => date(
+    { label: translate("Currency"), cell: (claim) => claim.currency_code },
+    { label: translate("Created"), cell: (claim) => date(
                                                             claim.submitted_date,
                                                         ) },
-    { label: 'Status', cell: (claim) => claim.status },
-    { label: 'Amount', cell: (claim) => amount(
+    { label: translate("Status"), cell: (claim) => claim.status },
+    { label: translate("Amount"), cell: (claim) => amount(
                                                             claim.total_amount,
                                                         ) },
-    { label: 'Remarks', cell: (claim) => claim.remarks ?? '' },
-    { label: 'Actions', cell: (claim) => <><Link
+    { label: translate("Remarks"), cell: (claim) => claim.remarks ?? '' },
+    { label: translate("Actions"), cell: (claim) => <><Link
                                                             className="underline"
                                                             href={`/hr3/claims/claims?claim_id=${encodeURIComponent(claim.claim_id)}`}
                                                         >
-                                                            Open
-                                                        </Link></> },
+                                                            {translate("Open")}</Link></> },
 ]} />
                                     {!props.claims?.length && (
                                         <p className="py-5 text-sm text-muted-foreground">

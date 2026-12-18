@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -159,7 +160,7 @@ export default function DiscordManagement(props: Props) {
                         empty="Nothing is waiting for Discord."
                         columns={[
                             {
-                                label: "Send",
+                                label: translate("Send"),
                                 cell: (r) => (
                                     <input
                                         type="checkbox"
@@ -174,7 +175,7 @@ export default function DiscordManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Person",
+                                label: translate("Person"),
                                 cell: (r) => (
                                     <>
                                         {`${r.first_name} ${r.last_name}`}
@@ -185,7 +186,7 @@ export default function DiscordManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Notification",
+                                label: translate("Notification"),
                                 cell: (r) => (
                                     <>
                                         <div className="font-medium">
@@ -197,9 +198,9 @@ export default function DiscordManagement(props: Props) {
                                     </>
                                 ),
                             },
-                            { label: "Type", cell: (r) => r.source_table },
+                            { label: translate("Type"), cell: (r) => r.source_table },
                             {
-                                label: "Created",
+                                label: translate("Created"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {dateTime(r.created_at)}
@@ -213,10 +214,10 @@ export default function DiscordManagement(props: Props) {
                 <div className="grid items-start gap-4 lg:grid-cols-2">
                     <Panel title="Send a test message">
                         <form onSubmit={test} className="space-y-3">
-                            <Field label="Person">
+                            <Field label={translate("Person")}>
                                 <Select
                                     required
-                                    blank="Choose…"
+                                    blank={translate("Choose…")}
                                     options={props.users.map((u) => ({
                                         value: u.employee_id,
                                         label: `${u.first_name} ${u.last_name} · ${u.discord_username ?? u.discord_id}`,
@@ -227,7 +228,7 @@ export default function DiscordManagement(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Message">
+                            <Field label={translate("Message")}>
                                 <Input
                                     maxLength={1500}
                                     placeholder="This is a test notification from the management console."
@@ -252,7 +253,7 @@ export default function DiscordManagement(props: Props) {
                             empty="Nobody has connected Discord yet."
                             columns={[
                                 {
-                                    label: "Person",
+                                    label: translate("Person"),
                                     cell: (r) => (
                                         <>
                                             {`${r.first_name} ${r.last_name}`}
@@ -263,7 +264,7 @@ export default function DiscordManagement(props: Props) {
                                     ),
                                 },
                                 {
-                                    label: "Discord",
+                                    label: translate("Discord"),
                                     cell: (r) =>
                                         r.discord_username ?? r.discord_id,
                                 },
@@ -297,7 +298,7 @@ export default function DiscordManagement(props: Props) {
                         empty="Nothing has been sent on Discord yet."
                         columns={[
                             {
-                                label: "Sent",
+                                label: translate("Sent"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {dateTime(r.sent_at)}
@@ -305,12 +306,12 @@ export default function DiscordManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Person",
+                                label: translate("Person"),
                                 cell: (r) => `${r.first_name} ${r.last_name}`,
                             },
-                            { label: "Notification", cell: (r) => r.title },
+                            { label: translate("Notification"), cell: (r) => r.title },
                             {
-                                label: "Result",
+                                label: translate("Result"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={

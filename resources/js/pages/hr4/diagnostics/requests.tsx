@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import {
@@ -233,7 +234,7 @@ function ReceiptCard({
                             setCopied(true);
                         }}
                     >
-                        {copied ? 'Copied' : 'Copy'}
+                        {copied ? 'Copied' : translate("Copy")}
                     </Button>
                 </div>
                 <ul className="list-disc pl-5">
@@ -254,8 +255,7 @@ function ReceiptCard({
                 variant="outline"
                 onClick={() => setOpen(false)}
             >
-                Close
-            </Button>
+                {translate("Close")}</Button>
         </section>
     );
 }
@@ -283,8 +283,7 @@ function Detail(props: DetailProps) {
                 </div>
                 <Button asChild variant="outline">
                     <Link href={BASE}>
-                        <ArrowLeft className="size-4" /> Back to list
-                    </Link>
+                        <ArrowLeft className="size-4" />  {translate("Back to list")}</Link>
                 </Button>
             </div>
             <FlashMessage />
@@ -313,13 +312,13 @@ function Detail(props: DetailProps) {
                 </Notice>
             )}
 
-            <Panel title="Request">
+            <Panel title={translate("Request")}>
                 <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Fact label="Patient name, age & gender">
                         {view.patient_name} ({view.age} yrs old / {view.gender})
                     </Fact>
-                    <Fact label="Position">{view.position_title}</Fact>
-                    <Fact label="Cost center">{view.cost_center}</Fact>
+                    <Fact label={translate("Position")}>{view.position_title}</Fact>
+                    <Fact label={translate("Cost center")}>{view.cost_center}</Fact>
                     <Fact label="Diagnostic center branch">
                         {view.branch_name}{' '}
                         <small className="text-muted-foreground">
@@ -349,7 +348,7 @@ function Detail(props: DetailProps) {
                                 'Assigned on approval'
                             ))}
                     </Fact>
-                    <Fact label="Filed">{dateTime(view.created_at)}</Fact>
+                    <Fact label={translate("Filed")}>{dateTime(view.created_at)}</Fact>
                     <Fact label="Referral slip & auto-email target" wide>
                         {referralShown ? (
                             <>
@@ -371,7 +370,7 @@ function Detail(props: DetailProps) {
                                         </small>
                                     </>
                                 )}
-                                {' → '}Sent to{' '}
+                                {' → '}{translate("Sent to")}{' '}
                                 {view.referral_sent_to || view.branch_email}{' '}
                                 <small className="text-muted-foreground">
                                     · signed by {view.signatory_name}
@@ -508,8 +507,7 @@ function Detail(props: DetailProps) {
                                 name="action"
                                 value="cancel"
                             >
-                                Cancel request
-                            </Button>
+                                {translate("Cancel request")}</Button>
                         </form>
                     </div>
                 </Panel>
@@ -762,7 +760,7 @@ function Detail(props: DetailProps) {
                 >
                     <p className="text-sm text-muted-foreground">
                         The patient's check-up is marked as{' '}
-                        <strong>Completed</strong>. Encode the diagnostic
+                        <strong>{translate("Completed")}</strong>. Encode the diagnostic
                         center's billing details below.
                     </p>
                     <form
@@ -856,7 +854,7 @@ function Detail(props: DetailProps) {
                                 ? `${view.soa_ref} · ${view.soa_date}`
                                 : pending}
                         </Fact>
-                        <Fact label="Amount">
+                        <Fact label={translate("Amount")}>
                             {view.soa_amount !== null
                                 ? money(view.soa_amount)
                                 : pending}
@@ -871,8 +869,7 @@ function Detail(props: DetailProps) {
             <Panel
                 title={
                     <span className="flex items-center gap-2">
-                        <History className="size-4" /> History
-                    </span>
+                        <History className="size-4" />  {translate("History")}</span>
                 }
             >
                 <ol className="space-y-3 border-l pl-4">
@@ -903,7 +900,7 @@ function List(props: ListProps) {
     return (
         <>
             <Head title="Diagnostic scheduling" />
-            <PageTitle title="Digital Diagnostic Scheduling" fallback />
+            <PageTitle title={translate("Digital Diagnostic Scheduling")} fallback />
             <FlashMessage />
             <Panel title="Schedule requests">
                 <form
@@ -911,7 +908,7 @@ function List(props: ListProps) {
                     className="flex flex-wrap items-end gap-3"
                     role="search"
                 >
-                    <Field label="Search">
+                    <Field label={translate("Search")}>
                         <Input
                             type="search"
                             name="q"
@@ -919,7 +916,7 @@ function List(props: ListProps) {
                             placeholder="Ref #, name, position, branch or status…"
                         />
                     </Field>
-                    <Field label="Status">
+                    <Field label={translate("Status")}>
                         <select
                             className={selectClass}
                             name="status"
@@ -937,8 +934,7 @@ function List(props: ListProps) {
                         </select>
                     </Field>
                     <Button type="submit" variant="outline">
-                        Search
-                    </Button>
+                        {translate("Search")}</Button>
                     {props.canRequest && (
                         <Button asChild>
                             <Link href="/hr4/diagnostics/new">
@@ -977,7 +973,7 @@ function List(props: ListProps) {
                             ),
                         },
                         {
-                            label: 'Patient name',
+                            label: translate("Patient name"),
                             cell: (row) => (
                                 <>
                                     {row.patient_name}
@@ -989,7 +985,7 @@ function List(props: ListProps) {
                             ),
                         },
                         {
-                            label: 'Position',
+                            label: translate("Position"),
                             cell: (row) => row.position_title,
                         },
                         {
@@ -1001,15 +997,15 @@ function List(props: ListProps) {
                             cell: (row) => row.schedule_date,
                         },
                         {
-                            label: 'Cost center',
+                            label: translate("Cost center"),
                             cell: (row) => row.cost_center,
                         },
                         {
-                            label: 'Status',
+                            label: translate("Status"),
                             cell: (row) => <StatusBadge status={row.status} />,
                         },
                         {
-                            label: 'Actions',
+                            label: translate("Actions"),
                             cell: (row) => (
                                 <Button asChild size="sm" variant="outline">
                                     <Link
@@ -1017,8 +1013,7 @@ function List(props: ListProps) {
                                             BASE + query({ id: row.request_id })
                                         }
                                     >
-                                        View
-                                    </Link>
+                                        {translate("View")}</Link>
                                 </Button>
                             ),
                         },

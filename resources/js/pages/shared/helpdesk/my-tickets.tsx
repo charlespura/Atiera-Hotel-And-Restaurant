@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import type { ReactNode } from "react";
@@ -15,7 +16,7 @@ export default function MyTickets({ tickets }: { tickets: TicketRow[] }) {
                 <header className="flex flex-wrap items-center justify-between gap-2">
                     <PageTitle title="My helpdesk requests" fallback />
                     <Button asChild>
-                        <Link href="/shared/helpdesk/new">New request</Link>
+                        <Link href="/shared/helpdesk/new">{translate("New request")}</Link>
                     </Button>
                 </header>
                 <FlashMessage />

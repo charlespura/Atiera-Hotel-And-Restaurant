@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
@@ -97,7 +98,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
     return (
         <Panel title="Transfer or promote">
             <form onSubmit={submit} className="space-y-3">
-                <Field label="Change">
+                <Field label={translate("Change")}>
                     <Select
                         required
                         blank=""
@@ -108,20 +109,20 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Field label="Department">
+                <Field label={translate("Department")}>
                     <Select
                         required
-                        blank="Select department"
+                        blank={translate("Select department")}
                         options={props.departments}
                         value={form.data.department_id}
                         onChange={(e) => form.setData({ ...form.data, department_id: e.target.value, position_id: "" })}
                     />
                 </Field>
-                <Field label="Position">
+                <Field label={translate("Position")}>
                     <Select
                         required
                         disabled={!form.data.department_id}
-                        blank={!form.data.department_id ? "Select department first" : positions.length ? "Select position" : "No positions available"}
+                        blank={!form.data.department_id ? "Select department first" : positions.length ? translate("Select position") : "No positions available"}
                         options={positions}
                         value={positions.some((p) => p.value === form.data.position_id) ? form.data.position_id : ""}
                         onChange={(e) =>
@@ -139,7 +140,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         onChange={(e) => form.setData("salary", e.target.value)}
                     />
                 </Field>
-                <Field label="Effective date">
+                <Field label={translate("Effective date")}>
                     <Input
                         type="date"
                         value={form.data.effective_date}
@@ -148,7 +149,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Field label="Remarks">
+                <Field label={translate("Remarks")}>
                     <Input
                         maxLength={500}
                         value={form.data.remarks}
@@ -176,7 +177,7 @@ export default function JobHistory(props: Props) {
                 <PageTitle title="201 file and job history" fallback />
                 <FlashMessage />
                 <Panel>
-                    <Field label="Employee" className="max-w-md">
+                    <Field label={translate("Employee")} className="max-w-md">
                         <EmployeePicker options={props.employees} value={props.employeeId} onChange={(id) => router.get(base, { employee: id })} />
                     </Field>
                 </Panel>
@@ -284,7 +285,7 @@ export default function JobHistory(props: Props) {
                                                     h.to_salary && (
                                                     <>
                                                         <br />
-                                                        Salary{" "}
+                                                        {translate("Salary")}{" "}
                                                         {h.from_salary != null
                                                             ? `${money(h.from_salary)} → `
                                                             : ""}
@@ -322,7 +323,7 @@ export default function JobHistory(props: Props) {
                                         empty="No documents."
                                         columns={[
                                             {
-                                                label: "Document",
+                                                label: translate("Document"),
                                                 cell: (d) =>
                                                     d.file_reference?.startsWith(
                                                         "private:",
@@ -342,11 +343,11 @@ export default function JobHistory(props: Props) {
                                                     ),
                                             },
                                             {
-                                                label: "Type",
+                                                label: translate("Type"),
                                                 cell: (d) => d.doc_type,
                                             },
                                             {
-                                                label: "Added",
+                                                label: translate("Added"),
                                                 cell: (d) =>
                                                     date(d.uploaded_at),
                                             },

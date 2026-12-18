@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -101,8 +102,7 @@ export default function NotificationManagement(props: Props) {
                             className="font-medium underline underline-offset-4"
                             href="/shared/settings/notification-preferences"
                         >
-                            Notification preferences
-                        </Link>
+                            {translate("Notification preferences")}</Link>
                         .
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -138,7 +138,7 @@ export default function NotificationManagement(props: Props) {
                                                 )
                                             }
                                         >
-                                            Turn {on ? "off" : "on"}
+                                            Turn {on ? "off" : translate("on")}
                                         </Button>
                                     </div>
                                 );
@@ -153,24 +153,24 @@ export default function NotificationManagement(props: Props) {
                         onSubmit={filter}
                         className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"
                     >
-                        <Field label="Search" className="xl:col-span-2">
+                        <Field label={translate("Search")} className="xl:col-span-2">
                             <Input
                                 value={f.q}
                                 placeholder="Title or message"
                                 onChange={set("q")}
                             />
                         </Field>
-                        <Field label="Type">
+                        <Field label={translate("Type")}>
                             <Select
-                                blank="All types"
+                                blank={translate("All types")}
                                 options={props.types}
                                 value={f.type}
                                 onChange={set("type")}
                             />
                         </Field>
-                        <Field label="Department">
+                        <Field label={translate("Department")}>
                             <Select
-                                blank="All departments"
+                                blank={translate("All departments")}
                                 options={Object.entries(props.departments).map(
                                     ([value, label]) => ({ value, label }),
                                 )}
@@ -189,23 +189,23 @@ export default function NotificationManagement(props: Props) {
                                 onChange={set("alerts")}
                             />
                         </Field>
-                        <Field label="Read">
+                        <Field label={translate("Read")}>
                             <Select
                                 blank="Read and unread"
                                 options={[
-                                    { value: "unread", label: "Unread" },
-                                    { value: "read", label: "Read" },
+                                    { value: "unread", label: translate("Unread") },
+                                    { value: "read", label: translate("Read") },
                                 ]}
                                 value={f.read}
                                 onChange={set("read")}
                             />
                         </Field>
-                        <Field label="Date">
+                        <Field label={translate("Date")}>
                             <Select
                                 blank="Any time"
                                 options={[
-                                    { value: "7", label: "Last 7 days" },
-                                    { value: "30", label: "Last 30 days" },
+                                    { value: "7", label: translate("Last 7 days") },
+                                    { value: "30", label: translate("Last 30 days") },
                                     { value: "90", label: "Last 90 days" },
                                 ]}
                                 value={f.days}
@@ -213,23 +213,23 @@ export default function NotificationManagement(props: Props) {
                             />
                         </Field>
                         <div className="flex items-end gap-2">
-                            <Button>Apply</Button>
+                            <Button>{translate("Apply")}</Button>
                             {filtered && (
                                 <Button asChild variant="outline">
-                                    <Link href={base}>Clear</Link>
+                                    <Link href={base}>{translate("Clear")}</Link>
                                 </Button>
                             )}
                         </div>
                     </form>
                     <DataTable server={{ page: props.page, pages: props.pages, total: props.total, href: (page) =>
                                 base + query({ ...props.filters, page }) }}
-                        label="Notifications"
+                        label={translate("Notifications")}
                         rows={props.rows}
                         rowKey={(r) => String(r.notification_id)}
                         empty="No notifications match these filters."
                         columns={[
                             {
-                                label: "Notification",
+                                label: translate("Notification"),
                                 cell: (r) => (
                                     <div
                                         className={`max-w-md ${r.is_enabled ? "" : "opacity-60"}`}
@@ -247,7 +247,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Type",
+                                label: translate("Type"),
                                 cell: (r) => (
                                     <>
                                         {r.type}
@@ -275,9 +275,9 @@ export default function NotificationManagement(props: Props) {
                                         </span>
                                     ),
                             },
-                            { label: "Sent to", cell: (r) => r.sent_to },
+                            { label: translate("Sent to"), cell: (r) => r.sent_to },
                             {
-                                label: "Date",
+                                label: translate("Date"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {date(r.created_at)}
@@ -288,7 +288,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Read",
+                                label: translate("Read"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={r.is_read ? "Read" : "Unread"}
@@ -304,7 +304,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Action",
+                                label: translate("Action"),
                                 cell: (r) => (
                                     <Button
                                         size="sm"
@@ -313,7 +313,7 @@ export default function NotificationManagement(props: Props) {
                                         aria-label={`Turn ${r.is_enabled ? "off" : "on"} alerts for: ${r.title}`}
                                         onClick={() => toggleOne(r)}
                                     >
-                                        Turn {r.is_enabled ? "off" : "on"}
+                                        Turn {r.is_enabled ? "off" : translate("on")}
                                     </Button>
                                 ),
                             },

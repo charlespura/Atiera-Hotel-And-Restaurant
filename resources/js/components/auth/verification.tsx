@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useState, useRef } from 'react';
 import type { LoginProps } from './login-form';
 
@@ -32,7 +33,7 @@ function Digits({ name }: { name: string }) {
                         pattern="[0-9]"
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         aria-label={
-                            'Digit ' + (i + 1) + ' of verification code'
+                            translate('Digit :digit of verification code', { digit: i + 1 })
                         }
                         value={digit}
                         onFocus={(e) => e.target.select()}
@@ -105,7 +106,7 @@ export default function Verification({
                     <button
                         className="ui-icon-button modal-close"
                         form="cancelLoginForm"
-                        aria-label="Cancel sign-in"
+                        aria-label={translate("Cancel sign-in")}
                     >
                         ×
                     </button>
@@ -124,9 +125,8 @@ export default function Verification({
                     <p className="modal-description">
                         {email ? (
                             <>
-                                We emailed you a 6-digit code. Enter it below to
-                                trust this browser for{' '}
-                                <strong>{deviceDays} days</strong>.
+                                {translate("We emailed you a 6-digit code. Enter it below to trust this browser for")}{' '}
+                                <strong>{deviceDays}  {translate("days")}</strong>.
                             </>
                         ) : recovery ? (
                             'Enter one of your unused recovery codes.'
@@ -150,8 +150,8 @@ export default function Verification({
                                 className="ui-input mb-4 w-full"
                                 name="recovery_code"
                                 required
-                                aria-label="Recovery code"
-                                placeholder="Enter your recovery code"
+                                aria-label={translate("Recovery code")}
+                                placeholder={translate("Enter your recovery code")}
                             />
                         ) : (
                             <Digits
@@ -163,7 +163,7 @@ export default function Verification({
                             className="btn ui-button ui-button-primary btn-full"
                             disabled={email && seconds === 0}
                         >
-                            {email ? 'Verify and sign in' : 'Verify'}
+                            {email ? 'Verify and sign in' : translate("Verify")}
                         </button>
                     </form>
                     <div className="modal-footer">
@@ -173,7 +173,7 @@ export default function Verification({
                                     'Code expired'
                                 ) : (
                                     <>
-                                        Code expires in{' '}
+                                        {translate("Code expires in")}{' '}
                                         <span className="countdown-time">
                                             {Math.floor(seconds / 60)}:
                                             {String(seconds % 60).padStart(
@@ -194,8 +194,7 @@ export default function Verification({
                                         value="resend_code"
                                         className="auth-link-button"
                                     >
-                                        Send a new code
-                                    </button>
+                                        {translate("Send a new code")}</button>
                                 </form>
                             ) : (
                                 <button
@@ -204,7 +203,7 @@ export default function Verification({
                                 >
                                     {recovery
                                         ? 'Use the 6-digit code instead'
-                                        : 'Use a recovery code instead'}
+                                        : translate("Use a recovery code instead")}
                                 </button>
                             )}
                             <form
@@ -221,7 +220,7 @@ export default function Verification({
                                 <button className="auth-link-button">
                                     {email
                                         ? 'Use a different account'
-                                        : 'Cancel'}
+                                        : translate("Cancel")}
                                 </button>
                             </form>
                             <button
@@ -231,8 +230,7 @@ export default function Verification({
                                 aria-haspopup="dialog"
                                 aria-controls="sign-in-help"
                             >
-                                Need help signing in?
-                            </button>
+                                {translate("Need help signing in?")}</button>
                             <button
                                 type="button"
                                 className="auth-link-button"
@@ -240,8 +238,7 @@ export default function Verification({
                                 aria-haspopup="dialog"
                                 aria-controls="system-demo"
                             >
-                                Watch the HR3 walkthrough
-                            </button>
+                                {translate("Watch the HR3 walkthrough")}</button>
                         </div>
                     </div>
                 </div>

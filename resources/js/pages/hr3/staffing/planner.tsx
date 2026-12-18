@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -72,10 +73,10 @@ export default function StaffingPlanner(props: Props) {
 
     return (
         <>
-            <Head title="Staffing planner" />
+            <Head title={translate("Staffing planner")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Staffing planner" fallback />
+                    <PageTitle title={translate("Staffing planner")} fallback />
                     <p className="text-sm text-muted-foreground">
                         Staff needed vs scheduled · CORE1 occupancy and arrivals
                         · CORE2 banquets
@@ -107,14 +108,14 @@ export default function StaffingPlanner(props: Props) {
                                     className="flex items-end gap-2"
                                 >
                                     <label className="space-y-1 text-sm">
-                                        <span>From</span>
+                                        <span>{translate("From")}</span>
                                         <Input
                                             type="date"
                                             name="start"
                                             defaultValue={props.start}
                                         />
                                     </label>
-                                    <Button type="submit">Show</Button>
+                                    <Button type="submit">{translate("Show")}</Button>
                                 </form>
                             </CardHeader>
                             <CardContent>
@@ -122,8 +123,8 @@ export default function StaffingPlanner(props: Props) {
                                     <table className="ui-table w-full min-w-[900px] text-left text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="p-2">Day</th>
-                                                <th className="p-2">Hotel</th>
+                                                <th className="p-2">{translate("Day")}</th>
+                                                <th className="p-2">{translate("Hotel")}</th>
                                                 <th className="p-2">
                                                     Banquets
                                                 </th>
@@ -242,7 +243,7 @@ export default function StaffingPlanner(props: Props) {
                             <Card>
                                 <CardHeader>
                                     <CardTitle>
-                                        {selectedArea.label} on{' '}
+                                        {selectedArea.label}  {translate("on")}{' '}
                                         {dateLabel(props.pickDate, {
                                             weekday: 'long',
                                             month: 'short',
@@ -294,7 +295,7 @@ export default function StaffingPlanner(props: Props) {
                                                 value={selectedArea.key}
                                             />
                                             <label className="block space-y-1 text-sm">
-                                                <span>Shift</span>
+                                                <span>{translate("Shift")}</span>
                                                 <select
                                                     name="shift_id"
                                                     required
@@ -398,7 +399,7 @@ export default function StaffingPlanner(props: Props) {
                             {props.all && (
                                 <>
                                     <hr />
-                                    <h2 className="font-semibold">Settings</h2>
+                                    <h2 className="font-semibold">{translate("Settings")}</h2>
                                     <form
                                         method="post"
                                         action={base}
@@ -541,8 +542,7 @@ export default function StaffingPlanner(props: Props) {
                                             />
                                         </label>
                                         <Button type="submit">
-                                            Save settings
-                                        </Button>
+                                            {translate("Save settings")}</Button>
                                     </form>
                                 </>
                             )}

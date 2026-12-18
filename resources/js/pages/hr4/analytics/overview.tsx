@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -122,8 +123,7 @@ function ChartData({
                                     colSpan={columns.length + 1}
                                     className="text-muted-foreground"
                                 >
-                                    No data
-                                </td>
+                                    {translate("No data")}</td>
                             </tr>
                         )}
                         {rows.map((row) => (
@@ -232,7 +232,7 @@ function BarChart({ chart, aria }: { chart: Chart; aria: string }) {
 function HorizontalBars({ chart, aria }: { chart: Chart; aria: string }) {
     const max = Math.max(1, ...chart.values);
     if (chart.labels.length === 0) {
-        return <p className="text-sm text-muted-foreground">No data</p>;
+        return <p className="text-sm text-muted-foreground">{translate("No data")}</p>;
     }
     return (
         <div className="space-y-2" role="img" aria-label={aria}>
@@ -323,11 +323,11 @@ function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
                                             {period.label}
                                         </p>
                                         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                                            <dt>Gross pay</dt>
+                                            <dt>{translate("Gross pay")}</dt>
                                             <dd className="text-right tabular-nums">
                                                 {money(period.gross)}
                                             </dd>
-                                            <dt>Net pay</dt>
+                                            <dt>{translate("Net pay")}</dt>
                                             <dd className="text-right tabular-nums">
                                                 {money(period.net)}
                                             </dd>
@@ -384,9 +384,9 @@ export default function AnalyticsOverview({
             <Head title="HR analytics" />
             <div className="space-y-6 p-4">
                 <div className="space-y-2">
-                    <PageTitle title="HR Analytics" fallback />
+                    <PageTitle title={translate("HR Analytics")} fallback />
                     <Pills
-                        label="Period"
+                        label={translate("Period")}
                         current={String(days)}
                         items={PERIODS.map((p) => ({
                             value: String(p.value),
@@ -395,7 +395,7 @@ export default function AnalyticsOverview({
                         }))}
                     />
                     <p className="text-sm text-muted-foreground">
-                        {deptOnly ? 'Your department only' : 'All departments'}{' '}
+                        {deptOnly ? 'Your department only' : translate("All departments")}{' '}
                         · recruitment and turnover use the selected range; HR3
                         figures use the last 30 days
                     </p>
@@ -409,7 +409,7 @@ export default function AnalyticsOverview({
                         detail={`last ${days} days`}
                     />
                     <Stat
-                        label="Separations"
+                        label={translate("Separations")}
                         value={whole(f.separated)}
                         detail={`last ${days} days`}
                     />
@@ -473,8 +473,7 @@ export default function AnalyticsOverview({
                             <>
                                 Applications by stage{' '}
                                 <small className="font-normal text-muted-foreground">
-                                    last {days} days
-                                </small>
+                                    last {days}  {translate("days")}</small>
                             </>
                         }
                     >

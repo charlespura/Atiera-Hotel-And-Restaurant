@@ -1,10 +1,11 @@
+import { t as translate } from '@/lib/i18n';
 import LegalPage from '@/components/auth/legal-page';
 
 export default function Terms() {
     return (
         <LegalPage
             current="terms"
-            title="Terms & Conditions"
+            title={translate("Terms & Conditions")}
             heroCopy="The terms for using ATIERA’s public services, booking requests, accounts, and team workspace."
             updated={{ iso: '2026-11-27', text: 'November 27, 2026' }}
             intro="These terms apply to ATIERA’s public hotel and restaurant website, room and table request services, careers portal, optional guest and applicant accounts, and the internal ATIERA workspace. Some services may also have booking, employment, application, event, supplier, or other separate terms that apply to that particular relationship."
@@ -94,8 +95,7 @@ export default function Terms() {
                         <p>
                             Personal information is handled as described in the{' '}
                             <a href="privacy-policy.php" className="underline">
-                                Privacy Policy
-                            </a>{' '}
+                                {translate("Privacy Policy")}</a>{' '}
                             and applicable law, including the Data Privacy Act
                             of 2012. Some features use external services for
                             email, sign-in security, facial verification, staff

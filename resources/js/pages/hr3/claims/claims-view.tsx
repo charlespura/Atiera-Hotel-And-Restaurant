@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
@@ -88,7 +89,7 @@ function Verification({
                 variant={locked ? 'default' : 'outline'}
                 disabled={form.processing}
             >
-                {locked ? 'Verify' : revealed ? 'Hide amounts' : 'Show amounts'}
+                {locked ? translate("Verify") : revealed ? 'Hide amounts' : 'Show amounts'}
             </Button>
             {Object.entries(form.errors).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">
@@ -162,13 +163,13 @@ export default function ClaimsBudgetSummary(props: Props) {
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable label="Department budget summary" rows={props.budgetRows ?? []} rowKey={(row) => String(row.id)} empty="Nothing to show." columns={[
-    { label: 'Department', cell: (row) => row.department_code },
-    { label: 'Period', cell: (row) => row.period
+                                    <DataTable label="Department budget summary" rows={props.budgetRows ?? []} rowKey={(row) => String(row.id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Department"), cell: (row) => row.department_code },
+    { label: translate("Period"), cell: (row) => row.period
                                                             .charAt(0)
                                                             .toUpperCase() +
                                                             row.period.slice(1) },
-    { label: 'Currency', cell: (row) => row.currency },
+    { label: translate("Currency"), cell: (row) => row.currency },
     { label: 'Total budget', cell: (row) => amount(
                                                             row.total_budget,
                                                         ) },
@@ -180,7 +181,7 @@ export default function ClaimsBudgetSummary(props: Props) {
                                                             %
                                                         </span></> },
     { label: 'Spent', cell: (row) => amount(row.spent) },
-    { label: 'Used', cell: (row) => <><progress
+    { label: translate("Used"), cell: (row) => <><progress
                                                             className="h-2 w-24"
                                                             aria-label={`${row.department_code} ${row.period} budget spent`}
                                                             max={100}
@@ -210,7 +211,7 @@ export default function ClaimsBudgetSummary(props: Props) {
                                                             )}
                                                             % spent
                                                         </p></> },
-    { label: 'Last updated', cell: (row) => row.updated_at
+    { label: translate("Last updated"), cell: (row) => row.updated_at
                                                             ? new Date(
                                                                   row.updated_at.replace(
                                                                       ' ',

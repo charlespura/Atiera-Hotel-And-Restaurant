@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import {
@@ -99,12 +100,12 @@ function Utilization({
                 columns={[
                     { label: column, cell: (row) => row.label },
                     {
-                        label: 'Requests',
+                        label: translate("Requests"),
                         numeric: true,
                         cell: (row) => row.requests,
                     },
                     {
-                        label: 'Completed',
+                        label: translate("Completed"),
                         numeric: true,
                         cell: (row) => row.done,
                     },
@@ -189,14 +190,14 @@ export default function DiagnosticReports(props: Props) {
                         className="flex flex-wrap items-end gap-3"
                         aria-label="Report filters"
                     >
-                        <Field label="Date from">
+                        <Field label={translate("Date from")}>
                             <Input
                                 type="date"
                                 name="from"
                                 defaultValue={filters.from}
                             />
                         </Field>
-                        <Field label="Date to">
+                        <Field label={translate("Date to")}>
                             <Input
                                 type="date"
                                 name="to"
@@ -220,18 +221,18 @@ export default function DiagnosticReports(props: Props) {
                                 options={props.departments}
                             />
                         </Field>
-                        <Field label="Status">
+                        <Field label={translate("Status")}>
                             <Select
                                 name="status"
                                 defaultValue={filters.status}
-                                blank="All statuses"
+                                blank={translate("All statuses")}
                                 options={props.statuses}
                             />
                         </Field>
-                        <Button type="submit">Apply</Button>
+                        <Button type="submit">{translate("Apply")}</Button>
                         {(labels.length > 0 || props.dateError) && (
                             <Button asChild variant="outline">
-                                <Link href={BASE}>Clear</Link>
+                                <Link href={BASE}>{translate("Clear")}</Link>
                             </Button>
                         )}
                     </form>
@@ -315,11 +316,11 @@ export default function DiagnosticReports(props: Props) {
                                 ),
                             },
                             {
-                                label: 'Patient name',
+                                label: translate("Patient name"),
                                 cell: (r) => r.patient_name,
                             },
                             {
-                                label: 'Cost center',
+                                label: translate("Cost center"),
                                 cell: (r) => r.cost_center,
                             },
                             {
@@ -343,7 +344,7 @@ export default function DiagnosticReports(props: Props) {
                                 ),
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (r) => <StatusBadge status={r.status} />,
                             },
                             {
@@ -367,7 +368,7 @@ export default function DiagnosticReports(props: Props) {
                                         : '-',
                             },
                             {
-                                label: 'Due date',
+                                label: translate("Due date"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {r.soa_due_date ?? '-'}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -78,9 +79,9 @@ function ReportView({ report }: { report: Report }) {
                     rowKey={(p) => p.employee_id}
                     empty="No active employees in this audience."
                     columns={[
-                        { label: "Employee", cell: (p) => p.name },
+                        { label: translate("Employee"), cell: (p) => p.name },
                         {
-                            label: "Department",
+                            label: translate("Department"),
                             cell: (p) => p.department_name ?? "—",
                         },
                         {
@@ -141,7 +142,7 @@ function PostForm({
     }
     return (
         <form onSubmit={submit} className="space-y-3">
-            <Field label="Title">
+            <Field label={translate("Title")}>
                 <Input
                     required
                     maxLength={200}
@@ -152,16 +153,14 @@ function PostForm({
             <Field
                 label={
                     <>
-                        Type
-                        {manageScope === "all" && (
+                        {translate("Type")}{manageScope === "all" && (
                             <>
                                 {" · "}
                                 <a
                                     className={linkClass}
                                     href="/shared/announcements/types"
                                 >
-                                    Manage types
-                                </a>
+                                    {translate("Manage types")}</a>
                             </>
                         )}
                     </>
@@ -173,11 +172,11 @@ function PostForm({
                     onChange={(e) => form.setData("category", e.target.value)}
                 />
             </Field>
-            <Field label="For">
+            <Field label={translate("For")}>
                 {manageScope === "all" ? (
                     <Select
                         options={[
-                            { value: "", label: "Everyone" },
+                            { value: "", label: translate("Everyone") },
                             ...departments.map((d) => ({
                                 value: d.department_id,
                                 label: d.name,
@@ -200,7 +199,7 @@ function PostForm({
                     onChange={(e) => form.setData("expires_on", e.target.value)}
                 />
             </Field>
-            <Field label="Message">
+            <Field label={translate("Message")}>
                 <textarea
                     className="hr-input w-full"
                     rows={5}
@@ -248,9 +247,9 @@ export default function Board(props: Props) {
     ).length;
     return (
         <>
-            <Head title={props.report ? "Acknowledgments" : "Announcements"} />
+            <Head title={props.report ? "Acknowledgments" : translate("Announcements")} />
             <div className="space-y-4">
-                <PageTitle title="Announcements" fallback />
+                <PageTitle title={translate("Announcements")} fallback />
                 <FlashMessage />
                 {props.report ? (
                     <ReportView report={props.report} />
@@ -293,7 +292,7 @@ export default function Board(props: Props) {
                                                     {a.posted_by_name} ·{" "}
                                                     {dateTime(a.published_at)} ·{" "}
                                                     {a.department_name ??
-                                                        "Everyone"}
+                                                        translate("Everyone")}
                                                     {a.expires_on &&
                                                         ` · until ${date(a.expires_on)}`}
                                                 </p>
@@ -361,7 +360,7 @@ export default function Board(props: Props) {
                                         empty="Nothing posted yet."
                                         columns={[
                                             {
-                                                label: "Title",
+                                                label: translate("Title"),
                                                 cell: (a) => (
                                                     <>
                                                         {a.title}
@@ -374,7 +373,7 @@ export default function Board(props: Props) {
                                                 ),
                                             },
                                             {
-                                                label: "For",
+                                                label: translate("For"),
                                                 cell: (a) =>
                                                     a.department_name ??
                                                     "Everyone",
@@ -396,7 +395,7 @@ export default function Board(props: Props) {
                                                     ),
                                             },
                                             {
-                                                label: "Status",
+                                                label: translate("Status"),
                                                 cell: (a) => (
                                                     <StatusBadge
                                                         status={a.status}

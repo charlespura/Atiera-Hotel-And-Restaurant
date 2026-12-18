@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { DataTable, Details, Field, FlashMessage, FormErrors, Page, Panel, Select, StatusBadge, linkClass, selectClass } from '@/components/erp';
@@ -85,17 +86,17 @@ function Assign({ view, detail }: { view: View; detail: Detail }) {
     return <Panel title="Approve and assign">
         <form onSubmit={(e) => { e.preventDefault(); send('approve'); }} className="space-y-3">
             <FormErrors errors={form.errors} />
-            <Field label="Vehicle"><Select blank="Select vehicle…" options={detail.vehicles} value={form.data.vehicle_id} onChange={(e) => form.setData('vehicle_id', e.target.value)} /></Field>
+            <Field label={translate("Vehicle")}><Select blank={translate("Select vehicle…")} options={detail.vehicles} value={form.data.vehicle_id} onChange={(e) => form.setData('vehicle_id', e.target.value)} /></Field>
             <Field label="Driver (HR3 shift and leave checked)">
                 <select className={selectClass} value={form.data.driver_id} onChange={(e) => form.setData('driver_id', e.target.value)}>
                     <option value="">Select driver…</option>
                     {detail.drivers.map((d) => <option key={d.value} value={d.value} disabled={d.disabled}>{d.label}</option>)}
                 </select>
             </Field>
-            <Field label="Note (needed to reject)"><Input maxLength={255} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+            <Field label={translate("Note (needed to reject)")}><Input maxLength={255} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
             <div className="flex gap-2">
-                <Button disabled={form.processing}>Approve</Button>
-                <Button type="button" variant="secondary" disabled={form.processing} onClick={() => send('reject')}>Reject</Button>
+                <Button disabled={form.processing}>{translate("Approve")}</Button>
+                <Button type="button" variant="secondary" disabled={form.processing} onClick={() => send('reject')}>{translate("Reject")}</Button>
             </div>
         </form>
     </Panel>;
@@ -107,7 +108,7 @@ function Start({ view, detail }: { view: View; detail: Detail }) {
         <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/' + view.trip_id + '/start', { preserveScroll: true }); }} className="space-y-3">
             <FormErrors errors={form.errors} />
             <Field label="Odometer now (km)"><Input type="number" min="0" value={form.data.odometer_start} onChange={(e) => form.setData('odometer_start', e.target.value)} /></Field>
-            <Button disabled={form.processing}>Start</Button>
+            <Button disabled={form.processing}>{translate("Start")}</Button>
         </form>
     </Panel>;
 }
@@ -123,12 +124,12 @@ function Finish({ view, detail }: { view: View; detail: Detail }) {
             <Field label="Odometer at the end (km)"><Input type="number" required min={Number(view.odometer_start ?? 0)} value={form.data.odometer_end} onChange={(e) => form.setData('odometer_end', e.target.value)} /></Field>
             <h3 className="font-semibold">Fuel bought on this trip (optional)</h3>
             <div className="grid grid-cols-2 gap-3">
-                <Field label="Liters"><Input type="number" min="0" step="0.01" value={form.data.liters} onChange={(e) => form.setData('liters', e.target.value)} /></Field>
-                <Field label="Amount"><Input type="number" min="0" step="0.01" value={form.data.fuel_amount} onChange={(e) => form.setData('fuel_amount', e.target.value)} /></Field>
+                <Field label={translate("Liters")}><Input type="number" min="0" step="0.01" value={form.data.liters} onChange={(e) => form.setData('liters', e.target.value)} /></Field>
+                <Field label={translate("Amount")}><Input type="number" min="0" step="0.01" value={form.data.fuel_amount} onChange={(e) => form.setData('fuel_amount', e.target.value)} /></Field>
                 <Field label="Station"><Input maxLength={120} value={form.data.station} onChange={(e) => form.setData('station', e.target.value)} /></Field>
                 <Field label="Receipt no."><Input maxLength={40} value={form.data.receipt_no} onChange={(e) => form.setData('receipt_no', e.target.value)} /></Field>
             </div>
-            <Field label="Paid from">
+            <Field label={translate("Paid from")}>
                 <Select options={detail.cashAccounts.map((a) => ({ value: a.account_code, label: a.account_code + ' · ' + a.name }))} value={form.data.paid_from} onChange={(e) => form.setData('paid_from', e.target.value)} />
             </Field>
             <Button disabled={form.processing}>Finish trip</Button>
@@ -140,7 +141,7 @@ function Cancel({ view }: { view: View }) {
     const form = useForm({ note: '' });
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/' + view.trip_id + '/cancel', { preserveScroll: true }); }} className="flex gap-2">
         <FormErrors errors={form.errors} />
-        <Input maxLength={255} placeholder="Reason" aria-label="Reason" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+        <Input maxLength={255} placeholder={translate("Reason")} aria-label={translate("Reason")} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
         <Button variant="destructive" disabled={form.processing}>Cancel trip</Button>
     </form>;
 }
@@ -173,7 +174,7 @@ function TripView({ view, detail }: { view: View; detail: Detail }) {
             <Panel title={<>{view.trip_no} <StatusBadge status={view.status} /> <small className="font-normal text-muted-foreground">{view.trip_type}</small></>}>
                 <Details items={details} />
                 {detail.fuel.map((f) => <div key={f.fuel_id} className="rounded-md border p-3 text-sm">
-                    <strong>Fuel {qty(f.liters)} L · {money(f.amount)}</strong>
+                    <strong>{translate("Fuel")} {qty(f.liters)} L · {money(f.amount)}</strong>
                     <div className="text-muted-foreground">{date(f.fuel_date)} · {f.station ?? ''}</div>
                 </div>)}
             </Panel>
@@ -181,7 +182,7 @@ function TripView({ view, detail }: { view: View; detail: Detail }) {
                 {detail.canAssign ? <Assign view={view} detail={detail} />
                     : detail.canStart ? <Start view={view} detail={detail} />
                         : detail.canFinish ? <Finish view={view} detail={detail} />
-                            : <Panel title="Status"><p className="text-sm text-muted-foreground">{view.status}.</p></Panel>}
+                            : <Panel title={translate("Status")}><p className="text-sm text-muted-foreground">{view.status}.</p></Panel>}
                 {detail.canCancel && <Cancel view={view} />}
             </div>
         </div>
@@ -211,33 +212,33 @@ function RequestTrip({ form: options }: { form: RequestForm }) {
     }
     const set = (key: keyof typeof form.data) => (e: { target: { value: string } }) => form.setData(key, e.target.value);
 
-    return <Panel title="Request a vehicle" actions={<Link className={linkClass + ' text-sm'} href={base}>Close</Link>}>
+    return <Panel title="Request a vehicle" actions={<Link className={linkClass + ' text-sm'} href={base}>{translate("Close")}</Link>}>
         <form onSubmit={submit} className="space-y-3">
             <FormErrors errors={form.errors} />
             <div className="grid grid-cols-2 gap-3">
-                <Field label={<>Type{options.canManageTypes && <> · <a className={linkClass} href="/log2/fleet/trip-types">Manage types</a></>}</>}>
+                <Field label={<>{translate("Type")}{options.canManageTypes && <> · <a className={linkClass} href="/log2/fleet/trip-types">{translate("Manage types")}</a></>}</>}>
                     <Select options={options.types} value={form.data.trip_type} onChange={set('trip_type')} />
                 </Field>
                 <Field label="Passengers"><Input type="number" min="1" max="60" value={form.data.passengers} onChange={set('passengers')} /></Field>
             </div>
-            <Field label="Purpose"><Input required maxLength={255} value={form.data.purpose} onChange={set('purpose')} /></Field>
+            <Field label={translate("Purpose")}><Input required maxLength={255} value={form.data.purpose} onChange={set('purpose')} /></Field>
             <div className="grid grid-cols-2 gap-3">
                 <Field label="Pickup"><Input required maxLength={160} value={form.data.pickup} onChange={set('pickup')} /></Field>
                 <Field label="Destination"><Input required maxLength={160} value={form.data.destination} onChange={set('destination')} /></Field>
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Field label="Departure"><Input type="date" required min={options.now.date} value={form.data.depart_date} onChange={set('depart_date')} /></Field>
-                <Field label="Time"><Input type="time" required value={form.data.depart_time} onChange={set('depart_time')} /></Field>
+                <Field label={translate("Departure")}><Input type="date" required min={options.now.date} value={form.data.depart_date} onChange={set('depart_date')} /></Field>
+                <Field label={translate("Time")}><Input type="time" required value={form.data.depart_time} onChange={set('depart_time')} /></Field>
                 <Field label="Back by"><Input type="date" required value={form.data.return_date} onChange={set('return_date')} /></Field>
-                <Field label="Time"><Input type="time" required value={form.data.return_time} onChange={set('return_time')} /></Field>
+                <Field label={translate("Time")}><Input type="time" required value={form.data.return_time} onChange={set('return_time')} /></Field>
             </div>
             {res
                 ? <Field label="Transfer fee for the guest folio (VAT incl.)"><Input type="number" min="0" step="0.01" value={form.data.charge_amount} onChange={set('charge_amount')} /></Field>
                 : <Field label="Supplier pickup for PO (optional)"><Select blank="Not a supplier pickup" options={options.purchaseOrders} value={form.data.po_id} onChange={set('po_id')} /></Field>}
             {options.pickAnyDepartment && <Field label="Department paying for fuel">
-                <Select blank="Select department…" options={options.departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={set('department_id')} />
+                <Select blank={translate("Select department…")} options={options.departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={set('department_id')} />
             </Field>}
-            <Button disabled={form.processing}>Send request</Button>
+            <Button disabled={form.processing}>{translate("Send request")}</Button>
         </form>
     </Panel>;
 }
@@ -245,21 +246,21 @@ function RequestTrip({ form: options }: { form: RequestForm }) {
 export default function Trips({ tabs, tab, view, detail, trips, form, canRequest }: Props) {
     const heading = 'Trips | ' + (view ? view.trip_no : (tabs[tab] ?? ''));
 
-    return <AppLayout breadcrumbs={[{ title: 'Trips', href: base }]}>
+    return <AppLayout breadcrumbs={[{ title: translate("Trips"), href: base }]}>
         <Head title={heading} />
-        <Page title="Trips">
+        <Page title={translate("Trips")}>
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view && detail ? <TripView view={view} detail={detail} /> : <>
                 {form && <RequestTrip form={form} />}
                 <div className="hr-split hr-split-form">
-                    <Panel title="Trips">
-                        <DataTable label="Trips" rows={trips} rowKey={(t) => t.trip_id} empty="No trips here." columns={[
+                    <Panel title={translate("Trips")}>
+                        <DataTable label={translate("Trips")} rows={trips} rowKey={(t) => t.trip_id} empty="No trips here." columns={[
                             { label: 'Trip', cell: (t) => <><Link className={linkClass} href={base + '?id=' + t.trip_id}><strong>{t.trip_no}</strong></Link><br /><small className="text-muted-foreground">{t.trip_type} · {t.requester}</small></> },
-                            { label: 'When', cell: (t) => <>{day(t.depart_at)}<br /><small className="text-muted-foreground">{time(t.depart_at)}–{time(t.return_at)}</small></> },
+                            { label: translate("When"), cell: (t) => <>{day(t.depart_at)}<br /><small className="text-muted-foreground">{time(t.depart_at)}–{time(t.return_at)}</small></> },
                             { label: 'Route', cell: (t) => <>{t.pickup} → {t.destination}<br /><small className="text-muted-foreground">{t.purpose}</small></> },
                             { label: 'Vehicle and driver', cell: (t) => <>{t.plate_no ?? '—'}{t.driver_name && <><br /><small className="text-muted-foreground">{t.driver_name}</small></>}</> },
-                            { label: 'Status', cell: (t) => <StatusBadge status={t.status} /> },
+                            { label: translate("Status"), cell: (t) => <StatusBadge status={t.status} /> },
                         ]} />
                     </Panel>
                     <Panel title="Vehicle trips">

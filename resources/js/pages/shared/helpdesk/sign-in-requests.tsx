@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -123,9 +124,9 @@ export default function SignInRequests({
 
     return (
         <>
-            <Head title="Sign-in requests" />
+            <Head title={translate("Sign-in requests")} />
             <div className="space-y-4">
-                <PageTitle title="Sign-in requests" fallback />
+                <PageTitle title={translate("Sign-in requests")} fallback />
                 <FlashMessage />
                 <Notice>
                     Anyone can send this form. Confirm who the person is before
@@ -133,13 +134,13 @@ export default function SignInRequests({
                     and contact are on file, which a coworker could also know.
                 </Notice>
                 <DataTable
-                    label="Sign-in requests"
+                    label={translate("Sign-in requests")}
                     rows={requests}
                     rowKey={(row) => row.request_id}
                     empty="No sign-in requests."
                     columns={[
                         {
-                            label: 'Request',
+                            label: translate("Request"),
                             cell: (row) => (
                                 <>
                                     {row.request_no}
@@ -149,7 +150,7 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'From',
+                            label: translate("From"),
                             cell: (row) => (
                                 <>
                                     {row.name}
@@ -163,7 +164,7 @@ export default function SignInRequests({
                             cell: (row) => <IdentityCheck row={row} />,
                         },
                         {
-                            label: 'Problem',
+                            label: translate("Problem"),
                             cell: (row) => (
                                 <>
                                     {issues[row.issue] ?? row.issue}
@@ -176,7 +177,7 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'Status',
+                            label: translate("Status"),
                             cell: (row) => (
                                 <>
                                     <StatusBadge status={row.status} />
@@ -191,7 +192,7 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'Actions',
+                            label: translate("Actions"),
                             cell: (row) =>
                                 row.status === 'Open' ? (
                                     <RowAction

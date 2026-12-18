@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -147,8 +148,7 @@ function SettingsForm({
             </fieldset>
             {canEdit ? (
                 <Button type="submit" disabled={form.processing}>
-                    Save settings
-                </Button>
+                    {translate("Save settings")}</Button>
             ) : (
                 <p className="text-muted-foreground">{readOnly}</p>
             )}
@@ -188,10 +188,10 @@ function PositionsForm({
                     label="Managerial positions"
                     rows={positions}
                     rowKey={(p) => p.position_id}
-                    empty="No positions yet."
+                    empty={translate("No positions yet.")}
                     columns={[
                         {
-                            label: 'Position',
+                            label: translate("Position"),
                             cell: (p) => (
                                 <>
                                     {p.title}
@@ -258,9 +258,9 @@ export default function ServiceCharge(props: Props) {
     const last = pools[0];
     return (
         <>
-            <Head title="Service charge" />
+            <Head title={translate("Service charge")} />
             <div className="space-y-4 p-4">
-                <PageTitle title="Service charge" fallback />
+                <PageTitle title={translate("Service charge")} fallback />
                 <FlashMessage />
                 <Notice tone="info">
                     RA 11360 (Service Charge Law): 100% of the service charge
@@ -311,7 +311,7 @@ export default function ServiceCharge(props: Props) {
                                 empty="No regular payroll has been computed since the service charge started."
                                 columns={[
                                     {
-                                        label: 'Payroll',
+                                        label: translate("Payroll"),
                                         cell: (p) => (
                                             <span
                                                 aria-current={
@@ -344,7 +344,7 @@ export default function ServiceCharge(props: Props) {
                                         cell: (p) => money(p.available),
                                     },
                                     {
-                                        label: 'Shared',
+                                        label: translate("Shared"),
                                         numeric: true,
                                         cell: (p) => (
                                             <strong>
@@ -393,7 +393,7 @@ export default function ServiceCharge(props: Props) {
                                     empty="Nobody received a share in this payroll (no service charge, or no days worked by covered staff)."
                                     columns={[
                                         {
-                                            label: 'Employee',
+                                            label: translate("Employee"),
                                             cell: (s) => (
                                                 <>
                                                     {s.name}
@@ -407,7 +407,7 @@ export default function ServiceCharge(props: Props) {
                                             ),
                                         },
                                         {
-                                            label: 'Position',
+                                            label: translate("Position"),
                                             cell: (s) =>
                                                 s.position_title ?? '—',
                                         },
@@ -417,7 +417,7 @@ export default function ServiceCharge(props: Props) {
                                             cell: (s) => s.days_shown,
                                         },
                                         {
-                                            label: 'Share',
+                                            label: translate("Share"),
                                             numeric: true,
                                             cell: (s) =>
                                                 money(s.service_charge),
@@ -428,7 +428,7 @@ export default function ServiceCharge(props: Props) {
                         )}
                     </div>
                     <aside className="space-y-4">
-                        <Panel title="Settings">
+                        <Panel title={translate("Settings")}>
                             <SettingsForm {...props} />
                         </Panel>
                         <Panel

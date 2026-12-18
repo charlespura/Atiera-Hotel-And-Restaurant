@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
@@ -78,7 +79,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             className="space-y-4 rounded-lg border border-border bg-muted/50 p-4"
         >
             <div className="grid gap-2">
-                <Label htmlFor="passkey-name">Passkey name</Label>
+                <Label htmlFor="passkey-name">{translate("Passkey name")}</Label>
                 <Input
                     id="passkey-name"
                     type="text"
@@ -100,8 +101,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     {isLoading ? 'Registering...' : 'Register passkey'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
-                    Cancel
-                </Button>
+                    {translate("Cancel")}</Button>
             </div>
         </form>
     );

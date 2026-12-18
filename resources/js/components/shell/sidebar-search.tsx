@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SidebarIcon } from './sidebar-icon';
 import { hasTabIcon, TabIcon } from './tab-icon';
@@ -275,7 +276,7 @@ export function SidebarSearch({
                 <button
                     type="button"
                     className="ui-icon-button search-icon hidden"
-                    aria-label="Open search"
+                    aria-label={translate("Open search")}
                     onClick={() => {
                         onExpand();
                         window.setTimeout(() => input.current?.focus(), 50);
@@ -294,10 +295,10 @@ export function SidebarSearch({
                         ref={input}
                         type="text"
                         id="inputSearch"
-                        placeholder="Search workspace…"
+                        placeholder={translate("Search workspace…")}
                         autoComplete="off"
                         role="combobox"
-                        aria-label="Search the HR workspace"
+                        aria-label={translate("Search the HR workspace")}
                         aria-controls="searchResults"
                         aria-haspopup="listbox"
                         aria-expanded={showResults}
@@ -353,7 +354,7 @@ export function SidebarSearch({
                             ? 'ui-field-action'
                             : 'ui-field-action hidden'
                     }
-                    aria-label="Clear search"
+                    aria-label={translate("Clear search")}
                     onClick={() => {
                         setQ('');
                         input.current?.focus();
@@ -385,7 +386,7 @@ export function SidebarSearch({
                     >
                         {results.length === 0 ? (
                             <li className="px-3 py-2 text-[var(--muted)]">
-                                {loading ? 'Searching…' : 'No page matches.'}
+                                {loading ? translate("Searching…") : translate("No page matches.")}
                             </li>
                         ) : (
                             groups.map((group) => (
@@ -457,12 +458,12 @@ export function SidebarSearch({
                             <span>Navigate</span>
                         </span>
                         <span>
-                            <kbd>Enter</kbd>
-                            <span>Open</span>
+                            <kbd>{translate("Enter")}</kbd>
+                            <span>{translate("Open")}</span>
                         </span>
                         <span>
                             <kbd>Esc</kbd>
-                            <span>Close</span>
+                            <span>{translate("Close")}</span>
                         </span>
                     </div>
                 </div>

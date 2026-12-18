@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Send } from 'lucide-react';
 import { useState } from 'react';
@@ -95,8 +96,7 @@ export default function DiagnosticNew({
                                         : '')
                                 }
                             >
-                                <ArrowLeft className="size-4" /> Back to list
-                            </Link>
+                                <ArrowLeft className="size-4" />  {translate("Back to list")}</Link>
                         </Button>
                     }
                 >
@@ -222,7 +222,7 @@ export default function DiagnosticNew({
                                     </Field>
                                 </div>
                                 <div className="grid gap-3 md:grid-cols-3">
-                                    <Field label="Patient name">
+                                    <Field label={translate("Patient name")}>
                                         <Input
                                             value={profile.patient_name}
                                             readOnly
@@ -235,20 +235,20 @@ export default function DiagnosticNew({
                                             placeholder="No date of birth"
                                         />
                                     </Field>
-                                    <Field label="Gender">
+                                    <Field label={translate("Gender")}>
                                         <Input
                                             value={profile.gender}
                                             readOnly
-                                            placeholder="Not set"
+                                            placeholder={translate("Not set")}
                                         />
                                     </Field>
                                 </div>
                                 <div className="grid gap-3 md:grid-cols-2">
-                                    <Field label="Position">
+                                    <Field label={translate("Position")}>
                                         <Input
                                             value={profile.position_title}
                                             readOnly
-                                            placeholder="Not set"
+                                            placeholder={translate("Not set")}
                                         />
                                     </Field>
                                     <Field label="Cost center (auto-filled)">

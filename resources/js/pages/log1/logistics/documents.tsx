@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
@@ -50,7 +51,7 @@ function AttachForm({ doc }: { doc: Doc }) {
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label="Title" error={form.errors.title}>
+        <Field label={translate("Title")} error={form.errors.title}>
             <Input maxLength={200} placeholder="Supplier quotation, delivery receipt, signed PO…" value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
         </Field>
         <Field label="File (PDF, image or DOCX, up to 10 MB)" error={form.errors.file}>
@@ -88,11 +89,11 @@ function DocumentView({ view, types }: { view: NonNullable<Props['view']>; types
                         </ol>
                     </>}
                 </Panel>
-                <Panel title="Attachments">
-                    <DataTable label="Attachments" rows={files} rowKey={(f) => f.attachment_id} empty="No files attached." columns={[
-                        { label: 'File', cell: (f) => <><a className={linkClass} href={base + '/files/' + f.attachment_id}>{f.title}</a><br /><small className="text-muted-foreground">{f.original_name} · {Math.round(Number(f.file_size) / 1024)} KB</small></> },
+                <Panel title={translate("Attachments")}>
+                    <DataTable label={translate("Attachments")} rows={files} rowKey={(f) => f.attachment_id} empty="No files attached." columns={[
+                        { label: translate("File"), cell: (f) => <><a className={linkClass} href={base + '/files/' + f.attachment_id}>{f.title}</a><br /><small className="text-muted-foreground">{f.original_name} · {Math.round(Number(f.file_size) / 1024)} KB</small></> },
                         { label: 'Uploaded', cell: (f) => <>{f.uploaded_by_name}<br /><small className="text-muted-foreground">{dateTime(f.created_at)}</small></> },
-                        { label: 'ADM records', cell: (f) => f.record_document_id ? (view.canViewRecords ? <Link className={linkClass} href={'/adm/administrative/records' + query({ id: f.record_document_id })}>Filed</Link> : 'Filed') : '—' },
+                        { label: 'ADM records', cell: (f) => f.record_document_id ? (view.canViewRecords ? <Link className={linkClass} href={'/adm/administrative/records' + query({ id: f.record_document_id })}>{translate("Filed")}</Link> : 'Filed') : '—' },
                     ]} />
                 </Panel>
             </div>
@@ -108,26 +109,26 @@ function Register({ docs, types, type, q, allDepartments }: Omit<Props, 'view'>)
         go({ type, q: formText(new FormData(event.currentTarget), 'q') });
     }
 
-    return <Panel title={<>Logistics documents <small className="font-normal text-muted-foreground">{allDepartments ? 'All departments' : 'Your department'}</small></>}>
+    return <Panel title={<>{translate("Logistics documents")} <small className="font-normal text-muted-foreground">{allDepartments ? translate("All departments") : 'Your department'}</small></>}>
         <form onSubmit={search} role="search" className="flex flex-wrap gap-3">
-            <div className="w-56"><Select aria-label="Document type" blank="All documents" options={Object.entries(types).map(([value, label]) => ({ value, label }))} value={type} onChange={(e) => go({ type: e.target.value, q })} /></div>
+            <div className="w-56"><Select aria-label="Document type" blank={translate("All documents")} options={Object.entries(types).map(([value, label]) => ({ value, label }))} value={type} onChange={(e) => go({ type: e.target.value, q })} /></div>
             <Input type="search" name="q" defaultValue={q} placeholder="Document number or description" aria-label="Search documents" className="w-72" />
         </form>
-        <DataTable label="Logistics documents" rows={docs} rowKey={(d) => d.doc_type + d.doc_id} empty="No documents match." columns={[
-            { label: 'Document', cell: (d) => <><Link className={linkClass} href={base + query({ type: d.doc_type, id: d.doc_id })}><strong>{d.doc_no}</strong></Link><br /><small className="text-muted-foreground">{types[d.doc_type]} · {date(d.doc_date)}</small></> },
-            { label: 'Department', cell: (d) => d.department_name ?? '—' },
+        <DataTable label={translate("Logistics documents")} rows={docs} rowKey={(d) => d.doc_type + d.doc_id} empty="No documents match." columns={[
+            { label: translate("Document"), cell: (d) => <><Link className={linkClass} href={base + query({ type: d.doc_type, id: d.doc_id })}><strong>{d.doc_no}</strong></Link><br /><small className="text-muted-foreground">{types[d.doc_type]} · {date(d.doc_date)}</small></> },
+            { label: translate("Department"), cell: (d) => d.department_name ?? '—' },
             { label: 'About', cell: (d) => d.about },
-            { label: 'Amount', numeric: true, cell: (d) => d.amount !== null ? money(d.amount) : '—' },
-            { label: 'Status', cell: (d) => <StatusBadge status={d.status} /> },
+            { label: translate("Amount"), numeric: true, cell: (d) => d.amount !== null ? money(d.amount) : '—' },
+            { label: translate("Status"), cell: (d) => <StatusBadge status={d.status} /> },
             { label: 'Files', numeric: true, cell: (d) => Number(d.files ?? 0) },
         ]} />
     </Panel>;
 }
 
 export default function Documents(props: Props) {
-    return <AppLayout breadcrumbs={[{ title: 'Logistics documents', href: base }]}>
-        <Head title={props.view ? props.view.doc.doc_no : 'Logistics documents'} />
-        <Page title="Logistics documents">
+    return <AppLayout breadcrumbs={[{ title: translate("Logistics documents"), href: base }]}>
+        <Head title={props.view ? props.view.doc.doc_no : translate("Logistics documents")} />
+        <Page title={translate("Logistics documents")}>
             <FlashMessage />
             {props.view ? <DocumentView view={props.view} types={props.types} /> : <Register {...props} />}
         </Page>

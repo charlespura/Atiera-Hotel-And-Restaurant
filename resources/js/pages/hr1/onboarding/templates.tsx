@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
@@ -44,12 +45,12 @@ function TemplateForm({ props }: { props: Props }) {
             }}>
                 <input type="hidden" name="template_id" value={form.data.template_id} />
                 <label className="block space-y-1 text-sm">
-                    <span>Task</span>
+                    <span>{translate("Task")}</span>
                     <Input required maxLength={200} value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} />
                 </label>
                 <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block space-y-1 text-sm">
-                        <span>Owner</span>
+                        <span>{translate("Owner")}</span>
                         <select className={control} value={form.data.owner_area} onChange={(event) => form.setData('owner_area', event.target.value)}>
                             {props.areas.map((area) => <option key={area} value={area}>{area}</option>)}
                         </select>
@@ -59,12 +60,12 @@ function TemplateForm({ props }: { props: Props }) {
                         <Input type="number" min="0" max="180" value={form.data.days_after_hire} onChange={(event) => form.setData('days_after_hire', event.target.value)} />
                     </label>
                     <label className="block space-y-1 text-sm">
-                        <span>Order</span>
+                        <span>{translate("Order")}</span>
                         <Input type="number" value={form.data.sort_order} onChange={(event) => form.setData('sort_order', event.target.value)} />
                     </label>
                 </div>
                 <label className="block space-y-1 text-sm">
-                    <span>Department</span>
+                    <span>{translate("Department")}</span>
                     <select className={control} value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}>
                         <option value="">Every department</option>
                         {props.departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
@@ -81,7 +82,7 @@ function TemplateForm({ props }: { props: Props }) {
                 </label>
                 <div className="flex flex-wrap gap-2">
                     <Button disabled={form.processing}>Save template</Button>
-                    <Link className="ui-button ui-button-secondary" href={base}>Cancel</Link>
+                    <Link className="ui-button ui-button-secondary" href={base}>{translate("Cancel")}</Link>
                 </div>
             </form>
         </CardContent>
@@ -99,7 +100,7 @@ export default function Templates(props: Props) {
                     <p className="mt-1 text-sm text-muted-foreground">Active templates are copied to new hires; edits do not change existing checklists.</p>
                 </div>
                 <div className="flex gap-3">
-                    <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/tasks">Onboarding tasks</Link>
+                    <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/tasks">{translate("Onboarding tasks")}</Link>
                     {!props.creating && !props.editing && <Link className="ui-button ui-button-primary" href={base + '?new=1'}>Add template</Link>}
                 </div>
             </header>
@@ -110,14 +111,14 @@ export default function Templates(props: Props) {
             <Card>
                 <CardHeader><CardTitle>Checklist templates</CardTitle></CardHeader>
                 <CardContent>
-                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No templates yet.</p> : <DataTable label="Checklist templates" rows={props.templates} rowKey={(template) => String(template.template_id)} empty="Nothing to show." columns={[
-    { label: 'Order', cell: (template) => template.sort_order },
-    { label: 'Task', cell: (template) => <>{template.title}{template.action_url && <span className="block text-xs text-muted-foreground">{template.action_url}</span>}</> },
-    { label: 'Owner', cell: (template) => template.owner_area },
-    { label: 'Due', cell: (template) => <>Day {template.days_after_hire}</> },
-    { label: 'Department', cell: (template) => template.department_name ?? 'Every department' },
-    { label: 'Status', cell: (template) => template.is_active ? <Badge>Active</Badge> : <Badge variant="secondary">Archived</Badge> },
-    { label: 'Actions', cell: (template) => <><div className="flex gap-2">
+                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No templates yet.</p> : <DataTable label="Checklist templates" rows={props.templates} rowKey={(template) => String(template.template_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Order"), cell: (template) => template.sort_order },
+    { label: translate("Task"), cell: (template) => <>{template.title}{template.action_url && <span className="block text-xs text-muted-foreground">{template.action_url}</span>}</> },
+    { label: translate("Owner"), cell: (template) => template.owner_area },
+    { label: translate("Due"), cell: (template) => <>{translate("Day")} {template.days_after_hire}</> },
+    { label: translate("Department"), cell: (template) => template.department_name ?? 'Every department' },
+    { label: translate("Status"), cell: (template) => template.is_active ? <Badge>{translate("Active")}</Badge> : <Badge variant="secondary">Archived</Badge> },
+    { label: translate("Actions"), cell: (template) => <><div className="flex gap-2">
                                         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(template.template_id)} />
                                         <DeleteTemplate template={template} />
                                     </div></> },

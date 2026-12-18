@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
@@ -68,8 +69,7 @@ function AddRole({
             />
             <InputError message={form.errors.role_id ?? form.errors.user_id} />
             <Button size="sm" variant="outline" disabled={form.processing}>
-                Add
-            </Button>
+                {translate("Add")}</Button>
         </form>
     );
 }
@@ -97,23 +97,23 @@ export default function Assignments(props: Props) {
     }
     return (
         <>
-            <Head title="User roles" />
+            <Head title={translate("User roles")} />
             <div className="space-y-4">
-                <PageTitle title="User roles" fallback />
+                <PageTitle title={translate("User roles")} fallback />
                 <FlashMessage />
                 <Panel>
                     <form
                         onSubmit={filter}
                         className="flex flex-wrap items-end gap-3"
                     >
-                        <Field label="Search" className="max-w-xs">
+                        <Field label={translate("Search")} className="max-w-xs">
                             <Input
                                 value={q}
                                 placeholder="Username, email or name"
                                 onChange={(e) => setQ(e.target.value)}
                             />
                         </Field>
-                        <Field label="Role" className="max-w-xs">
+                        <Field label={translate("Role")} className="max-w-xs">
                             <Select
                                 blank="Any role"
                                 options={props.roles.map((r) => ({
@@ -124,18 +124,18 @@ export default function Assignments(props: Props) {
                                 onChange={(e) => setRole(e.target.value)}
                             />
                         </Field>
-                        <Button>Filter</Button>
+                        <Button>{translate("Filter")}</Button>
                     </form>
                 </Panel>
                 <Panel title="User roles · give each person every role they need; Employee covers self-service">
                     <DataTable
-                        label="User roles"
+                        label={translate("User roles")}
                         rows={props.users}
                         rowKey={(u) => u.user_id}
                         empty="No users match."
                         columns={[
                             {
-                                label: "User",
+                                label: translate("User"),
                                 cell: (u) => (
                                     <>
                                         <strong>{u.username}</strong>{" "}
@@ -153,7 +153,7 @@ export default function Assignments(props: Props) {
                                                     className={linkClass}
                                                     href={`/shared/rbac/audit-trail?actor=${encodeURIComponent(u.user_id)}`}
                                                 >
-                                                    <small>Activity</small>
+                                                    <small>{translate("Activity")}</small>
                                                 </a>
                                             </>
                                         )}
@@ -161,7 +161,7 @@ export default function Assignments(props: Props) {
                                 ),
                             },
                             {
-                                label: "Employee",
+                                label: translate("Employee"),
                                 cell: (u) => (
                                     <>
                                         {u.name?.trim() || "—"}
@@ -173,7 +173,7 @@ export default function Assignments(props: Props) {
                                 ),
                             },
                             {
-                                label: "Roles",
+                                label: translate("Roles"),
                                 cell: (u) =>
                                     u.role_ids.length === 0 ? (
                                         <span className="text-muted-foreground">

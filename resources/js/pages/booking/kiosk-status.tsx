@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import GuestLayout from '@/layouts/guest-layout';
 
 type Props = {
@@ -27,7 +28,7 @@ export default function KioskStatus({ order, status, steps }: Props) {
     const live = !!status && status.step >= 0 && status.step < 3;
     return (
         <GuestLayout
-            title={order ? `Order ${order.ref_no}` : 'Order'}
+            title={order ? `Order ${order.ref_no}` : translate("Order")}
             description="Follow your kiosk order at ATIERA Hotel & Restaurant."
             noindex
             refresh={live ? 20 : undefined}

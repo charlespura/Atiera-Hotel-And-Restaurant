@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useState } from 'react';
 import GuestLayout from '@/layouts/guest-layout';
 
@@ -56,13 +57,13 @@ export default function Order(props: Props) {
         !!status && status.step >= 0 && status.step < 3 && state === 'status';
     return (
         <GuestLayout
-            title={target ? 'Order · ' + target.label : 'Order'}
+            title={target ? 'Order · ' + target.label : translate("Order")}
             description="Order food and drinks from your table or room at ATIERA Hotel & Restaurant."
             refresh={live ? 20 : undefined}
         >
             {state === 'unavailable' || !target ? (
                 <section className="site-wrap site-panel site-narrow">
-                    <p className="site-eyebrow">Order</p>
+                    <p className="site-eyebrow">{translate("Order")}</p>
                     <h1>
                         {props.paused
                             ? 'Ordering is paused'
@@ -83,7 +84,7 @@ export default function Order(props: Props) {
                     <div className="site-ticket">
                         <span>Your order</span>
                         <strong>{mine.ref_no}</strong>
-                        <small>Sent {mine.sent_text}</small>
+                        <small>{translate("Sent")} {mine.sent_text}</small>
                     </div>
                     {status.step >= 0 ? (
                         <ol
@@ -156,8 +157,7 @@ export default function Order(props: Props) {
                         {props.type === 'Room service'
                             ? 'Charged to your room bill; you settle it at check-out.'
                             : 'Pay your server when you are done.'}{' '}
-                        Prices include VAT
-                        {props.scPercent
+                        {translate("Prices include VAT")}{props.scPercent
                             ? `; a ${props.scPercent}% service charge for our staff is added to the bill`
                             : ''}
                         . {live ? 'This page updates by itself.' : ''}
@@ -209,7 +209,7 @@ export default function Order(props: Props) {
                         <input type="hidden" name="k" value={qrKey} />
                         <input type="hidden" name="action" value="verify" />
                         <label className="site-field">
-                            <span>Last name</span>
+                            <span>{translate("Last name")}</span>
                             <input
                                 name="last_name"
                                 required
@@ -359,8 +359,7 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                                                 </span>
                                                 <details className="site-qr-note">
                                                     <summary>
-                                                        Add a note
-                                                    </summary>
+                                                        {translate("Add a note")}</summary>
                                                     <input
                                                         name={`notes[${item.id}]`}
                                                         maxLength={255}
@@ -437,8 +436,7 @@ function Menu(props: Props & { target: NonNullable<Props['target']> }) {
                             />
                         </label>
                         <p className="site-muted site-small">
-                            Prices include VAT
-                            {scPercent
+                            {translate("Prices include VAT")}{scPercent
                                 ? `, and a ${scPercent}% service charge for our staff is added`
                                 : ''}
                             .{' '}

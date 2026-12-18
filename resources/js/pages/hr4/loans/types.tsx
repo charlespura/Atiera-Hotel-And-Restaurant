@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -63,12 +64,11 @@ function TypeForm({
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Type name">
+                <Field label={translate("Type name")}>
                     <Input
                         required
                         maxLength={100}
@@ -77,7 +77,7 @@ function TypeForm({
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                 </Field>
-                <Field label="Workflow">
+                <Field label={translate("Workflow")}>
                     <Select
                         disabled={locked}
                         options={['Company', 'Government']}
@@ -168,11 +168,11 @@ export default function LoanTypes({
 }: Props) {
     return (
         <>
-            <Head title="Loan types" />
+            <Head title={translate("Loan types")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <PageTitle title="Loan types" fallback />
+                        <PageTitle title={translate("Loan types")} fallback />
                         <p className="text-sm text-muted-foreground">
                             Configure the workflow, agency and payroll account
                             for each type
@@ -185,13 +185,13 @@ export default function LoanTypes({
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Loan types"
+                        label={translate("Loan types")}
                         rows={types}
                         rowKey={(type) => type.loan_type_id}
                         empty="No loan types yet."
                         columns={[
                             {
-                                label: 'Type',
+                                label: translate("Type"),
                                 cell: (type) => (
                                     <Link
                                         className={linkClass}
@@ -202,7 +202,7 @@ export default function LoanTypes({
                                 ),
                             },
                             {
-                                label: 'Workflow',
+                                label: translate("Workflow"),
                                 cell: (type) => type.category,
                             },
                             {
@@ -216,7 +216,7 @@ export default function LoanTypes({
                                     `${type.account_code} · ${type.account_name}`,
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (type) => (
                                     <StatusBadge
                                         status={
@@ -228,12 +228,12 @@ export default function LoanTypes({
                                 ),
                             },
                             {
-                                label: 'Loans',
+                                label: translate("Loans"),
                                 numeric: true,
                                 cell: (type) => Number(type.used),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (type) => (
                                     <RowAction kind="delete"
                                         onClick={() => remove(type)} />

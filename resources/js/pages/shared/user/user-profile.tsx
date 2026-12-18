@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { KeyRound, Mail, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
@@ -137,7 +138,7 @@ function EditDialog({
         <Dialog open onOpenChange={(open) => !open && close()}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Edit {row.username}</DialogTitle>
+                    <DialogTitle>{translate("Edit")} {row.username}</DialogTitle>
                 </DialogHeader>
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -146,7 +147,7 @@ function EditDialog({
                 )}
                 <form className="space-y-3" onSubmit={submit}>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="First name" error={form.errors.first_name}>
+                        <Field label={translate("First name")} error={form.errors.first_name}>
                             <Input
                                 maxLength={100}
                                 value={form.data.first_name}
@@ -155,7 +156,7 @@ function EditDialog({
                                 }
                             />
                         </Field>
-                        <Field label="Last name" error={form.errors.last_name}>
+                        <Field label={translate("Last name")} error={form.errors.last_name}>
                             <Input
                                 maxLength={100}
                                 value={form.data.last_name}
@@ -190,7 +191,7 @@ function EditDialog({
                             }
                         />
                     </Field>
-                    <Field label="Address" error={form.errors.address}>
+                    <Field label={translate("Address")} error={form.errors.address}>
                         <textarea
                             className="hr-input min-h-16 w-full"
                             maxLength={500}
@@ -201,7 +202,7 @@ function EditDialog({
                         />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Timezone" error={form.errors.timezone}>
+                        <Field label={translate("Timezone")} error={form.errors.timezone}>
                             <Select
                                 options={props.timezones.map((zone) => ({
                                     value: zone,
@@ -213,7 +214,7 @@ function EditDialog({
                                 }
                             />
                         </Field>
-                        <Field label="Language" error={form.errors.locale}>
+                        <Field label={translate("Language")} error={form.errors.locale}>
                             <Select
                                 options={Object.entries(locales).map(
                                     ([value, label]) => ({ value, label }),
@@ -227,11 +228,9 @@ function EditDialog({
                     </div>
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" onClick={close}>
-                            Cancel
-                        </Button>
+                            {translate("Cancel")}</Button>
                         <Button type="submit" disabled={form.processing}>
-                            Save
-                        </Button>
+                            {translate("Save")}</Button>
                     </div>
                 </form>
             </DialogContent>
@@ -248,15 +247,15 @@ export default function UserProfile(props: Props) {
 
     return (
         <>
-            <Head title="User accounts" />
+            <Head title={translate("User accounts")} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <PageTitle title="User accounts" fallback />
+                    <PageTitle title={translate("User accounts")} fallback />
                     {props.canInvite && (
                         <Button asChild>
                             <a href="/shared/user/create-user">
                                 {props.canManage
-                                    ? "Create account"
+                                    ? translate("Create account")
                                     : "Create account for my department"}
                             </a>
                         </Button>
@@ -275,11 +274,11 @@ export default function UserProfile(props: Props) {
                 )}
                 <Stats>
                     <Stat
-                        label="Employees"
+                        label={translate("Employees")}
                         value={t.employees.toLocaleString()}
                     />
                     <Stat
-                        label="User accounts"
+                        label={translate("User accounts")}
                         value={t.users.toLocaleString()}
                         detail={`${t.recent} added in the last 30 days`}
                     />
@@ -298,13 +297,13 @@ export default function UserProfile(props: Props) {
                     title={`Accounts · ${props.rows.length}`}
                 >
                     <DataTable
-                        label="User accounts"
+                        label={translate("User accounts")}
                         rows={props.rows}
                         rowKey={(r) => r.user_id}
                         empty="No accounts match."
                         columns={[
                             {
-                                label: "Account",
+                                label: translate("Account"),
                                 cell: (r) => (
                                     <div className="flex items-center gap-3">
                                         {r.photo ? (
@@ -350,7 +349,7 @@ export default function UserProfile(props: Props) {
                                 ),
                             },
                             {
-                                label: "Status",
+                                label: translate("Status"),
                                 cell: (r) => (
                                     <span
                                         title={r.status_detail}
@@ -360,8 +359,8 @@ export default function UserProfile(props: Props) {
                                     </span>
                                 ),
                             },
-                            { label: "Roles", cell: (r) => r.roles || "—" },
-                            { label: "Phone", cell: (r) => r.phone || "—" },
+                            { label: translate("Roles"), cell: (r) => r.roles || "—" },
+                            { label: translate("Phone"), cell: (r) => r.phone || "—" },
                             {
                                 label: "Timezone · language",
                                 cell: (r) => (
@@ -376,7 +375,7 @@ export default function UserProfile(props: Props) {
                                 ),
                             },
                             {
-                                label: "Actions",
+                                label: translate("Actions"),
                                 cell: (r) =>
                                     !r.can ? (
                                         <span className="text-muted-foreground">
@@ -394,7 +393,7 @@ export default function UserProfile(props: Props) {
                                             <button
                                                 type="button"
                                                 className={`${iconButton} ui-action-edit`}
-                                                title="Edit"
+                                                title={translate("Edit")}
                                                 aria-label={`Edit ${r.username}`}
                                                 onClick={() => setEditing(r)}
                                             >
@@ -464,7 +463,7 @@ export default function UserProfile(props: Props) {
                                                 <button
                                                     type="button"
                                                     className={`${iconButton} ui-action-delete`}
-                                                    title="Delete"
+                                                    title={translate("Delete")}
                                                     aria-label={`Delete ${r.username}`}
                                                     onClick={() =>
                                                         act(

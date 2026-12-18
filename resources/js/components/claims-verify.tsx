@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { useForm, usePage } from '@inertiajs/react';
 
 /** The Claims pages' "Verify it's you" box (claims show money): one look on every Claims tab. */
@@ -31,12 +32,10 @@ export function ClaimsVerifyCard() {
                     )}
                 </label>
                 <button type="submit" className="ui-button ui-button-primary" disabled={form.processing}>
-                    Verify
-                </button>
+                    {translate("Verify")}</button>
             </form>
             <a className="hr-link mt-3 inline-block text-sm" href="/shared/user/forgot-password.php" data-reload="">
-                Forgot your password?
-            </a>
+                {translate("Forgot your password?")}</a>
         </section>
     );
 }

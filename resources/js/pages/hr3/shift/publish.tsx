@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
@@ -87,10 +88,10 @@ export default function PublishRoster({
 
     return (
         <>
-            <Head title="Publish roster" />
+            <Head title={translate("Publish roster")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Publish roster" fallback />
+                    <PageTitle title={translate("Publish roster")} fallback />
                     <p className="text-sm text-muted-foreground">
                         {overview.department} ·{' '}
                         {dateLabel(monday, {
@@ -116,7 +117,7 @@ export default function PublishRoster({
                         >
                             {allDepartments && (
                                 <label className="space-y-1 text-sm">
-                                    <span>Department</span>
+                                    <span>{translate("Department")}</span>
                                     <select
                                         name="department"
                                         defaultValue={departmentId}
@@ -142,7 +143,7 @@ export default function PublishRoster({
                                     defaultValue={monday}
                                 />
                             </label>
-                            <Button type="submit">Show</Button>
+                            <Button type="submit">{translate("Show")}</Button>
                             <Button asChild variant="outline">
                                 <Link href={base}>Next week</Link>
                             </Button>
@@ -272,7 +273,7 @@ export default function PublishRoster({
                     </CardHeader>
                     <CardContent>
                         <DataTable label="Week roster" rows={week.people} rowKey={(person) => String(person.employee_id)} empty="No active employees in this department." columns={[
-    { label: 'Employee', cell: (person) => <><strong>{person.name}</strong><small className="block text-muted-foreground">{person.position || ''}</small></> },
+    { label: translate("Employee"), cell: (person) => <><strong>{person.name}</strong><small className="block text-muted-foreground">{person.position || ''}</small></> },
     ...dates.map((date) => ({ label: dateLabel(date, { weekday: 'short', day: 'numeric' }), cell: (person: (typeof week.people)[number]) => { const value = person.days[date] || ''; return value === 'Rest' || value === 'Leave' ? <span className="rounded-full border px-2 py-0.5 text-xs">{value}</span> : value || <span className="text-muted-foreground">—</span>; } })),
 ]} />
                     </CardContent>

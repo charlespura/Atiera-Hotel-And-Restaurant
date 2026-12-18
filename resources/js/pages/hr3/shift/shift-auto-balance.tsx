@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -81,7 +82,7 @@ function BalancePreview({ plan, people }: { plan: BalancePlan; people: Person[] 
             aria-label={`Preview starting ${dayLabel.format(new Date(`${dates[0]}T12:00:00`))}`}>
             <table className="ui-table w-full table-fixed text-left text-sm" style={{ minWidth: `${10 + dates.length * 8}rem` }}>
                 <colgroup><col className="w-40" /><col span={dates.length} /></colgroup>
-                <thead><tr><th scope="col">Employee</th>{dates.map((date) =>
+                <thead><tr><th scope="col">{translate("Employee")}</th>{dates.map((date) =>
                     <th key={date} scope="col"><span className="whitespace-normal">{dayLabel.format(new Date(`${date}T12:00:00`))}</span></th>)}</tr></thead>
                 <tbody>{people.map((person) => <tr key={person.employee_id}>
                     <th scope="row" className="break-words">{person.name}</th>
@@ -149,7 +150,7 @@ export default function ShiftAutoBalance({
                         >
                             {allDepartments && (
                                 <label className="space-y-1 text-sm">
-                                    <span>Department</span>
+                                    <span>{translate("Department")}</span>
                                     <select
                                         name="department_id"
                                         defaultValue={departmentId}
@@ -165,8 +166,7 @@ export default function ShiftAutoBalance({
                                         className="block min-w-48 rounded border bg-background p-2"
                                     >
                                         <option value="" disabled={departments.length === 1 && departmentId !== ''}>
-                                            Select department
-                                        </option>
+                                            {translate("Select department")}</option>
                                         {departments.map((department) => (
                                             <option
                                                 key={department.department_id}
@@ -179,7 +179,7 @@ export default function ShiftAutoBalance({
                                 </label>
                             )}
                             <label className="space-y-1 text-sm">
-                                <span>Position</span>
+                                <span>{translate("Position")}</span>
                                 <select
                                     name="position_id"
                                     defaultValue={positionId}
@@ -187,7 +187,7 @@ export default function ShiftAutoBalance({
                                     onChange={(event) => event.currentTarget.form?.requestSubmit()}
                                     className="block min-w-48 rounded border bg-background p-2"
                                 >
-                                    <option value="" disabled={positions.length === 1 && positionId !== ''}>{!departmentId ? 'Select department first' : positions.length ? 'Select position' : 'No positions available'}</option>
+                                    <option value="" disabled={positions.length === 1 && positionId !== ''}>{!departmentId ? 'Select department first' : positions.length ? translate("Select position") : 'No positions available'}</option>
                                     {positions.map((position) => (
                                         <option
                                             key={position.position_id}
@@ -204,8 +204,8 @@ export default function ShiftAutoBalance({
                                 <thead>
                                     <tr className="border-b">
                                         <th className="p-2">#</th>
-                                        <th className="p-2">Employee</th>
-                                        <th className="p-2">Rest day</th>
+                                        <th className="p-2">{translate("Employee")}</th>
+                                        <th className="p-2">{translate("Rest day")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -265,7 +265,7 @@ export default function ShiftAutoBalance({
                             />
                             <div className="flex flex-wrap items-end gap-3">
                                 <label className="space-y-1 text-sm">
-                                    <span>Start date</span>
+                                    <span>{translate("Start date")}</span>
                                     <Input
                                         type="date"
                                         name="start_date"
@@ -275,7 +275,7 @@ export default function ShiftAutoBalance({
                                     />
                                 </label>
                                 <label className="space-y-1 text-sm">
-                                    <span>Duration</span>
+                                    <span>{translate("Duration")}</span>
                                     <select
                                         name="duration_days"
                                         defaultValue={previewSettings?.durationDays ?? durationDays}

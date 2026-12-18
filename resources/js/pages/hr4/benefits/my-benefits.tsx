@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -70,8 +71,7 @@ function PlanCard({ plan }: { plan: Plan }) {
             ) : (
                 <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-2 text-sm">
-                        Dependents
-                        <Input
+                        {translate("Dependents")}<Input
                             className="w-20"
                             type="number"
                             min="0"
@@ -92,9 +92,9 @@ function PlanCard({ plan }: { plan: Plan }) {
 export default function MyBenefits({ plans }: { plans: Plan[] }) {
     return (
         <>
-            <Head title="My benefits" />
+            <Head title={translate("My benefits")} />
             <div className="space-y-4">
-                <PageTitle title="My benefits" fallback />
+                <PageTitle title={translate("My benefits")} fallback />
                 <FlashMessage />
                 <div className="grid gap-4 md:grid-cols-2">
                     {plans.map((plan) => (

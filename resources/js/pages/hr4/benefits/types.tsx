@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -50,12 +51,11 @@ function TypeForm({
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Type name" error={form.errors.name}>
+                <Field label={translate("Type name")} error={form.errors.name}>
                     <Input
                         required
                         maxLength={100}
@@ -102,10 +102,10 @@ function remove(type: BenefitType) {
 export default function BenefitTypes({ types, editing, editingUsed }: Props) {
     return (
         <>
-            <Head title="Benefit types" />
+            <Head title={translate("Benefit types")} />
             <div className="space-y-4">
                 <header>
-                    <PageTitle title="Benefit types" fallback />
+                    <PageTitle title={translate("Benefit types")} fallback />
                     <p className="text-sm text-muted-foreground">
                         Used when HR creates a benefit plan.
                     </p>
@@ -113,13 +113,13 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Benefit types"
+                        label={translate("Benefit types")}
                         rows={types}
                         rowKey={(type) => type.benefit_type_id}
                         empty="No benefit types yet."
                         columns={[
                             {
-                                label: 'Type',
+                                label: translate("Type"),
                                 cell: (type) => (
                                     <Link
                                         className={linkClass}
@@ -130,7 +130,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                                 ),
                             },
                             {
-                                label: 'Status',
+                                label: translate("Status"),
                                 cell: (type) => (
                                     <StatusBadge
                                         status={
@@ -147,7 +147,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                                 cell: (type) => Number(type.used),
                             },
                             {
-                                label: 'Actions',
+                                label: translate("Actions"),
                                 cell: (type) => (
                                     <RowAction kind="delete"
                                         onClick={() => remove(type)} />

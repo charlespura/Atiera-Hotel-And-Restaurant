@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -103,7 +104,7 @@ function BackupForm({
             <Field label="Backup">
                 <Select
                     required
-                    blank="Choose…"
+                    blank={translate("Choose…")}
                     options={list.map((c) => ({
                         value: c.user_id,
                         label: c.department_name
@@ -126,7 +127,7 @@ function BackupForm({
                         }
                     />
                 </Field>
-                <Field label="To">
+                <Field label={translate("To")}>
                     <Input
                         type="date"
                         value={form.data.ends_on}
@@ -174,9 +175,9 @@ export default function Inbox(props: Props) {
     );
     return (
         <>
-            <Head title="My approvals" />
+            <Head title={translate("My approvals")} />
             <div className="space-y-4">
-                <PageTitle title="My approvals" fallback />
+                <PageTitle title={translate("My approvals")} fallback />
                 <FlashMessage />
                 {props.covering.map(([name, until]) => (
                     <Notice key={name} tone="info">
@@ -255,16 +256,16 @@ export default function Inbox(props: Props) {
                                                 empty=""
                                                 columns={[
                                                     {
-                                                        label: "Who",
+                                                        label: translate("Who"),
                                                         cell: (i) =>
                                                             i.who ?? "—",
                                                     },
                                                     {
-                                                        label: "Request",
+                                                        label: translate("Request"),
                                                         cell: (i) => i.what,
                                                     },
                                                     {
-                                                        label: "Amount",
+                                                        label: translate("Amount"),
                                                         numeric: true,
                                                         cell: (i) =>
                                                             i.amount !== null
@@ -274,7 +275,7 @@ export default function Inbox(props: Props) {
                                                                 : "",
                                                     },
                                                     {
-                                                        label: "Waiting",
+                                                        label: translate("Waiting"),
                                                         cell: (i) => (
                                                             <>
                                                                 {i.age >=
@@ -330,14 +331,14 @@ export default function Inbox(props: Props) {
                                             cell: (d) => d.backup_name,
                                         },
                                         {
-                                            label: "When",
+                                            label: translate("When"),
                                             cell: (d) =>
                                                 d.starts_on
                                                     ? `${date(d.starts_on)} – ${date(d.ends_on)}`
                                                     : "While on approved leave",
                                         },
                                         {
-                                            label: "Today",
+                                            label: translate("Today"),
                                             cell: (d) =>
                                                 d.active ? (
                                                     <StatusBadge status="Active" />
@@ -350,7 +351,7 @@ export default function Inbox(props: Props) {
                                         {
                                             label: "",
                                             cell: (d) => (
-                                                <RowAction kind="delete" label="Remove" onClick={() =>
+                                                <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                                         remove(
                                                             d.approver_user_id,
                                                         )

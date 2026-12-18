@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -140,15 +141,14 @@ export default function OfficialBusiness(props: Props) {
                         {props.canApprove && (
                             <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
-                                    Waiting for your approval{' '}
+                                    {translate("Waiting for your approval")}{' '}
                                     <span className="text-sm text-muted-foreground">
                                         ({props.queue.length})
                                     </span>
                                 </h2>
                                 {props.queue.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        Nothing waiting for you.
-                                    </p>
+                                        {translate("Nothing waiting for you.")}</p>
                                 ) : (
                                     props.queue.map((item) => (
                                         <article
@@ -222,7 +222,7 @@ export default function OfficialBusiness(props: Props) {
                                                     className="hr-input min-w-52 flex-1"
                                                     name="review_note"
                                                     maxLength={500}
-                                                    placeholder="Note (needed to reject)"
+                                                    placeholder={translate("Note (needed to reject)")}
                                                     aria-label={`Note for ${item.name}`}
                                                 />
                                                 <button
@@ -230,15 +230,13 @@ export default function OfficialBusiness(props: Props) {
                                                     name="action"
                                                     value="approve"
                                                 >
-                                                    Approve
-                                                </button>
+                                                    {translate("Approve")}</button>
                                                 <button
                                                     className="ui-button ui-button-secondary"
                                                     name="action"
                                                     value="reject"
                                                 >
-                                                    Reject
-                                                </button>
+                                                    {translate("Reject")}</button>
                                             </form>
                                         </article>
                                     ))
@@ -249,8 +247,7 @@ export default function OfficialBusiness(props: Props) {
                         {props.canRequest && (
                             <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
-                                    My requests
-                                </h2>
+                                    {translate("My requests")}</h2>
                                 {props.mine.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
                                         No official business filed yet.
@@ -300,8 +297,7 @@ export default function OfficialBusiness(props: Props) {
                                                         value={item.request_id}
                                                     />
                                                     <button className="ui-button ui-button-secondary">
-                                                        Cancel
-                                                    </button>
+                                                        {translate("Cancel")}</button>
                                                 </form>
                                             )}
                                         </article>
@@ -352,7 +348,7 @@ export default function OfficialBusiness(props: Props) {
                                     value="request"
                                 />
                                 <label className="block space-y-1 text-sm">
-                                    <span>Date</span>
+                                    <span>{translate("Date")}</span>
                                     <input
                                         className="hr-input w-full"
                                         type="date"
@@ -373,7 +369,7 @@ export default function OfficialBusiness(props: Props) {
                                 </label>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <label className="block space-y-1 text-sm">
-                                        <span>From</span>
+                                        <span>{translate("From")}</span>
                                         <input
                                             className="hr-input w-full"
                                             type="time"
@@ -381,7 +377,7 @@ export default function OfficialBusiness(props: Props) {
                                         />
                                     </label>
                                     <label className="block space-y-1 text-sm">
-                                        <span>To</span>
+                                        <span>{translate("To")}</span>
                                         <input
                                             className="hr-input w-full"
                                             type="time"
@@ -403,7 +399,7 @@ export default function OfficialBusiness(props: Props) {
                                     />
                                 </label>
                                 <label className="block space-y-1 text-sm">
-                                    <span>Purpose</span>
+                                    <span>{translate("Purpose")}</span>
                                     <textarea
                                         className="hr-input w-full"
                                         name="purpose"
@@ -419,8 +415,7 @@ export default function OfficialBusiness(props: Props) {
                                     emergency, file within 7 days.
                                 </p>
                                 <button className="ui-button ui-button-secondary">
-                                    Send for approval
-                                </button>
+                                    {translate("Send for approval")}</button>
                             </form>
                         </aside>
                     )}

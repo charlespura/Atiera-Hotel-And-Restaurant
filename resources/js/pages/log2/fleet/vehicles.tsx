@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
@@ -57,14 +58,14 @@ const shown = (status: string) => status === 'Available' ? 'Active' : status;
 const expired = (value: string | null, today: string) => !!value && value < today;
 
 function VehicleList({ vehicles, today }: Pick<Props, 'vehicles' | 'today'>) {
-    return <DataTable label="Vehicles" rows={vehicles} rowKey={(v) => v.vehicle_id} empty="No vehicles yet." columns={[
+    return <DataTable label={translate("Vehicles")} rows={vehicles} rowKey={(v) => v.vehicle_id} empty="No vehicles yet." columns={[
         {
-            label: 'Vehicle', cell: (v) => <>
+            label: translate("Vehicle"), cell: (v) => <>
                 <Link className={linkClass} href={base + '?id=' + v.vehicle_id}><strong>{v.plate_no}</strong> {v.name}</Link><br />
                 <small className="text-muted-foreground">{v.type} · {Number(v.seats)} seats · {Number(v.upcoming ?? 0)} upcoming trip(s)</small>
             </>,
         },
-        { label: 'Status', cell: (v) => <StatusBadge status={shown(v.status)} /> },
+        { label: translate("Status"), cell: (v) => <StatusBadge status={shown(v.status)} /> },
         { label: 'Odometer', numeric: true, cell: (v) => whole(v.odometer) },
         { label: 'Registration', cell: (v) => <>{date(v.or_cr_expiry)} {expired(v.or_cr_expiry, today) && <StatusBadge status="Expired" />}</> },
         { label: 'Insurance', cell: (v) => <>{date(v.insurance_expiry)} {expired(v.insurance_expiry, today) && <StatusBadge status="Expired" />}</> },
@@ -83,8 +84,8 @@ function MaintenanceForm({ vehicle }: { vehicle: Vehicle }) {
             <Field label="Send to maintenance" error={form.errors.issue}>
                 <Input maxLength={500} placeholder="Change oil, check brakes, aircon not cold…" value={form.data.issue} onChange={(e) => form.setData('issue', e.target.value)} />
             </Field>
-            <Field label="Kind"><Select options={['Repair', 'Preventive']} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
-            <Field label="Priority"><Select options={['Low', 'Medium', 'High', 'Urgent']} value={form.data.priority} onChange={(e) => form.setData('priority', e.target.value)} /></Field>
+            <Field label={translate("Kind")}><Select options={['Repair', 'Preventive']} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
+            <Field label={translate("Priority")}><Select options={['Low', 'Medium', 'High', 'Urgent']} value={form.data.priority} onChange={(e) => form.setData('priority', e.target.value)} /></Field>
         </div>
         <Button variant="secondary" disabled={form.processing}>Create work order</Button>
     </form>;
@@ -135,7 +136,7 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
         form.post(base, { preserveScroll: true });
     }
     const manage = (href: string) => canManageTypes
-        ? <> · <a className={linkClass} href={href}>Manage types</a></>
+        ? <> · <a className={linkClass} href={href}>{translate("Manage types")}</a></>
         : null;
 
     return <Panel title={v ? 'Edit ' + v.plate_no : 'Register a vehicle'}>
@@ -144,14 +145,14 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
                 <Field label="Plate no." error={form.errors.plate_no}>
                     <Input required maxLength={15} placeholder="NAB 1234" value={form.data.plate_no} onChange={(e) => form.setData('plate_no', e.target.value)} />
                 </Field>
-                <Field label="Name" error={form.errors.name}>
+                <Field label={translate("Name")} error={form.errors.name}>
                     <Input required maxLength={120} placeholder="Toyota Hiace" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
                 </Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
-                <Field label={<>Type{manage('/log2/fleet/vehicle-types')}</>}><Select options={vehicleTypes} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
-                <Field label="Seats" error={form.errors.seats}><Input type="number" min="1" max="60" value={form.data.seats} onChange={(e) => form.setData('seats', e.target.value)} /></Field>
-                <Field label={<>Fuel{manage('/log2/fleet/fuel-types')}</>}><Select options={fuelTypes} value={form.data.fuel_type} onChange={(e) => form.setData('fuel_type', e.target.value)} /></Field>
+                <Field label={<>{translate("Type")}{manage('/log2/fleet/vehicle-types')}</>}><Select options={vehicleTypes} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
+                <Field label={translate("Seats")} error={form.errors.seats}><Input type="number" min="1" max="60" value={form.data.seats} onChange={(e) => form.setData('seats', e.target.value)} /></Field>
+                <Field label={<>{translate("Fuel")}{manage('/log2/fleet/fuel-types')}</>}><Select options={fuelTypes} value={form.data.fuel_type} onChange={(e) => form.setData('fuel_type', e.target.value)} /></Field>
             </div>
             <Field label="Odometer (km)" error={form.errors.odometer}><Input type="number" min="0" value={form.data.odometer} onChange={(e) => form.setData('odometer', e.target.value)} /></Field>
             <div className="grid grid-cols-2 gap-3">
@@ -159,11 +160,11 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
                 <Field label="Insurance until"><Input type="date" value={form.data.insurance_expiry} onChange={(e) => form.setData('insurance_expiry', e.target.value)} /></Field>
             </div>
             <Field label="Department (pays fuel when none is given)">
-                <Select blank="Select department…" options={departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)} />
+                <Select blank={translate("Select department…")} options={departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)} />
             </Field>
             <Field label="LOG1 asset"><Select blank="Not linked" options={assets} value={form.data.asset_id} onChange={(e) => form.setData('asset_id', e.target.value)} /></Field>
-            {v && <Field label="Status"><Select options={['Available', 'Under maintenance', 'Out of service']} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>}
-            <Field label="Notes"><Input maxLength={500} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
+            {v && <Field label={translate("Status")}><Select options={['Available', 'Under maintenance', 'Out of service']} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>}
+            <Field label={translate("Notes")}><Input maxLength={500} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
             <div className="flex flex-wrap items-center gap-3">
                 <Button disabled={form.processing}>Save vehicle</Button>
                 {v && <Link className={linkClass} href={base}>New vehicle instead</Link>}
@@ -181,16 +182,16 @@ function DriverForm({ employees }: Pick<Props, 'employees'>) {
 
     return <Panel title="Register a driver">
         <form onSubmit={submit} className="space-y-3">
-            <Field label="Employee" error={form.errors.employee_id}>
+            <Field label={translate("Employee")} error={form.errors.employee_id}>
                 <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
                 <Field label="License no." error={form.errors.license_no}><Input required maxLength={30} value={form.data.license_no} onChange={(e) => form.setData('license_no', e.target.value)} /></Field>
-                <Field label="Type"><Select options={['Professional', 'Non-professional']} value={form.data.license_type} onChange={(e) => form.setData('license_type', e.target.value)} /></Field>
+                <Field label={translate("Type")}><Select options={['Professional', 'Non-professional']} value={form.data.license_type} onChange={(e) => form.setData('license_type', e.target.value)} /></Field>
             </div>
             <Field label="License expiry" error={form.errors.license_expiry}><Input type="date" required value={form.data.license_expiry} onChange={(e) => form.setData('license_expiry', e.target.value)} /></Field>
-            <Field label="Status"><Select options={[{ value: '1', label: 'Active' }, { value: '0', label: 'Inactive' }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
-            <Field label="Notes"><Input maxLength={255} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
+            <Field label={translate("Status")}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
+            <Field label={translate("Notes")}><Input maxLength={255} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
             <Button disabled={form.processing}>Save driver</Button>
         </form>
     </Panel>;
@@ -206,13 +207,13 @@ export default function Vehicles(props: Props) {
             <FlashMessage />
             {expiring.length > 0 && <Notice><strong>Renew soon:</strong> {expiring.map((e) => e.what + ' of ' + e.name + (e.date < today ? ' expired ' : ' expires ') + date(e.date)).join(' · ')}</Notice>}
             <div className="hr-split hr-split-form">
-                <Panel title="Fleet">
+                <Panel title={translate("Fleet")}>
                     {tab === 'drivers'
                         ? <DataTable label="Drivers" rows={drivers} rowKey={(d) => d.employee_id} empty="No drivers yet." columns={[
                             { label: 'Driver', cell: (d) => <><strong>{d.name}</strong> {Number(d.is_active) ? null : <StatusBadge status="Inactive" />}</> },
                             { label: 'License', cell: (d) => <>{d.license_no}<br /><small className="text-muted-foreground">{d.license_type}</small></> },
                             { label: 'Expires', cell: (d) => <>{date(d.license_expiry)} {d.license_expiry < today && <StatusBadge status="Expired" />}</> },
-                            { label: 'Trips', numeric: true, cell: (d) => Number(d.trips) },
+                            { label: translate("Trips"), numeric: true, cell: (d) => Number(d.trips) },
                             { label: 'km', numeric: true, cell: (d) => whole(d.km) },
                         ]} />
                         : view && detail ? <VehicleView view={view} detail={detail} /> : <VehicleList vehicles={vehicles} today={today} />}

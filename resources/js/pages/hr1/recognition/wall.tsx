@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
@@ -41,7 +42,7 @@ function PostForm({ employees, badges, canManageBadges }: { canManageBadges: boo
             </select>
         </label>
         <label className="block space-y-1 text-sm">
-            <span>Message</span>
+            <span>{translate("Message")}</span>
             <textarea required minLength={10} maxLength={500} rows={4} className="hr-input w-full" placeholder="Thanks for helping the team during a busy shift!" value={form.data.message} onChange={(event) => form.setData('message', event.target.value)} />
             <span className="block text-xs text-muted-foreground">Write at least 10 characters. Keep it under 500.</span>
         </label>
@@ -57,7 +58,7 @@ function ModerationButton({ post }: { post: Recognition }) {
         event.preventDefault();
         form.post(base, { preserveScroll: true });
     }}>
-        <Button size="sm" variant="outline" disabled={form.processing}>{post.is_hidden ? 'Show' : 'Hide'}</Button>
+        <Button size="sm" variant="outline" disabled={form.processing}>{post.is_hidden ? translate("Show") : 'Hide'}</Button>
     </form>;
 }
 
@@ -65,10 +66,10 @@ export default function RecognitionWall(props: Props) {
     const highestCount = Math.max(1, props.leaders[0]?.count ?? 0);
 
     return <>
-        <Head title="Recognition wall" />
+        <Head title={translate("Recognition wall")} />
         <div className="space-y-4">
             <header>
-                <PageTitle title="Recognition wall" fallback />
+                <PageTitle title={translate("Recognition wall")} fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Thank a co-worker for the care and effort they bring to the team.</p>
             </header>
             <FlashMessage />
@@ -83,7 +84,7 @@ export default function RecognitionWall(props: Props) {
                                 <p className="font-medium">{post.to_name} <span className="font-normal text-muted-foreground">· {post.to_department ?? 'No department'}</span></p>
                                 <p className="whitespace-pre-wrap text-sm">{post.message}</p>
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
-                                    <span>From {post.from_name} · {dateTime.format(new Date(timestamp))}</span>
+                                    <span>{translate("From")} {post.from_name} · {dateTime.format(new Date(timestamp))}</span>
                                     {props.canModerate && <ModerationButton post={post} />}
                                 </div>
                             </CardContent>

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, DataTable, Pills, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -60,29 +61,29 @@ function RequestForm({ props }: { props: Props }) {
         <CardHeader><CardTitle>New manpower request</CardTitle></CardHeader>
         <CardContent>
             <form className="space-y-3" onSubmit={submit}>
-                {props.createScope === 'all' ? <Field label="Department" error={form.errors.department_id}>
+                {props.createScope === 'all' ? <Field label={translate("Department")} error={form.errors.department_id}>
                     <select className={control} required value={form.data.department_id} onChange={(e) => { const department = e.target.value; form.setData((data) => ({ ...data, department_id: department, position_id: '' })); }}>
-                        <option value="">Select department</option>
+                        <option value="">{translate("Select department")}</option>
                         {props.departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
                     </select>
-                </Field> : <Field label="Department">
+                </Field> : <Field label={translate("Department")}>
                     <Input value={props.myDepartment ?? 'Your department is not set'} disabled />
                 </Field>}
-                <Field label="Position" error={form.errors.position_id}>
+                <Field label={translate("Position")} error={form.errors.position_id}>
                     <select className={control} required disabled={!departmentId} value={form.data.position_id} onChange={(e) => form.setData('position_id', e.target.value)}>
-                        <option value="">{!departmentId ? 'Select department first' : positions.length ? 'Select position' : 'No positions available'}</option>
+                        <option value="">{!departmentId ? 'Select department first' : positions.length ? translate("Select position") : 'No positions available'}</option>
                         {positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.label}</option>)}
                     </select>
                 </Field>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Slots" error={form.errors.slots}><Input type="number" min={1} max={50} required value={form.data.slots} onChange={(e) => form.setData('slots', e.target.value)} /></Field>
-                    <Field label="Reason" error={form.errors.reason}>
+                    <Field label={translate("Reason")} error={form.errors.reason}>
                         <select className={control} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)}>
                             <option>New</option><option>Replacement</option>
                         </select>
                     </Field>
                 </div>
-                <Field label={<>Employment type{props.canManageContracts && <> · <a className="hr-link" href="/shared/employee/contract-type">Manage types</a></>}</>} error={form.errors.contract_type_id}>
+                <Field label={<>{translate("Employment type")}{props.canManageContracts && <> · <a className="hr-link" href="/shared/employee/contract-type">{translate("Manage types")}</a></>}</>} error={form.errors.contract_type_id}>
                     <select className={control} value={form.data.contract_type_id} onChange={(e) => form.setData('contract_type_id', e.target.value)}>
                         <option value="">Any</option>
                         {props.contracts.map((item) => <option key={item.contract_type_id} value={item.contract_type_id}>{item.name}</option>)}
@@ -92,9 +93,9 @@ function RequestForm({ props }: { props: Props }) {
                     <Field label="Monthly salary from" error={form.errors.salary_min}><Input type="number" min={0} step="0.01" value={form.data.salary_min} onChange={(e) => form.setData('salary_min', e.target.value)} /></Field>
                     <Field label="Monthly salary to" error={form.errors.salary_max}><Input type="number" min={0} step="0.01" value={form.data.salary_max} onChange={(e) => form.setData('salary_max', e.target.value)} /></Field>
                 </div>
-                <Field label="Needed by" error={form.errors.needed_by}><Input type="date" value={form.data.needed_by} onChange={(e) => form.setData('needed_by', e.target.value)} /></Field>
+                <Field label={translate("Needed by")} error={form.errors.needed_by}><Input type="date" value={form.data.needed_by} onChange={(e) => form.setData('needed_by', e.target.value)} /></Field>
                 <Field label="Justification" error={form.errors.justification}><textarea className="hr-input min-h-24 w-full" maxLength={2000} value={form.data.justification} onChange={(e) => form.setData('justification', e.target.value)} placeholder="Why is this headcount needed?" /></Field>
-                <Button disabled={form.processing}>Send for approval</Button>
+                <Button disabled={form.processing}>{translate("Send for approval")}</Button>
             </form>
         </CardContent>
     </Card>;
@@ -115,18 +116,18 @@ function RequisitionActions({ row, budget, props }: { row: Requisition; budget?:
             {budget && (budget.need > 0
                 ? <p className="text-xs text-muted-foreground">FIN budget: {budget.ok ? 'within salaries budget' : <><strong className="text-destructive">over</strong> · {money.format(Math.max(0, budget.lines.find((line) => !line.ok)?.available ?? 0))} available; needs {money.format(budget.need)} for about {budget.months} month(s), including 13th month.</>}</p>
                 : <p className="text-xs text-muted-foreground">No salary range, so no budget check.</p>)}
-            <Input aria-label="Review note" maxLength={500} placeholder="Note (optional)" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+            <Input aria-label={translate("Review note")} maxLength={500} placeholder={translate("Note (optional)")} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
             {budget && !budget.ok && props.canOverrideBudget && <Input aria-label="Budget override reason" maxLength={500} placeholder="Reason to approve over budget" value={form.data.budget_reason} onChange={(e) => form.setData('budget_reason', e.target.value)} />}
             <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={form.processing} onClick={() => decide('approve')}>Approve</Button>
-                <Button type="button" size="sm" variant="outline" disabled={form.processing} onClick={() => decide('reject')}>Reject</Button>
+                <Button type="button" size="sm" disabled={form.processing} onClick={() => decide('approve')}>{translate("Approve")}</Button>
+                <Button type="button" size="sm" variant="outline" disabled={form.processing} onClick={() => decide('reject')}>{translate("Reject")}</Button>
             </div>
             <InputError message={form.errors.note ?? form.errors.budget_reason} />
         </div>;
     }
     if (row.status === 'Pending' && own) {
-        return <div className="space-y-2"><p className="text-xs text-muted-foreground">Waiting for approval</p>
-            <Button type="button" size="sm" variant="outline" onClick={() => router.post(path + '/cancel', {}, { preserveScroll: true })}>Cancel</Button></div>;
+        return <div className="space-y-2"><p className="text-xs text-muted-foreground">{translate("Waiting for approval")}</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => router.post(path + '/cancel', {}, { preserveScroll: true })}>{translate("Cancel")}</Button></div>;
     }
     if (row.status === 'Approved' && props.canManagePostings) {
         return <Link className="text-sm font-medium text-primary underline underline-offset-4" href={'/hr1/recruitment/postings?requisition=' + encodeURIComponent(row.requisition_id)}>
@@ -147,20 +148,20 @@ export default function Requisitions(props: Props) {
                 <CardHeader><CardTitle>Manpower requests</CardTitle><p>Step 1 of hiring: a department asks for headcount</p></CardHeader>
                 <CardContent className="space-y-4">
                     <Pills label="Filter requisitions" current={props.status} items={[
-                        { value: '', label: 'All', href: base },
+                        { value: '', label: translate("All"), href: base },
                         ...statuses.map((item) => ({ value: item, label: item, count: props.counts[item] ?? 0, href: base + '?status=' + encodeURIComponent(item) })),
                     ]} />
                     <DataTable label="Manpower requests" rows={props.requisitions} rowKey={(row) => row.requisition_id} empty="No manpower requests here." columns={[
-                        { label: 'Position', cell: (row) => <><strong>{row.position_title ?? 'Position'}</strong><br /><span className="text-xs text-muted-foreground">{row.reason} · {row.contract_name ?? 'Any contract'}{row.needed_by ? ' · needed by ' + dateLabel(row.needed_by) : ''}</span>
+                        { label: translate("Position"), cell: (row) => <><strong>{row.position_title ?? translate("Position")}</strong><br /><span className="text-xs text-muted-foreground">{row.reason} · {row.contract_name ?? 'Any contract'}{row.needed_by ? ' · needed by ' + dateLabel(row.needed_by) : ''}</span>
                             {row.justification && <p className="mt-1 max-w-xs text-xs">{row.justification}</p>}</>, sort: (row) => row.position_title ?? '' },
-                        { label: 'Department', cell: (row) => row.department_name ?? '—' },
+                        { label: translate("Department"), cell: (row) => row.department_name ?? '—' },
                         { label: 'Slots', numeric: true, cell: (row) => row.slots },
                         { label: 'Salary range', cell: (row) => <span className="whitespace-nowrap">{row.salary_min ? money.format(Number(row.salary_min)) + ' – ' + money.format(Number(row.salary_max ?? row.salary_min)) : '—'}</span>, sort: (row) => Number(row.salary_min ?? 0) },
-                        { label: 'Requested by', cell: (row) => <>{row.requester_name?.trim() || row.requester_username || '—'}<br /><span className="text-xs text-muted-foreground">{dateLabel(row.created_at)}</span></>, sort: (row) => row.created_at },
-                        { label: 'Status', cell: (row) => <><StatusBadge status={row.status} />
+                        { label: translate("Requested by"), cell: (row) => <>{row.requester_name?.trim() || row.requester_username || '—'}<br /><span className="text-xs text-muted-foreground">{dateLabel(row.created_at)}</span></>, sort: (row) => row.created_at },
+                        { label: translate("Status"), cell: (row) => <><StatusBadge status={row.status} />
                             {row.review_note && <p className="mt-1 text-xs text-muted-foreground">{row.review_note}</p>}
                             {row.budget_override_reason && <p className="mt-1 text-xs text-muted-foreground">Over budget: {row.budget_override_reason}</p>}</>, sort: (row) => row.status },
-                        { label: 'Actions', cell: (row) => <RequisitionActions row={row} budget={props.budgetChecks[row.requisition_id]} props={props} /> },
+                        { label: translate("Actions"), cell: (row) => <RequisitionActions row={row} budget={props.budgetChecks[row.requisition_id]} props={props} /> },
                     ]} />
                 </CardContent>
             </Card>

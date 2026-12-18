@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -85,21 +86,21 @@ function BookingForm({ canManage, facilities, today, tomorrow }: Pick<Props, 'ca
                     )}
                 </select>
             </Field>
-            <Field label="Date" error={form.errors.date}>
+            <Field label={translate("Date")} error={form.errors.date}>
                 <Input type="date" required min={today} value={form.data.date} onChange={(e) => form.setData('date', e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-                <Field label="From" error={form.errors.start_time}>
+                <Field label={translate("From")} error={form.errors.start_time}>
                     <Input type="time" required value={form.data.start_time} onChange={(e) => form.setData('start_time', e.target.value)} />
                 </Field>
-                <Field label="To" error={form.errors.end_time}>
+                <Field label={translate("To")} error={form.errors.end_time}>
                     <Input type="time" required value={form.data.end_time} onChange={(e) => form.setData('end_time', e.target.value)} />
                 </Field>
             </div>
             <Field label="People (optional)" error={form.errors.attendees}>
                 <Input type="number" min="1" value={form.data.attendees} onChange={(e) => form.setData('attendees', e.target.value)} />
             </Field>
-            <Field label="Purpose" error={form.errors.purpose}>
+            <Field label={translate("Purpose")} error={form.errors.purpose}>
                 <Input required maxLength={255} value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} />
             </Field>
             <p className="text-sm text-muted-foreground">
@@ -128,8 +129,8 @@ function ReviewForm({ booking }: { booking: Booking }) {
             <Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
         </Field>
         <div className="flex gap-2">
-            <Button size="sm" value="approve" disabled={form.processing || Boolean(booking.clash)}>Approve</Button>
-            <Button size="sm" value="reject" variant="outline" disabled={form.processing}>Reject</Button>
+            <Button size="sm" value="approve" disabled={form.processing || Boolean(booking.clash)}>{translate("Approve")}</Button>
+            <Button size="sm" value="reject" variant="outline" disabled={form.processing}>{translate("Reject")}</Button>
         </div>
     </form>;
 }
@@ -154,32 +155,32 @@ function FacilityForm({ editing, from, types, canManageTypes }: Pick<Props, 'edi
 
     return <Panel title={editing ? 'Edit facility' : 'Add facility'}>
         <form className="space-y-3" onSubmit={submit}>
-            <Field label="Name" error={form.errors.name}>
+            <Field label={translate("Name")} error={form.errors.name}>
                 <Input required maxLength={128} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
             </Field>
-            <Field label={<>Type{canManageTypes && <> · <a className={linkClass} href="/adm/administrative/facility-types">Manage types</a></>}</>} error={form.errors.type}>
+            <Field label={<>{translate("Type")}{canManageTypes && <> · <a className={linkClass} href="/adm/administrative/facility-types">{translate("Manage types")}</a></>}</>} error={form.errors.type}>
                 <select required className={selectClass} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                     {choices.map((type) => <option key={type}>{type}</option>)}
                 </select>
             </Field>
-            <Field label="Location" error={form.errors.location}>
+            <Field label={translate("Location")} error={form.errors.location}>
                 <Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} />
             </Field>
             <Field label="Capacity (people)" error={form.errors.capacity}>
                 <Input type="number" min="1" value={form.data.capacity} onChange={(e) => form.setData('capacity', e.target.value)} />
             </Field>
-            <Field label="Description" error={form.errors.description}>
+            <Field label={translate("Description")} error={form.errors.description}>
                 <Input maxLength={500} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
             </Field>
-            <Field label="Status" error={form.errors.is_active}>
+            <Field label={translate("Status")} error={form.errors.is_active}>
                 <select className={selectClass} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)}>
-                    <option value="1">Active</option>
-                    <option value="0">Inactive</option>
+                    <option value="1">{translate("Active")}</option>
+                    <option value="0">{translate("Inactive")}</option>
                 </select>
             </Field>
             <div className="flex items-center gap-3">
                 <Button disabled={form.processing}>Save facility</Button>
-                {editing && <Link className={linkClass + ' text-sm'} href={base + '?from=' + from} preserveScroll>Cancel edit</Link>}
+                {editing && <Link className={linkClass + ' text-sm'} href={base + '?from=' + from} preserveScroll>{translate("Cancel edit")}</Link>}
             </div>
         </form>
     </Panel>;
@@ -189,9 +190,9 @@ export default function Facilities(props: Props) {
     const { canManage, canReserve, editing, facilities, from, days, queue, mine } = props;
 
     return <>
-        <Head title="Facilities" />
+        <Head title={translate("Facilities")} />
         <div className="space-y-5">
-            <PageTitle title="Facilities" fallback />
+            <PageTitle title={translate("Facilities")} fallback />
             <FlashMessage />
             <div className="hr-split hr-split-form">
                 <div className="space-y-5">
@@ -208,7 +209,7 @@ export default function Facilities(props: Props) {
                             <ReviewForm booking={booking} />
                         </article>)}
                     </Panel>}
-                    <Panel title="Schedule">
+                    <Panel title={translate("Schedule")}>
                         <div className="max-w-48">
                             <Field label="Week starting">
                                 <Input type="date" value={from} onChange={(e) => {
@@ -221,12 +222,12 @@ export default function Facilities(props: Props) {
                             {day.bookings.length === 0 && <p className="text-muted-foreground">No bookings.</p>}
                             {day.bookings.map((booking) => <article key={booking.reservation_id} className="mb-2 rounded-md bg-muted/50 p-3">
                                 <p><strong>{booking.facility}</strong> · {booking.span}</p>
-                                <p>{booking.purpose} · {booking.name} {booking.status === 'Pending' && <Badge variant="secondary">Pending</Badge>}</p>
+                                <p>{booking.purpose} · {booking.name} {booking.status === 'Pending' && <Badge variant="secondary">{translate("Pending")}</Badge>}</p>
                             </article>)}
                         </section>)}
                     </Panel>
                     {canReserve && <Panel title="My bookings">
-                        {mine.length === 0 && <p className="text-sm text-muted-foreground">No bookings yet.</p>}
+                        {mine.length === 0 && <p className="text-sm text-muted-foreground">{translate("No bookings yet.")}</p>}
                         {mine.map((booking) => <article key={booking.reservation_id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
                             <div>
                                 <p><strong>{booking.facility}</strong> · {booking.span}</p>
@@ -238,7 +239,7 @@ export default function Facilities(props: Props) {
                                 {booking.future && ['Pending', 'Approved'].includes(booking.status) &&
                                     <Button type="button" size="sm" variant="outline" onClick={() => {
                                         if (window.confirm('Cancel this booking?')) router.post(base + '/bookings/' + booking.reservation_id + '/cancel', {}, { preserveScroll: true });
-                                    }}>Cancel</Button>}
+                                    }}>{translate("Cancel")}</Button>}
                             </div>
                         </article>)}
                     </Panel>}
@@ -249,9 +250,9 @@ export default function Facilities(props: Props) {
                                 <p>{[facility.location, facility.capacity ? facility.capacity + ' people' : null, facility.description].filter(Boolean).join(' · ')}</p>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Badge variant="outline">{facility.is_active ? 'Active' : 'Inactive'}</Badge>
+                                <Badge variant="outline">{facility.is_active ? translate("Active") : translate("Inactive")}</Badge>
                                 <Link className={linkClass} href={base + '?from=' + from + '&edit=' + encodeURIComponent(facility.facility_id)} preserveScroll>
-                                    Edit<span className="sr-only"> {facility.name}</span>
+                                    {translate("Edit")}<span className="sr-only"> {facility.name}</span>
                                 </Link>
                             </div>
                         </article>)}

@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, RowActionLink, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -223,13 +224,13 @@ export default function OfficeLocations(props: Props) {
                         <span>Office locations</span>
                         {!editing && <Link className="ui-button ui-button-primary" href={`${page}?edit=new`} preserveScroll>+ New office location</Link>}
                     </div>
-                    <DataTable label="Records" rows={props.locations} rowKey={(location) => String(location.id)} empty="No office locations yet." columns={[
-    { label: 'Office', cell: (location) => location.office_name },
+                    <DataTable label={translate("Records")} rows={props.locations} rowKey={(location) => String(location.id)} empty="No office locations yet." columns={[
+    { label: translate("Office"), cell: (location) => location.office_name },
     { label: 'Latitude', numeric: true, cell: (location) => location.latitude },
     { label: 'Longitude', numeric: true, cell: (location) => location.longitude },
     { label: 'Radius', cell: (location) => <>{location.allowed_radius} m</> },
-    { label: 'Added', cell: (location) => location.created_at },
-    { label: 'Actions', cell: (location) => <><div className="ui-actions">
+    { label: translate("Added"), cell: (location) => location.created_at },
+    { label: translate("Actions"), cell: (location) => <><div className="ui-actions">
                                         <RowActionLink kind="edit" label={`Edit ${location.office_name}`} href={`${page}?edit=${location.id}`} preserveScroll />
                                         <form onSubmit={post} data-confirm={`Delete ${location.office_name}? Clock-in checked by location will no longer be accepted here.`}>
                                             <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={location.id} />
@@ -259,7 +260,7 @@ export default function OfficeLocations(props: Props) {
                         <div className="flex flex-wrap gap-2">
                             <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">Use my current location</button>
                             <button className="ui-button ui-button-primary">{editingExisting ? 'Update location' : 'Save location'}</button>
-                            <Link className="ui-button ui-button-secondary" href={page} preserveScroll>Cancel</Link>
+                            <Link className="ui-button ui-button-secondary" href={page} preserveScroll>{translate("Cancel")}</Link>
                         </div>
                         <p className="text-sm text-muted-foreground" role="status">{locationStatus || 'Stand in the office and use your current location, or type the coordinates. Click the map to move the point.'}</p>
                     </form>
@@ -274,15 +275,15 @@ export default function OfficeLocations(props: Props) {
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="register_kiosk" />
                         <label className="space-y-1 text-sm"><span className="block">Kiosk name</span><input className="hr-input" name="kiosk_name" required maxLength={100} placeholder="e.g. Lobby kiosk" /></label>
-                        <label className="space-y-1 text-sm"><span className="block">Office</span><select className="hr-input" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Office")}</span><select className="hr-input" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
                         <button className="ui-button ui-button-secondary">Register this browser as a kiosk</button>
                     </form>
                     <DataTable label="Kiosk devices" rows={props.kiosks} rowKey={(kiosk) => String(kiosk.device_id)} empty="No kiosks registered: clock-in works on any device." columns={[
     { label: 'Kiosk', cell: (kiosk) => <>{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? ' · This browser' : ''}</> },
-    { label: 'Office', cell: (kiosk) => kiosk.office_name || 'Any office' },
-    { label: 'Last used', cell: (kiosk) => kiosk.last_used_at || 'Never' },
-    { label: 'Status', cell: (kiosk) => kiosk.revoked_at ? 'Removed' : 'Active' },
-    { label: 'Actions', cell: (kiosk) => !kiosk.revoked_at && <form onSubmit={post} data-confirm={`Remove the kiosk ${kiosk.name}? It can no longer clock anyone in.`}>
+    { label: translate("Office"), cell: (kiosk) => kiosk.office_name || 'Any office' },
+    { label: translate("Last used"), cell: (kiosk) => kiosk.last_used_at || 'Never' },
+    { label: translate("Status"), cell: (kiosk) => kiosk.revoked_at ? 'Removed' : 'Active' },
+    { label: translate("Actions"), cell: (kiosk) => !kiosk.revoked_at && <form onSubmit={post} data-confirm={`Remove the kiosk ${kiosk.name}? It can no longer clock anyone in.`}>
                                         <input type="hidden" name="action" value="revoke_kiosk" /><input type="hidden" name="device_id" value={kiosk.device_id} />
                                         <RowAction kind="delete" label="Remove kiosk" type="submit" />
                                     </form> },

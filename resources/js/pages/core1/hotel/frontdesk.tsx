@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -215,8 +216,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                 </Link>
                 <span className={muted}>·</span>
                 <Link className={linkClass} href={`/core1/hotel/reservations?id=${encodeURIComponent(res.reservation_id)}`}>
-                    Reservation
-                </Link>
+                    {translate("Reservation")}</Link>
             </p>
 
             <div className="hr-split hr-split-form">
@@ -236,12 +236,12 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                         {res.special_requests && (
                             <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">Requests: {res.special_requests}</p>
                         )}
-                        <DataTable label="Folio" rows={view.items} rowKey={(item) => String(item.item_id)} empty="No charges yet. Room nights are posted by the night audit and at check-out." columns={[
-    { label: 'Date', cell: (item) => item.posted_date },
-    { label: 'Item', cell: (item) => <><div>{item.description}</div><div className={muted}>{item.kind}{item.requested_by ? ` · requested by ${item.requester_name ?? '—'}${item.approved_by ? ` · approved by ${item.approver_name ?? '—'}` : ' · within limit'}` : ''}</div></> },
-    { label: 'Method', cell: (item) => [item.method, item.reference_no].filter(Boolean).join(' ') },
+                        <DataTable label={translate("Folio")} rows={view.items} rowKey={(item) => String(item.item_id)} empty="No charges yet. Room nights are posted by the night audit and at check-out." columns={[
+    { label: translate("Date"), cell: (item) => item.posted_date },
+    { label: translate("Item"), cell: (item) => <><div>{item.description}</div><div className={muted}>{item.kind}{item.requested_by ? ` · requested by ${item.requester_name ?? '—'}${item.approved_by ? ` · approved by ${item.approver_name ?? '—'}` : ' · within limit'}` : ''}</div></> },
+    { label: translate("Method"), cell: (item) => [item.method, item.reference_no].filter(Boolean).join(' ') },
     { label: 'Charges', numeric: true, cell: (item) => Number(item.amount) > 0 ? money(Number(item.amount)) : '' },
-    { label: 'Payments', numeric: true, cell: (item) => Number(item.amount) < 0 ? money(-Number(item.amount)) : '' },
+    { label: translate("Payments"), numeric: true, cell: (item) => Number(item.amount) < 0 ? money(-Number(item.amount)) : '' },
 ]} footer={<tr className="border-t bg-muted/20 font-semibold"><td colSpan={3}>Balance (VAT included)</td><td colSpan={2} className="text-right tabular-nums">{money(view.balance)}</td></tr>} />
                         {view.feedbackLink && (
                             <p className={muted}>Feedback link for the guest: {view.feedbackLink}</p>
@@ -253,7 +253,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                     <CardContent className="space-y-6 pt-6">
                         {res.status === 'Confirmed' && (
                             <div className="space-y-3">
-                                <h3 className="font-semibold">Check in</h3>
+                                <h3 className="font-semibold">{translate("Check in")}</h3>
                                 {res.arrival > view.today ? (
                                     <p className={muted}>Arrives on {res.arrival}.</p>
                                 ) : (
@@ -271,10 +271,10 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                                 value={checkInForm.data.room_id}
                                                 onChange={(e) => checkInForm.setData('room_id', e.target.value)}
                                             >
-                                                <option value="">Select room…</option>
+                                                <option value="">{translate("Select room…")}</option>
                                                 {view.cleanRooms.map((room) => (
                                                     <option key={room.room_id} value={room.room_id}>
-                                                        Room {room.room_no} · {room.housekeeping_status}
+                                                        {translate("Room")} {room.room_no} · {room.housekeeping_status}
                                                     </option>
                                                 ))}
                                             </select>
@@ -311,7 +311,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                                     onChange={(e) => checkInForm.setData('nationality', e.target.value)}
                                                 />
                                             </Field>
-                                            <Field label="Address" error={checkInForm.errors.address}>
+                                            <Field label={translate("Address")} error={checkInForm.errors.address}>
                                                 <Input
                                                     maxLength={255}
                                                     value={checkInForm.data.address}
@@ -325,8 +325,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                             </p>
                                         )}
                                         <Button type="submit" disabled={checkInForm.processing}>
-                                            Check in
-                                        </Button>
+                                            {translate("Check in")}</Button>
                                     </form>
                                 )}
                             </div>
@@ -336,7 +335,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                             <div className="space-y-3">
                                 <h3 className="font-semibold">Post a charge</h3>
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Kind" error={chargeForm.errors.kind}>
+                                    <Field label={translate("Kind")} error={chargeForm.errors.kind}>
                                         <select
                                             className={selectClass}
                                             value={chargeForm.data.kind}
@@ -402,9 +401,9 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                         });
                                     }}
                                 >
-                                    <h3 className="font-semibold">Payment</h3>
+                                    <h3 className="font-semibold">{translate("Payment")}</h3>
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <Field label="Amount" error={paymentForm.errors.amount}>
+                                        <Field label={translate("Amount")} error={paymentForm.errors.amount}>
                                             <Input
                                                 type="number"
                                                 min="0.01"
@@ -413,7 +412,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                                 onChange={(e) => paymentForm.setData('amount', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Method" error={paymentForm.errors.method}>
+                                        <Field label={translate("Method")} error={paymentForm.errors.method}>
                                             <select
                                                 className={selectClass}
                                                 value={paymentForm.data.method}
@@ -427,7 +426,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                             </select>
                                         </Field>
                                     </div>
-                                    <Field label="Reference" error={paymentForm.errors.reference}>
+                                    <Field label={translate("Reference")} error={paymentForm.errors.reference}>
                                         <Input
                                             maxLength={64}
                                             value={paymentForm.data.reference}
@@ -469,7 +468,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                                 value={cityLedgerForm.data.customer_id}
                                                 onChange={(e) => cityLedgerForm.setData('customer_id', e.target.value)}
                                             >
-                                                <option value="">Select…</option>
+                                                <option value="">{translate("Select…")}</option>
                                                 {view.customers.map((c) => (
                                                     <option key={c.customer_id} value={c.customer_id}>
                                                         {c.name}
@@ -526,8 +525,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                         }
                                     }}
                                 >
-                                    Check out
-                                </Button>
+                                    {translate("Check out")}</Button>
                                 <p className="flex flex-wrap gap-2 text-sm">
                                     <Link
                                         className={linkClass}
@@ -573,9 +571,8 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                         </Field>
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={() => setOverrideTarget(null)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit">Approve</Button>
+                                {translate("Cancel")}</Button>
+                            <Button type="submit">{translate("Approve")}</Button>
                         </div>
                     </form>
                 </DialogContent>
@@ -607,7 +604,7 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                             <Input
                                 type="date"
                                 className="w-auto"
-                                aria-label="Day"
+                                aria-label={translate("Day")}
                                 value={(data as ReportTabData).day}
                                 onChange={(e) => router.get(base, { tab: 'reports', day: e.target.value })}
                             />
@@ -627,13 +624,13 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                                 <p className={muted}>No discounts or refunds for this date.</p>
                             )}
                             <DataTable label="Discounts and refunds" rows={(data as ReportTabData).actions} rowKey={(event) => JSON.stringify(event)} empty="No discounts or refunds for this date." columns={[
-    { label: 'Time', cell: (event) => event.event_at },
-    { label: 'Action', cell: (event) => event.action },
-    { label: 'Reservation', cell: (event) => event.reference },
-    { label: 'Reason', cell: (event) => event.reason },
-    { label: 'Requested by', cell: (event) => event.requested_by ?? '—' },
-    { label: 'Approved by', cell: (event) => event.approved_by ?? 'Within limit' },
-    { label: 'Amount', numeric: true, cell: (event) => money(event.amount) },
+    { label: translate("Time"), cell: (event) => event.event_at },
+    { label: translate("Action"), cell: (event) => event.action },
+    { label: translate("Reservation"), cell: (event) => event.reference },
+    { label: translate("Reason"), cell: (event) => event.reason },
+    { label: translate("Requested by"), cell: (event) => event.requested_by ?? '—' },
+    { label: translate("Approved by"), cell: (event) => event.approved_by ?? 'Within limit' },
+    { label: translate("Amount"), numeric: true, cell: (event) => money(event.amount) },
 ]} />
                         </CardContent>
                     </Card>
@@ -668,10 +665,10 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                                 </Button>
                             </form>
                             <DataTable label="In house tonight" rows={(data as AuditTabData).inhouse} rowKey={(r) => String(r.reservation_id)} empty="Nobody in house." columns={[
-    { label: 'Room', cell: (r) => r.room_no },
+    { label: translate("Room"), cell: (r) => r.room_no },
     { label: 'Guest stay', cell: (r) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>{r.res_no}</Link> · until {r.departure}</> },
-    { label: 'Rate', numeric: true, cell: (r) => money(r.rate) },
-    { label: 'Tonight', cell: (r) => <Badge variant={r.charged ? 'default' : 'outline'}>{r.charged ? 'Posted' : 'Pending'}</Badge> },
+    { label: translate("Rate"), numeric: true, cell: (r) => money(r.rate) },
+    { label: 'Tonight', cell: (r) => <Badge variant={r.charged ? 'default' : 'outline'}>{r.charged ? 'Posted' : translate("Pending")}</Badge> },
 ]} />
                             {(data as AuditTabData).noShows.length > 0 && (
                                 <div className="space-y-2 pt-2">
@@ -682,7 +679,7 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                                                 {n.res_no} · {n.guest_name}
                                             </strong>
                                             <span>
-                                                Expected {n.arrival} ·{' '}
+                                                {translate("Expected")} {n.arrival} ·{' '}
                                                 <Link className={linkClass} href={`/core1/hotel/reservations?id=${encodeURIComponent(n.reservation_id)}`}>
                                                     mark no-show or cancel
                                                 </Link>
@@ -699,12 +696,12 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label="Reservations" rows={(data as ListTabData).reservations} rowKey={(r) => String(r.reservation_id)} empty="Nobody here right now." columns={[
-    { label: 'Guest', cell: (r) => <><strong>{r.guest_name}</strong> {Boolean(r.vip) && <Badge variant="secondary">VIP</Badge>}<div className={muted}>{r.res_no}</div></> },
-    { label: 'Stay', cell: (r) => <>{r.arrival} → {r.departure} {tab === 'arrivals' && r.arrival < today && <Badge variant="destructive">Overdue</Badge>}</> },
-    { label: 'Room', cell: (r) => <>{r.code}{r.room_no ? <>{' · '}{r.room_no} {tab === 'arrivals' && r.housekeeping_status && <Badge variant="outline">{r.housekeeping_status}</Badge>}</> : <span className={muted}> · not assigned</span>}</> },
-    { label: 'Balance', numeric: true, cell: (r) => money(r.balance ?? 0) },
-    { label: 'Actions', cell: (r) => <Button asChild size="sm" variant="outline"><Link href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>{tab === 'arrivals' ? 'Check in' : tab === 'departures' ? 'Check out' : 'Folio'}</Link></Button> },
+                            <DataTable label={translate("Reservations")} rows={(data as ListTabData).reservations} rowKey={(r) => String(r.reservation_id)} empty="Nobody here right now." columns={[
+    { label: translate("Guest"), cell: (r) => <><strong>{r.guest_name}</strong> {Boolean(r.vip) && <Badge variant="secondary">{translate("VIP")}</Badge>}<div className={muted}>{r.res_no}</div></> },
+    { label: translate("Stay"), cell: (r) => <>{r.arrival} → {r.departure} {tab === 'arrivals' && r.arrival < today && <Badge variant="destructive">{translate("Overdue")}</Badge>}</> },
+    { label: translate("Room"), cell: (r) => <>{r.code}{r.room_no ? <>{' · '}{r.room_no} {tab === 'arrivals' && r.housekeeping_status && <Badge variant="outline">{r.housekeeping_status}</Badge>}</> : <span className={muted}> · not assigned</span>}</> },
+    { label: translate("Balance"), numeric: true, cell: (r) => money(r.balance ?? 0) },
+    { label: translate("Actions"), cell: (r) => <Button asChild size="sm" variant="outline"><Link href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>{tab === 'arrivals' ? translate("Check in") : tab === 'departures' ? translate("Check out") : translate("Folio")}</Link></Button> },
 ]} />
                         </CardContent>
                     </Card>

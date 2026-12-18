@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -42,10 +43,10 @@ export default function AttendanceRules({
 
     return (
         <>
-            <Head title="Attendance rules" />
+            <Head title={translate("Attendance rules")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Attendance rules" fallback />
+                    <PageTitle title={translate("Attendance rules")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         These settings use the existing payroll keys and apply
                         to attendance, leave, schedules, and payroll. Closed
@@ -148,7 +149,7 @@ export default function AttendanceRules({
                             type="submit"
                             disabled={form.processing}
                         >
-                            {form.processing ? 'Saving…' : 'Save rules'}
+                            {form.processing ? translate("Saving…") : 'Save rules'}
                         </button>
                         {form.hasErrors && (
                             <span className="text-sm text-destructive">

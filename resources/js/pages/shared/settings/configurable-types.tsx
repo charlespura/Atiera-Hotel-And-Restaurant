@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -92,7 +93,7 @@ function TypeDialog({
                     </p>
                 )}
                 <form className="space-y-3" onSubmit={submit}>
-                    <Field label="Type name">
+                    <Field label={translate("Type name")}>
                         <Input
                             required
                             maxLength={spec.maxLength}
@@ -104,7 +105,7 @@ function TypeDialog({
                         />
                     </Field>
                     {spec.description && (
-                        <Field label="Description">
+                        <Field label={translate("Description")}>
                             <textarea
                                 className="hr-input min-h-16 w-full"
                                 maxLength={255}
@@ -173,8 +174,7 @@ function TypeDialog({
                     )}
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" onClick={close}>
-                            Cancel
-                        </Button>
+                            {translate("Cancel")}</Button>
                         <Button type="submit" disabled={form.processing}>
                             Save type
                         </Button>
@@ -208,7 +208,7 @@ export default function ConfigurableTypes(props: Props) {
     }
     const columns = [
         {
-            label: 'Type name',
+            label: translate("Type name"),
             cell: (t: Type) => (
                 <>
                     <strong>{t.name}</strong>
@@ -223,7 +223,7 @@ export default function ConfigurableTypes(props: Props) {
         ...(spec.description
             ? [
                   {
-                      label: 'Description',
+                      label: translate("Description"),
                       cell: (t: Type) => t.description || '—',
                   },
               ]
@@ -240,7 +240,7 @@ export default function ConfigurableTypes(props: Props) {
               ]
             : []),
         {
-            label: 'Status',
+            label: translate("Status"),
             sort: (t: Type) => (t.is_active ? 'Active' : 'Inactive'),
             cell: (t: Type) => (
                 <StatusBadge status={t.is_active ? 'Active' : 'Inactive'} />
@@ -249,7 +249,7 @@ export default function ConfigurableTypes(props: Props) {
         { label: 'Usage', numeric: true, cell: (t: Type) => t.used },
         { label: 'Sort order', numeric: true, cell: (t: Type) => t.sort_order },
         {
-            label: 'Actions',
+            label: translate("Actions"),
             cell: (t: Type) => (
                 <div className="flex gap-1.5">
                     <button
@@ -267,7 +267,7 @@ export default function ConfigurableTypes(props: Props) {
                             type="button"
                             className={`${iconButton} ui-action-delete`}
                             aria-label={`${t.used > 0 ? 'Deactivate' : 'Delete'} ${t.name}`}
-                            title={t.used > 0 ? 'Deactivate' : 'Delete'}
+                            title={t.used > 0 ? 'Deactivate' : translate("Delete")}
                             onClick={() => remove(t)}
                         >
                             <Trash2 className="size-4" />
@@ -280,7 +280,7 @@ export default function ConfigurableTypes(props: Props) {
     return (
         <>
             <Head title={spec.label} />
-            <PageTitle title="Configurable Types" fallback />
+            <PageTitle title={translate("Configurable Types")} fallback />
             <Panel
                 title={spec.label}
                 actions={
@@ -294,13 +294,13 @@ export default function ConfigurableTypes(props: Props) {
                     filters={
                         <select
                             className="hr-input"
-                            aria-label="Filter by status"
+                            aria-label={translate("Filter by status")}
                             value={status}
                             onChange={(e) => setStatus(e.target.value)}
                         >
-                            <option value="">All statuses</option>
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
+                            <option value="">{translate("All statuses")}</option>
+                            <option value="active">{translate("Active")}</option>
+                            <option value="inactive">{translate("Inactive")}</option>
                         </select>
                     }
                     label={spec.label}

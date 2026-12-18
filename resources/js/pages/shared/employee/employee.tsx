@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -76,15 +77,14 @@ export default function Employees(props: Props) {
         );
     return (
         <>
-            <Head title="Employees" />
+            <Head title={translate("Employees")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <PageTitle title="Employees" fallback />
+                    <PageTitle title={translate("Employees")} fallback />
                     {props.canDelete && (
                         <Button asChild>
                             <a href="/shared/employee/addemployee">
-                                Add employee
-                            </a>
+                                {translate("Add employee")}</a>
                         </Button>
                     )}
                 </header>
@@ -101,7 +101,7 @@ export default function Employees(props: Props) {
                         onSubmit={search}
                         className="grid items-end gap-3 sm:grid-cols-4"
                     >
-                        <Field label="Name">
+                        <Field label={translate("Name")}>
                             <Input
                                 value={filters.search_name}
                                 onChange={(e) =>
@@ -113,9 +113,9 @@ export default function Employees(props: Props) {
                             />
                         </Field>
                         {props.scope === "all" && (
-                            <Field label="Department">
+                            <Field label={translate("Department")}>
                                 <Select
-                                    blank="All departments"
+                                    blank={translate("All departments")}
                                     options={props.departments.map((d) => ({
                                         value: d.department_id,
                                         label: d.name,
@@ -143,9 +143,9 @@ export default function Employees(props: Props) {
                                 />
                             </Field>
                         )}
-                        <Field label="Position">
+                        <Field label={translate("Position")}>
                             <Select
-                                blank={positions.length ? "All positions" : "No positions available"}
+                                blank={positions.length ? translate("All positions") : "No positions available"}
                                 options={positions.map((p) => ({
                                     value: p.position_id,
                                     label: p.title,
@@ -160,8 +160,7 @@ export default function Employees(props: Props) {
                             />
                         </Field>
                         <Button type="submit" variant="secondary">
-                            Search
-                        </Button>
+                            {translate("Search")}</Button>
                     </form>
                 </Panel>
                 {props.canDelete && (
@@ -175,15 +174,15 @@ export default function Employees(props: Props) {
                     </Button>
                 )}
                 <DataTable
-                    label="Employees"
+                    label={translate("Employees")}
                     rows={props.employees}
                     rowKey={(r) => r.employee_id}
-                    empty="No employees found."
+                    empty={translate("No employees found.")}
                     columns={[
                         ...(props.canDelete
                             ? [
                                   {
-                                      label: "Select",
+                                      label: translate("Select"),
                                       cell: (r: Row) => (
                                           <input
                                               type="checkbox"
@@ -199,23 +198,22 @@ export default function Employees(props: Props) {
                                   },
                               ]
                             : []),
-                        { label: "Code", cell: (r: Row) => r.employee_code },
+                        { label: translate("Code"), cell: (r: Row) => r.employee_code },
                         {
-                            label: "Name",
+                            label: translate("Name"),
                             cell: (r: Row) => `${r.first_name} ${r.last_name}`,
                         },
-                        { label: "Department", cell: (r: Row) => r.department },
-                        { label: "Position", cell: (r: Row) => r.position },
+                        { label: translate("Department"), cell: (r: Row) => r.department },
+                        { label: translate("Position"), cell: (r: Row) => r.position },
                         {
-                            label: "Action",
+                            label: translate("Action"),
                             cell: (r: Row) => (
                                 <div className="flex gap-2">
                                     <a
                                         className={linkClass}
                                         href={`/shared/employee/view-personal-details?id=${encodeURIComponent(r.employee_id)}`}
                                     >
-                                        Open
-                                    </a>
+                                        {translate("Open")}</a>
                                     {props.canDelete && (
                                         <RowAction kind="delete"
                                             onClick={() =>
@@ -242,7 +240,7 @@ export default function Employees(props: Props) {
                                 )
                             }
                         />
-                        Select all {props.employees.length}
+                        {translate("Select all")} {props.employees.length}
                     </label>
                 )}
             </div>

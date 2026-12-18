@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, FlashMessage } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -24,7 +25,7 @@ function DeleteItem({ id, action, title, courseId }: { id: string; action: 'dele
 export default function CoursePage(props: Props) {
     const quiz = useForm<{ action: string; answer: Record<string, string> }>({ action: 'submit_quiz', answer: {} });
     return <><Head title={props.course.title} /><div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-3"><div><Link className="text-sm underline" href="/hr2/learning/courses">← Courses</Link><h2 className="hr-card-title" style={{ margin: 0 }}>{props.course.title}</h2></div><Link className="text-sm underline" href="/hr2/learning/my-learning">My learning</Link></header>
+        <header className="flex flex-wrap items-end justify-between gap-3"><div><Link className="text-sm underline" href="/hr2/learning/courses">← Courses</Link><h2 className="hr-card-title" style={{ margin: 0 }}>{props.course.title}</h2></div><Link className="text-sm underline" href="/hr2/learning/my-learning">{translate("My learning")}</Link></header>
         <FlashMessage />
         <div className={'grid items-start gap-6 ' + (props.canManage ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : '')}>
             <div className="space-y-4">
@@ -57,9 +58,9 @@ function EnrollFromCourse({ courseId }: { courseId: string }) {
 function AddLesson({ courseId, lessonCount }: { courseId: string; lessonCount: number }) {
     const form = useForm({ action: 'add_lesson', title: '', content: '', sort_order: String(lessonCount + 1) });
     return <Card><CardHeader><CardTitle>Add a lesson</CardTitle></CardHeader><CardContent><form className="space-y-3" onSubmit={(event) => { event.preventDefault(); form.post(base + encodeURIComponent(courseId), { preserveScroll: true, onSuccess: () => form.reset('title', 'content') }); }}>
-        <label className="block space-y-1 text-sm"><span>Title</span><Input required maxLength={200} value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} /></label>
+        <label className="block space-y-1 text-sm"><span>{translate("Title")}</span><Input required maxLength={200} value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span>Content</span><textarea required className={control} rows={6} value={form.data.content} onChange={(event) => form.setData('content', event.target.value)} /></label>
-        <label className="block space-y-1 text-sm"><span>Order</span><Input type="number" value={form.data.sort_order} onChange={(event) => form.setData('sort_order', event.target.value)} /></label>
+        <label className="block space-y-1 text-sm"><span>{translate("Order")}</span><Input type="number" value={form.data.sort_order} onChange={(event) => form.setData('sort_order', event.target.value)} /></label>
         <Button disabled={form.processing}>Add lesson</Button>
     </form></CardContent></Card>;
 }
@@ -67,7 +68,7 @@ function AddLesson({ courseId, lessonCount }: { courseId: string; lessonCount: n
 function AddQuestion({ courseId, questionCount }: { courseId: string; questionCount: number }) {
     const form = useForm({ action: 'add_question', question: '', choices: '', correct: '1', sort_order: String(questionCount + 1) });
     return <Card><CardHeader><CardTitle>Add a quiz question</CardTitle></CardHeader><CardContent><form className="space-y-3" onSubmit={(event) => { event.preventDefault(); form.post(base + encodeURIComponent(courseId), { preserveScroll: true, onSuccess: () => form.reset('question', 'choices') }); }}>
-        <label className="block space-y-1 text-sm"><span>Question</span><Input required maxLength={500} value={form.data.question} onChange={(event) => form.setData('question', event.target.value)} /></label>
+        <label className="block space-y-1 text-sm"><span>{translate("Question")}</span><Input required maxLength={500} value={form.data.question} onChange={(event) => form.setData('question', event.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span>Choices (one per line)</span><textarea required className={control} rows={4} value={form.data.choices} onChange={(event) => form.setData('choices', event.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span>Correct choice number</span><Input required type="number" min={1} max={10} value={form.data.correct} onChange={(event) => form.setData('correct', event.target.value)} /></label>
         <Button disabled={form.processing}>Add question</Button>

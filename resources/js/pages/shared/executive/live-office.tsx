@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head } from '@inertiajs/react';
 import { memo, useEffect } from 'react';
 import { mountOffice } from '@/lib/live-office';
@@ -11,7 +12,7 @@ const Floor = memo(function Floor() {
     return (
         <>
             <header className="lo-top">
-                <h1>Live Office</h1>
+                <h1>{translate("Live Office")}</h1>
                 <a className="hr-link" href="/shared/executive/dashboard">
                     ← GM dashboard
                 </a>
@@ -136,7 +137,7 @@ const Floor = memo(function Floor() {
                                     className="ui-button ui-button-secondary lo-btn"
                                     data-lo-full
                                     aria-pressed="false"
-                                    title="Full screen"
+                                    title={translate("Full screen")}
                                 >
                                     <span className="lo-full-enter">
                                         <svg
@@ -176,8 +177,7 @@ const Floor = memo(function Floor() {
                                         className="lo-btn-text"
                                         data-lo-full-label
                                     >
-                                        Full screen
-                                    </span>
+                                        {translate("Full screen")}</span>
                                 </button>
                             </div>
                         </div>
@@ -270,7 +270,7 @@ const Floor = memo(function Floor() {
                                         type="button"
                                         className="ui-icon-button lo-icon-btn"
                                         data-card-close
-                                        aria-label="Close"
+                                        aria-label={translate("Close")}
                                         title="Close (Esc)"
                                     >
                                         <svg
@@ -369,8 +369,7 @@ const Floor = memo(function Floor() {
                                 className="lo-zonebar-label"
                                 aria-hidden="true"
                             >
-                                Departments
-                            </span>
+                                {translate("Departments")}</span>
                             <div
                                 className="lo-zones"
                                 data-lo-zones
@@ -379,10 +378,10 @@ const Floor = memo(function Floor() {
                             ></div>
                         </div>
                     </section>
-                    <aside className="lo-panel" aria-label="Activity">
+                    <aside className="lo-panel" aria-label={translate("Activity")}>
                         <div className="lo-panel-head">
                             <div className="lo-panel-title">
-                                <h3>Activity</h3>
+                                <h3>{translate("Activity")}</h3>
                                 <span
                                     className="lo-conn is-wait"
                                     data-lo-conn
@@ -448,14 +447,14 @@ const Floor = memo(function Floor() {
                             <div
                                 className="lo-seg is-full"
                                 role="group"
-                                aria-label="Show"
+                                aria-label={translate("Show")}
                             >
                                 <button
                                     type="button"
                                     data-lo-filter="all"
                                     aria-pressed="true"
                                 >
-                                    All{' '}
+                                    {translate("All")}{' '}
                                     <span
                                         className="lo-seg-count"
                                         data-lo-filter-count="all"

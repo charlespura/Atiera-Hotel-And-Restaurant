@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
 import { CalendarDays, FileText, MapPin, RefreshCw, Timer, User, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -40,7 +41,7 @@ function quickIcon(label: string): LucideIcon {
 export default function Home(props: Props) {
     const first = props.employee?.first_name || props.me.name;
     const nextShift = props.shifts[0];
-    return <><Head title="Self-Service" /><div className="space-y-6">
+    return <><Head title={translate("Self-Service")} /><div className="space-y-6">
         <Card><CardHeader><CardTitle>Hello, {first}</CardTitle><p>{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></CardHeader><CardContent>
             <nav className="flex flex-wrap gap-2" aria-label="Quick actions">{props.quick.map(([path, label]) => { const Icon = quickIcon(label); return <a key={path} className="ui-button ui-button-secondary" href={path}><Icon aria-hidden="true" />{label}</a>; })}</nav>
         </CardContent></Card>
@@ -50,7 +51,7 @@ export default function Home(props: Props) {
             <Stat label="Latest net pay" value={props.payslip ? `₱${Number(props.payslip.net_pay).toLocaleString()}` : '—'} note={props.payslip ? <>{props.payslip.name} · <a className="underline" href={'/hr2/ess/payslips.php?id=' + encodeURIComponent(props.payslip.payslip_id)}>View payslip</a></> : 'No released payslip yet'} />
             <Stat label="Next shift" value={nextShift ? day(nextShift.work_date, { weekday: 'short', month: 'short', day: 'numeric' }) : '—'} note={nextShift ? `${nextShift.name} · ${nextShift.start_time.slice(0, 5)}–${nextShift.end_time.slice(0, 5)}` : 'No shift in the next 7 days'} />
             <Stat label="Open onboarding tasks" value={props.tasks.length} note={props.probation ? `Probation review month ${props.probation.review_month} due ${day(props.probation.due_date)}` : 'No probation review pending'} />
-            <Stat label="Recognitions received" value={props.kudos} note={<a className="underline" href="/hr1/recognition/wall.php">Recognition wall</a>} />
+            <Stat label="Recognitions received" value={props.kudos} note={<a className="underline" href="/hr1/recognition/wall.php">{translate("Recognition wall")}</a>} />
         </section>
         <section className="grid items-start gap-4 xl:grid-cols-3">
             <Card><CardHeader><CardTitle>Leave balances <span className="text-sm font-normal text-muted-foreground">HR3</span></CardTitle></CardHeader><CardContent className="space-y-4">
@@ -68,7 +69,7 @@ export default function Home(props: Props) {
                 {!props.tasks.length && !props.courses.length && !props.sessions.length && <p className="text-sm text-muted-foreground">You are all caught up.</p>}
             </CardContent></Card>
         </section>
-        {props.benefits.length > 0 && <Card><CardHeader><CardTitle>My benefits <span className="text-sm font-normal text-muted-foreground">HR4</span></CardTitle></CardHeader><CardContent className="flex flex-wrap gap-3">{props.benefits.map((benefit) => <span key={benefit.name} className="rounded border px-3 py-2 text-sm">{benefit.name} · {benefit.status}</span>)}</CardContent></Card>}
+        {props.benefits.length > 0 && <Card><CardHeader><CardTitle>{translate("My benefits")} <span className="text-sm font-normal text-muted-foreground">HR4</span></CardTitle></CardHeader><CardContent className="flex flex-wrap gap-3">{props.benefits.map((benefit) => <span key={benefit.name} className="rounded border px-3 py-2 text-sm">{benefit.name} · {benefit.status}</span>)}</CardContent></Card>}
     </div></>;
 }
 Home.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

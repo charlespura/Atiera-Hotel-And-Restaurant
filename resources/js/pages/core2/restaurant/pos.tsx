@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { RowAction, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -218,10 +219,10 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                 <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
-                                            <th>Dish</th>
-                                            <th className="text-right">Qty</th>
-                                            <th className="text-right">Amount</th>
-                                            <th>Kitchen</th>
+                                            <th>{translate("Dish")}</th>
+                                            <th className="text-right">{translate("Qty")}</th>
+                                            <th className="text-right">{translate("Amount")}</th>
+                                            <th>{translate("Kitchen")}</th>
                                             <th></th>
                                         </tr>
                                     </thead>
@@ -251,7 +252,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                                 </td>
                                                 <td className="text-right">
                                                     {isOpen && canUse && !line.sent_at && (
-                                                        <RowAction kind="delete" label="Remove" onClick={() => router.delete(`${base}/${order.order_id}/lines/${line.line_id}`)} />
+                                                        <RowAction kind="delete" label={translate("Remove")} onClick={() => router.delete(`${base}/${order.order_id}/lines/${line.line_id}`)} />
                                                     )}
                                                     {isOpen && canUse && line.sent_at && line.kitchen_status !== 'Void' && (
                                                         <Button
@@ -278,7 +279,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                     </tbody>
                                     <tfoot className="border-t bg-muted/20 text-sm">
                                         <tr>
-                                            <td colSpan={2}>Subtotal</td>
+                                            <td colSpan={2}>{translate("Subtotal")}</td>
                                             <td className="text-right tabular-nums">{money(order.subtotal)}</td>
                                             <td colSpan={2}></td>
                                         </tr>
@@ -291,7 +292,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                         )}
                                         {Number(order.service_charge) > 0 && (
                                             <tr>
-                                                <td colSpan={2}>Service charge</td>
+                                                <td colSpan={2}>{translate("Service charge")}</td>
                                                 <td className="text-right tabular-nums">{money(order.service_charge)}</td>
                                                 <td colSpan={2}></td>
                                             </tr>
@@ -334,7 +335,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                         });
                                     }}
                                 >
-                                    <Field label="Dish">
+                                    <Field label={translate("Dish")}>
                                         <select
                                             className={selectClass}
                                             value={addForm.data.menu_item_id}
@@ -347,7 +348,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                             ))}
                                         </select>
                                     </Field>
-                                    <Field label="Qty">
+                                    <Field label={translate("Qty")}>
                                         <Input
                                             type="number"
                                             min={1}
@@ -378,9 +379,9 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                     <Card className="h-fit">
                         <CardContent className="space-y-6 pt-6">
                             <form className="space-y-3" onSubmit={submitDiscount}>
-                                <h3 className="font-semibold">Discount</h3>
+                                <h3 className="font-semibold">{translate("Discount")}</h3>
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Type">
+                                    <Field label={translate("Type")}>
                                         <select
                                             className={selectClass}
                                             value={discountForm.data.kind}
@@ -390,7 +391,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                             <option value="amount">Amount (₱)</option>
                                         </select>
                                     </Field>
-                                    <Field label="Value" error={discountForm.errors.value}>
+                                    <Field label={translate("Value")} error={discountForm.errors.value}>
                                         <Input
                                             type="number"
                                             min="0.01"
@@ -401,7 +402,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                         />
                                     </Field>
                                 </div>
-                                <Field label="Reason" error={discountForm.errors.reason}>
+                                <Field label={translate("Reason")} error={discountForm.errors.reason}>
                                     <Input
                                         required
                                         maxLength={255}
@@ -423,7 +424,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                             >
                                 <h3 className="font-semibold">Pay bill</h3>
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="Method">
+                                    <Field label={translate("Method")}>
                                         <select
                                             className={selectClass}
                                             value={payForm.data.method}
@@ -488,7 +489,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                         <option value="">Select in-house guest…</option>
                                         {inhouseGuests.map((g) => (
                                             <option key={g.reservation_id} value={g.reservation_id}>
-                                                Room {g.room_no ?? '?'} · {g.guest_name}
+                                                {translate("Room")} {g.room_no ?? '?'} · {g.guest_name}
                                             </option>
                                         ))}
                                     </select>
@@ -542,9 +543,8 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                         </Field>
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={() => setOverrideState(null)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit">Approve</Button>
+                                {translate("Cancel")}</Button>
+                            <Button type="submit">{translate("Approve")}</Button>
                         </div>
                     </form>
                 </DialogContent>
@@ -573,7 +573,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <select
-                        aria-label="Outlet"
+                        aria-label={translate("Outlet")}
                         className="hr-input h-9"
                         value={outletId}
                         onChange={(e) => router.get(base, { outlet: e.target.value, tab })}
@@ -602,13 +602,13 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                             </CardHeader>
                             <CardContent>
                                 <DataTable label="Closed bills" rows={salesData.sales} rowKey={(s) => String(s.order_id)} empty="No closed sales on this day." columns={[
-    { label: 'Order', cell: (s) => <><Link className={linkClass} href={`${base}?outlet=${encodeURIComponent(outletId)}&order=${encodeURIComponent(s.order_id)}`}>
+    { label: translate("Order"), cell: (s) => <><Link className={linkClass} href={`${base}?outlet=${encodeURIComponent(outletId)}&order=${encodeURIComponent(s.order_id)}`}>
                                                             {s.order_no}
                                                         </Link></> },
-    { label: 'Type', cell: (s) => s.order_type },
-    { label: 'Guest', cell: (s) => s.guest_name ?? '—' },
-    { label: 'Payment', cell: (s) => s.payment_method ?? s.status },
-    { label: 'Total', numeric: true, cell: (s) => money(s.total) },
+    { label: translate("Type"), cell: (s) => s.order_type },
+    { label: translate("Guest"), cell: (s) => s.guest_name ?? '—' },
+    { label: translate("Payment"), cell: (s) => s.payment_method ?? s.status },
+    { label: translate("Total"), numeric: true, cell: (s) => money(s.total) },
 ]} />
                             </CardContent>
                         </Card>
@@ -619,13 +619,13 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                             </CardHeader>
                             <CardContent>
                                 <DataTable label="Voids and discounts" rows={salesData.actions} rowKey={(a) => JSON.stringify(a)} empty="No voids or discounts on this day." columns={[
-    { label: 'Time', cell: (a) => a.event_at },
-    { label: 'Action', cell: (a) => a.action },
-    { label: 'Order', cell: (a) => a.reference },
-    { label: 'Item', cell: (a) => a.item },
-    { label: 'Reason', cell: (a) => a.reason ?? '—' },
-    { label: 'Approved by', cell: (a) => a.approved_by ?? 'Within limit' },
-    { label: 'Amount', numeric: true, cell: (a) => money(a.amount) },
+    { label: translate("Time"), cell: (a) => a.event_at },
+    { label: translate("Action"), cell: (a) => a.action },
+    { label: translate("Order"), cell: (a) => a.reference },
+    { label: translate("Item"), cell: (a) => a.item },
+    { label: translate("Reason"), cell: (a) => a.reason ?? '—' },
+    { label: translate("Approved by"), cell: (a) => a.approved_by ?? 'Within limit' },
+    { label: translate("Amount"), numeric: true, cell: (a) => money(a.amount) },
 ]} />
                             </CardContent>
                         </Card>
@@ -639,16 +639,16 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                 </CardHeader>
                                 <CardContent>
                                     <DataTable label="Open orders" rows={floorData.openOrders} rowKey={(o) => String(o.order_id)} empty="No open orders in this outlet." columns={[
-    { label: 'Order', cell: (o) => <><Link
+    { label: translate("Order"), cell: (o) => <><Link
                                                                 className={linkClass}
                                                                 href={`${base}?outlet=${encodeURIComponent(outletId)}&order=${encodeURIComponent(o.order_id)}`}
                                                             >
                                                                 <strong>{o.order_no}</strong>
                                                             </Link>
                                                             <div className={muted}>{o.order_type}</div></> },
-    { label: 'Where', cell: (o) => o.table_name ? `Table ${o.table_name}` : o.room_no ? `Room ${o.room_no}` : 'Counter' },
-    { label: 'Guest', cell: (o) => o.guest_name ?? '—' },
-    { label: 'Total', numeric: true, cell: (o) => money(o.total) },
+    { label: translate("Where"), cell: (o) => o.table_name ? `Table ${o.table_name}` : o.room_no ? `Room ${o.room_no}` : 'Counter' },
+    { label: translate("Guest"), cell: (o) => o.guest_name ?? '—' },
+    { label: translate("Total"), numeric: true, cell: (o) => money(o.total) },
 ]} />
                                 </CardContent>
                             </Card>
@@ -680,7 +680,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                                 </select>
                                             </Field>
                                             {openForm.data.order_type === 'Dine-in' && (
-                                                <Field label="Table" error={openForm.errors.table_id}>
+                                                <Field label={translate("Table")} error={openForm.errors.table_id}>
                                                     <select
                                                         className={selectClass}
                                                         required
@@ -707,7 +707,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                                         <option value="">Select in-house guest…</option>
                                                         {floorData.inhouseGuests.map((g) => (
                                                             <option key={g.reservation_id} value={g.reservation_id}>
-                                                                Room {g.room_no ?? '?'} · {g.guest_name}
+                                                                {translate("Room")} {g.room_no ?? '?'} · {g.guest_name}
                                                             </option>
                                                         ))}
                                                     </select>

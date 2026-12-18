@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -66,12 +67,11 @@ function TypeForm({
             }
             actions={
                 <Link className={linkClass} href={base}>
-                    Close
-                </Link>
+                    {translate("Close")}</Link>
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Type name">
+                <Field label={translate("Type name")}>
                     <Input
                         required
                         maxLength={64}
@@ -80,7 +80,7 @@ function TypeForm({
                         onChange={(e) => form.setData("name", e.target.value)}
                     />
                 </Field>
-                <Field label="Description">
+                <Field label={translate("Description")}>
                     <textarea
                         className="hr-input min-h-20 w-full"
                         rows={3}
@@ -158,10 +158,10 @@ function remove(type: ContractType, inUse: boolean) {
 export default function ContractTypes({ types, editing, used }: Props) {
     return (
         <>
-            <Head title="Employment types" />
+            <Head title={translate("Employment types")} />
             <div className="space-y-4">
                 <header>
-                    <PageTitle title="Employment types" fallback />
+                    <PageTitle title={translate("Employment types")} fallback />
                     <p className="text-sm text-muted-foreground">
                         Used for employee records, requisitions and offers.
                         “Any” on a requisition means no type restriction.
@@ -170,13 +170,13 @@ export default function ContractTypes({ types, editing, used }: Props) {
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
                     <DataTable
-                        label="Employment types"
+                        label={translate("Employment types")}
                         rows={types}
                         rowKey={(type) => type.contract_type_id}
                         empty="No employment types are configured yet."
                         columns={[
                             {
-                                label: "Type",
+                                label: translate("Type"),
                                 cell: (type) => (
                                     <>
                                         <Link
@@ -194,14 +194,14 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                 ),
                             },
                             {
-                                label: "Workflow",
+                                label: translate("Workflow"),
                                 cell: (type) =>
                                     Number(type.is_probationary)
                                         ? "Probation reviews"
                                         : "Standard",
                             },
                             {
-                                label: "Status",
+                                label: translate("Status"),
                                 cell: (type) => (
                                     <StatusBadge
                                         status={
@@ -213,7 +213,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                 ),
                             },
                             {
-                                label: "Employees",
+                                label: translate("Employees"),
                                 numeric: true,
                                 cell: (type) => Number(type.employee_count),
                             },
@@ -234,8 +234,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                         0;
                                     return type.system_key ? (
                                         <span className="text-sm text-muted-foreground">
-                                            Required
-                                        </span>
+                                            {translate("Required")}</span>
                                     ) : (
                                         inUse ? (
                                             <Button

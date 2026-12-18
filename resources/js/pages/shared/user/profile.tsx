@@ -1,3 +1,4 @@
+import { t as translate } from '@/lib/i18n';
 import { Head, useForm } from "@inertiajs/react";
 import { Clock, Lock, Pencil, Send } from "lucide-react";
 import { useState } from "react";
@@ -87,8 +88,7 @@ function Row({
                     <span className="font-semibold">{value}</span>
                 ) : (
                     <span className="text-muted-foreground italic">
-                        Not set
-                    </span>
+                        {translate("Not set")}</span>
                 )}
                 {note}
             </dd>
@@ -178,8 +178,7 @@ export default function Profile(props: Props) {
     const edit = (
         <button type="button" className={actionClass} onClick={openMine}>
             <Pencil className="size-3.5" aria-hidden />
-            Edit
-        </button>
+            {translate("Edit")}</button>
     );
     const request = (field: RequestField) => {
         if (!props.canRequest) {
@@ -192,8 +191,7 @@ export default function Profile(props: Props) {
                     title={`Waiting for approval: ${props.pending[field]}`}
                 >
                     <Clock className="size-3.5" aria-hidden />
-                    Pending
-                </span>
+                    {translate("Pending")}</span>
             );
         }
         return (
@@ -223,7 +221,7 @@ export default function Profile(props: Props) {
 
     return (
         <>
-            <Head title="My profile" />
+            <Head title={translate("My profile")} />
             <div className="space-y-5">
                 <section
                     aria-label="Profile summary"
@@ -279,8 +277,7 @@ export default function Profile(props: Props) {
                                 <span
                                     className={`${chip} border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}
                                 >
-                                    Verified
-                                </span>
+                                    {translate("Verified")}</span>
                             ) : (
                                 <span
                                     className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
@@ -309,8 +306,7 @@ export default function Profile(props: Props) {
                                 onClick={() => openRequest("")}
                             >
                                 <Send aria-hidden />
-                                Request a change
-                            </Button>
+                                {translate("Request a change")}</Button>
                         )}
                         {props.canEditEmployee && (
                             <Button asChild variant="outline">
@@ -322,8 +318,7 @@ export default function Profile(props: Props) {
                         {props.canManageAccount && (
                             <Button asChild variant="outline">
                                 <a href="/shared/user/user-profile">
-                                    Manage account
-                                </a>
+                                    {translate("Manage account")}</a>
                             </Button>
                         )}
                     </div>
@@ -364,7 +359,7 @@ export default function Profile(props: Props) {
                     <Panel title="Personal">
                         <dl>
                             <Row
-                                label="Full name"
+                                label={translate("Full name")}
                                 value={props.fullName}
                                 action={hr}
                             />
@@ -377,7 +372,7 @@ export default function Profile(props: Props) {
                                         note={pendingNote("preferred_name")}
                                     />
                                     <Row
-                                        label="Date of birth"
+                                        label={translate("Date of birth")}
                                         value={
                                             employee.dob
                                                 ? date(employee.dob) +
@@ -389,7 +384,7 @@ export default function Profile(props: Props) {
                                         action={hr}
                                     />
                                     <Row
-                                        label="Gender"
+                                        label={translate("Gender")}
                                         value={employee.gender}
                                         action={hr}
                                     />
@@ -397,12 +392,12 @@ export default function Profile(props: Props) {
                             )}
                         </dl>
                     </Panel>
-                    <Panel title="Contact">
+                    <Panel title={translate("Contact")}>
                         <dl>
                             {employee ? (
                                 <>
                                     <Row
-                                        label="Mobile number"
+                                        label={translate("Mobile number")}
                                         value={employee.details.phone}
                                         action={request("phone")}
                                         note={pendingNote("phone")}
@@ -416,13 +411,13 @@ export default function Profile(props: Props) {
                                 </>
                             ) : (
                                 <Row
-                                    label="Phone"
+                                    label={translate("Phone")}
                                     value={account.phone}
                                     action={edit}
                                 />
                             )}
                             <Row
-                                label="Address"
+                                label={translate("Address")}
                                 value={account.address}
                                 action={edit}
                             />
@@ -487,22 +482,22 @@ export default function Profile(props: Props) {
                                     action={hr}
                                 />
                                 <Row
-                                    label="Position"
+                                    label={translate("Position")}
                                     value={employee.position}
                                     action={hr}
                                 />
                                 <Row
-                                    label="Department"
+                                    label={translate("Department")}
                                     value={employee.department}
                                     action={hr}
                                 />
                                 <Row
-                                    label="Employment type"
+                                    label={translate("Employment type")}
                                     value={employee.contract}
                                     action={hr}
                                 />
                                 <Row
-                                    label="Status"
+                                    label={translate("Status")}
                                     value={employee.status}
                                     action={hr}
                                 />
@@ -520,15 +515,14 @@ export default function Profile(props: Props) {
                                 />
                                 {employee.end_date && (
                                     <Row
-                                        label="End date"
+                                        label={translate("End date")}
                                         value={date(employee.end_date)}
                                         action={hr}
                                     />
                                 )}
                                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t py-2.5 text-sm sm:grid-cols-[minmax(120px,38%)_minmax(0,1fr)_auto]">
                                     <dt className="text-muted-foreground">
-                                        Monthly salary
-                                    </dt>
+                                        {translate("Monthly salary")}</dt>
                                     <dd className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
                                         {employee.salary ? (
                                             <span className="flex flex-wrap items-baseline gap-2">
@@ -544,7 +538,7 @@ export default function Profile(props: Props) {
                                                 >
                                                     {showSalary
                                                         ? "Hide"
-                                                        : "Show"}
+                                                        : translate("Show")}
                                                 </button>
                                                 {showSalary && (
                                                     <span className="font-semibold">
@@ -554,8 +548,7 @@ export default function Profile(props: Props) {
                                             </span>
                                         ) : (
                                             <span className="text-muted-foreground italic">
-                                                Not set
-                                            </span>
+                                                {translate("Not set")}</span>
                                         )}
                                     </dd>
                                     <div className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto">
@@ -566,7 +559,7 @@ export default function Profile(props: Props) {
                         </Panel>
                     )}
                     <Panel
-                        title="Account"
+                        title={translate("Account")}
                         actions={
                             <a
                                 className={actionClass}
@@ -578,7 +571,7 @@ export default function Profile(props: Props) {
                     >
                         <dl>
                             <Row
-                                label="Username"
+                                label={translate("Username")}
                                 value={account.username}
                                 action={admin}
                             />
@@ -588,17 +581,17 @@ export default function Profile(props: Props) {
                                 action={admin}
                             />
                             <Row
-                                label="Roles"
+                                label={translate("Roles")}
                                 value={account.roles}
                                 action={admin}
                             />
                             <Row
-                                label="Timezone"
+                                label={translate("Timezone")}
                                 value={account.timezone}
                                 action={edit}
                             />
                             <Row
-                                label="Language"
+                                label={translate("Language")}
                                 value={
                                     props.locales[account.locale] ??
                                     account.locale
@@ -630,7 +623,7 @@ export default function Profile(props: Props) {
                     )}
                     <form className="space-y-3" onSubmit={saveMine}>
                         {!employee && (
-                            <Field label="Phone">
+                            <Field label={translate("Phone")}>
                                 <Input
                                     type="tel"
                                     inputMode="numeric"
@@ -644,7 +637,7 @@ export default function Profile(props: Props) {
                                 />
                             </Field>
                         )}
-                        <Field label="Address">
+                        <Field label={translate("Address")}>
                             <textarea
                                 className="hr-input min-h-20 w-full"
                                 rows={3}
@@ -655,7 +648,7 @@ export default function Profile(props: Props) {
                                 }
                             />
                         </Field>
-                        <Field label="Timezone">
+                        <Field label={translate("Timezone")}>
                             <Select
                                 required
                                 options={props.timezones.map((zone) => ({
@@ -668,7 +661,7 @@ export default function Profile(props: Props) {
                                 }
                             />
                         </Field>
-                        <Field label="Language">
+                        <Field label={translate("Language")}>
                             <Select
                                 required
                                 options={Object.entries(
@@ -691,7 +684,7 @@ export default function Profile(props: Props) {
                             <p className="text-sm text-muted-foreground">
                                 Your mobile number, personal email, preferred
                                 name and emergency contact are changed through{" "}
-                                <strong>Request a change</strong>, so a manager
+                                <strong>{translate("Request a change")}</strong>, so a manager
                                 can check them.
                             </p>
                         )}
@@ -701,11 +694,9 @@ export default function Profile(props: Props) {
                                 variant="outline"
                                 onClick={() => setMineOpen(false)}
                             >
-                                Cancel
-                            </Button>
+                                {translate("Cancel")}</Button>
                             <Button type="submit" disabled={mine.processing}>
-                                Save
-                            </Button>
+                                {translate("Save")}</Button>
                         </div>
                     </form>
                 </DialogContent>
@@ -718,7 +709,7 @@ export default function Profile(props: Props) {
                             <DialogTitle>
                                 {locked && ask.data.field_name
                                     ? `Request a change: ${props.requestLabels[ask.data.field_name]}`
-                                    : "Request a change"}
+                                    : translate("Request a change")}
                             </DialogTitle>
                         </DialogHeader>
                         {askErrors.request && (
@@ -730,10 +721,10 @@ export default function Profile(props: Props) {
                             </p>
                         )}
                         <form className="space-y-3" onSubmit={sendRequest}>
-                            <Field label="Detail">
+                            <Field label={translate("Detail")}>
                                 <Select
                                     required
-                                    blank="Choose…"
+                                    blank={translate("Choose…")}
                                     disabled={locked}
                                     options={Object.entries(
                                         props.requestLabels,
@@ -750,7 +741,7 @@ export default function Profile(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="New value">
+                            <Field label={translate("New value")}>
                                 <Input
                                     required
                                     maxLength={254}
@@ -786,11 +777,9 @@ export default function Profile(props: Props) {
                                     variant="outline"
                                     onClick={() => setRequestOpen(false)}
                                 >
-                                    Cancel
-                                </Button>
+                                    {translate("Cancel")}</Button>
                                 <Button type="submit" disabled={ask.processing}>
-                                    Send request
-                                </Button>
+                                    {translate("Send request")}</Button>
                             </div>
                         </form>
                     </DialogContent>
