@@ -54,7 +54,8 @@ All of them finish in one method, `completeLogin()` in `app/Support/Auth/LoginSe
   - a password change or reset
   - "This wasn't me"
 - Session cookies are HttpOnly and SameSite=Lax (`config/session.php`). Set `SESSION_SECURE_COOKIE=true` on an HTTPS server so the cookie is only sent over HTTPS. The Docker image also sets PHP's strict session mode in `docker/php/hr3.ini`.
-- No activity for the idle timeout signs you out on your next click. The default is 15 minutes; the Super Admin can set 5 to 60 minutes in **Settings → Session timeout**, and roles that must use 2FA are capped at 15. Background polling (the bell, the Live Office feed) does not count as activity, so a page left open still times out. Signing out is a POST with the form token ([security.md](security.md)).
+- No activity for the idle timeout signs you out. The default is 15 minutes; the Super Admin can set 5 to 60 minutes in **Settings → Session timeout**, and roles that must use 2FA are capped at 15. Background polling (the bell, the Live Office feed) does not count as activity, so a page left open still times out.
+- One minute before the timeout, a **Still there?** box shows a countdown with **Stay signed in** and **Sign out now** (`resources/js/components/shell/idle-warning.tsx`). With no answer, the browser signs out and the sign-in page says after how many minutes. Activity in one tab keeps the other tabs open, and opening a page counts as activity, so pages that refresh themselves (the kitchen display) stay open. While you type without loading a page, the browser sends a quiet keep-alive ping (`/shared/user/keepalive.php`, timing in `resources/js/lib/idle-timer.ts`), so the server's own timer does not end a long form. Signing out is a POST with the form token ([security.md](security.md)).
 - Signed-in pages and the sign-in page send `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, so other websites cannot frame them. They also send `nosniff`, `strict-origin-when-cross-origin` and, on HTTPS, `Strict-Transport-Security`.
 
 ## Required 2FA
@@ -113,6 +114,7 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 | `app/Http/Controllers/Auth/AccountController.php` | Sign out, forgot and reset password, email verification, "This wasn't me", keep-alive |
 | `app/Http/Controllers/Auth/SignInLinkController.php` | Quick sign-in, QR sign-in and the passkey endpoints |
 | `app/Http/Controllers/Auth/SecurityController.php` | Sign-in & security page |
+| `resources/js/components/shell/idle-warning.tsx`, `resources/js/lib/idle-timer.ts` | "Still there?" box and the keep-alive ping |
 | `app/Http/Middleware/EnsureSessionIsValid.php` | Turned-off accounts, idle timeout, sessions ended elsewhere, forced password change and 2FA setup, security headers |
 | `routes/auth.php` | Every sign-in address |
 | `resources/js/pages/auth/login.tsx`, `resources/js/components/auth/` | Sign-in page |

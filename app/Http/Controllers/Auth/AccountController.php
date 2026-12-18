@@ -69,7 +69,15 @@ final class AccountController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/index.php'.($timedOut ? '?timeout=1' : ''));
+        return redirect('/index.php'.($timedOut ? '?timeout='.$this->timeoutMinutes($request) : ''));
+    }
+
+    /** The minutes the "Still there?" box sent with timeout, so the sign-in page can name them; 1 (no number) otherwise. */
+    private function timeoutMinutes(Request $request): int
+    {
+        $minutes = (int) $request->input('timeout');
+
+        return $minutes >= LoginSecurity::IDLE_MIN_MINUTES && $minutes <= LoginSecurity::IDLE_MAX_MINUTES ? $minutes : 1;
     }
 
     /** "Stay signed in" and the activity ping: session.checks already reset the idle timer. */

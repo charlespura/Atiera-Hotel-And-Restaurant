@@ -49,6 +49,10 @@ Code: `app/Http/Middleware/EnsureSessionIsValid.php` (the `session.checks` middl
 - **Idle timeout:** 15 minutes by default. The Super Admin can set 5 to 60 minutes in **Settings → Session timeout**
   (saving it asks for the password again); roles that must use 2FA are capped at 15. Background polling, such as the
   notification bell, does not count as activity.
+- **"Still there?" warning:** one minute before the timeout, a box shows a countdown with **Stay signed in** and
+  **Sign out now**. With no answer, the browser signs out. While someone types a long form without loading a page, the
+  browser sends a quiet keep-alive ping so they are not signed out mid-form
+  (`resources/js/components/shell/idle-warning.tsx`, `resources/js/lib/idle-timer.ts`).
 - **Ended elsewhere:** sign out, **Sign out all other sessions**, removing a trusted browser, a password change and
   "This wasn't me" end the session on its next click. Sessions are stored by the SHA-256 of the session ID.
 - **Held pages:** an account that must change its password or set up 2FA can open only those pages. A turned-off

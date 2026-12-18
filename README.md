@@ -135,8 +135,8 @@ behaviour: [docs/chatbot.md](docs/chatbot.md).
 
 Staff sign in with a password, a passkey, or a code approved from another device. There are lockouts after wrong
 passwords, reCAPTCHA after repeated failures, two-factor sign-in (required for admin, payroll and finance roles),
-trusted browsers, alerts for new sign-ins and an idle timeout. Private HR files are kept outside the web root and sent
-only after a permission check.
+trusted browsers, alerts for new sign-ins, and an idle timeout with a "Still there?" warning a minute before. Private
+HR files are kept outside the web root and sent only after a permission check.
 
 The full list, with the code behind each part: [docs/security.md](docs/security.md) and
 [docs/login-security.md](docs/login-security.md).
@@ -194,11 +194,11 @@ vendor/bin/phpstan analyse                     # PHP types
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push in three jobs:
 
-- **Laravel tests:** builds the frontend, checks types and translations, runs the Pest tests (621 in the latest run on
+- **Laravel tests:** builds the frontend, checks types and translations, runs the Pest tests (625 in the latest run on
   main), the face service tests and the JavaScript tests.
 - **Code style and types:** PHPStan, the frontend linter, and the formatting of new files.
 - **Fresh database install:** builds an empty MariaDB from the schema and every migration (twice, to prove they can
-  run again), loads the demo data, runs the database tests (125), renders every React page (279 render tests), and
+  run again), loads the demo data, runs the database tests (125), renders every React page (284 React tests in all), and
   restores a database backup into a test database.
 
 ## Folders
