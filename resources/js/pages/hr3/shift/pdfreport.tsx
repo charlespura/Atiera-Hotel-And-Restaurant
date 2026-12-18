@@ -60,7 +60,7 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
                 <Button asChild variant="outline"><Link href={reportUrl(report, allDepartments, dateValue(previous))}>{translate("‹ Previous")}</Link></Button>
                 <Button asChild variant="outline"><Link href={reportUrl(report, allDepartments, dateValue(next))}>{translate("Next ›")}</Link></Button>
                 <Button type="button" variant="outline" onClick={() => window.print()}>{translate("Print")}</Button>
-                <form method="post" action="/hr3/shift/exportpdf" target="_blank">
+                <form data-identity="export the shift report" data-report="shift_report" method="post" action="/hr3/shift/exportpdf" target="_blank">
                     <input type="hidden" name="_token" value={csrfToken} />
                     <input type="hidden" name="department" value={report.departmentId} />
                     <input type="hidden" name="role" value={report.positionId} />

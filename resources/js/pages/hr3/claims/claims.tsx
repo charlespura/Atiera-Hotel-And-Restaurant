@@ -1,6 +1,6 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { DataTable, ManageTypesLink } from '@/components/erp';
-import { ClaimsVerifyCard } from '@/components/claims-verify';
+import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -463,7 +463,6 @@ function ClaimDetail({ props }: { props: Props }) {
 export default function Claims(props: Props) {
     const flash = usePage<{ flash?: Record<string, string | null> }>().props
         .flash;
-    const currentUrl = usePage().url;
     const url = root + 'claims';
     return (
         <>
@@ -490,28 +489,7 @@ export default function Claims(props: Props) {
                     <ClaimsVerifyCard />
                 ) : (
                     <>
-                        <Form
-                            key={props.revealed ? 'hide' : 'reveal'}
-                            url={currentUrl}
-                            hidden={{
-                                amounts: props.revealed ? 'hide' : 'reveal',
-                            }}
-                            label={
-                                props.revealed ? translate("Hide amounts") : translate("Show amounts")
-                            }
-                            fields={
-                                props.revealed
-                                    ? []
-                                    : [
-                                          {
-                                              name: 'money_password',
-                                              label: translate("Password to show amounts"),
-                                              type: 'password',
-                                              required: true,
-                                          },
-                                      ]
-                            }
-                        />
+                        <ClaimAmounts key={String(props.revealed)} revealed={props.revealed} />
                         {props.claim ? (
                             <ClaimDetail
                                 key={String(props.claim.claim_id)}

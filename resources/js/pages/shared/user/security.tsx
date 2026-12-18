@@ -1,3 +1,4 @@
+import { PasswordDialog } from '@/components/shell/step-up-dialog';
 import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
@@ -157,32 +158,17 @@ function PasskeyAdd({ ready }: { ready: boolean }) {
     const [name, setName] = useState(() =>
         navigator.userAgent.includes("iPhone") ? "iPhone" : "This device",
     );
-    const [password, setPassword] = useState("");
+    const [confirming, setConfirming] = useState(false);
     const [status, setStatus] = useState("");
-    const [busy, setBusy] = useState(false);
     if (!passkeysSupported()) {
         return (
             <p className="mt-3 text-sm text-muted-foreground">
                 {translate("This browser cannot create passkeys. Try Chrome, Safari or Edge on a phone or a computer with a fingerprint reader, face unlock or a security key.")}</p>
         );
     }
-    async function submit(event: FormEvent) {
-        event.preventDefault();
-        setBusy(true);
-        setStatus("Follow the prompt on your device…");
-        try {
-            await registerPasskey(name, password);
-            setPassword("");
-            setStatus("Passkey added.");
-            router.reload();
-        } catch (error) {
-            setStatus(passkeyMessage(error));
-        } finally {
-            setBusy(false);
-        }
-    }
     return (
-        <form onSubmit={submit} className="mt-3 max-w-lg space-y-3">
+        <>
+        <form onSubmit={event => { event.preventDefault(); setConfirming(true); }} className="mt-3 max-w-lg space-y-3">
             <Label text={translate("Name for this passkey")}>
                 <Input
                     value={name}
@@ -190,20 +176,25 @@ function PasskeyAdd({ ready }: { ready: boolean }) {
                     onChange={(e) => setName(e.target.value)}
                 />
             </Label>
-            <Label text={translate("Your password (to confirm it's you)")}>
-                <Input
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                />
-            </Label>
-            <Button disabled={!ready || busy}>{translate("Add a passkey")}</Button>
-            <p className="text-sm text-muted-foreground" role="status">
-                {status}
-            </p>
+            <Button disabled={!ready}>{translate("Add a passkey")}</Button>
+            <p className="text-sm text-muted-foreground" role="status">{status}</p>
         </form>
+        {confirming && <PasswordDialog purpose="add a passkey" description={translate("Your password (to confirm it's you)")}
+            onCancel={() => setConfirming(false)}
+            check={async password => {
+                try {
+                    await registerPasskey(name, password);
+                    return null;
+                } catch (error) {
+                    return passkeyMessage(error);
+                }
+            }}
+            onConfirmed={() => {
+                setConfirming(false);
+                setStatus(translate("Passkey added."));
+                router.reload();
+            }} />}
+        </>
     );
 }
 

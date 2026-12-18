@@ -73,7 +73,10 @@ export default function DiscordManagement(props: Props) {
         if (window.confirm(question)) {
             router.post(`${base}/send`, data as never, {
                 preserveScroll: true,
-                onSuccess: () => setPicked([]),
+                // A send that first needs the password comes back with the step-up prompt: keep the ticks.
+                onSuccess: (page) => {
+                    if (!page.props.stepUp) setPicked([]);
+                },
             });
         }
     }

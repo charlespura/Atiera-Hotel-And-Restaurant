@@ -227,7 +227,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
             <Card>
                 <CardHeader>
                     <CardTitle id="weekly-schedule-heading">{translate("Schedule")}</CardTitle>
-                    <ExportLinks links={[['PDF', exportUrl('pdf')], ['Excel', exportUrl('xlsx')]]} level={exportLevel} newTab />
+                    <ExportLinks report="shift_report" links={[['PDF', exportUrl('pdf')], ['Excel', exportUrl('xlsx')]]} level={exportLevel} newTab />
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex flex-wrap items-end gap-3">

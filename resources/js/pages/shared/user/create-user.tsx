@@ -1,7 +1,8 @@
 import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from "@inertiajs/react";
+import { confirmBefore } from '@/components/shell/step-up-dialog';
+import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { linkClass, Notice, Panel, Pills, Select } from "@/components/erp";
@@ -276,8 +277,8 @@ function Confirm({ props, children }: { props: Props; children: ReactNode }) {
         <>{children}</>
     ) : (
         <div className="space-y-2">
-            <Button asChild>
-                <a href={props.stepUpUrl}>{translate("Confirm it’s you to continue")}</a>
+            <Button type="button" onClick={() => void confirmBefore('create a user account', () => router.reload())}>
+                {translate("Confirm it’s you to continue")}
             </Button>
             <p className="text-xs text-muted-foreground">
                 {translate("Creating accounts needs a fresh confirmation. Do it before you fill in the form; you come back to this page.")}</p>

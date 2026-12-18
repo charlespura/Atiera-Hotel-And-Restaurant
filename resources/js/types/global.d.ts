@@ -15,7 +15,7 @@ declare module '@inertiajs/core' {
             unreadNotifications: number;
             serverNow: number;
             tableExport: { endpoint: string; token: string; level: string } | null;
-            stepUp?: { purpose: string; id: string } | null;
+            stepUp?: { purpose: string; id: string; visit: string | null } | null;
             [key: string]: unknown;
         };
     }

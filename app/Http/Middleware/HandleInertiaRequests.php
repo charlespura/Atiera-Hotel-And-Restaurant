@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
             $request->session()->flash('step_up_prompt', [
                 'purpose' => mb_substr(trim((string) ($query['purpose'] ?? '')), 0, 120) ?: 'complete this sensitive action',
                 'id' => bin2hex(random_bytes(6)),
+                'visit' => $request->header('X-Step-Up-Visit'),
             ]);
             $back = (string) $request->headers->get('referer', '');
             $host = parse_url($back, PHP_URL_HOST);

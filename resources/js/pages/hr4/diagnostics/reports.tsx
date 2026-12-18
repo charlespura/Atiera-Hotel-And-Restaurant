@@ -139,7 +139,7 @@ export default function DiagnosticReports(props: Props) {
                             {translate("Employee check-up utilization, pending HR billing, and SOA summaries")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2 print:hidden">
-                        <ExportLinks links={[['Excel', exportUrl('xlsx')], ['CSV', exportUrl('csv')]]} />
+                        <ExportLinks report="diagnostics" links={[['Excel', exportUrl('xlsx')], ['CSV', exportUrl('csv')]]} />
                         <Button
                             type="button"
                             variant="outline"

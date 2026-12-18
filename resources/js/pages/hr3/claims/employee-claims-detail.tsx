@@ -1,12 +1,10 @@
 import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
-import { ClaimsVerifyCard } from '@/components/claims-verify';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 
 type Employee = {
     employee_id: string;
@@ -49,70 +47,6 @@ const date = (value: string | null) =>
           })
         : '—';
 
-function Verification({
-    locked,
-    revealed,
-}: {
-    locked: boolean;
-    revealed: boolean;
-}) {
-    const url = usePage().url;
-    const form = useForm({
-        user_password: '',
-        money_password: '',
-        ...(locked
-            ? { verify_password: '1' }
-            : { amounts: revealed ? 'hide' : 'reveal' }),
-    });
-    return (
-        <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.post(url, {
-                    preserveScroll: true,
-                    onFinish: () =>
-                        form.reset('user_password', 'money_password'),
-                });
-            }}
-        >
-            {(locked || !revealed) && (
-                <label className="space-y-1 text-sm">
-                    <span>
-                        {locked ? translate("Your password") : translate("Password to show amounts")}
-                    </span>
-                    <Input
-                        type="password"
-                        required
-                        autoComplete="current-password"
-                        value={
-                            locked
-                                ? form.data.user_password
-                                : form.data.money_password
-                        }
-                        onChange={(e) =>
-                            form.setData(
-                                locked ? 'user_password' : 'money_password',
-                                e.target.value,
-                            )
-                        }
-                    />
-                </label>
-            )}
-            <Button
-                variant={locked ? 'default' : 'outline'}
-                disabled={form.processing}
-            >
-                {locked ? translate("Verify") : revealed ? translate("Hide amounts") : translate("Show amounts")}
-            </Button>
-            {Object.entries(form.errors).map(([key, error]) => (
-                <p key={key} role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            ))}
-        </form>
-    );
-}
 
 export default function EmployeeClaimsDetail(props: Props) {
     const flash = usePage<{ flash?: Record<string, string | null> }>().props
@@ -202,9 +136,8 @@ export default function EmployeeClaimsDetail(props: Props) {
                                 <CardTitle>{translate("Claim history")}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <Verification
+                                <ClaimAmounts
                                     key={props.revealed ? 'hide' : 'reveal'}
-                                    locked={false}
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
