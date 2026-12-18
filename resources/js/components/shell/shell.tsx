@@ -1,11 +1,12 @@
 import { t as translate } from '@/lib/i18n';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfigurationLayout } from './configuration-layout';
 import { BottomNav } from './bottom-nav';
 import { installInertiaLinks } from '@/lib/inertia-links';
 import { ConfirmHost, installConfirm } from './confirm-dialog';
+import { IdleWarning } from './idle-warning';
 import { MobileBar, MobileOverlay } from './mobile-bar';
 import { ModuleTabs } from './module-tabs';
 import { PageHeader } from './page-header';
@@ -22,6 +23,8 @@ import { useShell } from './types';
  */
 export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
+    const idleSeconds = usePage<{ idleSeconds?: number | null }>().props
+        .idleSeconds;
     const [menuOpen, setMenuOpen] = useState(false);
     const pageTitle = usePageTitleState();
     const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -101,6 +104,9 @@ export function Shell({ children }: { children: ReactNode }) {
                     <ConfirmHost />
                     <StepUpHost />
                     <TableExportBars />
+                    {idleSeconds ? (
+                        <IdleWarning idleSeconds={idleSeconds} />
+                    ) : null}
                 </div>
             </div>
         </PageTitleProvider>

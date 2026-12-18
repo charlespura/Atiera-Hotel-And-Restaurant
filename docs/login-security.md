@@ -54,7 +54,7 @@ All of them finish in one function, `app_auth_complete_login()` in `app/System/l
   - a password change or reset
   - "This wasn't me"
 - Session cookies are HttpOnly, SameSite=Lax and Secure on HTTPS, and run in strict mode. These are set in `app/System/session-security.php`, which `bootstrap/paths.php` loads before any session starts, and in `docker/php/hr3.ini`.
-- 15 minutes without activity signs you out. One minute before, a **Still there?** box offers **Stay signed in**. While you are active, the browser calls `shared/user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open. Signing out (by hand or after the 15 minutes) is a POST with the form token, like every change ([security.md](security.md), "Form tokens").
+- 15 minutes without activity signs you out (the Super Admin can set 5 to 60 in *Settings → Session timeout*; roles that must use 2FA get at most 15). One minute before, a **Still there?** box offers **Stay signed in** (`resources/js/components/shell/idle-warning.tsx`); with no answer, the browser signs out and the sign-in page says after how many minutes. Opening a page counts as activity, so pages that refresh themselves (the kitchen display) stay open as before. While you are active, the browser calls `shared/user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open. Signing out (by hand or after the 15 minutes) is a POST with the form token, like every change ([security.md](security.md), "Form tokens").
 - Signed-in pages and the sign-in page send `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, so other websites cannot frame them. They also send `nosniff`, `strict-origin-when-cross-origin` and, on HTTPS, `Strict-Transport-Security`.
 
 ## Required 2FA
@@ -119,7 +119,7 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 | `public/shared/user/generate-quick-code.php`, `check-code-status.php`, `quick-login-redirect.php` | Quick sign-in |
 | `public/shared/user/generate-qr-login.php`, `check-qr-login-status.php`, `qr-login-redirect.php` | QR sign-in |
 | `public/shared/user/not-me.php` | "This wasn't me" |
-| `public/shared/user/keepalive.php` | "Stay signed in" |
+| `shared/user/keepalive.php` (`AccountController::keepalive`), `resources/js/components/shell/idle-warning.tsx`, `resources/js/lib/idle-timer.ts` | "Still there?" and "Stay signed in" |
 | `public/assets/vendor/qrcode/qrcode-generator.js` (MIT), `public/assets/vendor/jsqr/jsQR.js` (Apache-2.0) | Drawing and reading QR codes in the browser |
 
 Removed: `public/mobileAppApi/` (the retired mobile app's endpoints, including a second password login without these protections), the mobile actions in `public/api/chatbot-api.php` (they trusted a `user_id` from the request; only the chatbot route remains), `app/Support/auth_helpers.php` (a second `finalizeLogin()`), `public/include/verify_device.php` and `public/shared/user/approve_qr_login.php`.
