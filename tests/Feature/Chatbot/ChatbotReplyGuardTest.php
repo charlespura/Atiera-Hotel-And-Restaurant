@@ -21,6 +21,17 @@ function check_chatbot_reply(bool $condition, string $description): void
 /** Each check throws LogicException with its own message when it fails. */
 final class ChatbotReplyGuardTest extends TestCase
 {
+    public function test_a_line_with_only_a_rejected_link_is_removed(): void
+    {
+        $guard = new ChatbotReplyGuard(new ChatbotNavigation, 'all');
+        foreach (["Link: /made/up\r", '**Link:** /made/up', 'Link: </made/up>', 'Link: (/made/up)', 'Link: `/made/up`', '- https://made.up/page.'] as $line) {
+            $reply = $guard->filter("Before\n".$line."\nAfter")['reply'];
+            $this->assertStringNotContainsString('unavailable link', $reply, $line);
+            $this->assertStringNotContainsString('Link', $reply, $line);
+            $this->assertStringContainsString('After', $reply);
+        }
+    }
+
     public function test_chatbot_reply_guard_checks(): void
     {
         $clock = (new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T03:52:00Z')))->context();

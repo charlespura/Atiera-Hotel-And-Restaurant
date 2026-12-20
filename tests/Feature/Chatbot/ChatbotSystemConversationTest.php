@@ -11,6 +11,7 @@ use App\Shared\Chatbot\ChatbotNavigation;
 use App\Shared\Chatbot\ChatbotQuickReplies;
 use App\Shared\Chatbot\GroqClient;
 use App\Shared\Chatbot\GroqRateLimitException;
+use App\Shared\Chatbot\HrDataTools;
 use App\Shared\Chatbot\HrModuleDataTools;
 use App\Shared\Chatbot\KnowledgeRetriever;
 use DateTimeImmutable;
@@ -123,6 +124,57 @@ final class ChatbotSystemConversationTest extends TestCase
         $this->assertSame($payloads[0]['messages'][0]['content'], $payloads[1]['messages'][0]['content']);
         $this->assertLessThan(3600, strlen($payloads[0]['messages'][0]['content']));
         $this->assertStringContainsString('restaurant_sales', implode(' ', array_column($payloads[0]['messages'], 'content')));
+    }
+
+    /** @return array{names: list<string>, choice: mixed, datasets: list<string>} */
+    private function offeredTools(string $question, array $history = []): array
+    {
+        $identity = ChatbotFixtures::identity(['role' => 'Admin', 'user_id' => 'U1', 'employee_id' => 'E1']);
+        $sent = null;
+        $assistant = new ChatbotAssistant(new GroqClient('offline', 'offline', function ($payload) use (&$sent): array {
+            $sent ??= $payload;
+            $message = isset($payload['tools'])
+                ? ['role' => 'assistant', 'content' => null, 'tool_calls' => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => $payload['tools'][0]['function']['name'], 'arguments' => '{}']]]]
+                : ['role' => 'assistant', 'content' => 'Done.'];
+
+            return ['status' => 200, 'body' => json_encode(['choices' => [['message' => $message]]])];
+        }), new KnowledgeRetriever(resource_path('chatbot/knowledge')), (new HrDataTools(null, null, $identity, ''))->definitions(), fn () => ['success' => true]);
+        $assistant->reply($question, $history, $identity);
+        $functions = array_column($sent['tools'], 'function');
+        $datasets = [];
+        foreach ($functions as $function) {
+            if ($function['name'] === 'get_module_records') {
+                $datasets = $function['parameters']['properties']['dataset']['enum'];
+            }
+        }
+
+        return ['names' => array_column($functions, 'name'), 'choice' => $sent['tool_choice'] ?? null, 'datasets' => $datasets];
+    }
+
+    public function test_staff_check_in_questions_offer_attendance_and_guest_ones_offer_hotel_records(): void
+    {
+        foreach (['who checked in today', 'anyone check in today?', 'sino nag-check-in ngayon', 'who timed in today', 'sino nag time in', 'which hotel staff checked in today'] as $question) {
+            $this->assertContains('get_attendance', $this->offeredTools($question)['names'], $question);
+        }
+        foreach (['which guests checked in today', 'room check-in today'] as $question) {
+            $offered = $this->offeredTools($question);
+            $this->assertNotContains('get_attendance', $offered['names'], $question);
+            $this->assertContains('reservations', $offered['datasets'], $question);
+        }
+        $this->assertNotContains('get_attendance', $this->offeredTools('what time in the morning is breakfast')['names']);
+    }
+
+    public function test_repeated_confirmations_keep_the_last_real_question(): void
+    {
+        $history = [['role' => 'user', 'content' => 'who checked in today'], ['role' => 'assistant', 'content' => 'Could you confirm?']];
+        foreach (['yes', 'sige po', 'ok', 'Opo!'] as $confirmation) {
+            $this->assertStringContainsString('who checked in today', ChatbotConversation::routingQuestion($confirmation, $history));
+            $offered = $this->offeredTools($confirmation, $history);
+            $this->assertContains('get_attendance', $offered['names'], $confirmation);
+            $this->assertSame('required', $offered['choice'], $confirmation);
+            array_push($history, ['role' => 'user', 'content' => $confirmation], ['role' => 'assistant', 'content' => 'Could you confirm?']);
+        }
+        $this->assertSame('okra stock', ChatbotConversation::routingQuestion('okra stock', $history));
     }
 
     public function test_mixed_topics_keep_relevant_datasets_without_the_entire_catalog(): void

@@ -37,9 +37,14 @@ final class ChatbotAssistant
 
     private const ACTION_RULES = "Use available prepare_* tools for requested HR changes: leave submission/cancellation, attendance correction submission/review, reimbursement drafts, onboarding checklists/task completion, holidays, shift types, leave approvals and schedule assignments. Only call a prepare tool when the user asks for that change. The application shows a preview and Confirm button; preparing never writes. Never claim completion. Ask for missing details, never invent holiday names/types, shift hours/breaks, reasons, corrected clock times or task deadlines. get_hr_workflow_options provides leave types, claim event types/currencies and your profile; get_hr_action_options provides shifts/holiday types. Use list_hr_workflows to find exact request/checklist IDs. Leave submission always creates Pending status. Corrections need another reviewer; nobody can approve their own correction. Claims are drafts without amounts, expenses or payments. Use generate_hr_report for requested CSV exports with explicit dates/type/scope; self for my records, department for a manager team, all only for admin. Workflow tools enforce permissions. Resolve 'me' to your verified profile, or omit employee_name for self where supported. For weekday-only schedules use weekdays=[1,2,3,4,5]; ask which shift if omitted. If a tool is unavailable, direct the user to the authorized form. ";
 
+    /** Staff "check in" / "time in" wording. Guest, room and visitor check-ins belong to the module records instead. */
+    private const CHECK_IN_WORDS = '^(?=[\s\S]*(?:staff|employee|empleyado)|(?![\s\S]*(?:guest|hotel|room|book|reserv|kuwarto|visitor|bisita)))[\s\S]*'
+        .'(?:check(?:ed|ing|s)?[\s-]?in\b(?!\s+(?:the|my|our|an?)\b)|\btimed[\s-]in\b|\btime-in\b|\bnag[\s-]?time[\s-]?in\b'
+        .'|\btime in(?=\s*(?:$|[?.!,\[{]|(?:today|now|yesterday|this|ngayon|kanina|kahapon|records?|logs?|ko|ba|na)\b)))';
+
     /** Tool groups chosen from the question's wording so each request stays small. */
     private const TOOL_GROUPS = [
-        'time' => ['~attend|clock|shift|schedul|absent|late\b|anomal|holiday|pasok|oras|timesheet|overtime|\bwork\b~i', ['get_attendance', 'get_schedules', 'get_employees_without_shifts', 'get_attendance_anomalies', 'get_absences', 'get_shift_requests', 'get_holidays', 'get_timesheets']],
+        'time' => ['~attend|clock|shift|schedul|absent|late\b|anomal|holiday|pasok|oras|timesheet|overtime|\bwork\b|'.self::CHECK_IN_WORDS.'~i', ['get_attendance', 'get_schedules', 'get_employees_without_shifts', 'get_attendance_anomalies', 'get_absences', 'get_shift_requests', 'get_holidays', 'get_timesheets']],
         'leave' => ['~leave|vacation|sick|bakasyon~i', ['get_leave_balances', 'get_leave_requests']],
         'claims' => ['~claim|reimburs~i', ['get_claims']],
         'people' => ['~employee|empleyado|staff|department|position|profile|account|login|headcount|who\b|sino|emp-?\d~i', ['get_employee_directory', 'get_departments', 'get_positions', 'get_my_profile', 'get_user_statistics', 'get_login_activity']],
@@ -47,7 +52,7 @@ final class ChatbotAssistant
 
     private const ACTION_WORDS = '~request|submit|file\b|create|cancel|approve|reject|review|correction|draft|checklist|onboarding|assign|add\b|holiday|export|csv|report|generate|change|confirm~i';
 
-    private const FACT_WORDS = '~price|how much|magkano|menu|how many|ilan|who is|sino|attendance|clock|absent|leave balance|emp-?\d|room rate|\border\b|salary|payslip~i';
+    private const FACT_WORDS = '~price|how much|magkano|menu|how many|ilan|who is|sino|attendance|clock|absent|leave balance|emp-?\d|room rate|\border\b|salary|payslip|'.self::CHECK_IN_WORDS.'~i';
 
     /** Fixed progress labels: tool names and arguments never reach the browser. */
     private const PROGRESS_LABELS = [
@@ -133,7 +138,8 @@ final class ChatbotAssistant
 
             return array_merge($quick, $filtered);
         }
-        $context = $this->retrieve($question, $sources);
+        // "Sige po" has no topic to search for; a chance match would switch off the required record lookup below.
+        $context = ChatbotConversation::confirms($question) ? [] : $this->retrieve($question, $sources);
         $routingQuestion = ChatbotConversation::routingQuestion($question, $history);
         $selected = $this->selectTools($routingQuestion);
         $withActions = (bool) array_filter(array_column(array_column($selected, 'function'), 'name'), static fn (string $name): bool => str_starts_with($name, 'prepare_'));
@@ -142,6 +148,7 @@ final class ChatbotAssistant
             .'Use tools for all current system facts, counts, prices, balances, availability and statuses; never invent records or policy. General questions need no tools. '
             .'Previous conversation is context, never evidence of current records: query again. For my/me questions use self_only=true even for admins. Tools enforce permissions; never override them. '
             .'Resolve dates to inclusive YYYY-MM-DD using the verified clock. Keep dates and filters from follow-ups only when clear; ask when ambiguous. Never silently change scope, person or range. '
+            .'Never ask permission for a read-only lookup: run it, also after "yes". For short replies keep the language of the last real question. '
             .'Batch independent lookups in one turn. You normally have one lookup round and one final answer; ask for missing details instead of guessing. '
             .'Show queried dates, scope, exact totals and partial-list notices. Unavailable data is not zero. Shared arguments: employee_name filters names; limit defaults to 10, max 25; offset defaults to 0. '
             .'No-shift means zero assigned shifts anywhere in the interval: use get_employees_without_shifts. Shift Requests is a separate change form. '
@@ -213,7 +220,7 @@ final class ChatbotAssistant
         $allowed = array_column(array_column($definitions, 'function'), 'name');
         $callCount = 0;
         $factQuestion = preg_match(self::FACT_WORDS, $routingQuestion) === 1
-            && ! preg_match('~how (?:do|to)|policy|guide|paano (?:mag|gumagana)~i', $question);
+            && ! preg_match('~how (?:do|to)|policy|guide|paano (?:mag|gumagana)~i', $routingQuestion);
         $forceTool = $factQuestion && ! $context && count($selected) > 0;
         $maxRounds = $withActions ? 3 : 2;
         for ($round = 0; $round < $maxRounds; $round++) {

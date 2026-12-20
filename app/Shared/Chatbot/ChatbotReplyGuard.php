@@ -26,7 +26,7 @@ final class ChatbotReplyGuard
         $catalog = $this->navigation->links($this->scope);
         $reply = preg_replace_callback('~https?://[^\s<>"\x27]+|(?<![\w:/])/(?!/)[A-Za-z0-9_][^\s<>"\x27]*~iu', function (array $match) use (&$verified, $catalog): string {
             $raw = $match[0];
-            $candidate = rtrim($raw, ').,;!?*]');
+            $candidate = rtrim($raw, ').,;!?*]`');
             $suffix = substr($raw, strlen($candidate));
             $parts = parse_url($candidate);
             if (! is_array($parts)) {
@@ -42,7 +42,7 @@ final class ChatbotReplyGuard
                 $path .= '#'.$parts['fragment'];
             }
             if (! $this->navigation->allows($path, $this->scope)) {
-                return '(unavailable link)';
+                return '(unavailable link)'.$suffix;
             }
             foreach ($catalog as $page => $entry) {
                 if (($parts['path'] ?? '') === $entry['url']) {
@@ -55,7 +55,8 @@ final class ChatbotReplyGuard
         }, $reply) ?? $reply;
         // Placeholder instructions never belong in an end-user answer.
         $reply = preg_replace('~\s*\(\s*replace\s+(?:with\s+)?(?:your\s+)?internal\s+URL[^)]*\)~iu', '', $reply) ?? $reply;
-        $reply = preg_replace('~^\h*(?:\*{0,2}link\*{0,2}\h*:\h*)?\(unavailable link\)\h*$~miu', '', $reply) ?? $reply;
+        // Drop a line that holds only a rejected link, whatever markup or line ending the model put around it.
+        $reply = preg_replace('~^\h*(?:[-*]\h+)?(?:\**link\**\h*:\**\h*)?[<(\[`*]*\(unavailable link\)[>)\]`*.]*\h*\r?$~miu', '', $reply) ?? $reply;
 
         if ($clock !== null) {
             $reply = $this->removeCurrentClockClaims($reply);
