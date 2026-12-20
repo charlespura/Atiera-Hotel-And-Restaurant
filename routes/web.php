@@ -17,10 +17,20 @@ foreach (['adm', 'core1', 'core2', 'fin', 'hr1', 'hr2', 'hr3', 'hr4', 'log1', 'l
     }
 }
 
-// BinaryFileResponse handles byte ranges for chapter jumps on the local PHP server.
-Route::get('/demo/atiera.mp4', fn () => response()->file(public_path('assets/media/demo/atiera.mp4'), [
-    'Content-Type' => 'video/mp4',
-]));
+Route::get('/demo/atiera.mp4', function () {
+    $path = '/assets/media/demo/atiera.mp4';
+    if (PHP_SAPI !== 'cli-server') {
+        return redirect($path);
+    }
+
+    // Artisan's static server ignores byte ranges. Allow slow playback and chapter jumps.
+    $limit = (int) ini_get('max_execution_time');
+    if ($limit > 0 && $limit < 300) {
+        set_time_limit(300);
+    }
+
+    return response()->file(public_path($path), ['Content-Type' => 'video/mp4']);
+});
 Route::get('/login', fn () => redirect('/index.php'))->name('login');
 Route::get('/settings', fn () => redirect('/shared/user/profile'));
 Route::get('/settings/profile', fn () => redirect('/shared/user/profile'));

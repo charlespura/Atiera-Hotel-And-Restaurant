@@ -40,6 +40,11 @@ class HandleInertiaRequests extends Middleware
             return Inertia::location($request->fullUrl());
         }
 
+        // The browser loads the Filipino dictionary before mounting. SSR renders in English.
+        if (app()->getLocale() === 'fil') {
+            Inertia::disableSsr();
+        }
+
         $response = parent::handle($request, $next);
 
         if ($request->header('X-Inertia') && $response instanceof RedirectResponse

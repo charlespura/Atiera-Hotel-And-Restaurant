@@ -48,12 +48,13 @@ final class HelpController
             return [];
         }
 
+        $source = PHP_SAPI === 'cli-server' ? '/demo/atiera.mp4' : "$path/atiera.mp4";
         $version = filemtime("$folder/atiera.mp4");
 
         return [[
             'key' => 'atiera',
             'label' => 'Atiera Hotel & Restaurant',
-            'source' => "/demo/atiera.mp4?v=$version",
+            'source' => "{$source}?v=$version",
             'download' => 'Atiera-Hotel-and-Restaurant.mp4',
             'poster' => "$path/poster.jpg?v=$version",
             'track' => "$path/captions.vtt?v=$version",
