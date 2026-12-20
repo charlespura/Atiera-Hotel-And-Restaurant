@@ -1,7 +1,4 @@
-# Checks every push to main (and every pull request): PHP syntax, JS/TS lint, PHP and TS types, the format of new
-# files, the test suite, and that a brand-new
-# atiera_db installs from database/schema + every migration (twice, since migrations must be safe to rerun)
-# + every demo seed. Nothing is deployed from here.
+# Verify the application, production image, dependencies, and fresh MariaDB install. No deployment.
 name: CI
 
 on:
@@ -30,11 +27,18 @@ jobs:
           php-version: '8.3'
           extensions: mysqli, pdo_sqlite, mbstring, gd, zip, intl, bcmath, openssl, sodium
           tools: composer:v2
-          coverage: none
+          coverage: pcov
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
 
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
 
       - name: Install PHP packages
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -50,7 +54,20 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-          php artisan test --exclude-testsuite=MariaDB
+          php artisan test --exclude-testsuite=MariaDB --coverage-clover=coverage.xml
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: feature-test-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: python/face_service/requirements.txt
 
       # tests/js/face-service.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)
@@ -85,9 +102,16 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - name: Cache Composer downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
 
       - name: Install PHP and JS packages
         run: |
@@ -111,20 +135,87 @@ jobs:
         env:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE=$(git rev-parse HEAD~1); fi
-          git diff --name-only --diff-filter=A "$BEFORE" HEAD > added.txt
-          echo "New files in this push:"; cat added.txt
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BEFORE=$(git rev-parse --verify HEAD^ 2>/dev/null || git hash-object -t tree /dev/null)
+          fi
+          git diff -z --name-only --diff-filter=A "$BEFORE" HEAD > "$RUNNER_TEMP/added"
+          php_files=()
+          js_files=()
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              resources/views/*.php|vendor/*.php) continue ;;
+              *.php) php_files+=("./$file") ;;
+              resources/js/actions/*|resources/js/routes/*|resources/js/wayfinder/*|resources/js/components/ui/*) continue ;;
+              resources/*|tests/*)
+                if [[ "$file" =~ \.(ts|tsx|js|cjs|mjs|css)$ ]]; then js_files+=("$file"); fi ;;
+            esac
+          done < "$RUNNER_TEMP/added"
           status=0
-          php_files=$(grep -E '\.php$' added.txt | grep -vE '^(resources/views/|vendor/)' || true)
-          if [ -n "$php_files" ]; then vendor/bin/pint --test $php_files || status=1; fi
-          js_files=$(grep -E '^(resources|tests)/.*\.(ts|tsx|js|cjs|mjs|css)$' added.txt | grep -vE '^resources/js/(actions|routes|wayfinder)/|^resources/js/components/ui/' || true)
-          if [ -n "$js_files" ]; then npx vp fmt --check $js_files || status=1; fi
+          if (( ${#php_files[@]} )); then vendor/bin/pint --test "${php_files[@]}" || status=1; fi
+          if (( ${#js_files[@]} )); then npx vp fmt --check "${js_files[@]}" || status=1; fi
           exit $status
+
+  docker:
+    name: Production Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target app --tag atiera:ci .
+
+  security:
+    name: Secret and dependency checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan incoming commits for secrets
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          range="-1 HEAD"
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..HEAD"
+          fi
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.24.3 git --redact --log-opts="$range" .
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - run: composer validate --strict
+      - name: Audit locked PHP dependencies
+        run: composer audit --locked
+      - name: Audit Python face service dependencies
+        run: |
+          python -m pip install pip-audit
+          report="$RUNNER_TEMP/python-audit.json"
+          if ! pip-audit --strict -r python/face_service/requirements.txt -f json -o "$report"; then
+            jq -se 'any(.[0].dependencies[]; .vulns | length > 0)' "$report" >/dev/null
+            jq -r '.dependencies[] | .name as $name | .vulns[] | [$name, .id, (.fix_versions | join(","))] | @tsv' "$report"
+            echo "::warning::Python dependencies have known vulnerabilities. See the Python audit step."
+          fi
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
 
   database:
     name: Fresh database install
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       mariadb:
         image: mariadb:10.11 # same as docker-compose.yml
@@ -177,9 +268,16 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - name: Cache Composer downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
 
       - name: Install PHP packages
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -300,3 +398,21 @@ jobs:
           npm ci
           php artisan wayfinder:generate --with-form
           npm run test:react
+
+      - name: Test password recovery navigation and demo sign-in in Chromium
+        env:
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: atiera_db_test
+        run: |
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:browser
+
+      - name: Save browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-failures
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3

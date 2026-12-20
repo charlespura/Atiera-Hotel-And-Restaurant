@@ -27,3 +27,5 @@ storage/cache/
 storage/reports/
 storage/backups/
 storage/chatbot/
+
+test-results/

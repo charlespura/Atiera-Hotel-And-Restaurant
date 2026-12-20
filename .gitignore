@@ -42,3 +42,5 @@ __pycache__/
 /public/uploads/
 /storage/private/
 /docs/atiera-improvement-roadmap.md
+
+/test-results/
