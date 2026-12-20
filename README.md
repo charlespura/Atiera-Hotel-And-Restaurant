@@ -40,6 +40,46 @@ All screenshots use the demo data from `database/seeds/` and `php artisan demo:o
 
 </details>
 
+## Module and feature counts
+
+ATIERA has **10 departments**, **55 departmental modules** and **11 shared sidebar links** across all roles.
+The [full feature inventory](docs/feature-inventory.md) lists **202 pages and 269 distinct page or tab views**,
+including screens outside the staff sidebar. Permissions determine which links each person sees.
+
+| Area | Sidebar links | Pages | Views |
+| --- | ---: | ---: | ---: |
+| HR1 · Talent acquisition | 5 | 15 | 15 |
+| HR2 · Talent development | 5 | 13 | 13 |
+| HR3 · Workforce | 6 | 38 | 38 |
+| HR4 · Compensation | 7 | 19 | 26 |
+| CORE1 · Hotel | 7 | 9 | 27 |
+| CORE2 · Restaurant | 6 | 8 | 18 |
+| LOG1 · Logistics | 6 | 10 | 25 |
+| LOG2 · Fleet | 3 | 6 | 12 |
+| FIN · Financials | 6 | 6 | 17 |
+| ADM · Administrative | 4 | 8 | 8 |
+| Shared workspace and administration | 11 | 50 | 50 |
+| Booking | — | 5 | 5 |
+| Careers | — | 5 | 5 |
+| Guest kiosk | — | 2 | 2 |
+| Sign-in and policies | — | 6 | 6 |
+| Public information | — | 2 | 2 |
+| **Total** | **66** | **202** | **269** |
+
+The columns measure different things. For example, Front Desk is one sidebar link and one page with five views
+covering arrivals, in-house guests, departures, night audit, and adjustments or refunds. Government remittances
+appear in the FIN menu. Their page and eight views count under HR4 because payroll hosts them.
+
+<details>
+<summary>How the counts were checked</summary>
+
+- [Staff navigation](app/Shared/Navigation/Shell.php) defines 55 department links, seven workspace links and four administration links.
+- The [staff page registry](resources/data/pages.php) supplies 180 titled pages after excluding the local migration preview and access-only entries. The [routes](routes/) add the staff clock-in kiosk, purchase request details and 20 guest, applicant, sign-in, policy and public pages.
+- The [module tab catalog](app/Shared/Navigation/ModuleTabs.php) defines 94 named tab views across 27 paths. The other 175 paths count once each. Repeated links, filters, record IDs and legacy aliases do not add views.
+- These totals measure navigable screens. Embedded tools such as ATIERAbot, individual actions, exports, APIs and background jobs have no separate count.
+
+</details>
+
 ## What it does
 
 Ten departments, each with its own menu, pages and permissions, plus shared pages used by everyone.
