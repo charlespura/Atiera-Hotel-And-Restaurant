@@ -11,7 +11,7 @@ use Inertia\Response;
 
 /**
  * System Help (legacy public/include/system-help.php; anyone signed in): step-by-step guides (only those for pages this
- * person can open), the narrated HR3 walkthrough, the module overview and the ATIERAbot commands.
+ * person can open), the narrated Atiera demo, the module overview and the ATIERAbot commands.
  */
 final class HelpController
 {
@@ -39,31 +39,25 @@ final class HelpController
         ]);
     }
 
-    /** The two walkthrough videos with their chapters (assets/media/demo-preview and demo). */
+    /** @return list<array<string, mixed>> */
     public static function demos(): array
     {
-        $demos = [];
-        foreach ([
-            'story' => ['Story demo · 2:38', 'demo-preview', 'atiera-hr3-story-preview.mp4', false],
-            'original' => ['Full walkthrough · 4:00', 'demo', 'atiera-hr3-demo.mp4', true],
-        ] as $key => [$label, $dir, $file, $captions]) {
-            $folder = self::media($dir);
-            if ($folder === null) {
-                continue;
-            }
-            $version = (int) @filemtime("$folder/$file");
-            $demos[] = ['key' => $key, 'label' => $label, 'source' => "/assets/media/$dir/$file?v=$version", 'poster' => "/assets/media/$dir/poster.jpg?v=$version",
-                'track' => $captions ? "/assets/media/$dir/captions.vtt?v=$version" : null,
-                'chapters' => json_decode((string) @file_get_contents("$folder/chapters.json"), true) ?: []];
+        $path = '/assets/media/demo';
+        $folder = public_path($path);
+        if (! is_file("$folder/atiera.mp4")) {
+            return [];
         }
 
-        return $demos;
-    }
+        $version = filemtime("$folder/atiera.mp4");
 
-    private static function media(string $dir): ?string
-    {
-        $folder = public_path("assets/media/$dir");
-
-        return is_dir($folder) ? $folder : null;
+        return [[
+            'key' => 'atiera',
+            'label' => 'Atiera Hotel & Restaurant',
+            'source' => "/demo/atiera.mp4?v=$version",
+            'download' => 'Atiera-Hotel-and-Restaurant.mp4',
+            'poster' => "$path/poster.jpg?v=$version",
+            'track' => "$path/captions.vtt?v=$version",
+            'chapters' => json_decode(file_get_contents("$folder/chapters.json"), true),
+        ]];
     }
 }

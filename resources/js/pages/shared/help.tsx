@@ -110,9 +110,8 @@ const COMMANDS: [string, string[], boolean?][] = [
 ];
 
 function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
-    const [key, setKey] = useState(demos[0]?.key);
     const video = useRef<HTMLVideoElement>(null);
-    const demo = demos.find((d) => d.key === key) ?? demos[0];
+    const demo = demos[0];
     if (!demo) return null;
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
@@ -121,24 +120,7 @@ function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
                     <DialogTitle>{translate("See your workspace in action")}</DialogTitle>
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground">
-                    {translate("A narrated walkthrough of the actual system · Names masked · Forms shown without submitting")}</p>
-                <div
-                    role="group"
-                    aria-label={translate("Choose demonstration")}
-                    className="flex flex-wrap gap-2"
-                >
-                    {demos.map((d) => (
-                        <Button
-                            key={d.key}
-                            size="sm"
-                            variant={d.key === demo.key ? "default" : "outline"}
-                            aria-pressed={d.key === demo.key}
-                            onClick={() => setKey(d.key)}
-                        >
-                            {d.label}
-                        </Button>
-                    ))}
-                </div>
+                    {translate("English narration · Sample data")}</p>
                 <video
                     key={demo.key}
                     ref={video}
@@ -266,15 +248,15 @@ export default function Help(props: Props) {
                         {translate("Stuck? Ask ATIERAbot, or ask your supervisor.")}</p>
                 </Panel>
                 {props.demos.length > 0 && (
-                    <Panel title={translate("See HR3 in action")}>
+                    <Panel title={translate("See Atiera in action")}>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            {translate("A narrated introduction to your workspace, from attendance and schedules to leave, claims, and ATIERAbot.")}</p>
+                            {translate("Follow a guest from booking to room service, then see how managers track staffing, stock and revenue.")}</p>
                         <Button
                             variant="outline"
                             aria-haspopup="dialog"
                             onClick={() => setDemoOpen(true)}
                         >
-                            {translate("▶ Watch the HR3 walkthrough")}{" "}
+                            {translate("▶ Watch the Atiera demo")}{" "}
                             <span className="text-xs text-muted-foreground">
                                 {translate("With narration")}</span>
                         </Button>

@@ -51,8 +51,3 @@
 }
 
 .system-demo [hidden] { display: none !important; }
-.system-demo-versions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 28px 20px; }
-.system-demo-versions button { flex: 1 1 180px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--demo-border); border-radius: 9px; background: transparent; color: var(--demo-muted); font: inherit; font-size: 13px; cursor: pointer; }
-.system-demo-versions button:hover { background: #ffffff09; color: var(--demo-ink); }
-.system-demo-versions button[aria-pressed="true"] { background: #e4c47715; border-color: #e4c477; color: #e4c477; }
-@media (max-width: 600px) { .system-demo-versions { padding: 0 16px 16px; } }

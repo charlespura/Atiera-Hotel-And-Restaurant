@@ -17,6 +17,10 @@ foreach (['adm', 'core1', 'core2', 'fin', 'hr1', 'hr2', 'hr3', 'hr4', 'log1', 'l
     }
 }
 
+// BinaryFileResponse handles byte ranges for chapter jumps on the local PHP server.
+Route::get('/demo/atiera.mp4', fn () => response()->file(public_path('assets/media/demo/atiera.mp4'), [
+    'Content-Type' => 'video/mp4',
+]));
 Route::get('/login', fn () => redirect('/index.php'))->name('login');
 Route::get('/settings', fn () => redirect('/shared/user/profile'));
 Route::get('/settings/profile', fn () => redirect('/shared/user/profile'));

@@ -77,7 +77,7 @@ export default function Login(props: LoginProps) {
                             >
                                 &#9654;
                             </span>
-                            <span>{translate("Watch the HR3 walkthrough")}</span>
+                            <span>{translate("Watch the Atiera demo")}</span>
                             <span className="demo-launch-note">
                                 {translate("With narration")}</span>
                         </button>
@@ -162,7 +162,7 @@ export default function Login(props: LoginProps) {
                                 >
                                     &#9654;
                                 </span>
-                                <span>{translate("Watch the HR3 walkthrough")}</span>
+                                <span>{translate("Watch the Atiera demo")}</span>
                                 <span className="demo-launch-note">
                                     {translate("With narration")}</span>
                             </button>

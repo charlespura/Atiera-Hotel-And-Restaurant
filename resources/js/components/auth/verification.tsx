@@ -238,7 +238,7 @@ export default function Verification({
                                 aria-haspopup="dialog"
                                 aria-controls="system-demo"
                             >
-                                {translate("Watch the HR3 walkthrough")}</button>
+                                {translate("Watch the Atiera demo")}</button>
                         </div>
                     </div>
                 </div>

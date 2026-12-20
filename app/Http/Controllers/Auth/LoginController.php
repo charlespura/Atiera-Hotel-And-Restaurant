@@ -301,7 +301,7 @@ final class LoginController
             'captchaKey' => $this->showCaptcha ? config('services.recaptcha.site_key') : null,
             'loginErrors' => $this->errors, 'stepErrors' => $this->stepErrors, 'notice' => $this->errors ? '' : $notice, 'stepNotice' => $this->stepNotice,
             'postedUsername' => $posted, 'loginStep' => $step, 'codeSecondsLeft' => $seconds,
-            'support' => $this->support(), 'issues' => SignInHelpService::ISSUES, 'demos' => $this->demos(),
+            'support' => $this->support(), 'issues' => SignInHelpService::ISSUES, 'demos' => HelpController::demos(),
         ]);
     }
 
@@ -320,18 +320,5 @@ final class LoginController
         }
 
         return ['email' => $email ?: null, 'phone' => trim((string) $support['phone']), 'hours' => trim((string) $support['hours'])];
-    }
-
-    /**
-     * The walkthrough videos for the sign-in page, story first.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function demos(): array
-    {
-        return array_values(array_map(
-            static fn (array $demo): array => $demo + ['download' => $demo['key'] === 'story' ? 'Atiera-HR3-Story.mp4' : 'Atiera-HR3-Demonstration.mp4'],
-            HelpController::demos(),
-        ));
     }
 }

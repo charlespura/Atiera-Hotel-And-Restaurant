@@ -18,12 +18,9 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
     const opener = useRef<HTMLElement | null>(null);
     const scroll = useRef<string | undefined>(undefined);
     const attempt = useRef(0);
-    const [selected, setSelected] = useState(
-        (demos.find((demo) => demo.key === 'story') ?? demos[0])?.key,
-    );
     const [status, setStatus] = useState('');
     const [time, setTime] = useState(0);
-    const current = demos.find((demo) => demo.key === selected) ?? demos[0];
+    const current = demos[0];
 
     const play = () => {
         const mine = ++attempt.current;
@@ -64,19 +61,6 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
         };
     }, []);
 
-    // Switching version reloads the video and starts it.
-    const first = useRef(true);
-    useEffect(() => {
-        if (first.current) {
-            first.current = false;
-            return;
-        }
-        ++attempt.current;
-        setTime(0);
-        video.current?.load();
-        play();
-    }, [selected]);
-
     if (!current) return null;
     const active = current.chapters.reduce(
         (found, chapter, index) =>
@@ -116,12 +100,12 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                 <div className="system-demo-heading">
                     <div>
                         <p className="system-demo-eyebrow">
-                            ATIERA HOTEL &amp; RESTAURANT / HR3
+                            ATIERA HOTEL &amp; RESTAURANT
                         </p>
                         <h2 id="system-demo-title">
                             {translate("See your workspace in action.")}</h2>
                         <p>
-                            {translate("A narrated walkthrough of the actual system · Names masked · Forms shown without submitting")}</p>
+                            {translate("English narration · Sample data")}</p>
                     </div>
                     <button
                         className="ui-icon-button system-demo-close"
@@ -132,26 +116,6 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                     >
                         ✕
                     </button>
-                </div>
-                <div
-                    className="system-demo-versions"
-                    role="group"
-                    aria-label={translate("Choose demonstration")}
-                >
-                    {demos.map((demo) => (
-                        <button
-                            key={demo.key}
-                            type="button"
-                            aria-pressed={demo.key === current.key}
-                            onClick={() => {
-                                if (demo.key === current.key) return;
-                                video.current?.pause();
-                                setSelected(demo.key);
-                            }}
-                        >
-                            {demo.label}
-                        </button>
-                    ))}
                 </div>
                 <video
                     key={current.key}
@@ -179,7 +143,6 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                             src={current.track}
                             srcLang="en"
                             label={translate("English")}
-                            default
                         />
                     )}
                     {translate("Your browser does not support this video.")}{' '}
