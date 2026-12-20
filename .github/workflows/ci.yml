@@ -203,12 +203,7 @@ jobs:
       - name: Audit Python face service dependencies
         run: |
           python -m pip install pip-audit
-          report="$RUNNER_TEMP/python-audit.json"
-          if ! pip-audit --strict -r python/face_service/requirements.txt -f json -o "$report"; then
-            jq -se 'any(.[0].dependencies[]; .vulns | length > 0)' "$report" >/dev/null
-            jq -r '.dependencies[] | .name as $name | .vulns[] | [$name, .id, (.fix_versions | join(","))] | @tsv' "$report"
-            echo "::warning::Python dependencies have known vulnerabilities. See the Python audit step."
-          fi
+          pip-audit --strict -r python/face_service/requirements.txt
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
 
