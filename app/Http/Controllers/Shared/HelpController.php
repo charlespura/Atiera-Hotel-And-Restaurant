@@ -50,6 +50,8 @@ final class HelpController
 
         $source = PHP_SAPI === 'cli-server' ? '/demo/atiera.mp4' : "$path/atiera.mp4";
         $version = filemtime("$folder/atiera.mp4");
+        $json = @file_get_contents("$folder/chapters.json");
+        $chapters = $json === false ? [] : json_decode($json, true);
 
         return [[
             'key' => 'atiera',
@@ -58,7 +60,7 @@ final class HelpController
             'download' => 'Atiera-Hotel-and-Restaurant.mp4',
             'poster' => "$path/poster.jpg?v=$version",
             'track' => "$path/captions.vtt?v=$version",
-            'chapters' => json_decode(file_get_contents("$folder/chapters.json"), true),
+            'chapters' => is_array($chapters) && array_is_list($chapters) ? $chapters : [],
         ]];
     }
 }
