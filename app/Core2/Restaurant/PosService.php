@@ -3,6 +3,9 @@
 namespace App\Core2\Restaurant;
 
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\LoyaltyMembers;
+use App\Core1\Hotel\LoyaltyPoints;
+use App\Core1\Hotel\LoyaltyRules;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Fin\Financials\JournalPoster;
@@ -32,6 +35,9 @@ final class PosService
         private Settings $settings,
         private AuditTrail $audit,
         private Notifier $notifier,
+        private LoyaltyMembers $members,
+        private LoyaltyPoints $loyalty,
+        private LoyaltyRules $loyaltyRules,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -251,6 +257,58 @@ final class PosService
         }
 
         return $amount;
+    }
+
+    /**
+     * Put a loyalty member on an open bill, found by their exact member number, email or phone.
+     *
+     * @param  array<string, mixed>  $order
+     * @return array<string, mixed> the member
+     */
+    public function attachMember(array $order, string $lookup, string $userId): array
+    {
+        if (! $this->loyaltyRules->enabled()) {
+            throw new RuleViolation(__('The loyalty program is paused.'));
+        }
+        $member = $this->members->lookup($lookup);
+        if ($member['status'] !== 'Active') {
+            throw new RuleViolation(__('This membership is paused. The front desk can help the guest.'));
+        }
+        $this->members->refuseOwn($member, $userId);
+        Db::tx(function () use ($order, $member, $userId): void {
+            $this->lockOpen((string) $order['order_id']);
+            Db::exec('UPDATE rest_orders SET member_id = ?, member_added_by = ? WHERE order_id = ?', [$member['member_id'], $userId, $order['order_id']]);
+        });
+        $this->audit->log('core2.order.member', ['order_no' => $order['order_no'], 'member_no' => $member['member_no']]);
+
+        return $member;
+    }
+
+    /** @param  array<string, mixed>  $order */
+    public function detachMember(array $order): void
+    {
+        Db::tx(function () use ($order): void {
+            $this->lockOpen((string) $order['order_id']);
+            Db::exec('UPDATE rest_orders SET member_id = NULL, member_added_by = NULL WHERE order_id = ?', [$order['order_id']]);
+        });
+        $this->audit->log('core2.order.member', ['order_no' => $order['order_no'], 'member_no' => null]);
+    }
+
+    /**
+     * The loyalty part of the order screen: the member on the bill and the points it earned.
+     *
+     * @param  array<string, mixed>  $order
+     * @return array<string, mixed>
+     */
+    public function loyalty(array $order): array
+    {
+        $member = $this->loyalty->member((string) ($order['member_id'] ?? ''));
+
+        return [
+            'enabled' => $this->loyaltyRules->enabled(),
+            'member' => $member ? $this->members->card($member) : null,
+            'earned' => $member ? $this->loyalty->earnedOn(LoyaltyPoints::BILL, (string) $order['order_id']) : 0,
+        ];
     }
 
     /** @return array<string, mixed> */

@@ -7,6 +7,7 @@ use App\Exceptions\RuleViolation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Core1\Hotel\LoyaltySchema;
 
 function core2PosKitchenQrSchema(): void
 {
@@ -176,6 +177,8 @@ function core2PosKitchenQrSchema(): void
         $table->boolean('is_active')->default(true);
         $table->string('created_by')->nullable();
     });
+
+    LoyaltySchema::tables();
 
     DB::table('users')->insert([
         ['user_id' => 'srv-1', 'username' => 'server', 'is_active' => 1, 'manager_pin_hash' => null],

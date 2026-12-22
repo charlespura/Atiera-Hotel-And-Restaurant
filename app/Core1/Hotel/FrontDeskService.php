@@ -29,6 +29,7 @@ final class FrontDeskService
         private Notifier $notifier,
         private Settings $settings,
         private AuditTrail $audit,
+        private LoyaltyPoints $loyalty,
     ) {}
 
     /** @return array{0: int, 1: float} */
@@ -239,7 +240,7 @@ final class FrontDeskService
         return [$balance, $customer, $invoiceNo];
     }
 
-    /** @return array{posted?: int, balance?: float, link?: string} */
+    /** @return array{posted?: int, balance?: float, link?: string, points?: int} points: loyalty points the stay earned */
     public function checkOut(array $res, string $today): array
     {
         if ($res['status'] !== 'Checked in') {
@@ -254,7 +255,16 @@ final class FrontDeskService
         }
 
         $token = bin2hex(random_bytes(16));
-        Db::tx(function () use ($res, $until, $token): void {
+        $points = Db::tx(function () use ($res, $until, $token): int {
+            // Lock the stay and check it again: a double click or a second desk stops here, and nothing can be put on
+            // the folio between the zero balance above and the check-out.
+            $now = $this->hotel->lockReservation((string) $res['reservation_id']);
+            if ($now['status'] !== 'Checked in') {
+                throw new RuleViolation(__('This guest is not in house.'));
+            }
+            if (abs($this->folio->balance((string) $res['reservation_id'])) >= 0.01) {
+                throw new RuleViolation(__('The balance just changed. Open the stay again.'));
+            }
             Db::exec(
                 "UPDATE hotel_reservations SET status = 'Checked out', checked_out_at = ?, departure = ?, feedback_token = ? WHERE reservation_id = ?",
                 [date('Y-m-d H:i:s'), $until > $res['departure'] ? $res['departure'] : $until, $token, $res['reservation_id']],
@@ -264,6 +274,8 @@ final class FrontDeskService
                 $kind = Lookups::typeSystemName('housekeeping_task', 'checkout') ?? 'Checkout clean';
                 $this->hotel->createHousekeepingTask((string) $res['room_id'], date('Y-m-d'), $kind);
             }
+
+            return $this->loyalty->earnStay($res);
         });
 
         if (! empty($res['room_id'])) {
@@ -290,9 +302,9 @@ final class FrontDeskService
             }
         }
 
-        $this->audit->log('core1.checkout', ['res_no' => $res['res_no'], 'room' => $res['room_no']]);
+        $this->audit->log('core1.checkout', ['res_no' => $res['res_no'], 'room' => $res['room_no']] + ($points > 0 ? ['loyalty_points' => $points] : []));
 
-        return ['link' => $link];
+        return ['link' => $link, 'points' => $points];
     }
 
     public function refundBalance(array $res, string $cashAccount, array $managerAuth, string $userId): float

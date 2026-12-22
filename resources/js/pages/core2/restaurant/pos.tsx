@@ -1,5 +1,7 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { RowAction, DataTable } from '@/components/erp';
+import { LoyaltyCard } from '@/components/erp/loyalty-card';
+import type { LoyaltyMember } from '@/components/erp/loyalty-card';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -9,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { whole } from '@/lib/format';
 
 type Money = string | number;
 
@@ -55,6 +58,8 @@ type OrderLine = {
     qr_order_id?: string | null;
 };
 
+type LoyaltyData = { enabled: boolean; member: LoyaltyMember | null; earned: number };
+
 type OrderViewData = {
     order: OrderRow;
     lines: OrderLine[];
@@ -63,6 +68,7 @@ type OrderViewData = {
     cashAccounts: Option[];
     inhouseGuests: InhouseGuest[];
     discountLimitPercent: number;
+    loyalty: LoyaltyData;
 };
 
 type FloorTabData = {
@@ -114,8 +120,42 @@ function Field({ label, error, children }: { label: string; error?: string; chil
     );
 }
 
+/** Find the guest's membership for this bill, by exact member number, email or phone. The bill earns when it is paid. */
+function MemberPanel({ order, loyalty }: { order: OrderRow; loyalty: LoyaltyData }) {
+    const form = useForm({ lookup: '' });
+    const address = `${base}/${order.order_id}/member`;
+    if (!loyalty.member) {
+        return (
+            <form
+                className="space-y-3"
+                onSubmit={(e: FormEvent) => {
+                    e.preventDefault();
+                    form.post(address, { preserveScroll: true });
+                }}
+            >
+                <h3 className="font-semibold">{translate("Loyalty member")}</h3>
+                <Field label={translate("Member number, email or phone")} error={form.errors.lookup}>
+                    <Input required maxLength={128} autoComplete="off" value={form.data.lookup} onChange={(e) => form.setData('lookup', e.target.value)} />
+                </Field>
+                <Button type="submit" variant="outline" disabled={form.processing}>
+                    {translate("Find member")}</Button>
+            </form>
+        );
+    }
+    return (
+        <div className="space-y-3">
+            <h3 className="font-semibold">{translate("Loyalty member")}</h3>
+            <LoyaltyCard member={loyalty.member}>
+                <p className={muted}>{translate("Points are added when the bill is paid. A bill charged to a room counts at check-out.")}</p>
+            </LoyaltyCard>
+            <Button type="button" variant="outline" onClick={() => router.delete(address, { preserveScroll: true })}>
+                {translate("Remove member")}</Button>
+        </div>
+    );
+}
+
 function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean }) {
-    const { order, lines, menu, photos, cashAccounts, inhouseGuests, discountLimitPercent } = data;
+    const { order, lines, menu, photos, cashAccounts, inhouseGuests, discountLimitPercent, loyalty } = data;
     const isOpen = order.status === 'Open';
 
     const [overrideState, setOverrideState] = useState<
@@ -302,6 +342,12 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                 </table>
                             </div>
 
+                            {!isOpen && loyalty.member && loyalty.earned > 0 && (
+                                <p className={muted}>
+                                    {translate(":name earned :points loyalty points.", { name: loyalty.member.guest_name, points: whole(loyalty.earned) })}
+                                </p>
+                            )}
+
                             {isOpen && canUse && (
                                 <div className="flex flex-wrap gap-2">
                                     <Button
@@ -373,7 +419,9 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                 {isOpen && canUse && (
                     <Card className="h-fit">
                         <CardContent className="space-y-6 pt-6">
-                            <form className="space-y-3" onSubmit={submitDiscount}>
+                            {(loyalty.enabled || loyalty.member) && <MemberPanel order={order} loyalty={loyalty} />}
+
+                            <form className="space-y-3 border-t pt-4" onSubmit={submitDiscount}>
                                 <h3 className="font-semibold">{translate("Discount")}</h3>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <Field label={translate("Type")}>

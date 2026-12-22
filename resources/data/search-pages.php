@@ -484,6 +484,11 @@ return [
         'permission' => 'guest.manage',
     ],
     [
+        'title' => 'Loyalty points and members',
+        'keywords' => ['loyalty', 'points', 'loyalty points', 'member', 'membership', 'rewards', 'puntos', 'silver', 'gold'],
+        'url' => '/core1/hotel/loyalty.php',
+    ],
+    [
         'title' => 'Restaurant POS',
         'keywords' => ['pos', 'order', 'bill', 'table order', 'room service', 'charge to room'],
         'url' => '/core2/restaurant/pos.php',

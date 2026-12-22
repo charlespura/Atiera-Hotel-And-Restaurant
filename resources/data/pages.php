@@ -169,6 +169,7 @@ $pages = [
     '/core1/hotel/guests' => ['Guests & Feedback', 'core1_guests', ['any' => ['guest.manage']]],
     '/core1/hotel/housekeeping' => ['Housekeeping', 'core1_housekeeping', ['any' => ['housekeeping.view', 'housekeeping.manage']]],
     '/core1/hotel/lost-found' => ['Lost & Found', 'core1_lostfound', ['any' => ['lostfound.report', 'lostfound.manage', 'lostfound.dispose']]],
+    '/core1/hotel/loyalty' => ['Loyalty', 'core1_loyalty', ['any' => ['loyalty.enroll', 'loyalty.manage']]],
     '/core1/hotel/reservations' => ['Reservations', 'core1_reservations', ['any' => ['reservation.manage']]],
     '/core1/hotel/rooms' => ['Rooms & Rates', 'core1_rooms', ['any' => ['room.view', 'room.manage']]],
     '/core1/hotel/website' => ['Website', null, ['any' => ['room.manage']]],

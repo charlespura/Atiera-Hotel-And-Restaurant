@@ -8,6 +8,7 @@ use App\Exceptions\RuleViolation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Core1\Hotel\LoyaltySchema;
 
 function core1StayTables(): void
 {
@@ -212,6 +213,8 @@ function core1StayTables(): void
         $table->integer('sort_order')->default(0);
         $table->boolean('is_active')->default(true);
     });
+
+    LoyaltySchema::tables();
 
     DB::table('fin_accounts')->insert([
         ['account_code' => '1000', 'name' => 'Cash on hand', 'is_active' => 1, 'is_cash' => 1],

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\GuestService;
+use App\Core1\Hotel\LoyaltyMembers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -11,7 +12,7 @@ use Inertia\Response;
 
 final class GuestsController
 {
-    public function __construct(private GuestService $guests) {}
+    public function __construct(private GuestService $guests, private LoyaltyMembers $members) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -42,6 +43,8 @@ final class GuestsController
             'stats' => $guest ? $this->guests->statistics($stays) : null,
             'customers' => $guest ? $this->guests->customers() : [],
             'feedback' => $guest === null && $tab === 'feedback' ? $this->guests->feedback() : [],
+            'loyalty' => ($member = $guest ? $this->members->ofGuest($id) : null) ? $this->members->card($member) : null,
+            'canOpenLoyalty' => Gate::any(['loyalty.enroll', 'loyalty.manage']),
         ]);
     }
 

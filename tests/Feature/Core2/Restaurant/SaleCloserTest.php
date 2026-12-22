@@ -5,6 +5,7 @@ use App\Exceptions\RuleViolation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Core1\Hotel\LoyaltySchema;
 
 function restaurantSaleTables(): void
 {
@@ -148,6 +149,7 @@ function restaurantSaleTables(): void
         $table->string('approved_by')->nullable();
         $table->unique(['reservation_id', 'source', 'source_id']);
     });
+    LoyaltySchema::tables();
 }
 
 function seedRestaurantAccounts(): void

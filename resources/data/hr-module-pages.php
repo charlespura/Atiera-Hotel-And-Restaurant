@@ -72,6 +72,7 @@ return [
     'lost_found' => ['Lost & Found: report a found item, guest inquiries', ['lost and found', 'lost item', 'found item', 'naiwan', 'nawala', 'left behind', 'forgotten item', 'claim item'], '/core1/hotel/lost-found.php', 'lostfound.report'],
     'website' => ['Guest website: hotel details and photos', ['website', 'landing page', 'booking page', 'photos', 'hotel address', 'contact details'], '/core1/hotel/website.php', 'room.manage'],
     'guests' => ['Guests and feedback', ['guest', 'guest profile', 'vip', 'blacklist', 'feedback', 'rating'], '/core1/hotel/guests.php', 'guest.manage'],
+    'loyalty' => ['Loyalty points and members', ['loyalty', 'points', 'loyalty points', 'member', 'membership', 'rewards', 'puntos', 'silver', 'gold'], '/core1/hotel/loyalty.php', 'loyalty.enroll'],
     // CORE2: Restaurant
     'pos' => ['Restaurant POS', ['pos', 'order', 'bill', 'table order', 'room service', 'charge to room'], '/core2/restaurant/pos.php', 'pos.use'],
     'kitchen' => ['Kitchen display', ['kitchen', 'kds', 'orders to cook'], '/core2/restaurant/kitchen.php', 'kitchen.view'],

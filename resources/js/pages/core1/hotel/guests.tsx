@@ -1,5 +1,7 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { FlashMessage, DataTable } from '@/components/erp';
+import { LoyaltyCard } from '@/components/erp/loyalty-card';
+import type { LoyaltyMember } from '@/components/erp/loyalty-card';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -62,6 +64,8 @@ type Props = {
     stats: { stays: number; nights: number; spent: number; rating: number | null } | null;
     customers: { customer_id: string; name: string }[];
     feedback: Feedback[];
+    loyalty: LoyaltyMember | null;
+    canOpenLoyalty: boolean;
 };
 
 const base = '/core1/hotel/guests';
@@ -188,7 +192,7 @@ function FeedbackForm({ id, stays }: { id: string; stays: Stay[] }) {
     </form>;
 }
 
-function ProfilePanel({ guest, stats, stays, customers }: { guest: Profile; stats: NonNullable<Props['stats']>; stays: Stay[]; customers: Props['customers'] }) {
+function ProfilePanel({ guest, stats, stays, customers, loyalty, canOpenLoyalty }: { guest: Profile; stats: NonNullable<Props['stats']>; stays: Stay[] } & Pick<Props, 'customers' | 'loyalty' | 'canOpenLoyalty'>) {
     const finished = stays.filter((stay) => stay.status === 'Checked out');
 
     return <>
@@ -202,6 +206,12 @@ function ProfilePanel({ guest, stats, stays, customers }: { guest: Profile; stat
                     {Boolean(guest.blacklisted) && <p className="text-sm text-destructive">{guest.blacklist_reason}</p>}
                 </CardHeader>
                 <CardContent className="space-y-4">
+                    <div className="rounded-lg border p-3">
+                        <h3 className="mb-2 font-semibold">{translate("Loyalty points")}</h3>
+                        {loyalty
+                            ? <LoyaltyCard member={loyalty} link={canOpenLoyalty} />
+                            : <p className={muted}>{translate("Not a loyalty member.")}{canOpenLoyalty && !guest.blacklisted && <> <Link className={linkClass} href={'/core1/hotel/loyalty?tab=enroll&guest=' + encodeURIComponent(guest.guest_id)}>{translate("Enroll")}</Link></>}</p>}
+                    </div>
                     <Table headers={['Stay', 'Room', 'Spent', 'Feedback', 'Status']} empty={translate("No stays yet.")}
                         rows={stays.map((stay) => ({ id: stay.reservation_id, cells: [
                             <><a href={'/core1/hotel/reservations.php?id=' + encodeURIComponent(stay.reservation_id)} className={linkClass}>{stay.res_no}</a>
@@ -257,7 +267,7 @@ function FeedbackList({ feedback }: { feedback: Feedback[] }) {
     </>;
 }
 
-export default function Guests({ tab, search, guests, guest, stays, stats, customers, feedback }: Props) {
+export default function Guests({ tab, search, guests, guest, stays, stats, customers, feedback, loyalty, canOpenLoyalty }: Props) {
 
     return <AppLayout breadcrumbs={[{ title: translate("Guests & feedback"), href: base }]}>
         <Head title={guest ? name(guest) + ' | Guests & feedback' : translate("Guests & feedback")} />
@@ -266,7 +276,7 @@ export default function Guests({ tab, search, guests, guest, stays, stats, custo
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {guest && stats
-                ? <ProfilePanel guest={guest} stays={stays} stats={stats} customers={customers} />
+                ? <ProfilePanel guest={guest} stays={stays} stats={stats} customers={customers} loyalty={loyalty} canOpenLoyalty={canOpenLoyalty} />
                 : tab === 'feedback' ? <FeedbackList feedback={feedback} /> : <GuestList search={search} guests={guests} />}
         </div>
     </AppLayout>;

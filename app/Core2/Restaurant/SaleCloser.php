@@ -3,6 +3,7 @@
 namespace App\Core2\Restaurant;
 
 use App\Core1\Hotel\Folio;
+use App\Core1\Hotel\LoyaltyPoints;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\JournalPoster;
 use App\Log1\Logistics\StockLedger;
@@ -28,6 +29,7 @@ final class SaleCloser
         private AuditTrail $audit,
         private Notifier $notify,
         private Settings $settings,
+        private LoyaltyPoints $loyalty,
     ) {}
 
     /**
@@ -124,6 +126,7 @@ final class SaleCloser
                     'closed_by' => $userId,
                     'closed_at' => now(),
                 ]);
+                $this->loyalty->earnBill($order); // a bill charged to a room counts at check-out instead
             }
 
             $this->issueRecipeStock($order, $departmentId);

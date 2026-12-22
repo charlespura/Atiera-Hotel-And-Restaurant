@@ -7,11 +7,15 @@ use App\Core1\Hotel\FrontDeskService;
 use App\Core1\Hotel\GuestService;
 use App\Core1\Hotel\HotelOperations;
 use App\Core1\Hotel\HotelQueries;
+use App\Core1\Hotel\LoyaltyMembers;
+use App\Core1\Hotel\LoyaltyPoints;
+use App\Core1\Hotel\LoyaltyRules;
 use App\Exceptions\RuleViolation;
 use App\Support\Format;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,6 +29,9 @@ final class FrontdeskController
         private Folio $folio,
         private GuestService $guests,
         private Settings $settings,
+        private LoyaltyPoints $loyalty,
+        private LoyaltyMembers $members,
+        private LoyaltyRules $loyaltyRules,
     ) {}
 
     public function legacy(Request $request): RedirectResponse
@@ -198,7 +205,8 @@ final class FrontdeskController
         }
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', __(':value1 checked out. Room :value2 is sent to housekeeping.', ['value1' => $res['guest_name'], 'value2' => $res['room_no'] ?? '']))
+            ->with('success', __(':value1 checked out. Room :value2 is sent to housekeeping.', ['value1' => $res['guest_name'], 'value2' => $res['room_no'] ?? ''])
+                .(($out['points'] ?? 0) > 0 ? ' '.__('The guest earned :points loyalty points.', ['points' => number_format($out['points'])]) : ''))
             ->with('info', __('Guest feedback link: :value1', ['value1' => $out['link']]));
     }
 
@@ -265,6 +273,25 @@ final class FrontdeskController
                 ? url('/booking/feedback.php?t='.$res['feedback_token'])
                 : null,
             'today' => $today,
+            'loyalty' => $this->loyaltyData($res),
+        ];
+    }
+
+    /**
+     * The guest's loyalty membership, and the points this stay earned.
+     *
+     * @param array<string, mixed> $res
+     * @return array<string, mixed>
+     */
+    private function loyaltyData(array $res): array
+    {
+        $member = $this->loyalty->memberOfStay($res);
+
+        return [
+            'enabled' => $this->loyaltyRules->enabled(),
+            'member' => $member ? $this->members->card($member) : null,
+            'earned' => $member ? $this->loyalty->earnedOn(LoyaltyPoints::STAY, (string) $res['reservation_id']) : 0,
+            'enroll' => $member === null && Gate::allows('loyalty.enroll') ? '/core1/hotel/loyalty?tab=enroll&guest='.rawurlencode((string) $res['guest_id']) : null,
         ];
     }
 }

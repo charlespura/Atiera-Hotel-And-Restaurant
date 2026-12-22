@@ -4,6 +4,7 @@ use App\Http\Controllers\Core1\Hotel\FrontdeskController;
 use App\Http\Controllers\Core1\Hotel\GuestsController;
 use App\Http\Controllers\Core1\Hotel\HousekeepingController;
 use App\Http\Controllers\Core1\Hotel\LostFoundController;
+use App\Http\Controllers\Core1\Hotel\LoyaltyController;
 use App\Http\Controllers\Core1\Hotel\ReservationsController;
 use App\Http\Controllers\Core1\Hotel\RoomsController;
 use App\Http\Controllers\Core1\Hotel\WebsiteController;
@@ -17,6 +18,20 @@ Route::middleware(['auth', 'session.checks', 'permission:guest.manage'])
         Route::get('/', 'index')->name('index');
         Route::post('/{guest}', 'update')->name('update');
         Route::post('/{guest}/feedback', 'feedback')->name('feedback');
+    });
+
+Route::get('/core1/hotel/loyalty.php', [LoyaltyController::class, 'legacy'])->name('core1.loyalty.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:loyalty.enroll,loyalty.manage'])
+    ->prefix('core1/hotel/loyalty')->name('core1.loyalty.')
+    ->controller(LoyaltyController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'enroll')->middleware('permission:loyalty.enroll')->name('enroll');
+        Route::post('/rules', 'saveRules')->middleware(['permission:loyalty.manage', 'step-up:change the loyalty rules'])->name('rules');
+        Route::post('/{member}/points', 'adjust')->name('points'); // a different manager's PIN approves these two
+        Route::post('/{member}/email', 'changeEmail')->name('email');
+        Route::post('/{member}/birthday', 'birthday')->name('birthday');
+        Route::post('/{member}/status', 'status')->middleware('permission:loyalty.manage')->name('status');
     });
 
 Route::get('/core1/hotel/rooms.php', [RoomsController::class, 'legacy'])->name('core1.rooms.legacy');

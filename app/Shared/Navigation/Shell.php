@@ -281,6 +281,7 @@ final class Shell
                 ['Housekeeping', '/core1/hotel/housekeeping', 'sparkles', '/core1/hotel/housekeeping', $a->any('housekeeping.view', 'housekeeping.manage')],
                 ['Lost & Found', '/core1/hotel/lost-found', 'search', '/core1/hotel/lost-found', $a->any('lostfound.report', 'lostfound.manage', 'lostfound.dispose')],
                 ['Guests & Feedback', '/core1/hotel/guests', 'user-search', '/core1/hotel/guests', $a->any('guest.manage')],
+                ['Loyalty', '/core1/hotel/loyalty', 'award', '/core1/hotel/loyalty', $a->any('loyalty.enroll', 'loyalty.manage')],
                 ['Website', '/core1/hotel/website', 'globe', '/core1/hotel/website', $a->any('room.manage')],
             ],
             'CORE2 · Restaurant' => [

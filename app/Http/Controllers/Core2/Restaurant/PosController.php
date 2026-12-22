@@ -66,6 +66,7 @@ final class PosController
                 'cashAccounts' => $this->hotel->cashAccounts(),
                 'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
                 'discountLimitPercent' => (float) $this->settings->get('pos_discount_manager_percent', 10),
+                'loyalty' => $this->pos->loyalty($order),
             ];
         } elseif ($tab === 'sales' && $canSupervise) {
             $day = $request->string('day')->toString();
@@ -192,6 +193,24 @@ final class PosController
             ->with('success', __('Discount of :value1 applied.', ['value1' => Format::money($amount)]));
     }
 
+    public function attachMember(Request $request, string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $input = $request->validate(['lookup' => ['required', 'string', 'max:128']]);
+        $member = $this->pos->attachMember($row, $input['lookup'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
+            ->with('success', __(':name (:no) is on this bill.', ['name' => $member['guest_name'], 'no' => $member['member_no']]));
+    }
+
+    public function detachMember(string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $this->pos->detachMember($row);
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']]);
+    }
+
     public function pay(Request $request, string $order): RedirectResponse
     {
         $row = $this->requireOpenOrder($order);
@@ -208,6 +227,10 @@ final class PosController
 
         $redirect = redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with('success', __(':value1 paid: :value2:value3.', ['value1' => $closed['order_no'], 'value2' => Format::money($closed['total']), 'value3' => $changeNote]));
+        $earned = $this->pos->loyalty($closed)['earned'];
+        if ($earned > 0) {
+            $redirect->with('info', __('The guest earned :points loyalty points.', ['points' => number_format($earned)]));
+        }
         if (! empty($closed['stock_note'])) {
             $redirect->with('warning', __(':value1. The storekeeper was told.', ['value1' => $closed['stock_note']]));
         }

@@ -161,6 +161,7 @@ final class ModuleTabs
                 ['/core1/hotel/housekeeping', 'Housekeeping', 'sparkles', ['housekeeping.view', 'housekeeping.manage']],
                 ['/core1/hotel/lost-found', 'Lost & Found', 'search', ['lostfound.report', 'lostfound.manage', 'lostfound.dispose']],
                 ['/core1/hotel/guests', 'Guests and feedback', 'users', ['guest.manage']],
+                ['/core1/hotel/loyalty', 'Loyalty', 'award', ['loyalty.enroll', 'loyalty.manage']],
                 ['/core1/hotel/website', 'Website', 'globe', ['room.manage']],
                 ['/booking', 'Guest website', 'external-link', ['reservation.manage', 'room.manage'], true],
             ]],
@@ -236,6 +237,11 @@ final class ModuleTabs
             'core1_guests' => ['Guests & Feedback', [
                 ['/core1/hotel/guests?tab=guests', 'Guests', 'users', ['guest.manage']],
                 ['/core1/hotel/guests?tab=feedback', 'Feedback', 'message-square', ['guest.manage']],
+            ]],
+            'core1_loyalty' => ['Loyalty', [
+                ['/core1/hotel/loyalty?tab=members', 'Members', 'users', ['loyalty.enroll', 'loyalty.manage']],
+                ['/core1/hotel/loyalty?tab=enroll', 'Enroll a guest', 'user-plus', ['loyalty.enroll']],
+                ['/core1/hotel/loyalty?tab=rules', 'Rules', 'settings', ['loyalty.manage']],
             ]],
             'core2_pos' => ['POS', [
                 [$tabUrl('/core2/restaurant/pos?tab=floor', ['outlet' => $get('outlet')]), 'Tables and orders', 'monitor', ['pos.use', 'pos.supervise']],

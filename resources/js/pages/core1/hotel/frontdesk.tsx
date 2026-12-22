@@ -1,5 +1,7 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { DataTable, EmptyState } from '@/components/erp';
+import { LoyaltyCard } from '@/components/erp/loyalty-card';
+import type { LoyaltyMember } from '@/components/erp/loyalty-card';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -10,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { newFormKey } from '@/lib/form-key';
+import { whole } from '@/lib/format';
 
 type Money = string | number;
 type Flag = boolean | number;
@@ -57,6 +60,13 @@ type CleanRoom = {
 
 type Option = { value: string; label: string };
 
+type LoyaltyData = {
+    enabled: boolean;
+    member: LoyaltyMember | null;
+    earned: number;
+    enroll: string | null;
+};
+
 type DetailView = {
     reservation: ReservationRow;
     items: FolioItem[];
@@ -70,6 +80,7 @@ type DetailView = {
     discountLimitPercent: number;
     feedbackLink: string | null;
     today: string;
+    loyalty: LoyaltyData;
 };
 
 type ReportTabData = {
@@ -119,6 +130,33 @@ function Field({ label, error, children }: { label: string; error?: string; chil
             {children}
             <InputError message={error} />
         </label>
+    );
+}
+
+/** The guest's points on the stay page: who they are, what they have, and what the stay earned or will earn. */
+function LoyaltyPanel({ loyalty, status }: { loyalty: LoyaltyData; status: string }) {
+    const { member } = loyalty;
+    if (!member && (!loyalty.enabled || !loyalty.enroll)) {
+        return null;
+    }
+    return (
+        <div className="space-y-3">
+            <h3 className="font-semibold">{translate("Loyalty points")}</h3>
+            {member ? (
+                <LoyaltyCard member={member}>
+                    {loyalty.earned > 0 ? (
+                        <p className={muted}>{translate("This stay earned :points points.", { points: whole(loyalty.earned) })}</p>
+                    ) : status === 'Checked in' && loyalty.enabled && member.status === 'Active' ? (
+                        <p className={muted}>{translate("This stay earns points at check-out, for what the guest pays.")}</p>
+                    ) : null}
+                </LoyaltyCard>
+            ) : (
+                <p className={muted}>
+                    {translate("Not a loyalty member.")}{' '}
+                    {loyalty.enroll && <Link className={linkClass} href={loyalty.enroll}>{translate("Enroll")}</Link>}
+                </p>
+            )}
+        </div>
     );
 }
 
@@ -249,6 +287,8 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
 
                 <Card className="h-fit">
                     <CardContent className="space-y-6 pt-6">
+                        <LoyaltyPanel loyalty={view.loyalty} status={res.status} />
+
                         {res.status === 'Confirmed' && (
                             <div className="space-y-3">
                                 <h3 className="font-semibold">{translate("Check in")}</h3>
