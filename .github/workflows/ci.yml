@@ -203,7 +203,11 @@ jobs:
       - name: Audit Python face service dependencies
         run: |
           python -m pip install pip-audit
-          pip-audit --strict -r python/face_service/requirements.txt
+          # Dec 22, 2026: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) affects Pillow 13.0.0, the newest
+          # release, and no fixed version exists yet. Pillow comes in only through mediapipe ->
+          # matplotlib, and the face service never uses Pillow's ImageMath, where the bug is.
+          # Remove this --ignore-vuln once Pillow ships a fix.
+          pip-audit --strict -r python/face_service/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
 
