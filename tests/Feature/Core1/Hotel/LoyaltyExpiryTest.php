@@ -51,14 +51,14 @@ function pointsLeft(): int
 }
 
 it('emails the guest 30 days before and takes the points off the day after the last day', function (): void {
-    expect(loyaltyMorning('2026-12-31'))->toBe('0 member(s) to warn, 0 member(s) with expired points.')->and($this->mails)->toBe([]);
-    expect(loyaltyMorning('2027-01-01'))->toBe('1 member(s) to warn, 0 member(s) with expired points.');
+    expect(loyaltyMorning('2026-12-31'))->toBe('0 member(s) to warn, 0 member(s) with expired points, 0 birthday(s).')->and($this->mails)->toBe([]);
+    expect(loyaltyMorning('2027-01-01'))->toBe('1 member(s) to warn, 0 member(s) with expired points, 0 birthday(s).');
     expect($this->mails)->toHaveCount(1)->and($this->mails[0])->toContain('500 points, worth ₱500.00')->toContain('by January 31, 2027');
     loyaltyMorning('2027-01-02');
     expect($this->mails)->toHaveCount(1); // told once
     loyaltyMorning('2027-01-31');
     expect(pointsLeft())->toBe(500); // still good on the last day
-    expect(loyaltyMorning('2027-02-01'))->toBe('0 member(s) to warn, 1 member(s) with expired points.')->and(pointsLeft())->toBe(0);
+    expect(loyaltyMorning('2027-02-01'))->toBe('0 member(s) to warn, 1 member(s) with expired points, 0 birthday(s).')->and(pointsLeft())->toBe(0);
     $row = DB::table('loyalty_points')->where('kind', 'Expired')->first();
     expect((int) $row->points)->toBe(-500)->and($row->description)->toBe('No points earned or used for 12 months');
     loyaltyMorning('2027-02-02');

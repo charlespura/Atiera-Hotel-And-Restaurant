@@ -241,6 +241,7 @@ final class ModuleTabs
             'core1_loyalty' => ['Loyalty', [
                 ['/core1/hotel/loyalty?tab=members', 'Members', 'users', ['loyalty.enroll', 'loyalty.manage']],
                 ['/core1/hotel/loyalty?tab=enroll', 'Enroll a guest', 'user-plus', ['loyalty.enroll']],
+                ['/core1/hotel/loyalty?tab=reports', 'Reports', 'bar-chart-2', ['loyalty.manage']],
                 ['/core1/hotel/loyalty?tab=rules', 'Rules', 'settings', ['loyalty.manage']],
             ]],
             'core2_pos' => ['POS', [

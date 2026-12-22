@@ -5,9 +5,11 @@ namespace Tests\Database;
 use App\Core1\Hotel\Folio;
 use App\Core1\Hotel\FrontDeskService;
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\LoyaltyBirthdays;
 use App\Core1\Hotel\LoyaltyExpiry;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyPoints;
+use App\Core1\Hotel\LoyaltyReport;
 use App\Core1\Hotel\ReservationService;
 use App\Core2\Restaurant\PosService;
 use App\Exceptions\RuleViolation;
@@ -137,10 +139,25 @@ final class Core1LoyaltyTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_birthday_points_and_the_report_on_the_real_tables(): void
+    {
+        $member = $this->member('Bertha'); // born on May 6
+        app(LoyaltyPoints::class)->add($member, 'Earned', 10, 1000, 'rest_orders', 'mariadb-test', 'Bill test');
+        $this->travelTo(now()->addYear()->setDate((int) now()->addYear()->format('Y'), 5, 8));
+        $mine = fn (array $rows): array => array_values(array_filter($rows, fn (array $row): bool => $row['member_no'] === $member['member_no']));
+        $this->assertCount(1, $mine(app(LoyaltyBirthdays::class)->give()));
+        $this->assertSame([], $mine(app(LoyaltyBirthdays::class)->give()));
+
+        $report = app(LoyaltyReport::class)->build(now()->subYear()->toDateString(), now()->toDateString());
+        $this->assertSame((int) DB::table('loyalty_points')->sum('points'), $report['months'][0]['owed']);
+        $this->assertGreaterThanOrEqual(110, $report['totals']['given']);
+        $this->travelBack();
+    }
+
     public function test_the_pages_read_the_real_tables(): void
     {
         $member = $this->member('Page');
-        foreach (['?q=Page', '?tab=enroll&q=an', '?tab=rules', '?id='.$member['member_id']] as $query) {
+        foreach (['?q=Page', '?tab=enroll&q=an', '?tab=reports', '?tab=rules', '?id='.$member['member_id']] as $query) {
             $this->get('/core1/hotel/loyalty'.$query)->assertOk();
         }
         $this->get('/core1/hotel/guests?id='.$member['guest_id'])->assertOk();

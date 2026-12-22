@@ -5,17 +5,19 @@ namespace App\Http\Controllers\Core1\Hotel;
 use App\Core1\Hotel\GuestService;
 use App\Core1\Hotel\LoyaltyExpiry;
 use App\Core1\Hotel\LoyaltyMembers;
+use App\Core1\Hotel\LoyaltyReport;
 use App\Core1\Hotel\LoyaltyRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** CORE1 Loyalty: members and their points history, enrolling guests, and the program's rules (docs/loyalty.md). */
+/** CORE1 Loyalty: members and their points history, enrolling guests, reports, and the program's rules (docs/loyalty.md). */
 final class LoyaltyController
 {
-    public function __construct(private LoyaltyMembers $members, private LoyaltyRules $rules, private LoyaltyExpiry $expiry, private GuestService $guests) {}
+    public function __construct(private LoyaltyMembers $members, private LoyaltyRules $rules, private LoyaltyExpiry $expiry, private LoyaltyReport $report, private GuestService $guests) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -28,7 +30,7 @@ final class LoyaltyController
     {
         $canEnroll = Gate::allows('loyalty.enroll');
         $canManage = Gate::allows('loyalty.manage');
-        $tabs = array_filter(['members' => true, 'enroll' => $canEnroll, 'rules' => $canManage]);
+        $tabs = array_filter(['members' => true, 'enroll' => $canEnroll, 'reports' => $canManage, 'rules' => $canManage]);
         $requested = $request->string('tab')->toString();
         $tab = isset($tabs[$requested]) ? $requested : 'members';
         $search = mb_substr($request->string('q')->trim()->toString(), 0, 80);
@@ -43,6 +45,7 @@ final class LoyaltyController
             'member' => $member ? $this->memberData($member) : null,
             'data' => $member ? [] : match ($tab) {
                 'enroll' => $this->enrollData($request, $search),
+                'reports' => $this->reportData($request),
                 'rules' => ['rules' => $this->rules->all(), 'limits' => LoyaltyRules::FIELDS],
                 default => ['search' => $search, 'members' => $this->members->listing($search), 'counts' => $this->members->counts(), 'pointValue' => $this->rules->get('loyalty_point_value')],
             },
@@ -139,6 +142,22 @@ final class LoyaltyController
             'matches' => $this->members->guestsToEnroll($search),
             'guest' => $guest ? array_intersect_key($guest, array_flip(['guest_id', 'first_name', 'last_name', 'email', 'phone'])) : null,
         ];
+    }
+
+    /** @return array<string, mixed> the last 12 months unless other days are chosen, at most five years */
+    private function reportData(Request $request): array
+    {
+        $day = static function (string $value): ?Carbon {
+            $parts = array_map(intval(...), explode('-', $value));
+
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && checkdate($parts[1], $parts[2], $parts[0]) ? Carbon::parse($value) : null;
+        };
+        $to = $day($request->string('to')->toString()) ?? today();
+        $to = $to->min(today());
+        $from = $day($request->string('from')->toString()) ?? $to->copy()->startOfMonth()->subMonths(11);
+        $from = $from->max($to->copy()->subYears(5))->min($to);
+
+        return $this->report->build($from->toDateString(), $to->toDateString());
     }
 
     /** @return array<string, list<string>> */
