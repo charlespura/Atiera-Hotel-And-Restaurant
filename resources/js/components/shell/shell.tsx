@@ -17,6 +17,7 @@ import { Sidebar } from './sidebar';
 import { StepUpHost } from './step-up-dialog';
 import { TableExportBars } from './table-export-bars';
 import { useShell } from './types';
+import { useVisitState, VisitStatus } from './visit-status';
 
 /*
  * Main's page frame (hr_shell_open() + resources/views/layouts/navigation.php), so main's sidebar.css, app.css and
@@ -27,6 +28,8 @@ export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
     const { props: shared } = usePage<{ idleSeconds?: number | null }>();
     const idleSeconds = shared.idleSeconds;
+    const visit = useVisitState();
+    const waiting = visit === 'loading' || visit === 'saving';
     const [menuOpen, setMenuOpen] = useState(false);
     const pageTitle = usePageTitleState();
     const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -87,7 +90,11 @@ export function Shell({ children }: { children: ReactNode }) {
                     tabIndex={-1}
                     scroll-region=""
                 >
-                    <main className="hr-page space-y-4 p-6">
+                    <VisitStatus state={visit} />
+                    <main
+                        className={`hr-page space-y-4 p-6${waiting ? ' is-waiting' : ''}`}
+                        aria-busy={waiting}
+                    >
                         {shell && (
                             <PageHeader title={title} account={shell.account} />
                         )}
