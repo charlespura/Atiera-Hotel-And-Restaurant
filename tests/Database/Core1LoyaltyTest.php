@@ -156,6 +156,7 @@ final class Core1LoyaltyTest extends TestCase
 
     public function test_the_pages_read_the_real_tables(): void
     {
+        $this->withoutVite();
         $member = $this->member('Page');
         foreach (['?q=Page', '?tab=enroll&q=an', '?tab=reports', '?tab=rules', '?id='.$member['member_id']] as $query) {
             $this->get('/core1/hotel/loyalty'.$query)->assertOk();

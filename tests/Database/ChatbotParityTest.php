@@ -85,6 +85,12 @@ final class ChatbotParityTest extends TestCase
                 + ['change_password' => ['title' => 'Change Password', 'url' => '/shared/user/change-password'],
                     'security' => ['title' => 'Sign-in & security', 'url' => '/shared/user/security']]
                 + $old;
+            // Loyalty is newer than the old code: it follows the guests page, for people who may open it.
+            if ($access->has('loyalty.enroll')) {
+                $old = array_slice($old, 0, array_search('guests', array_keys($old), true) + 1, true)
+                    + ['loyalty' => ['title' => 'Loyalty points and members', 'url' => '/core1/hotel/loyalty']]
+                    + $old;
+            }
             $this->assertSame($old, $plain((new ChatbotNavigation(''))->links($access->overall())), $username);
             $this->assertSame($expected['shortcuts'], array_merge(ChatbotIntents::shortcuts($access->overall()), ChatbotIntents::workflowShortcuts($access->overall(), $access)), $username);
             foreach (self::CALLS as $i => [$name, $arguments]) {
