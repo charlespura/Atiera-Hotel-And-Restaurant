@@ -1,7 +1,7 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { DataTable, EmptyState } from '@/components/erp';
-import { LoyaltyCard } from '@/components/erp/loyalty-card';
-import type { LoyaltyMember } from '@/components/erp/loyalty-card';
+import { LoyaltyCard, UsePoints } from '@/components/erp/loyalty-card';
+import type { LoyaltyMember, PendingCode, PointsUse } from '@/components/erp/loyalty-card';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -64,6 +64,8 @@ type LoyaltyData = {
     enabled: boolean;
     member: LoyaltyMember | null;
     earned: number;
+    use: PointsUse | null;
+    pending: PendingCode | null;
     enroll: string | null;
 };
 
@@ -134,7 +136,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 }
 
 /** The guest's points on the stay page: who they are, what they have, and what the stay earned or will earn. */
-function LoyaltyPanel({ loyalty, status }: { loyalty: LoyaltyData; status: string }) {
+function LoyaltyPanel({ loyalty, status, address }: { loyalty: LoyaltyData; status: string; address: string }) {
     const { member } = loyalty;
     if (!member && (!loyalty.enabled || !loyalty.enroll)) {
         return null;
@@ -149,6 +151,14 @@ function LoyaltyPanel({ loyalty, status }: { loyalty: LoyaltyData; status: strin
                     ) : status === 'Checked in' && loyalty.enabled && member.status === 'Active' ? (
                         <p className={muted}>{translate("This stay earns points at check-out, for what the guest pays.")}</p>
                     ) : null}
+                    {status === 'Checked in' && loyalty.use && (
+                        <UsePoints
+                            key={`${loyalty.use.max}-${loyalty.pending?.points ?? 0}`}
+                            address={address}
+                            use={loyalty.use}
+                            pending={loyalty.pending}
+                        />
+                    )}
                 </LoyaltyCard>
             ) : (
                 <p className={muted}>
@@ -287,7 +297,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
 
                 <Card className="h-fit">
                     <CardContent className="space-y-6 pt-6">
-                        <LoyaltyPanel loyalty={view.loyalty} status={res.status} />
+                        <LoyaltyPanel loyalty={view.loyalty} status={res.status} address={`${base}/${res.reservation_id}/points`} />
 
                         {res.status === 'Confirmed' && (
                             <div className="space-y-3">

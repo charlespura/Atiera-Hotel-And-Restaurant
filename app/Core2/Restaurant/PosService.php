@@ -3,6 +3,7 @@
 namespace App\Core2\Restaurant;
 
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\LoyaltyCodes;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyPoints;
 use App\Core1\Hotel\LoyaltyRules;
@@ -38,6 +39,7 @@ final class PosService
         private LoyaltyMembers $members,
         private LoyaltyPoints $loyalty,
         private LoyaltyRules $loyaltyRules,
+        private LoyaltyCodes $codes,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -144,8 +146,11 @@ final class PosService
 
     public function remove(array $order, string $lineId): void
     {
-        Db::exec('DELETE FROM rest_order_lines WHERE line_id = ? AND order_id = ? AND sent_at IS NULL', [$lineId, $order['order_id']]);
-        $this->closer->recalculate((string) $order['order_id']);
+        Db::tx(function () use ($order, $lineId): void {
+            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
+            Db::exec('DELETE FROM rest_order_lines WHERE line_id = ? AND order_id = ? AND sent_at IS NULL', [$lineId, $order['order_id']]);
+            $this->closer->recalculate((string) $order['order_id']);
+        });
     }
 
     public function send(array $order): int
@@ -170,12 +175,13 @@ final class PosService
         if ($reason === '') {
             throw new RuleViolation(__('Write why the dish is voided.'));
         }
+        $this->refusePointsOn($order); // before a manager types a PIN for nothing; checked again under the lock
         $manager = $this->overrides->require('pos.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
 
         // Lock the order and check the dish again inside the lock: a double click, or a void racing the bill being
         // closed, finds the dish already voided or the order closed instead of voiding twice.
         $line = Db::tx(function () use ($order, $lineId, $reason, $userId, $manager): array {
-            $this->lockOpen((string) $order['order_id']);
+            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
             $line = Db::one(
                 'SELECT name, qty, unit_price, sent_at, kitchen_status FROM rest_order_lines WHERE line_id = ? AND order_id = ?',
                 [$lineId, $order['order_id']],
@@ -211,6 +217,7 @@ final class PosService
         if (Db::val('SELECT status FROM rest_orders WHERE order_id = ?', [$order['order_id']]) !== 'Open') {
             throw new RuleViolation(__('This order is already closed.'));
         }
+        $this->refusePointsOn($order);
         $totals = $this->closer->recalculate((string) $order['order_id']);
         $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
 
@@ -226,7 +233,7 @@ final class PosService
         // Lock the order, check it is still open and work the discount out again from the bill as it is now, so a
         // discount cannot land on a bill that was closed (or changed) while the manager typed the PIN.
         [$amount, $totals] = Db::tx(function () use ($order, $kind, $value, $reason, $userId, $manager, $limitPercent): array {
-            $this->lockOpen((string) $order['order_id']);
+            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
             $totals = $this->closer->recalculate((string) $order['order_id']);
             $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
             if ($amount <= 0 || $amount > $totals['subtotal']) {
@@ -276,7 +283,7 @@ final class PosService
         }
         $this->members->refuseOwn($member, $userId);
         Db::tx(function () use ($order, $member, $userId): void {
-            $this->lockOpen((string) $order['order_id']);
+            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
             Db::exec('UPDATE rest_orders SET member_id = ?, member_added_by = ? WHERE order_id = ?', [$member['member_id'], $userId, $order['order_id']]);
         });
         $this->audit->log('core2.order.member', ['order_no' => $order['order_no'], 'member_no' => $member['member_no']]);
@@ -288,14 +295,121 @@ final class PosService
     public function detachMember(array $order): void
     {
         Db::tx(function () use ($order): void {
-            $this->lockOpen((string) $order['order_id']);
+            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
             Db::exec('UPDATE rest_orders SET member_id = NULL, member_added_by = NULL WHERE order_id = ?', [$order['order_id']]);
         });
         $this->audit->log('core2.order.member', ['order_no' => $order['order_no'], 'member_no' => null]);
     }
 
     /**
-     * The loyalty part of the order screen: the member on the bill and the points it earned.
+     * Email the member on the bill a one-time code for using this many points.
+     *
+     * @param  array<string, mixed>  $order
+     * @return ?string the code, only in local development
+     */
+    public function sendPointsCode(array $order, int $points, string $userId): ?string
+    {
+        $member = $this->memberOn($order);
+
+        return $this->codes->send($member, LoyaltyPoints::BILL, (string) $order['order_id'], 'bill '.$order['order_no'], $points, $this->pointsFor($order, $member), $userId);
+    }
+
+    /**
+     * Take the points of the guest's code off the bill.
+     *
+     * @param  array<string, mixed>  $order
+     * @return array{points: int, amount: float}
+     */
+    public function usePoints(array $order, string $code, string $userId): array
+    {
+        $checked = $this->codes->check(LoyaltyPoints::BILL, (string) $order['order_id'], $code);
+        [$amount, $memberNo] = Db::tx(function () use ($order, $checked, $userId): array {
+            $this->lockOpen((string) $order['order_id']);
+            $this->closer->recalculate((string) $order['order_id']);
+            $now = $this->lockOpen((string) $order['order_id']);
+            $member = $this->memberOn($now);
+            $amount = $this->codes->spend($member, $checked, $this->pointsFor($now, $member), 'Used on bill '.$order['order_no'], $userId);
+            Db::exec('UPDATE rest_orders SET points_used = points_used + ?, points_discount = points_discount + ? WHERE order_id = ?', [(int) $checked['points'], $amount, $order['order_id']]);
+            $this->closer->recalculate((string) $order['order_id']);
+
+            return [$amount, $member['member_no']];
+        });
+        $this->audit->log('core1.loyalty.use', ['member_no' => $memberNo, 'order_no' => $order['order_no'], 'points' => (int) $checked['points'], 'amount' => $amount]);
+
+        return ['points' => (int) $checked['points'], 'amount' => $amount];
+    }
+
+    /**
+     * Take the points off an open bill again: the member gets them back.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    public function returnPoints(array $order, string $userId): int
+    {
+        $points = Db::tx(function () use ($order, $userId): int {
+            $this->lockOpen((string) $order['order_id']);
+
+            return $this->givePointsBack($order, $userId);
+        });
+        if ($points === 0) {
+            throw new RuleViolation(__('There are no points on this bill.'));
+        }
+
+        return $points;
+    }
+
+    /**
+     * Inside Db::tx() with the order locked.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    private function givePointsBack(array $order, string $userId): int
+    {
+        $points = array_sum(array_column($this->codes->giveBack(LoyaltyPoints::BILL, (string) $order['order_id'], 'Taken off bill '.$order['order_no'], $userId), 'points'));
+        if ($points > 0) {
+            Db::exec('UPDATE rest_orders SET points_used = 0, points_discount = 0 WHERE order_id = ?', [$order['order_id']]);
+            $this->closer->recalculate((string) $order['order_id']);
+            $this->audit->log('core1.loyalty.return', ['order_no' => $order['order_no'], 'points' => $points]);
+        }
+
+        return $points;
+    }
+
+    /**
+     * @param  array<string, mixed>  $order
+     * @return array<string, mixed>
+     */
+    private function memberOn(array $order): array
+    {
+        return $this->loyalty->member((string) ($order['member_id'] ?? '')) ?? throw new RuleViolation(__('Put the loyalty member on the bill first.'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $order
+     * @param  array<string, mixed>  $member
+     * @return array{min: int, max: int}
+     */
+    private function pointsFor(array $order, array $member): array
+    {
+        return $order['status'] !== 'Open' ? ['min' => 0, 'max' => 0]
+            : $this->codes->usable($member, (float) $order['subtotal'] - (float) $order['discount'], (float) $order['total'], (float) $order['points_discount']);
+    }
+
+    /**
+     * Points were worked out from the bill as it was, so whatever lowers it, or changes whose points they are, waits
+     * until they are off.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    private function refusePointsOn(array $order): void
+    {
+        if ((int) ($order['points_used'] ?? 0) > 0) {
+            throw new RuleViolation(__('Take the loyalty points off the bill first.'));
+        }
+    }
+
+    /**
+     * The loyalty part of the order screen: the member on the bill, the points that can be used and the points it earned.
      *
      * @param  array<string, mixed>  $order
      * @return array<string, mixed>
@@ -308,6 +422,8 @@ final class PosService
             'enabled' => $this->loyaltyRules->enabled(),
             'member' => $member ? $this->members->card($member) : null,
             'earned' => $member ? $this->loyalty->earnedOn(LoyaltyPoints::BILL, (string) $order['order_id']) : 0,
+            'use' => $member ? $this->pointsFor($order, $member) + ['points' => (int) $order['points_used'], 'amount' => (float) $order['points_discount']] : null,
+            'pending' => $member && $order['status'] === 'Open' ? $this->codes->pending(LoyaltyPoints::BILL, (string) $order['order_id']) : null,
         ];
     }
 
@@ -332,6 +448,9 @@ final class PosService
         $order = Db::tx(function () use ($order, $reason, $userId, $manager): array {
             $now = date('Y-m-d H:i:s');
             $locked = $this->lockOpen((string) $order['order_id']);
+            if ($this->givePointsBack($order, $userId) > 0) {
+                $locked = $this->lockOpen((string) $order['order_id']); // the total without the points
+            }
             Db::exec(
                 "UPDATE rest_orders SET status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = ?, closed_by = ?, closed_at = ? WHERE order_id = ?",
                 [$reason, $userId, $manager['user_id'], $now, $userId, $now, $order['order_id']],

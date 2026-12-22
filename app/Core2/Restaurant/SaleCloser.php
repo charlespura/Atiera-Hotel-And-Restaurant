@@ -134,25 +134,30 @@ final class SaleCloser
         });
     }
 
-    /** @return array{subtotal: float, discount: float, service_charge: float, total: float} */
+    /**
+     * Loyalty points lower the total but not the service charge: that belongs to the staff, not to the program.
+     *
+     * @return array{subtotal: float, discount: float, points_discount: float, service_charge: float, total: float}
+     */
     public function recalculate(string $orderId): array
     {
         $subtotal = JournalPoster::round(Db::val(
             "SELECT COALESCE(SUM(qty * unit_price), 0) FROM rest_order_lines WHERE order_id = ? AND kitchen_status <> 'Void'",
             [$orderId],
         ));
-        $order = Db::one('SELECT discount, order_type FROM rest_orders WHERE order_id = ?', [$orderId]);
+        $order = Db::one('SELECT discount, points_discount, order_type FROM rest_orders WHERE order_id = ?', [$orderId]);
         $discount = min($subtotal, (float) ($order['discount'] ?? 0));
+        $points = min(JournalPoster::round($subtotal - $discount), (float) ($order['points_discount'] ?? 0));
         $serviceCharge = $this->serviceChargeApplies((string) ($order['order_type'] ?? ''))
             ? JournalPoster::round(max(0, $subtotal - $discount) * $this->serviceChargeRate())
             : 0.0;
-        $total = JournalPoster::round($subtotal - $discount + $serviceCharge);
+        $total = JournalPoster::round($subtotal - $discount - $points + $serviceCharge);
 
         Db::exec('UPDATE rest_orders SET subtotal = ?, discount = ?, service_charge = ?, total = ? WHERE order_id = ?', [
             $subtotal, $discount, $serviceCharge, $total, $orderId,
         ]);
 
-        return ['subtotal' => $subtotal, 'discount' => $discount, 'service_charge' => $serviceCharge, 'total' => $total];
+        return ['subtotal' => $subtotal, 'discount' => $discount, 'points_discount' => $points, 'service_charge' => $serviceCharge, 'total' => $total];
     }
 
     /** @param array<string, mixed> $order @return array{Food: float, Beverage: float} */
@@ -211,7 +216,7 @@ final class SaleCloser
         $needs = Db::all(
             "SELECT r.item_id, i.name, i.unit, i.category, SUM(r.qty * l.qty) AS need FROM rest_order_lines l
                JOIN rest_recipe_lines r ON r.menu_item_id = l.menu_item_id JOIN inventory_items i ON i.item_id = r.item_id
-              WHERE l.order_id = ? AND l.kitchen_status <> 'Void' GROUP BY r.item_id",
+              WHERE l.order_id = ? AND l.kitchen_status <> 'Void' GROUP BY r.item_id, i.name, i.unit, i.category",
             [$order['order_id']],
         );
         $short = [];

@@ -80,6 +80,9 @@ Route::middleware(['auth', 'session.checks', 'permission:frontdesk.manage'])
         Route::post('/{reservation}/city-ledger', 'cityLedger')->name('city-ledger');
         Route::post('/{reservation}/checkout', 'checkOut')->name('checkout');
         Route::post('/{reservation}/refund', 'refundBalance')->name('refund');
+        Route::post('/{reservation}/points-code', 'pointsCode')->name('points.code');
+        Route::post('/{reservation}/points', 'usePoints')->name('points.use');
+        Route::delete('/{reservation}/points', 'returnPoints')->name('points.return');
     });
 
 Route::get('/core1/hotel/housekeeping.php', [HousekeepingController::class, 'legacy'])->name('core1.housekeeping.legacy');

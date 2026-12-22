@@ -54,6 +54,9 @@ Route::middleware(['auth', 'session.checks', 'permission:pos.use,pos.supervise']
             Route::post('/{order}/discount', 'discount')->name('discount');
             Route::post('/{order}/member', 'attachMember')->name('member');
             Route::delete('/{order}/member', 'detachMember')->name('member.remove');
+            Route::post('/{order}/points-code', 'pointsCode')->name('points.code');
+            Route::post('/{order}/points', 'usePoints')->name('points.use');
+            Route::delete('/{order}/points', 'returnPoints')->name('points.return');
             Route::post('/{order}/pay', 'pay')->name('pay');
             Route::post('/{order}/room', 'room')->name('room');
             Route::post('/{order}/void', 'voidOrder')->name('void');

@@ -211,6 +211,37 @@ final class PosController
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']]);
     }
 
+    public function pointsCode(Request $request, string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $input = $request->validate(['points' => ['required', 'integer', 'min:1', 'max:10000000']]);
+        $code = $this->pos->sendPointsCode($row, (int) $input['points'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
+            ->with($code === null ? 'success' : 'info', $code === null
+                ? __('The code was emailed to the guest. Ask them to read it to you.')
+                : __('No email is sent on this computer. The code is :code.', ['code' => $code]));
+    }
+
+    public function usePoints(Request $request, string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $input = $request->validate(['code' => ['required', 'digits:6']]);
+        $used = $this->pos->usePoints($row, $input['code'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
+            ->with('success', __(':points points used: :amount off the bill.', ['points' => number_format($used['points']), 'amount' => Format::money($used['amount'])]));
+    }
+
+    public function returnPoints(Request $request, string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $points = $this->pos->returnPoints($row, (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
+            ->with('success', __('The guest got :points points back.', ['points' => number_format($points)]));
+    }
+
     public function pay(Request $request, string $order): RedirectResponse
     {
         $row = $this->requireOpenOrder($order);

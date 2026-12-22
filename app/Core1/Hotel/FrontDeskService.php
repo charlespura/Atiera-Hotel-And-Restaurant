@@ -30,6 +30,7 @@ final class FrontDeskService
         private Settings $settings,
         private AuditTrail $audit,
         private LoyaltyPoints $loyalty,
+        private LoyaltyCodes $codes,
     ) {}
 
     /** @return array{0: int, 1: float} */
@@ -193,6 +194,103 @@ final class FrontDeskService
         ] + Folio::formKey($formKey));
 
         return $amount;
+    }
+
+    /**
+     * The loyalty points this stay can take now and has taken. The part of the stay a company pays (city ledger) does
+     * not count: points are for what the guest pays.
+     *
+     * @param  array<string, mixed>  $res
+     * @param  array<string, mixed>  $member
+     * @return array{min: int, max: int, points: int, amount: float} min and max can still be used; points and amount are on the stay
+     */
+    public function stayPoints(array $res, array $member): array
+    {
+        $id = (string) $res['reservation_id'];
+        $on = $this->codes->onBill(LoyaltyPoints::STAY, $id);
+        if ($res['status'] !== 'Checked in') {
+            return ['min' => 0, 'max' => 0] + $on;
+        }
+        $charges = (float) Db::val("SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items WHERE reservation_id = ? AND kind NOT IN ('Payment', 'Deposit', 'Refund')", [$id]);
+
+        return $this->codes->usable($member, $charges + $on['amount'], $this->folio->balance($id), $on['amount']) + $on;
+    }
+
+    /**
+     * Email the guest a one-time code for using this many points on the stay.
+     *
+     * @param  array<string, mixed>  $res
+     * @return ?string the code, only in local development
+     */
+    public function sendPointsCode(array $res, int $points, string $userId): ?string
+    {
+        $member = $this->memberInHouse($res);
+
+        return $this->codes->send($member, LoyaltyPoints::STAY, (string) $res['reservation_id'], 'stay '.$res['res_no'], $points, $this->stayPoints($res, $member), $userId);
+    }
+
+    /**
+     * Take the points of the guest's code off the stay, as a discount line on the folio.
+     *
+     * @param  array<string, mixed>  $res
+     * @return array{points: int, amount: float}
+     */
+    public function usePoints(array $res, string $code, string $userId): array
+    {
+        $this->memberInHouse($res);
+        $checked = $this->codes->check(LoyaltyPoints::STAY, (string) $res['reservation_id'], $code);
+        [$points, $amount, $memberNo] = Db::tx(function () use ($res, $checked, $userId): array {
+            $res['status'] = $this->hotel->lockReservation((string) $res['reservation_id'])['status'];
+            $member = $this->memberInHouse($res);
+            $amount = $this->codes->spend($member, $checked, $this->stayPoints($res, $member), 'Used on stay '.$res['res_no'], $userId);
+            $this->folio->post($res, 'Discount', 'Loyalty points: '.number_format((int) $checked['points']).' points · '.$member['member_no'], -$amount,
+                ['source' => 'loyalty_codes', 'source_id' => $checked['code_id']]);
+
+            return [(int) $checked['points'], $amount, $member['member_no']];
+        });
+        $this->audit->log('core1.loyalty.use', ['member_no' => $memberNo, 'res_no' => $res['res_no'], 'points' => $points, 'amount' => $amount]);
+
+        return ['points' => $points, 'amount' => $amount];
+    }
+
+    /**
+     * Take the points off the stay again (the guest changed their mind): the member gets them back and the folio its amount.
+     *
+     * @param  array<string, mixed>  $res
+     */
+    public function returnPoints(array $res, string $userId): int
+    {
+        $points = Db::tx(function () use ($res, $userId): int {
+            if ($this->hotel->lockReservation((string) $res['reservation_id'])['status'] !== 'Checked in') {
+                throw new RuleViolation(__('This guest is not in house.'));
+            }
+            $back = $this->codes->giveBack(LoyaltyPoints::STAY, (string) $res['reservation_id'], 'Taken off stay '.$res['res_no'], $userId);
+            foreach ($back as $row) {
+                $this->folio->post($res, 'Discount', 'Loyalty points taken off: '.number_format($row['points']).' points', $row['amount'],
+                    ['source' => 'loyalty_return', 'source_id' => $row['code_id']]);
+            }
+
+            return array_sum(array_column($back, 'points'));
+        });
+        if ($points === 0) {
+            throw new RuleViolation(__('There are no points on this bill.'));
+        }
+        $this->audit->log('core1.loyalty.return', ['res_no' => $res['res_no'], 'points' => $points]);
+
+        return $points;
+    }
+
+    /**
+     * @param  array<string, mixed>  $res
+     * @return array<string, mixed>
+     */
+    private function memberInHouse(array $res): array
+    {
+        if ($res['status'] !== 'Checked in') {
+            throw new RuleViolation(__('Points are used while the guest is in house.'));
+        }
+
+        return $this->loyalty->memberOfStay($res) ?? throw new RuleViolation(__('Loyalty member not found.'));
     }
 
     /** @return array{0: float, 1: array<string, mixed>, 2: string} */

@@ -47,6 +47,7 @@ final class LoyaltySchema
             CREATE TABLE notifications (id INTEGER PRIMARY KEY, recipient_role, recipient_id, department_id, source_table, source_id, title, message, is_enabled DEFAULT 1, needs_action DEFAULT 0);
             CREATE TABLE manager_pin_attempts (id INTEGER PRIMARY KEY, manager_user_id, attempted_at DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE erp_settings (setting_key PRIMARY KEY, value, description);
+            CREATE TABLE system_settings (setting_key PRIMARY KEY, setting_value);
             CREATE TABLE erp_sequences (prefix, year, last_no DEFAULT 0, PRIMARY KEY (prefix, year));
             CREATE TABLE hr_configurable_types (type_id PRIMARY KEY, group_key, name, system_key, behavior_key, sort_order DEFAULT 0, is_active DEFAULT 1);
             CREATE TABLE fin_accounts (account_code PRIMARY KEY, name, is_active DEFAULT 1, is_cash DEFAULT 0);

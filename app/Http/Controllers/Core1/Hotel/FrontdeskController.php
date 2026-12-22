@@ -7,6 +7,7 @@ use App\Core1\Hotel\FrontDeskService;
 use App\Core1\Hotel\GuestService;
 use App\Core1\Hotel\HotelOperations;
 use App\Core1\Hotel\HotelQueries;
+use App\Core1\Hotel\LoyaltyCodes;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyPoints;
 use App\Core1\Hotel\LoyaltyRules;
@@ -32,6 +33,7 @@ final class FrontdeskController
         private LoyaltyPoints $loyalty,
         private LoyaltyMembers $members,
         private LoyaltyRules $loyaltyRules,
+        private LoyaltyCodes $codes,
     ) {}
 
     public function legacy(Request $request): RedirectResponse
@@ -229,6 +231,37 @@ final class FrontdeskController
             ->with('success', __(':value1 refunded to the guest.', ['value1' => Format::money($refunded)]));
     }
 
+    public function pointsCode(Request $request, string $reservation): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $input = $request->validate(['points' => ['required', 'integer', 'min:1', 'max:10000000']]);
+        $code = $this->frontDesk->sendPointsCode($res, (int) $input['points'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
+            ->with($code === null ? 'success' : 'info', $code === null
+                ? __('The code was emailed to the guest. Ask them to read it to you.')
+                : __('No email is sent on this computer. The code is :code.', ['code' => $code]));
+    }
+
+    public function usePoints(Request $request, string $reservation): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $input = $request->validate(['code' => ['required', 'digits:6']]);
+        $used = $this->frontDesk->usePoints($res, $input['code'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
+            ->with('success', __(':points points used: :amount off the bill.', ['points' => number_format($used['points']), 'amount' => Format::money($used['amount'])]));
+    }
+
+    public function returnPoints(Request $request, string $reservation): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $points = $this->frontDesk->returnPoints($res, (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
+            ->with('success', __('The guest got :points points back.', ['points' => number_format($points)]));
+    }
+
     /** @return array<string, mixed> */
     private function requireReservation(string $id): array
     {
@@ -291,6 +324,8 @@ final class FrontdeskController
             'enabled' => $this->loyaltyRules->enabled(),
             'member' => $member ? $this->members->card($member) : null,
             'earned' => $member ? $this->loyalty->earnedOn(LoyaltyPoints::STAY, (string) $res['reservation_id']) : 0,
+            'use' => $member ? $this->frontDesk->stayPoints($res, $member) : null,
+            'pending' => $member && $res['status'] === 'Checked in' ? $this->codes->pending(LoyaltyPoints::STAY, (string) $res['reservation_id']) : null,
             'enroll' => $member === null && Gate::allows('loyalty.enroll') ? '/core1/hotel/loyalty?tab=enroll&guest='.rawurlencode((string) $res['guest_id']) : null,
         ];
     }

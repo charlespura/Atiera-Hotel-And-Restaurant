@@ -1,7 +1,7 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { RowAction, DataTable } from '@/components/erp';
-import { LoyaltyCard } from '@/components/erp/loyalty-card';
-import type { LoyaltyMember } from '@/components/erp/loyalty-card';
+import { LoyaltyCard, UsePoints } from '@/components/erp/loyalty-card';
+import type { LoyaltyMember, PendingCode, PointsUse } from '@/components/erp/loyalty-card';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -37,6 +37,8 @@ type OrderRow = {
     subtotal: Money;
     discount: Money;
     discount_reason: string | null;
+    points_used: number;
+    points_discount: Money;
     service_charge: Money;
     total: Money;
     status: string;
@@ -58,7 +60,7 @@ type OrderLine = {
     qr_order_id?: string | null;
 };
 
-type LoyaltyData = { enabled: boolean; member: LoyaltyMember | null; earned: number };
+type LoyaltyData = { enabled: boolean; member: LoyaltyMember | null; earned: number; use: PointsUse | null; pending: PendingCode | null };
 
 type OrderViewData = {
     order: OrderRow;
@@ -148,8 +150,18 @@ function MemberPanel({ order, loyalty }: { order: OrderRow; loyalty: LoyaltyData
             <LoyaltyCard member={loyalty.member}>
                 <p className={muted}>{translate("Points are added when the bill is paid. A bill charged to a room counts at check-out.")}</p>
             </LoyaltyCard>
-            <Button type="button" variant="outline" onClick={() => router.delete(address, { preserveScroll: true })}>
-                {translate("Remove member")}</Button>
+            {loyalty.use && (
+                <UsePoints
+                    key={`${loyalty.use.max}-${loyalty.pending?.points ?? 0}`}
+                    address={`${base}/${order.order_id}/points`}
+                    use={loyalty.use}
+                    pending={loyalty.pending}
+                />
+            )}
+            {!loyalty.use?.points && (
+                <Button type="button" variant="outline" onClick={() => router.delete(address, { preserveScroll: true })}>
+                    {translate("Remove member")}</Button>
+            )}
         </div>
     );
 }
@@ -323,6 +335,13 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                             <tr>
                                                 <td colSpan={2}>{translate("Discount (")}{order.discount_reason})</td>
                                                 <td className="text-right tabular-nums">-{money(order.discount)}</td>
+                                                <td colSpan={2}></td>
+                                            </tr>
+                                        )}
+                                        {Number(order.points_used) > 0 && (
+                                            <tr>
+                                                <td colSpan={2}>{translate("Loyalty points (:points)", { points: whole(order.points_used) })}</td>
+                                                <td className="text-right tabular-nums">-{money(order.points_discount)}</td>
                                                 <td colSpan={2}></td>
                                             </tr>
                                         )}
