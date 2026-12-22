@@ -507,7 +507,7 @@ export default function StaffingPlanner(props: Props) {
                                             />
                                         </label>
                                         <Button type="submit">
-                                            {translate("Save settings")}</Button>
+                                            {translate("Save")}</Button>
                                     </form>
                                 </>
                             )}

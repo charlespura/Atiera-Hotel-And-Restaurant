@@ -172,7 +172,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                             />
                             {translate("Available to order")}</label>
                         <Button type="submit" disabled={form.processing}>
-                            {translate("Save dish")}</Button>
+                            {translate("Save")}</Button>
                     </form>
                 </CardContent>
             </Card>
@@ -394,7 +394,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                             {translate("Accept online table requests")}</label>
                     </div>
                     <Button type="submit" disabled={form.processing}>
-                        {translate("Save outlet")}</Button>
+                        {translate("Save")}</Button>
                 </form>
             </CardContent>
         </Card>

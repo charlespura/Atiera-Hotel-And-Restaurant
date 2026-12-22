@@ -17,7 +17,7 @@ return [
             'Open the reservation, and under <b>Deposit</b> enter the amount, method and reference, then click <b>Record deposit</b>.',
         ], [
             'A room type is never sold beyond its free rooms.',
-            'To change dates, use <b>Change the stay → Save changes</b>. To cancel, write a reason and click <b>Cancel reservation</b>; you choose to refund the deposit or keep it as a fee.',
+            'To change dates, use <b>Change the stay → Save</b>. To cancel, write a reason and click <b>Cancel reservation</b>; you choose to refund the deposit or keep it as a fee.',
             'A guest who did not come can be marked <b>No-show</b> on or after the arrival date.',
         ], ['reservation.manage']],
         ['Confirm a booking from the guest website', 'Front desk / reservations', [
@@ -101,7 +101,7 @@ return [
         ], ['The screen refreshes every 20 seconds. An order waiting more than 15 minutes turns red.'], ['kitchen.view']],
         ['Set your manager PIN', 'Restaurant and front desk supervisors', [
             'Click your name at the top right, then <b>Sign-in &amp; security</b>.',
-            'Under <b>Manager override PIN</b>, enter six digits and click <b>Save PIN</b>.',
+            'Under <b>Manager override PIN</b>, enter six digits and click <b>Save</b>.',
         ], [
             'Staff ask you to type your username and PIN on their screen to approve a void, a big discount or a refund. You cannot approve your own.',
             'Five wrong PINs lock it for 15 minutes.',
@@ -169,7 +169,7 @@ return [
             'Under <b>Create claim request</b>, choose the <b>Event</b> and the <b>Currency</b> (PHP is chosen for you), write the <b>Remarks</b>, then click <b>Create claim</b>. This makes a draft.',
             'Open the claim. Under <b>Expenses</b>, choose the expense type, date and amount (add a note if needed) and click <b>Add expense</b>. Repeat for each expense.',
             'Under <b>Receipts and attachments</b>, choose the file, add a description and click <b>Upload receipt</b>.',
-            'Under <b>What you can do</b>, click <b>Submit</b> and confirm.',
+            'Under <b>What you can do</b>, click <b>Send for approval</b> and confirm.',
         ], [
             'Your manager endorses the claim and Finance approves it for payment.',
             'Only the actions that apply to the claim’s status are shown under <b>What you can do</b>.',
@@ -192,14 +192,14 @@ return [
             'Go to <b>Employee</b>. Use the search form (name, department, position) to find the person.',
             'Click <b>Open</b> on the employee’s row.',
             'Change the <b>Personal information</b>, <b>Contact information</b> or <b>Employment details</b> (department, position, status).',
-            'Click <b>Save changes</b>.',
+            'Click <b>Save</b>.',
         ], [
-            'The Save changes button shows only if your account may edit that employee.',
+            'The Save button shows only if your account may edit that employee.',
             'The <b>Compensation</b> section shows only to people allowed to see salaries.',
         ], ['employee.edit']],
         ['Remove or deactivate an employee', 'HR / system admin', [
             'These are three different things. Pick the one you mean:',
-            '<b>Employee left the company (keeps history):</b> open the employee under <b>Employee → Open</b>, set <b>Status</b> to <b>Terminated</b> and click <b>Save changes</b>. Attendance, payroll and other records stay.',
+            '<b>Employee left the company (keeps history):</b> open the employee under <b>Employee → Open</b>, set <b>Status</b> to <b>Terminated</b> and click <b>Save</b>. Attendance, payroll and other records stay.',
             '<b>Stop the person signing in:</b> go to <b>Administration → User Management</b> and click <b>Turn off</b> on their account (you will be asked for your password). They are signed out and cannot sign in or clock in until you click <b>Turn on</b>.',
             '<b>Delete the employee record for good:</b> on <b>Employee</b>, tick the person (or click the delete icon on the row), click <b>Delete selected</b> and confirm.',
         ], [

@@ -147,7 +147,7 @@ function SettingsForm({
             </fieldset>
             {canEdit ? (
                 <Button type="submit" disabled={form.processing}>
-                    {translate("Save settings")}</Button>
+                    {translate("Save")}</Button>
             ) : (
                 <p className="text-muted-foreground">{readOnly}</p>
             )}
@@ -234,7 +234,7 @@ function PositionsForm({
                     variant="secondary"
                     disabled={form.processing}
                 >
-                    {translate("Save positions")}</Button>
+                    {translate("Save")}</Button>
             )}
         </form>
     );

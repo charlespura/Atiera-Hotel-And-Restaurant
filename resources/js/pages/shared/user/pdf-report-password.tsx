@@ -185,7 +185,7 @@ export default function ExportProtection(props: Props) {
                         />
                         {props.canManage && (
                             <Button className="mt-3" disabled={form.processing}>
-                                {translate("Save protection")}</Button>
+                                {translate("Save")}</Button>
                         )}
                     </Panel>
                 </form>

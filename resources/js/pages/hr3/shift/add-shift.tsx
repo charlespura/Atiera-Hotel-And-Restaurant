@@ -33,7 +33,7 @@ function ShiftForm({ shift }: { shift: Partial<Shift> }) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_overnight === '1'} onChange={(e) => form.setData('is_overnight', e.target.checked ? '1' : '')} />{translate("Overnight shift (ends the next day)")}</label>
             {Number(shift.used ?? 0) > 0 && <p className="text-sm text-muted-foreground">{translate("If this shift was already worked, only its code and name can change.")}</p>}
             {Object.entries(form.errors).map(([key, message]) => <p key={key} role="alert" className="text-sm text-destructive">{message}</p>)}
-            <div className="flex items-center gap-4"><Button disabled={form.processing}>{translate("Save shift")}</Button><Link className="text-sm underline" href={base}>{translate("Cancel")}</Link></div>
+            <div className="flex items-center gap-4"><Button disabled={form.processing}>{translate("Save")}</Button><Link className="text-sm underline" href={base}>{translate("Cancel")}</Link></div>
         </form>
     </CardContent></Card>;
 }

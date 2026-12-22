@@ -226,7 +226,7 @@ export default function Account(props: Props) {
                             className="ui-button ui-button-primary site-btn"
                             type="submit"
                         >
-                            {translate("Save password")}</button>
+                            {translate("Save")}</button>
                     </form>
                 </section>
             ) : (

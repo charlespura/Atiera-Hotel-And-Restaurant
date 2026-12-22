@@ -43,7 +43,7 @@ function LeaveTypeForm({ props }: { props: Props }) {
             <label className={label}><span>{translate("Description")}</span><textarea className={control} rows={2} maxLength={1000} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.convertible === '1'} onChange={(event) => form.setData('convertible', event.target.checked ? '1' : '')} />{translate("Unused days paid in cash at year end (SIL)")}</label>
             {Object.values(form.errors).map((message, index) => <p key={index} role="alert" className="text-sm text-destructive">{message}</p>)}
-            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save leave type")}</Button><Link className="self-center text-sm underline" href={base}>{translate("Close")}</Link></div>
+            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save")}</Button><Link className="self-center text-sm underline" href={base}>{translate("Close")}</Link></div>
         </form> : <><ol className="hr-timeline"><li><strong>{translate("Yearly")}</strong>  {translate("types need a balance HR gives each year.")}</li><li><strong>{translate("Each time")}</strong>  {translate("types allow up to their days on every request.")}</li><li><strong>{translate("None")}</strong>  {translate("needs no balance, such as leave without pay.")}</li><li>{translate("Blackout dates are configured separately.")}</li></ol>{props.canManage && <Link className="ui-button ui-button-primary mt-5 inline-flex" href={base + '?edit=new'}>{translate("+ New leave type")}</Link>}</>}
     </CardContent></Card>;
 }

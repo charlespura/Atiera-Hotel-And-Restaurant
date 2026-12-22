@@ -177,7 +177,7 @@ function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier:
         </div>
         <Field label={translate("Payment terms (days)")}><Input type="number" min="0" max="180" value={form.data.payment_terms_days} onChange={(e) => form.setData('payment_terms_days', e.target.value)} /></Field>
         <div className="flex items-center gap-3">
-            <Button disabled={form.processing}>{translate("Save supplier")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
             <Link className={linkClass} href={base + query({ id: s?.supplier_id })}>{translate("Cancel")}</Link>
         </div>
     </form>;
@@ -198,7 +198,7 @@ function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) 
                 value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
         </Field>
         <p className="text-sm text-muted-foreground">{translate("Accredit after checking the BIR 2303, business permit and a sample price list. Blacklisted suppliers cannot be picked again.")}</p>
-        <Button disabled={form.processing}>{translate("Save status")}</Button>
+        <Button disabled={form.processing}>{translate("Save")}</Button>
     </form>;
 }
 

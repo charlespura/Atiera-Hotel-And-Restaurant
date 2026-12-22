@@ -166,7 +166,7 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
             {v && <Field label={translate("Status")}><Select options={[{value: "Available", label: translate("Available", undefined, 'status')}, {value: "Under maintenance", label: translate("Under maintenance", undefined, 'status')}, {value: "Out of service", label: translate("Out of service", undefined, 'status')}]} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>}
             <Field label={translate("Notes")}><Input maxLength={500} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
             <div className="flex flex-wrap items-center gap-3">
-                <Button disabled={form.processing}>{translate("Save vehicle")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
                 {v && <Link className={linkClass} href={base}>{translate("New vehicle instead")}</Link>}
             </div>
         </form>
@@ -192,7 +192,7 @@ function DriverForm({ employees }: Pick<Props, 'employees'>) {
             <Field label={translate("License expiry")} error={form.errors.license_expiry}><Input type="date" required value={form.data.license_expiry} onChange={(e) => form.setData('license_expiry', e.target.value)} /></Field>
             <Field label={translate("Status")}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
             <Field label={translate("Notes")}><Input maxLength={255} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
-            <Button disabled={form.processing}>{translate("Save driver")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
         </form>
     </Panel>;
 }

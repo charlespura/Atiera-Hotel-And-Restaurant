@@ -80,7 +80,7 @@ function TemplateForm({ props }: { props: Props }) {
                     <input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />
                     {translate("Active for future hires")}</label>
                 <div className="flex flex-wrap gap-2">
-                    <Button disabled={form.processing}>{translate("Save template")}</Button>
+                    <Button disabled={form.processing}>{translate("Save")}</Button>
                     <Link className="ui-button ui-button-secondary" href={base}>{translate("Cancel")}</Link>
                 </div>
             </form>

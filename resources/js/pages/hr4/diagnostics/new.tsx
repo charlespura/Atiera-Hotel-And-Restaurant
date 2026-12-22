@@ -315,7 +315,7 @@ export default function DiagnosticNew({
                                         <Send className="size-4" />{' '}
                                         {editing
                                             ? translate("Resubmit request")
-                                            : translate("Submit request")}
+                                            : translate("Send request")}
                                     </Button>
                                 </div>
                             </fieldset>

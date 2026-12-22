@@ -144,7 +144,7 @@ function BackupForm({
                     ? translate("Set backup")
                     : mine
                       ? translate("Change backup")
-                      : translate("Save backup")}
+                      : translate("Save")}
             </Button>
         </form>
     );

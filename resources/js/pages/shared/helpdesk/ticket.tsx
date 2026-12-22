@@ -507,7 +507,7 @@ export default function TicketPage(props: Props) {
                                             />
                                         </Field>
                                         <Button disabled={status.processing}>
-                                            {translate("Update status")}</Button>
+                                            {translate("Save")}</Button>
                                     </form>
                                 ) : (
                                     !props.canAssign &&

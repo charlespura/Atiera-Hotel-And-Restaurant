@@ -40,7 +40,7 @@ export default function CoursePage(props: Props) {
                         {props.questions.map((question, index) => <fieldset key={question.question_id} className="space-y-2 border-b pb-4"><legend className="mb-2 text-sm font-medium">{index + 1}. {question.question}{props.canManage && question.correct_index !== undefined && <small className="text-muted-foreground">  {translate("(answer:")} {question.correct_index + 1})</small>}</legend>
                             {question.choices.map((choice, choiceIndex) => <label key={choiceIndex} className="flex items-center gap-2 text-sm"><input type="radio" name={'answer-' + question.question_id} required={props.canTakeQuiz} disabled={!props.canTakeQuiz} checked={quiz.data.answer[question.question_id] === String(choiceIndex)} onChange={() => quiz.setData('answer', { ...quiz.data.answer, [question.question_id]: String(choiceIndex) })} />{choice}</label>)}
                         </fieldset>)}
-                        {props.canTakeQuiz && <Button disabled={quiz.processing}>{translate("Submit answers")}</Button>}
+                        {props.canTakeQuiz && <Button disabled={quiz.processing}>{translate("Send answers")}</Button>}
                     </form>
                     {props.canManage && <div className="flex flex-wrap gap-2">{props.questions.map((question, index) => <DeleteItem key={question.question_id} id={question.question_id} action="delete_question" title={'question ' + (index + 1)} courseId={props.courseId} />)}</div>}
                 </CardContent></Card>}

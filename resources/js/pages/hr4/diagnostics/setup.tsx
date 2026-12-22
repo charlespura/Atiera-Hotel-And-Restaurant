@@ -317,7 +317,7 @@ function Branches({ props }: { props: Props }) {
                             />
                         </Field>
                         <div className="flex gap-2">
-                            <Button type="submit">{translate("Save parameter")}</Button>
+                            <Button type="submit">{translate("Save")}</Button>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -422,7 +422,7 @@ function Packages({ props }: { props: Props }) {
                                     defaultChecked={p.is_active}
                                 />{' '}
                                 {translate("Active")}</label>
-                            <Button type="submit">{translate("Save package")}</Button>
+                            <Button type="submit">{translate("Save")}</Button>
                         </form>
                     </Panel>
                 ))}
@@ -541,7 +541,7 @@ function Signatories({ props }: { props: Props }) {
                     </Field>
                 </Panel>
             </div>
-            <Button type="submit">{translate("Save settings")}</Button>
+            <Button type="submit">{translate("Save")}</Button>
         </form>
     );
 }

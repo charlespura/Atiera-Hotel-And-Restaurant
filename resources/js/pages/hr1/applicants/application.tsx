@@ -96,7 +96,7 @@ function MoveStage({ props }: { props: Props }) {
             <Field label={translate("Note")} error={form.errors.note}>
                 <textarea className={control + ' min-h-20'} maxLength={1000} value={form.data.note} onChange={(event) => form.setData('note', event.target.value)} />
             </Field>
-            <Button disabled={form.processing}>{translate("Save stage")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
         </form></CardContent>
     </Card>;
 }

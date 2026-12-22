@@ -121,7 +121,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                     ))}
                     <div className="flex items-center gap-4">
                         <Button disabled={form.processing}>
-                            {translate("Save expense type")}</Button>
+                            {translate("Save")}</Button>
                         <Link className="text-sm underline" href={base}>
                             {translate("Cancel")}</Link>
                     </div>

@@ -237,7 +237,7 @@ function HolidayForm({
                         </p>
                     ))}
                     <div className="flex items-center gap-4">
-                        <Button disabled={form.processing}>{translate("Save holiday")}</Button>
+                        <Button disabled={form.processing}>{translate("Save")}</Button>
                         <Link
                             className="text-sm underline"
                             href={`${base}?year=${year}`}
@@ -355,7 +355,7 @@ function TypeForm({
                     ))}
                     <div className="flex items-center gap-4">
                         <Button disabled={form.processing}>
-                            {translate("Save holiday type")}</Button>
+                            {translate("Save")}</Button>
                         <Link
                             className="text-sm underline"
                             href={`${base}?tab=types`}

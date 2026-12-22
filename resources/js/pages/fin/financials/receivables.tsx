@@ -283,7 +283,7 @@ function CustomerForm({ editing, types, canManageTypes }: { editing: Customer | 
         </div>
         <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
         <div className="flex gap-2">
-            <Button disabled={form.processing}>{translate("Save customer")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
             {c && <Button variant="outline" asChild><Link href={base + '?tab=customers'}>{translate("Cancel")}</Link></Button>}
         </div>
     </form>;

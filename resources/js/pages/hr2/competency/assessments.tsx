@@ -38,7 +38,7 @@ function AssessmentForm({ props }: { props: Props }) {
         </tbody></table>{props.rows.length === 0 && <EmptyState>{translate("No competencies have been added to the library.")}</EmptyState>}</div>
         <label className="block space-y-1 text-sm"><span>{translate("Notes")}</span><Input maxLength={500} placeholder={translate("Evidence or examples (optional)")} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} /></label>
         {Object.values(form.errors).map((message, i) => <p role="alert" key={i} className="text-sm text-destructive">{message}</p>)}
-        <Button disabled={form.processing}>{translate("Save ratings")}</Button>
+        <Button disabled={form.processing}>{translate("Save")}</Button>
         <p className="text-sm text-muted-foreground">{translate("Gaps use the latest manager/HR rating, or the self-rating if no one else has rated yet. Close gaps with")} <a className="underline" href="/hr2/learning/courses.php">{translate("courses")}</a>  {translate("and")} <a className="underline" href="/hr2/training/sessions.php">{translate("training sessions")}</a>.</p>
     </form>;
 }

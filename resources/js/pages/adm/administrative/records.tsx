@@ -87,7 +87,7 @@ function Upload({ uploadCategories, accessLevels, departments, canManageCategori
             <Field label={translate("File (PDF, DOCX or image, up to 10 MB)")} error={form.errors.file}>
                 <Input type="file" required accept={allowedFiles} onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />
             </Field>
-            <Button disabled={form.processing}>{translate("Save to records")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
         </form>
     </Panel>;
 }
@@ -116,7 +116,7 @@ function VersionUpload({ target }: { target: string }) {
         <Field label={translate("What changed")} error={form.errors.note}>
             <Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
         </Field>
-        <Button disabled={form.processing}>{translate("Save version")}</Button>
+        <Button disabled={form.processing}>{translate("Save")}</Button>
     </form>;
 }
 

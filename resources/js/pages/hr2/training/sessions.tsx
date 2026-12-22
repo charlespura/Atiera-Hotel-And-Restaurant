@@ -45,7 +45,7 @@ function Attendance({ props }: { props: Props }) {
     { label: translate("Feedback"), cell: (participant) => <>{participant.rating ? participant.rating + '/5 ' : ''}<span className="text-xs text-muted-foreground">{participant.feedback}</span></> },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (participant: NonNullable<typeof props.participants>[number]) => <><RemoveParticipant sessionId={props.session!.session_id} participant={participant} /></> }] : []),
 ]} />{props.participants.length === 0 && <EmptyState>{translate("No participants yet.")}</EmptyState>}</div>
-        {props.participants.length > 0 && props.canMark && props.session?.status !== 'Cancelled' && <Button disabled={form.processing}>{translate("Save attendance")}</Button>}
+        {props.participants.length > 0 && props.canMark && props.session?.status !== 'Cancelled' && <Button disabled={form.processing}>{translate("Save")}</Button>}
     </form>;
 }
 

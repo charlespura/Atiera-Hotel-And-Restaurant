@@ -168,7 +168,7 @@ function TypeForm({ type }: { type: RoomType | null }) {
                     onChange={(event) => form.setData('description', event.target.value)} />
             </Field>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />  {translate("Active")}</label>
-            <Button type="submit" disabled={form.processing}>{translate("Save room type")}</Button>
+            <Button type="submit" disabled={form.processing}>{translate("Save")}</Button>
         </form>
     </Panel>;
 }
@@ -193,7 +193,7 @@ function RoomEditor({ room, types, returnTo }: { room: Room | null; types: RoomT
                 <Field label={translate("Floor")} error={form.errors.floor}><Input type="number" min={0} max={99} value={form.data.floor} onChange={(event) => form.setData('floor', event.target.value)} /></Field>
                 <Field label={translate("Room type")} error={form.errors.type_id}><TypePicker include={room?.type_id} value={form.data.type_id} change={(id) => form.setData('type_id', id)} types={types} /></Field>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />  {translate("Active")}</label>
-                <Button type="submit" disabled={form.processing}>{translate("Save room")}</Button>
+                <Button type="submit" disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </DialogContent>
     </Dialog>;
@@ -249,7 +249,7 @@ function RevenueDepartment({ departments, selected }: { departments: TypeData['d
                     {departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
                 </select>
             </Field>
-            <Button type="submit" variant="outline" disabled={form.processing}>{translate("Save department")}</Button>
+            <Button type="submit" variant="outline" disabled={form.processing}>{translate("Save")}</Button>
         </form>
     </Panel>;
 }
@@ -322,7 +322,7 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
                 <Field label={translate("From")} error={form.errors.start_date}><Input type="date" required value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} /></Field>
                 <Field label={translate("To")} error={form.errors.end_date}><Input type="date" required min={form.data.start_date} value={form.data.end_date} onChange={(event) => form.setData('end_date', event.target.value)} /></Field>
                 <Field label={translate("Rate per night (VAT included)")} error={form.errors.rate}><Input type="number" min="0.01" step="0.01" required value={form.data.rate} onChange={(event) => form.setData('rate', event.target.value)} /></Field>
-                <Button type="submit" disabled={form.processing}>{translate("Save rate")}</Button>
+                <Button type="submit" disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </Panel>
     </div>;

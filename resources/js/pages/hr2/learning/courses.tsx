@@ -24,7 +24,7 @@ function CourseForm({ course }: { course: Course | null }) {
                 <label className="block space-y-1 text-sm"><span>{translate("Status")}</span><select className={control} value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}>{['Draft', 'Published', 'Archived'].map((status) => <option key={status}>{translate(status, undefined, 'status')}</option>)}</select></label></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_mandatory} onChange={(event) => form.setData('is_mandatory', event.target.checked)} />  {translate("Required for new hires")}</label>
             {Object.values(form.errors).map((message, index) => <p role="alert" key={index} className="text-sm text-destructive">{message}</p>)}
-            <div className="flex flex-wrap items-center gap-3"><Button disabled={form.processing}>{translate("Save course")}</Button>{course && <Link className="text-sm underline" href={base}>{translate("Cancel edit")}</Link>}</div>
+            <div className="flex flex-wrap items-center gap-3"><Button disabled={form.processing}>{translate("Save")}</Button>{course && <Link className="text-sm underline" href={base}>{translate("Cancel edit")}</Link>}</div>
         </form>
     </CardContent></Card>;
 }

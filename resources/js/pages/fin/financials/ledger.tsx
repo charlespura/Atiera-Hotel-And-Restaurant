@@ -158,7 +158,7 @@ function AccountForm({ editing, types }: { editing: Partial<Account>; types: str
             <Field label={translate("Cash or bank account?")} error={form.errors.is_cash}><Select options={[{ value: '0', label: translate("No") }, { value: '1', label: translate("Yes (payments can be made from it)") }]} value={form.data.is_cash} onChange={(e) => form.setData('is_cash', e.target.value)} /></Field>
             <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
             <Field label={translate("Description")} error={form.errors.description}><Input maxLength={255} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
-            <Button disabled={form.processing}>{translate("Save account")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
         </form>
     </Panel>;
 }

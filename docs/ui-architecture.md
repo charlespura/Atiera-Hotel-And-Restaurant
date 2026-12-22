@@ -15,7 +15,7 @@ the server.
 | Helpers | `resources/js/lib/` (`format.ts` for money and dates, `table-export.ts`, `form-post.ts`) |
 
 `HandleInertiaRequests` shares what every page needs: the signed-in person, their permissions, flash messages (shown
-as toasts by `use-flash-toast`), the unread notification count, the server clock and the export settings.
+once at the top of every staff page by `components/shell/frame-message.tsx`), the unread notification count, the server clock and the export settings.
 
 ## Themes
 
@@ -47,6 +47,29 @@ The few pages that load the shared theme scripts list them in `resources/data/pa
 2. Use the components in `components/ui/` and the helpers in `lib/` before writing new ones.
 3. Link to other pages with the generated route helpers (`resources/js/routes`, Wayfinder) or plain `Link` addresses.
 4. Add it to the sidebar where people should find it.
+
+## What every page has
+
+| Basic | Where it comes from |
+|---|---|
+| Title | the page's row in `resources/data/pages.php`, or `PageTitle` |
+| One main button | the page's or form's one main action uses the default `Button`; every other button, and every button repeated in a list, uses `variant="outline"` or `RowAction` |
+| Result message, loading, no connection, crashed page | the shell (`frame-message`, `visit-status`, `page-boundary` in `components/shell/`); a page adds nothing |
+| Empty list | `DataTable`'s `empty` text, or `EmptyState` for a list that is not a table |
+| Error page (403, 404, 419, 429, 500, 503) | `App\Support\ErrorPage` and `pages/shared/error.tsx`; `abort(403, __('Why'))` shows your reason |
+
+## Button words
+
+| Say | For | Not |
+|---|---|---|
+| Save | keeping what was typed, new or changed | Update, Submit, Save changes, Save room |
+| Save as draft, Save and … | saving with a second effect the person must know about | |
+| Send … | passing it to someone else: Send request, Send for approval | Submit |
+| Add / Create | opening a form for, or making, a new record | |
+| Delete | removing a record for good | |
+| Cancel | closing a form without saving; "Cancel booking" when a record is cancelled | |
+
+`tests/js/page-basics.test.cjs` fails when a button breaks the first three rows or a list repeats a main button.
 
 ## Checks
 

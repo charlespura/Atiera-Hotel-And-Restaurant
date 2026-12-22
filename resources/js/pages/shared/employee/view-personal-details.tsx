@@ -240,7 +240,7 @@ export default function ViewPersonalDetails(props: Props) {
                         )}
                         {canEdit && (
                             <Button disabled={form.processing}>
-                                {translate("Save changes")}</Button>
+                                {translate("Save")}</Button>
                         )}
                     </fieldset>
                 </form>

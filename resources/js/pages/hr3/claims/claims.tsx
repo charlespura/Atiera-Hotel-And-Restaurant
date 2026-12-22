@@ -413,7 +413,9 @@ function ClaimDetail({ props }: { props: Props }) {
                             label={
                                 action === 'return'
                                     ? translate("Return to employee")
-                                    : action[0].toUpperCase() + action.slice(1)
+                                    : action === 'submit'
+                                      ? translate("Send for approval")
+                                      : action[0].toUpperCase() + action.slice(1)
                             }
                             confirm={
                                 [
@@ -422,7 +424,9 @@ function ClaimDetail({ props }: { props: Props }) {
                                     'reject',
                                     'cancel',
                                 ].includes(action)
-                                    ? translate(":value1 claim :value2?", { value1: action[0].toUpperCase() + action.slice(1), value2: claim.reference_id })
+                                    ? action === 'submit'
+                                        ? translate("Send claim :value for approval?", { value: claim.reference_id })
+                                        : translate(":value1 claim :value2?", { value1: action[0].toUpperCase() + action.slice(1), value2: claim.reference_id })
                                     : undefined
                             }
                             fields={

@@ -652,7 +652,7 @@ function ItemDetail({
                                     />
                                 </Field>
                                 <Button type="submit" variant="destructive" disabled={disposeForm.processing}>
-                                    {translate("Save decision")}</Button>
+                                    {translate("Save")}</Button>
                             </form>
                         )}
                     </CardContent>
@@ -1065,7 +1065,7 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                             </Field>
                         </div>
                         <Button type="submit" disabled={form.processing}>
-                            {translate("Save inquiry")}</Button>
+                            {translate("Save")}</Button>
                     </form>
                 </CardContent>
             </Card>

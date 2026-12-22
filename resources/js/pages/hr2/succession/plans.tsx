@@ -36,7 +36,7 @@ function CandidateEditor({ plan, props }: { plan: Plan; props: Props }) {
         <label className="space-y-1 text-sm"><span>{translate("Readiness")}</span><select className={field} value={form.data.readiness} onChange={(event) => form.setData('readiness', event.target.value)}>{props.readiness.map((value) => <option key={value}>{value}</option>)}</select></label>
         <label className="space-y-1 text-sm md:col-span-2"><span>{translate("Development plan")}</span><textarea className={field} rows={2} maxLength={5000} value={form.data.development_plan} onChange={(event) => form.setData('development_plan', event.target.value)} /></label>
         {Object.values(form.errors).map((message, index) => <p key={index} role="alert" className="text-sm text-destructive md:col-span-2">{message}</p>)}
-        <div className="md:col-span-2"><Button disabled={form.processing || !form.data.employee_id}>{translate("Save candidate")}</Button></div>
+        <div className="md:col-span-2"><Button disabled={form.processing || !form.data.employee_id}>{translate("Save")}</Button></div>
     </form>;
 }
 

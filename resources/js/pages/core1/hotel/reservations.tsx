@@ -473,7 +473,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                         </Field>
                                     </div>
                                     <Button type="submit" variant="secondary" disabled={modifyForm.processing}>
-                                        {translate("Save changes")}</Button>
+                                        {translate("Save")}</Button>
                                 </form>
 
                                 <div className="space-y-3">

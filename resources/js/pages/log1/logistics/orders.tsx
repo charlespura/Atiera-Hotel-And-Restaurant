@@ -173,7 +173,7 @@ function ReceiveForm({ view, storerooms, today }: { view: PoView; storerooms: Op
         <Field label={translate("Quality")} error={form.errors.quality_rating}><Select options={[{ value: '5', label: translate("5 · Excellent") }, { value: '4', label: translate("4 · Good") }, { value: '3', label: translate("3 · Acceptable") }, { value: '2', label: translate("2 · Poor") }, { value: '1', label: translate("1 · Rejected items") }]}
             value={form.data.quality_rating} onChange={(e) => form.setData('quality_rating', e.target.value)} /></Field>
         <Field label={translate("Notes")} error={form.errors.notes}><Input maxLength={255} placeholder={translate("Damaged boxes, short delivery…")} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
-        <Button disabled={form.processing}>{translate("Save receiving report")}</Button>
+        <Button disabled={form.processing}>{translate("Save")}</Button>
     </form>;
 }
 

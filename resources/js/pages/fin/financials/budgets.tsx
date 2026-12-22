@@ -99,7 +99,7 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
                 <Field label={translate("Notes")} error={form.errors.notes}>
                     <Input maxLength={255} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} />
                 </Field>
-                <Button disabled={form.processing}>{translate("Save budget")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
             </form>
             <Button type="button" variant="outline" disabled={copy.processing} onClick={() => copy.post(base + '/copy')}>
                 {translate("Copy")} {year - 1}  {translate("budgets into")} {year}

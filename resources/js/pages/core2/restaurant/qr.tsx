@@ -420,7 +420,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                             />
                                             {translate("Accept room requests")}</label>
                                         <Button type="submit" disabled={kioskForm.processing}>
-                                            {translate("Save kiosk")}</Button>
+                                            {translate("Save")}</Button>
                                     </form>
                                 </CardContent>
                             </Card>

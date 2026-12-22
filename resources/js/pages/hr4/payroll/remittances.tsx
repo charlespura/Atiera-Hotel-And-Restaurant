@@ -303,7 +303,7 @@ function EmployerForm({
                 ))}
                 {canEdit ? (
                     <Button type="submit" disabled={form.processing}>
-                        {translate("Save employer details")}</Button>
+                        {translate("Save")}</Button>
                 ) : (
                     <p className="text-sm text-muted-foreground">
                         {translate("Only the HR head (payroll approver) changes these.")}</p>

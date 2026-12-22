@@ -158,7 +158,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Button disabled={form.processing}>{translate("Save change")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
                 <p className="text-sm text-muted-foreground">
                     {translate("For salary-only changes use Compensation → Salary adjustments (needs approval).")}</p>
             </form>

@@ -179,7 +179,7 @@ function FacilityForm({ editing, from, types, canManageTypes }: Pick<Props, 'edi
                 </select>
             </Field>
             <div className="flex items-center gap-3">
-                <Button disabled={form.processing}>{translate("Save facility")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
                 {editing && <Link className={linkClass + ' text-sm'} href={base + '?from=' + from} preserveScroll>{translate("Cancel edit")}</Link>}
             </div>
         </form>

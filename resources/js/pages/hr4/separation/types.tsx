@@ -88,7 +88,7 @@ function TypeForm({
                         />
                         {translate("Active")}</label>
                 )}
-                <Button disabled={form.processing}>{translate("Save separation type")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </Panel>
     );

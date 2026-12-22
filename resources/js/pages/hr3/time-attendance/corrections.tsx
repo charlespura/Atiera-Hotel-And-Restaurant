@@ -135,7 +135,7 @@ export default function Corrections(props: Props) {
                             <label className="space-y-1 text-sm"><span className="block">{translate("Clock-out")}</span><input className="hr-input w-full" type="time" name="clock_out" value={form.data.clock_out} onChange={(event) => form.setData('clock_out', event.target.value)} /></label>
                             <label className="space-y-1 text-sm"><span className="block">{translate("Reason")}</span><select className="hr-input w-full" name="reason_type" value={form.data.reason_type} onChange={(event) => form.setData('reason_type', event.target.value)}>{Object.entries(props.reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
                             <label className="space-y-1 text-sm"><span className="block">{translate("Additional details")}</span><input className="hr-input w-full" name="reason" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /></label>
-                            <button className="ui-button ui-button-primary justify-self-start" disabled={form.processing}>{translate("Submit correction")}</button>
+                            <button className="ui-button ui-button-primary justify-self-start" disabled={form.processing}>{translate("Send for approval")}</button>
                         </form>
                     </section>
                 </aside>)}

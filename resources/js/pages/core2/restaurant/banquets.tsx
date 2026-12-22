@@ -295,7 +295,7 @@ function EventDetail({
                                         </Field>
                                     </div>
                                     <Button type="submit" variant="secondary" disabled={updateForm.processing}>
-                                        {translate("Save changes")}</Button>
+                                        {translate("Save")}</Button>
                                 </form>
                             </CardContent>
                         </Card>
@@ -668,7 +668,7 @@ function NewInquiryForm({
                         />
                     </Field>
                     <Button type="submit" disabled={form.processing}>
-                        {translate("Save inquiry")}</Button>
+                        {translate("Save")}</Button>
                 </form>
             </CardContent>
         </Card>

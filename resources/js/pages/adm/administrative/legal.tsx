@@ -111,7 +111,7 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
                     <textarea className={control} rows={2} maxLength={5000} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
                 </Field>}
                 <div className="flex items-center gap-3">
-                    <Button disabled={form.processing}>{translate("Save legal item")}</Button>
+                    <Button disabled={form.processing}>{translate("Save")}</Button>
                     {editing && <Link className={link + ' text-sm'} href={pageUrl({ id: editing.matter_id })}>{translate("Cancel edit")}</Link>}
                 </div>
             </form>

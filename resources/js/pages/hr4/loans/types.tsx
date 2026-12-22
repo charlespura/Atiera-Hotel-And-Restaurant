@@ -130,7 +130,7 @@ function TypeForm({
                         }
                     />
                     {translate("Active (offered for new loans)")}</label>
-                <Button disabled={form.processing}>{translate("Save loan type")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </Panel>
     );

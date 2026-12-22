@@ -198,7 +198,7 @@ function ItemForm({ item, categories }: { item: Item | null; categories: string[
         </div>
         <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive (cannot be requested)") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
         <div className="flex items-center gap-3">
-            <Button disabled={form.processing}>{translate("Save item")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
             {item && <Link className={linkClass} href={base + '?tab=items'}>{translate("Cancel")}</Link>}
         </div>
     </form>;

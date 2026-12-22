@@ -308,7 +308,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                                 })}
                             </tr>)}</tbody>
                         </table></div>
-                        <div className="mt-4 flex flex-wrap items-center gap-3"><Button disabled={form.processing || !dirty} type="submit">{translate("Save changes")}</Button><span className="text-sm text-muted-foreground">{dirty ? translate("Unsaved roster changes") : translate("No unsaved changes")}</span></div>
+                        <div className="mt-4 flex flex-wrap items-center gap-3"><Button disabled={form.processing || !dirty} type="submit">{translate("Save")}</Button><span className="text-sm text-muted-foreground">{dirty ? translate("Unsaved roster changes") : translate("No unsaved changes")}</span></div>
                         </fieldset>
                     </form>
                     {Object.entries(form.errors).map(([field, message]) => <p key={field} role="alert" className="text-sm text-destructive">{message}</p>)}

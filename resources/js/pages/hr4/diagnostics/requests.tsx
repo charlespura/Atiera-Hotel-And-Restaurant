@@ -640,7 +640,7 @@ function Detail(props: DetailProps) {
                                     />
                                 </Field>
                                 <Button type="submit">
-                                    {translate("Update branch & re-send referral slip")}</Button>
+                                    {translate("Save and send the referral slip again")}</Button>
                             </form>
                         </details>
                     </Panel>
@@ -699,7 +699,7 @@ function Detail(props: DetailProps) {
                             </Field>
                         </div>
                         <Button type="submit">
-                            <Send className="size-4" />  {translate("Submit routing slip & complete")}</Button>
+                            <Send className="size-4" />  {translate("Save and complete")}</Button>
                     </form>
                 </Panel>
             )}
@@ -768,7 +768,7 @@ function Detail(props: DetailProps) {
                             </Field>
                         </div>
                         <Button type="submit">
-                            <Save className="size-4" />  {translate("Save SOA details & close request")}</Button>
+                            <Save className="size-4" />  {translate("Save and close request")}</Button>
                     </form>
                 </Panel>
             )}

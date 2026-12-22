@@ -24,7 +24,7 @@ function CompetencyForm({ props }: { props: Props }) {
             <label className="block space-y-1 text-sm"><span>{translate("Category")}<ManageTypesLink href="/hr2/competency/categories" permission="competency.manage" /></span><select required className={control} value={form.data.category} onChange={(event) => form.setData('category', event.target.value)}><option value="">{translate("Choose category")}</option>{props.categories.map((category) => <option key={category}>{category}</option>)}</select></label>
             <label className="block space-y-1 text-sm"><span>{translate("Description")}</span><textarea className={control} rows={4} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
             {Object.values(form.errors).map((message, i) => <p key={i} role="alert" className="text-sm text-destructive">{message}</p>)}
-            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save competency")}</Button>{props.editing && <Link className="self-center text-sm underline" href={base + (props.position ? '?position=' + encodeURIComponent(props.position) : '')}>{translate("Cancel")}</Link>}</div>
+            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save")}</Button>{props.editing && <Link className="self-center text-sm underline" href={base + (props.position ? '?position=' + encodeURIComponent(props.position) : '')}>{translate("Cancel")}</Link>}</div>
         </form>
     </CardContent></Card>;
 }
@@ -43,7 +43,7 @@ function RequiredLevels({ props }: { props: Props }) {
         {props.competencies.map((row) => <label key={row.competency_id} className="grid gap-2 border-b pb-3 text-sm sm:grid-cols-2"><span>{row.name} <small className="text-muted-foreground">{row.category}</small></span>
             {props.canManage ? <select className={control} value={form.data.level[row.competency_id]} onChange={(event) => form.setData('level', { ...form.data.level, [row.competency_id]: event.target.value })}>{Object.entries(props.levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select> : <span>{props.levels[String(props.required[row.competency_id] ?? 0)]}</span>}
         </label>)}
-        {props.canManage && <Button disabled={form.processing}>{translate("Save required levels")}</Button>}
+        {props.canManage && <Button disabled={form.processing}>{translate("Save")}</Button>}
     </form>;
 }
 

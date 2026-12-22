@@ -127,7 +127,7 @@ function TypeForm({
                             {translate("Active (available for new employees and recruitment)")}</label>
                     </>
                 )}
-                <Button disabled={form.processing}>{translate("Save employment type")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </Panel>
     );

@@ -153,7 +153,7 @@ function ProfileForm({ guest, customers }: { guest: Profile; customers: Props['c
                     <Input required maxLength={255} value={form.data.blacklist_reason}
                         onChange={(event) => form.setData('blacklist_reason', event.target.value)} />
                 </Field>}
-                <Button type="submit" disabled={form.processing}>{translate("Save profile")}</Button>
+                <Button type="submit" disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </CardContent>
     </Card>;
@@ -184,7 +184,7 @@ function FeedbackForm({ id, stays }: { id: string; stays: Stay[] }) {
         <Field label={translate("Comments")} error={form.errors.comments}>
             <Input maxLength={2000} value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} />
         </Field>
-        <Button type="submit" variant="outline" disabled={form.processing}>{translate("Save feedback")}</Button>
+        <Button type="submit" variant="outline" disabled={form.processing}>{translate("Save")}</Button>
     </form>;
 }
 

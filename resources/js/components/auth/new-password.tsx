@@ -104,7 +104,7 @@ export default function NewPassword({
                 disabled={!matches}
                 className="ui-button ui-button-primary w-full"
             >
-                {resetToken ? translate("Reset password") : translate("Save password")}
+                {resetToken ? translate("Reset password") : translate("Save")}
             </button>
         </form>
     );

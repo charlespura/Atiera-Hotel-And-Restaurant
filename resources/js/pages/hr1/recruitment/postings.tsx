@@ -95,7 +95,7 @@ function Editor({ props }: { props: Props }) {
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.show_salary} onChange={(e) => form.setData('show_salary', e.target.checked)} />  {translate("Show the salary range on the careers page")}</label>
                     <InputError message={form.errors.publish} />
                     <div className="flex flex-wrap gap-2">
-                        {props.editing ? <Button type="submit" disabled={form.processing}>{translate("Save changes")}</Button> : <>
+                        {props.editing ? <Button type="submit" disabled={form.processing}>{translate("Save")}</Button> : <>
                             <Button type="button" disabled={form.processing} onClick={() => {
                                 form.transform((data) => ({ ...data, publish: '1' }));
                                 form.post(base, { preserveScroll: true });

@@ -313,7 +313,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                 <p className={muted}>
                                     {translate("Check-in and check-out times and the deposit come from the hotel settings used by the front desk.")}</p>
                                 <Button type="submit" disabled={form.processing}>
-                                    {translate("Save details")}</Button>
+                                    {translate("Save")}</Button>
                             </form>
                         </CardContent>
                     </Card>

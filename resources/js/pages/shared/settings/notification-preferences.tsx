@@ -236,7 +236,7 @@ export default function NotificationPreferences(props: Props) {
                             </table>
                         </div>
                     </Panel>
-                    <Button disabled={form.processing}>{translate("Save preferences")}</Button>
+                    <Button disabled={form.processing}>{translate("Save")}</Button>
                 </form>
             </div>
         </>

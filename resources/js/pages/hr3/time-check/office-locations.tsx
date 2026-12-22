@@ -259,7 +259,7 @@ export default function OfficeLocations(props: Props) {
                         <label className="block space-y-1 text-sm"><span>{translate("Allowed radius (meters)")}</span><input ref={radiusRef} onInput={moveFromInputs} className="hr-input w-full" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
                         <div className="flex flex-wrap gap-2">
                             <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">{translate("Use my current location")}</button>
-                            <button className="ui-button ui-button-primary">{editingExisting ? translate("Update location") : translate("Save location")}</button>
+                            <button className="ui-button ui-button-primary">{translate("Save")}</button>
                             <Link className="ui-button ui-button-secondary" href={page} preserveScroll>{translate("Cancel")}</Link>
                         </div>
                         <p className="text-sm text-muted-foreground" role="status">{locationStatus || translate("Stand in the office and use your current location, or type the coordinates. Click the map to move the point.")}</p>
@@ -295,7 +295,7 @@ export default function OfficeLocations(props: Props) {
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="save_office_ips" />
                         <label className="min-w-72 flex-1 space-y-1 text-sm"><span className="block">{translate("Allowed IP addresses or ranges")}</span><input className="hr-input w-full" name="office_ips" defaultValue={props.officeIps} placeholder={translate("e.g. 203.0.113.10, 192.168.1.0/24")} /></label>
-                        <button className="ui-button ui-button-secondary">{translate("Save network")}</button>
+                        <button className="ui-button ui-button-secondary">{translate("Save")}</button>
                     </form>
                     <p className="text-sm text-muted-foreground">{translate("Your address now:")} {props.clientIp}{translate(". Leave empty to allow any network.")}</p>
                 </section>

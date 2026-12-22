@@ -250,7 +250,7 @@ export default function PayrollRates({
                         </Panel>
                         {canEdit && (
                             <Button type="submit" disabled={form.processing}>
-                                {translate("Save rates")}</Button>
+                                {translate("Save")}</Button>
                         )}
                     </aside>
                 </form>

@@ -64,7 +64,7 @@ export default function Probation(props: Props) {
                                     <option value="">{translate("Choose recommendation")}</option>{props.recommendations.map((recommendation) => <option key={recommendation}>{recommendation}</option>)}
                                 </select></label>
                                 <label className="block space-y-1 text-sm"><span>{translate("Comments")}</span><textarea required maxLength={5000} rows={4} className="w-full rounded-md border bg-background p-3" value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} /></label>
-                                <Button disabled={form.processing}>{translate("Submit for HR approval")}</Button>
+                                <Button disabled={form.processing}>{translate("Send for approval")}</Button>
                             </form>}
                             {props.review.status === 'Submitted' && <div className="space-y-3 border-t pt-4">
                                 <p className="text-sm">{translate("Manager rating:")} {props.review.rating ?? '—'} / 5 · {props.review.recommendation}</p>

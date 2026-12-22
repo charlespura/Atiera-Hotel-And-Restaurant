@@ -142,7 +142,7 @@ export default function AttendanceRules({
                             type="submit"
                             disabled={form.processing}
                         >
-                            {form.processing ? translate("Saving…") : translate("Save rules")}
+                            {form.processing ? translate("Saving…") : translate("Save")}
                         </button>
                         {form.hasErrors && (
                             <span className="text-sm text-destructive">

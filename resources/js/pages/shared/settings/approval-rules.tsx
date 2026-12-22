@@ -92,7 +92,7 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
                                 <p className="text-xs text-muted-foreground">
                                     {translate("Saving asks you to confirm it’s you, and is recorded in the audit trail.")}</p>
                                 <Button disabled={form.processing}>
-                                    {translate("Save limits")}</Button>
+                                    {translate("Save")}</Button>
                             </div>
                         </form>
                     </Panel>

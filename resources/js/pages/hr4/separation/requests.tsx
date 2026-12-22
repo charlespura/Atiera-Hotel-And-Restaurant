@@ -348,7 +348,7 @@ function ExitInterviewForm({ props }: { props: Props }) {
                     variant="secondary"
                     disabled={form.processing}
                 >
-                    {exit ? translate("Update") : translate("Save")}  {translate("exit interview")}</Button>
+                    {translate("Save")}</Button>
             </form>
         </Panel>
     );
@@ -442,7 +442,7 @@ function FinalPayPanel({ props }: { props: Props }) {
                         variant="outline"
                         disabled={form.processing}
                     >
-                        {translate("Update deductions")}</Button>
+                        {translate("Save")}</Button>
                 </form>
             )}
             {completed && Number(separation.final_pay_amount) > 0 && (

@@ -662,7 +662,7 @@ export default function RequestShift(props: Props) {
                                                 : ''}
                                         </p>
                                         <Button type="submit">
-                                            {translate("Submit request")}</Button>
+                                            {translate("Send request")}</Button>
                                     </form>
                                 </CardContent>
                             </Card>

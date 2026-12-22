@@ -66,7 +66,7 @@ function Scorecard({ interview, choices, recommendations }: { interview: PanelIn
             <InputError message={form.errors.comments} />
         </label>
         <InputError message={form.errors.interview_id} />
-        <Button disabled={form.processing}>{translate("Submit scorecard")}</Button>
+        <Button disabled={form.processing}>{translate("Save")}</Button>
     </form>;
 }
 

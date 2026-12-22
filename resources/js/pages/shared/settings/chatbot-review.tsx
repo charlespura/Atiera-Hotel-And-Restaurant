@@ -185,7 +185,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                 </Field>
             </fieldset>
             <Button type="submit" disabled={!props.ready || form.processing}>
-                {translate("Save decision")}</Button>
+                {translate("Save")}</Button>
         </form>
     );
 }

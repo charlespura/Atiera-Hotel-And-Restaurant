@@ -168,7 +168,7 @@ function TypeDialog({
                         <Button type="button" variant="outline" onClick={close}>
                             {translate("Cancel")}</Button>
                         <Button type="submit" disabled={form.processing}>
-                            {translate("Save type")}</Button>
+                            {translate("Save")}</Button>
                     </div>
                 </form>
             </DialogContent>

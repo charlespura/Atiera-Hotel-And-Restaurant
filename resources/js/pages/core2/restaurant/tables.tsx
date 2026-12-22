@@ -310,7 +310,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                         />
                                         {translate("Active")}</label>
                                     <Button type="submit" disabled={tableForm.processing}>
-                                        {translate("Save table")}</Button>
+                                        {translate("Save")}</Button>
                                 </form>
                             </CardContent>
                         </Card>

@@ -121,7 +121,7 @@ export default function Appraisals(props: Props) {
                             <label className="block space-y-1 text-sm"><span>{translate("Recommendation")}</span><select required className={control} value={reviewForm.data.recommendation} onChange={(event) => reviewForm.setData('recommendation', event.target.value)}>
                                 <option value="">{translate("Choose recommendation")}</option>{props.recommendations.map((item) => <option key={item}>{item}</option>)}
                             </select></label>
-                            <Button disabled={reviewForm.processing}>{translate("Submit to HR for approval")}</Button>
+                            <Button disabled={reviewForm.processing}>{translate("Send for approval")}</Button>
                         </form>}
                         {props.appraisal.status === 'Submitted' && props.canManage && props.cycleOpen && <section className="space-y-3 border-t pt-4">
                             {props.employeeIsSelf || props.appraisal.reviewed_by === currentUserId

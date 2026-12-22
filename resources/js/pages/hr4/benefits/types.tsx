@@ -80,7 +80,7 @@ function TypeForm({
                         }
                     />
                     {translate("Active (available for new plans)")}</label>
-                <Button disabled={form.processing}>{translate("Save benefit type")}</Button>
+                <Button disabled={form.processing}>{translate("Save")}</Button>
             </form>
         </Panel>
     );

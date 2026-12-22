@@ -196,7 +196,7 @@ export default function AbsenceManagement(props: Props) {
                                         {form.errors.leave_type_id && <p className="text-sm text-destructive">{form.errors.leave_type_id}</p>}
                                         <p className="text-sm text-muted-foreground">{translate("The amount is worked out by payroll. Deducted absences and closed cut-offs are final.")}</p>
                                         <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>
-                                            {translate("Save decision")}</button>
+                                            {translate("Save")}</button>
                                     </form>
                                 </>
                             ) : props.creating ? (

@@ -58,7 +58,7 @@ export default function SessionTimeout(props: Props) {
                             />
                         </Field>
                         <Button disabled={!props.ready || form.processing}>
-                            {translate("Save timeout")}</Button>
+                            {translate("Save")}</Button>
                     </form>
                 </Panel>
                 <Panel title={translate("How it works")}>

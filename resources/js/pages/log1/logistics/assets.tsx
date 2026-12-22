@@ -308,7 +308,7 @@ function AssetForm({ editing, statuses }: { editing: Editing; statuses: string[]
         {a.asset_id && <Field label={translate("Status")}><Select options={statuses} value={form.data.status} onChange={set('status')} /></Field>}
         <Field label={translate("Notes")}><Input maxLength={500} value={form.data.notes} onChange={set('notes')} /></Field>
         <div className="flex items-center gap-3">
-            <Button disabled={form.processing}>{translate("Save asset")}</Button>
+            <Button disabled={form.processing}>{translate("Save")}</Button>
             <Link className={linkClass} href={base + query({ tab: 'register', id: a.asset_id })}>{translate("Cancel")}</Link>
         </div>
     </form>;
