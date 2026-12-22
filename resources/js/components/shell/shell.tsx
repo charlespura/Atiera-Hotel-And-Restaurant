@@ -12,6 +12,7 @@ import { ModuleTabs } from './module-tabs';
 import { PageHeader } from './page-header';
 import { PrivacyStep } from './privacy-step';
 import { FrameMessage, FrameMessageProvider } from './frame-message';
+import { PageBoundary } from './page-boundary';
 import { PageTitleProvider, usePageTitleState } from './page-title';
 import { Sidebar } from './sidebar';
 import { StepUpHost } from './step-up-dialog';
@@ -26,7 +27,7 @@ import { useVisitState, VisitStatus } from './visit-status';
  */
 export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
-    const { props: shared } = usePage<{ idleSeconds?: number | null }>();
+    const { props: shared, url } = usePage<{ idleSeconds?: number | null }>();
     const idleSeconds = shared.idleSeconds;
     const visit = useVisitState();
     const waiting = visit === 'loading' || visit === 'saving';
@@ -106,11 +107,13 @@ export function Shell({ children }: { children: ReactNode }) {
                         )}
                         <FrameMessage />
                         <FrameMessageProvider>
+                            <PageBoundary page={url}>
                                 {shell?.configuration ? (
                                     <ConfigurationLayout configuration={shell.configuration} tabs={shell.tabs}>
                                         {children}
                                     </ConfigurationLayout>
                                 ) : children}
+                            </PageBoundary>
                         </FrameMessageProvider>
                     </main>
                     <ConfirmHost />

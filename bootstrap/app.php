@@ -11,6 +11,7 @@ use App\Http\Middleware\RequireAnyPermission;
 use App\Http\Middleware\RequireStepUp;
 use App\Http\Middleware\RequireVerifiedApplicant;
 use App\Http\Middleware\SetLocale;
+use App\Support\ErrorPage;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -68,6 +70,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? response()->json(['success' => false, 'message' => $exception->getMessage()], 422)
                 : back()->with('danger', $exception->getMessage());
         });
+
+        $exceptions->respond(fn (Response $response, Throwable $exception, Request $request) => ErrorPage::for($response, $exception, $request));
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
