@@ -7,7 +7,7 @@ export default function PrivacyPolicy() {
             current="privacy"
             title={translate("Privacy Policy")}
             heroCopy="How we handle personal information across ATIERA’s hotel, restaurant, careers, and team services."
-            updated={{ iso: '2026-11-27', text: translate("November 27, 2026") }}
+            updated={{ iso: '2026-12-22', text: translate("December 22, 2026") }}
             intro="This notice covers the ATIERA Hotel & Restaurant workspace and public services, including the careers portal, hotel and restaurant booking website, guest accounts, and staff systems used for hotel operations, human resources, administration, finance, and logistics. It applies when you are an applicant, employee, guest, diner, event or business customer, supplier, visitor, or an authorized user of the workspace."
             note={translate("Before public production use, ATIERA should publish its legal operating entity, a direct Data Protection Officer or privacy contact, the applicable service-provider details, and a complete retention schedule.")}
             sections={[
@@ -33,6 +33,14 @@ export default function PrivacyPolicy() {
                             <li>
                                 <strong>{translate("ATIERAbot:")}</strong>  {translate("if an employee uses the AI assistant, the question, recent conversation and limited role-scoped information needed to answer it may be processed by Groq. The assistant’s staff interface explains what it sends.")}</li>
                         </ul>
+                    ),
+                },
+                {
+                    id: 'face-recognition',
+                    title: translate("Face recognition for attendance"),
+                    body: (
+                        <p>
+                            {translate("Face recognition at the staff time clock is used only for employees who agree to it. The first sign-in asks for a yes or no, and the answer can be changed at any time under Data privacy in the account menu. For employees who agree, one reference photo and a numeric face template made from it are kept on ATIERA’s own computer, and the camera photo taken at clock-in or clock-out is kept with the attendance record. When an employee says no or withdraws consent, the reference photo is deleted, the template is removed the next time the time clock updates its list, and HR enters the attendance instead. Attendance records already made are kept.")}</p>
                     ),
                 },
                 {

@@ -225,6 +225,10 @@ const Screen = memo(function Screen() {
                 <footer className="fk-foot">
                     <span>
                         {translate("🔒 Faces are checked on this computer only; no photo goes to an outside company.")}</span>
+                    <span>
+                        {translate("Only staff who agreed to face recognition are recognized here. If you did not agree, ask HR to enter your attendance.")}{" "}
+                        <a href="/shared/user/privacy-policy.php">{translate("Privacy Policy")}</a>
+                    </span>
                 </footer>
             </div>
         </>
