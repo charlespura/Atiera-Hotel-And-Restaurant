@@ -48,7 +48,9 @@ final class Hr3DashboardTest extends TestCase
             $this->assertEquals($legacy['overview']['cards'], $board['cards'], "$username: department snapshot");
             $this->assertEquals($legacy['overview']['todos'], $board['todos'], "$username: needs your attention");
             $this->assertSame($legacy['overview']['approvals'], $board['approvals'], "$username: approvals");
-            $this->assertEquals($legacy['quick'], $overview->quickActions($user, $board['approvals']), "$username: quick actions");
+            // Renamed on purpose since the port: buttons no longer say "Submit" (docs/ui-architecture.md, "Button words").
+            $quick = array_map(fn (array $action): array => ['label' => $action['label'] === 'Submit a claim' ? 'File a claim' : $action['label']] + $action, $legacy['quick']);
+            $this->assertEquals($quick, $overview->quickActions($user, $board['approvals']), "$username: quick actions");
 
             $dashboard = app(DashboardService::class);
             $this->assertSame($legacy['scope'], $dashboard->scope($user), "$username: scope");
