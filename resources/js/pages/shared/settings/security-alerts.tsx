@@ -139,6 +139,7 @@ export default function SecurityAlerts(props: Props) {
                                     ) : (
                                         <Button
                                             size="sm"
+                                            variant="outline"
                                             onClick={() =>
                                                 router.post(
                                                     base,

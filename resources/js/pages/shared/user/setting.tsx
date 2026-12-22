@@ -49,7 +49,7 @@ export default function Setting(props: Props) {
                             {props.twoFactor ? translate('On') : translate('Off')}
                         </strong>
                         {translate("), passkeys, the browsers where you are signed in and your trusted browsers are on one page.")}</p>
-                    <Button asChild>
+                    <Button asChild variant="outline">
                         <a href="/shared/user/security.php">
                             {translate("Open Sign-in & security")}</a>
                     </Button>

@@ -1,4 +1,4 @@
-/* The same words on every button (docs/ui-architecture.md, "Button words"). */
+/* The same words on every button, and one main button a page (docs/ui-architecture.md). */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -87,5 +87,60 @@ test('buttons say Save or Send, never Submit, Update or "Save the thing"', () =>
         }
     }
     assert.ok(seen > 200, 'the check still finds the buttons');
+    assert.deepEqual(wrong, []);
+});
+
+/** The next step for a waiting cook, and the one thing asked of a reader: here the button in each card is the main one. */
+const MAIN_IN_LIST = [
+    'pages/core2/restaurant/kitchen.tsx',
+    'pages/shared/announcements/board.tsx',
+];
+const GUEST_PAGES = /^pages\/(auth|booking|careers|kiosk)\//;
+
+/** True when the button is drawn once per row: inside .map(...) or a table's `cell`, and not inside a form there. */
+function repeated(button, source) {
+    for (let node = button.parent; node; node = node.parent) {
+        if (
+            ts.isJsxElement(node) &&
+            /^(form|FormModal|Dialog|ActionModal|ActionForm)$/.test(
+                node.openingElement.tagName.getText(source),
+            )
+        ) {
+            return false;
+        }
+        if (!ts.isArrowFunction(node)) {
+            continue;
+        }
+        const owner = node.parent;
+        if (
+            (ts.isCallExpression(owner) &&
+                owner.expression.getText(source).endsWith('.map')) ||
+            (ts.isPropertyAssignment(owner) &&
+                owner.name.getText(source) === 'cell')
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+test('a list does not repeat the main button on every row', () => {
+    const wrong = [];
+    for (const { node, source, name, at } of buttons()) {
+        const { tagName, attributes } = node.openingElement;
+        const look = attributes.getText(source);
+        const main =
+            tagName.getText(source) === 'Button'
+                ? !/variant=/.test(look)
+                : /className="[^"]*ui-button-primary/.test(look);
+        if (
+            main &&
+            !GUEST_PAGES.test(name) &&
+            !MAIN_IN_LIST.includes(name) &&
+            repeated(node, source)
+        ) {
+            wrong.push(at);
+        }
+    }
     assert.deepEqual(wrong, []);
 });

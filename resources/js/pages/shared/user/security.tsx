@@ -280,7 +280,7 @@ export default function Security(props: Props) {
                                     required
                                 />
                             </Label>
-                            <Button>{translate("Save")}</Button>
+                            <Button variant="outline">{translate("Save")}</Button>
                         </ActionForm>
                     </Panel>
                 )}

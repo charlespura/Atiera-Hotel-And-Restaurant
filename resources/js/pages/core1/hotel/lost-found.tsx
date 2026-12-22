@@ -324,6 +324,7 @@ function ItemDetail({
                                                 {item.status === 'In storage' && (
                                                     <Button
                                                         size="sm"
+                                                        variant="outline"
                                                         onClick={() =>
                                                             router.post(`${base}/${item.item_id}/match`, {
                                                                 inquiry_id: q.inquiry_id,
@@ -726,6 +727,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                                             {i.status === 'In storage' && (
                                                 <Button
                                                     size="sm"
+                                                    variant="outline"
                                                     onClick={() =>
                                                         router.post(`${base}/${i.item_id}/match`, {
                                                             inquiry_id: q.inquiry_id,
