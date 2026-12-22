@@ -19,7 +19,7 @@ final class HomeController
         $employeeId = (string) ($me['employee_id'] ?? '');
         $data = $home->summary($employeeId, (string) ($me['department_id'] ?? ''));
         $quick = [
-            ['/hr3/leave/assign-leave.php', 'File leave'], ['/hr3/claims/view-assign-claim.php', 'Submit a claim'],
+            ['/hr3/leave/assign-leave.php', 'File leave'], ['/hr3/claims/view-assign-claim.php', 'File a claim'],
             ['/hr3/timesheet/timesheet.php', 'My timesheet'], ['/hr3/shift/req-shift.php', 'Request a shift change'],
             ['/hr2/ess/payslips.php', 'My payslips'], ['/hr2/ess/profile-requests.php', 'Update my details'],
         ];

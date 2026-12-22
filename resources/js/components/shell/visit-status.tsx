@@ -22,6 +22,7 @@ export function useVisitState(): VisitState {
                 }
                 window.clearTimeout(timer);
                 current = visit;
+                setState('idle');
                 timer = window.setTimeout(
                     () =>
                         setState(visit.method === 'get' ? 'loading' : 'saving'),
@@ -36,7 +37,8 @@ export function useVisitState(): VisitState {
                 current = null;
                 setState((now) => (now === 'offline' ? now : 'idle'));
             }),
-            router.on('networkError', () => {
+            router.on('networkError', (event) => {
+                event.preventDefault(); // shown below, so not an uncaught error too
                 window.clearTimeout(timer);
                 setState('offline');
             }),
@@ -69,7 +71,10 @@ export function VisitStatus({ state }: { state: VisitState }) {
                 )}
             </div>
             {state === 'offline' && (
-                <div className="hr-alert hr-alert-danger" role="alert">
+                <div
+                    className="hr-alert hr-alert-danger hr-visit-offline"
+                    role="alert"
+                >
                     {t(
                         'ATIERA could not be reached. Check your connection and try again. If you were saving, check first whether it was saved.',
                     )}

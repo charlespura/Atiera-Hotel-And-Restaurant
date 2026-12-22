@@ -404,7 +404,7 @@ final class DashboardOverview
             $add('/hr3/leave/assign-leave.php', __('File leave'), 'calendar-plus');
         }
         if (! $rbac || $this->can('claims.submit')) {
-            $add('/hr3/claims/view-assign-claim.php', __('Submit a claim'), 'receipt');
+            $add('/hr3/claims/view-assign-claim.php', __('File a claim'), 'receipt');
         }
         if ($rbac && $this->can('overtime.request')) {
             $add('/hr3/overtime/requests.php', __('File overtime'), 'timer');

@@ -426,6 +426,7 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
   background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(10, 20, 40, .18); }
 .hr-visit-status i { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: hr-spin .8s linear infinite; }
 @keyframes hr-spin { to { transform: rotate(360deg); } }
+.hr-visit-offline { position: sticky; z-index: 30; top: 12px; margin: 12px 24px 0; box-shadow: 0 8px 24px rgba(10, 20, 40, .18); }
 .hr-page-state { max-width: 640px; margin: 32px auto; text-align: center; }
 .hr-page-state :is(h1, h2) { margin: 0 0 8px; font-size: 22px; font-weight: 650; color: var(--text); }
 .hr-page-state p { margin: 0 0 20px; color: var(--muted); line-height: 1.6; }

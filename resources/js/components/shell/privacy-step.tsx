@@ -68,7 +68,7 @@ export function PrivacyForm({ pending }: { pending: PrivacyPending }) {
         >
             <form className="ui-modal-panel" onSubmit={submit}>
                 <h2
-                    className="ui-modal-header"
+                    className="ui-modal-header !outline-none"
                     id={title}
                     ref={heading}
                     tabIndex={-1}
@@ -78,7 +78,9 @@ export function PrivacyForm({ pending }: { pending: PrivacyPending }) {
                 <div className="space-y-5">
                     {pending.notice && (
                         <section className="space-y-2">
-                            <h3>{t('Your employee records')}</h3>
+                            <h3 className="!text-base font-semibold">
+                                {t('Your employee records')}
+                            </h3>
                             <HrDataNotice />
                             <label className="flex items-start gap-2 text-sm font-medium">
                                 <input
