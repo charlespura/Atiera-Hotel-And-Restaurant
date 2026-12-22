@@ -97,7 +97,8 @@ Get-ChildItem database\migrations\*.sql | Sort-Object Name | ForEach-Object { $_
 
 Use your own port, and add `-p` after `-u root` if your MariaDB account has a password. One of these files,
 `20270109_queue_jobs.sql`, creates the tables the email queue needs, and `20270111_privacy_consents.sql` the one for privacy
-answers (without it nobody is asked, and face clock-in recognizes nobody).
+answers (without it nobody is asked, and face clock-in recognizes nobody). `20270112_guest_loyalty.sql` adds the loyalty
+program; without it the front desk, the POS and the guest account page show an error.
 
 **c. Laravel's own migrations:** `php artisan migrate`.
 

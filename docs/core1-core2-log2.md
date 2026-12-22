@@ -19,6 +19,7 @@ Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migra
 | [Housekeeping](../public/core1/hotel/housekeeping.php) | Daily tasks (check-out cleans from check-out, stay-over cleans from the night audit), assignment to room attendants, done → inspected (the room becomes ready to sell), out-of-order rooms, room problems sent to LOG1 maintenance, amenities requested from LOG1 storerooms. Attendants see only their own rooms. |
 | [Lost & Found](../app/Http/Controllers/Core1/Hotel/LostFoundController.php) | Every employee logs an item they found (tag number, photo); the desk (Housekeeping, Front Desk) receives it into storage, answers guests who lost something (also from `/booking/lost-found.php`), matches the item to its owner and releases it with a claim code or by courier (COD). Unclaimed items are disposed of after 180 days with an approver and a witness. See [lost-and-found.md](lost-and-found.md). |
 | [Guests and feedback](../public/core1/hotel/guests.php) | Guest profiles with stays, nights, total spent and ratings; preferences, VIP, blacklist (blocks booking and check-in), the company that pays; feedback from the guest's link or recorded by staff. |
+| [Loyalty](../app/Http/Controllers/Core1/Hotel/LoyaltyController.php) | Guests who join earn points for what they pay at check-out and at the restaurant, and use them for up to half of a bill with a code sent to their email. Members and their points history, enrolling, Silver and Gold levels, rules, and reports of points given, used, expired and still owed. See [loyalty.md](loyalty.md). |
 | [Website](../public/core1/hotel/website.php) | What the guest website says: headline, introduction, highlights, events text, address, phone, email, landing-page and events photos. Room-type photos are edited on Rooms and rates. |
 | [/booking/](../public/booking/index.php) (public) | The guest website ([booking-site.md](booking-site.md)): rooms with photos, restaurants, events and contact details. Guests choose dates and see free room types with the price for the stay, then send a request; they can also request a restaurant table, which CORE2 confirms in Tables → Online requests. Nothing is charged; the front desk confirms it. Guests can check their request with the reference and email, and rate their stay after check-out ([feedback.php](../public/booking/feedback.php)). Honeypot field and per-session rate limit against spam. |
 
@@ -26,7 +27,7 @@ Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migra
 
 | Page | What it does |
 | --- | --- |
-| [POS](../public/core2/restaurant/pos.php) | Table floor per outlet, dine-in, take-out and room service. Dishes are added and sent to the kitchen in one batch; servers mark ready dishes served. The bill is paid by cash (change shown), card or e-wallet, or charged to an in-house guest's room. Discounts and voids need `pos.supervise` and a reason. Daily sales by outlet and payment method, best sellers, voids. |
+| [POS](../public/core2/restaurant/pos.php) | Table floor per outlet, dine-in, take-out and room service. Dishes are added and sent to the kitchen in one batch; servers mark ready dishes served. The bill is paid by cash (change shown), card or e-wallet, or charged to an in-house guest's room. Discounts and voids need `pos.supervise` and a reason. A loyalty member can be put on the bill to earn or use points. Daily sales by outlet and payment method, best sellers, voids. |
 | [QR orders](../public/core2/restaurant/qr.php) | Digital room service and QR table ordering ([qr-ordering.md](qr-ordering.md)). Guests scan the code on a table or in their room and order from their phone (a room first checks the checked-in guest's last name). Servers accept the order, which adds the dishes to the table's or stay's POS bill and sends them to the kitchen, or reject it with a reason the guest reads. The guest's phone shows Received → Preparing → Ready / On the way → Served. Printable QR codes per table and room, a new code when one is lost, and an on/off switch. |
 | [Kitchen display](../public/core2/restaurant/kitchen.php) | Dishes sent from the POS by order, oldest first, with the waiting time (red after 15 minutes); Start → Ready. Refreshes every 20 seconds. |
 | [Tables](../public/core2/restaurant/tables.php) | Table bookings (no double booking within 2 hours); seating a booking opens its order in the POS; table setup per outlet; **Online requests** from the guest website to confirm (optionally on a table) or decline with a note for the guest. |
@@ -52,6 +53,8 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 | Room night (night audit or check-out) | 1100 | 4000 Room revenue + 2200 Output VAT |
 | Folio charge | 1100 | 4100 Food / 4110 Beverage / 4300 Other operating revenue + 2200 |
 | Discount on a folio | 4000 + 2200 | 1100 |
+| Loyalty points used on a folio | 4000 + 2200 | 1100 (the same as a discount) |
+| Loyalty points used in the restaurant | (none of their own) | The sale is booked at the lower total |
 | Folio payment | Cash/bank | 1100 |
 | Bill to company | 1110 AR city ledger | 1100 (and a FIN invoice for collection) |
 | Cancellation or no-show fee | 2300 | 4900 Other income |
@@ -67,7 +70,7 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 
 | From → To | What happens |
 | --- | --- |
-| CORE2 → CORE1 | Restaurant and room-service bills charged to the room appear on the folio. |
+| CORE2 → CORE1 | Restaurant and room-service bills charged to the room appear on the folio. Their loyalty points are earned at check-out, with the rest of the stay. |
 | LOG2 → CORE1 | A finished airport or city transfer adds its fee to the folio. |
 | CORE1 → LOG2 | Front desk requests guest transfers from the reservation or the folio. |
 | CORE1 → LOG1 | Housekeeping sends room problems as work orders and requests amenities from the storerooms. |
@@ -84,11 +87,11 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 
 | Role | What they do |
 | --- | --- |
-| Front Desk Officer | Reservations, front desk and folios, night audit, guests, transfer requests |
+| Front Desk Officer | Reservations, front desk and folios, night audit, guests, loyalty members, transfer requests |
 | Housekeeping Supervisor | Plans and inspects cleaning, out-of-order rooms, requests amenities for the department |
 | Room Attendant | Cleans the rooms assigned to them |
 | Restaurant Supervisor | Everything in CORE2, including discounts, voids, sales, menu and banquets |
-| Restaurant Server | POS and table bookings |
+| Restaurant Server | POS (including finding a loyalty member and using their points) and table bookings |
 | Kitchen Staff | Kitchen display |
 | Banquet Coordinator | Banquets and events, table bookings |
 | Fleet Dispatcher | Vehicles, drivers, trip approval, fuel, transport costs |
@@ -103,6 +106,7 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 | `hotel_deposit_nights` | 1 | Deposit asked to confirm a reservation |
 | `hotel_department_id` | (empty) | Department that earns room revenue; set on *Rooms → Room types and rooms* |
 | `guest_transfer_fee` | 1500 | Default airport transfer fee on the folio |
+| `loyalty_*` | 1 point per ₱100, worth ₱1 | The loyalty program's rules, set on *Loyalty → Rules* ([loyalty.md](loyalty.md)) |
 | `staffing_*` | 14 rooms per attendant; 3 + 1 per 20 arrivals; 4 + 1 per 15 banquet guests | Staffing planner ratios and the HR department of each area; set on *HR3 → Shift & Schedule → Staffing planner* |
 
 ## 8. Try it with the demo accounts

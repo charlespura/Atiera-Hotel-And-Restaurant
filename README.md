@@ -42,8 +42,8 @@ All screenshots use the demo data from `database/seeds/` and `php artisan demo:o
 
 ## Module and feature counts
 
-ATIERA has **10 departments**, **55 departmental modules** and **11 shared sidebar links** across all roles.
-The [full feature inventory](docs/feature-inventory.md) lists **202 pages and 269 distinct page or tab views**,
+ATIERA has **10 departments**, **56 departmental modules** and **11 shared sidebar links** across all roles.
+The [full feature inventory](docs/feature-inventory.md) lists **203 pages and 273 distinct page or tab views**,
 including screens outside the staff sidebar. Permissions determine which links each person sees.
 
 | Area | Sidebar links | Pages | Views |
@@ -52,7 +52,7 @@ including screens outside the staff sidebar. Permissions determine which links e
 | HR2 · Talent development | 5 | 13 | 13 |
 | HR3 · Workforce | 6 | 38 | 38 |
 | HR4 · Compensation | 7 | 19 | 26 |
-| CORE1 · Hotel | 7 | 9 | 27 |
+| CORE1 · Hotel | 8 | 10 | 31 |
 | CORE2 · Restaurant | 6 | 8 | 18 |
 | LOG1 · Logistics | 6 | 10 | 25 |
 | LOG2 · Fleet | 3 | 6 | 12 |
@@ -64,7 +64,7 @@ including screens outside the staff sidebar. Permissions determine which links e
 | Guest kiosk | — | 2 | 2 |
 | Sign-in and policies | — | 6 | 6 |
 | Public information | — | 2 | 2 |
-| **Total** | **66** | **202** | **269** |
+| **Total** | **67** | **203** | **273** |
 
 The columns measure different things. For example, Front Desk is one sidebar link and one page with five views
 covering arrivals, in-house guests, departures, night audit, and adjustments or refunds. Government remittances
@@ -73,9 +73,9 @@ appear in the FIN menu. Their page and eight views count under HR4 because payro
 <details>
 <summary>How the counts were checked</summary>
 
-- [Staff navigation](app/Shared/Navigation/Shell.php) defines 55 department links, seven workspace links and four administration links.
-- The [staff page registry](resources/data/pages.php) supplies 180 titled pages after excluding the local migration preview and access-only entries. The [routes](routes/) add the staff clock-in kiosk, purchase request details and 20 guest, applicant, sign-in, policy and public pages.
-- The [module tab catalog](app/Shared/Navigation/ModuleTabs.php) defines 94 named tab views across 27 paths. The other 175 paths count once each. Repeated links, filters, record IDs and legacy aliases do not add views.
+- [Staff navigation](app/Shared/Navigation/Shell.php) defines 56 department links, seven workspace links and four administration links.
+- The [staff page registry](resources/data/pages.php) supplies 181 titled pages after excluding the local migration preview and access-only entries. The [routes](routes/) add the staff clock-in kiosk, purchase request details and 20 guest, applicant, sign-in, policy and public pages.
+- The [module tab catalog](app/Shared/Navigation/ModuleTabs.php) defines 98 named tab views across 28 paths. The other 175 paths count once each. Repeated links, filters, record IDs and legacy aliases do not add views.
 - These totals measure navigable screens. Embedded tools such as ATIERAbot, individual actions, exports, APIs and background jobs have no separate count.
 
 </details>
@@ -86,8 +86,8 @@ Ten departments, each with its own menu, pages and permissions, plus shared page
 
 | Department | What staff do there |
 | --- | --- |
-| **CORE1 Hotel** | Front desk (arrivals, in-house, departures, night audit, voids and refunds), reservations and online requests, rooms and seasonal rates, housekeeping tasks and room status, lost and found, guest feedback, the guest website's content |
-| **CORE2 Restaurant** | POS for dine-in, take-out and room charges, kitchen display, QR ordering from a table or hotel room, tables, menu and recipes, banquets and events |
+| **CORE1 Hotel** | Front desk (arrivals, in-house, departures, night audit, voids and refunds), reservations and online requests, rooms and seasonal rates, housekeeping tasks and room status, lost and found, guest feedback, loyalty members and points, the guest website's content |
+| **CORE2 Restaurant** | POS for dine-in, take-out and room charges with loyalty points, kitchen display, QR ordering from a table or hotel room, tables, menu and recipes, banquets and events |
 | **HR1 Talent acquisition** | Job requisitions, postings, applicant pipeline, interviews, offers and hiring, onboarding, probation and performance reviews, recognition |
 | **HR2 Talent development** | Competencies, courses and learning, training, succession plans, employee self-service |
 | **HR3 Workforce** | Shifts and schedules, face clock-in at registered kiosks, attendance exceptions and corrections, leave, overtime and official business, timesheets and cut-off, claims and reimbursements |
@@ -105,7 +105,8 @@ out of inventory.
 Outside the staff app:
 
 - **Guest website** (`/booking`): rooms with photos and the price for the whole stay, room and table requests, an
-  optional guest account, feedback after check-out. Nothing is paid online; staff confirm each request.
+  optional guest account with loyalty points, feedback after check-out. Nothing is paid online; staff confirm each
+  request.
 - **QR ordering** (`/booking/order.php`): guests order from their phone at a table or in their room. The bill is still
   closed in the POS.
 - **Careers site** (`/careers`): open roles, applicant accounts and applications that go into the HR1 pipeline.
@@ -113,7 +114,7 @@ Outside the staff app:
   the kiosk.
 
 More detail per department is in [docs/](docs/), for example [core1-core2-log2.md](docs/core1-core2-log2.md),
-[log1-fin.md](docs/log1-fin.md), [hr3-processes.md](docs/hr3-processes.md) and [gm-dashboard.md](docs/gm-dashboard.md).
+[loyalty.md](docs/loyalty.md), [log1-fin.md](docs/log1-fin.md), [hr3-processes.md](docs/hr3-processes.md) and [gm-dashboard.md](docs/gm-dashboard.md).
 
 ## ATIERAbot
 
@@ -163,12 +164,12 @@ behaviour: [docs/chatbot.md](docs/chatbot.md).
   audit rows.
 - **Money stays consistent.** Ledger entries are balanced and posted once per source, budgets are checked before
   spending, and stock uses a movement ledger with weighted average cost.
-- **Two languages.** Every screen works in English and Filipino. `lang/fil.json` has 7,170 entries, and
+- **Two languages.** Every screen works in English and Filipino. `lang/fil.json` has 7,339 entries, and
   `npm run i18n:check` fails the build when a text is missing a translation.
 - **Background jobs.** Emails are queued, and scheduled jobs handle attendance exceptions, reminders, approval
-  escalation, helpdesk SLA checks, data retention and an encrypted nightly database backup that is test-restored
+  escalation, helpdesk SLA checks, loyalty points that expire, data retention and an encrypted nightly database backup that is test-restored
   every time.
-- **Schema as SQL files.** `database/schema/atiera_db.sql` is the base, and the 59 dated files in
+- **Schema as SQL files.** `database/schema/atiera_db.sql` is the base, and the 61 dated files in
   `database/migrations/` are applied in order. Each one is safe to run again.
 
 ## Security

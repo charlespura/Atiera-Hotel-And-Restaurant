@@ -22,7 +22,7 @@ Example: HR3 claims (`/hr3/claims/claims`).
 | Folder | Department |
 |---|---|
 | `Hr1` … `Hr4` | Talent acquisition, talent development, workforce (time, leave, claims), compensation and payroll |
-| `Core1`, `Core2` | Hotel front office and Lost & Found, restaurant |
+| `Core1`, `Core2` | Hotel front office, Lost & Found and guest loyalty, restaurant |
 | `Log1`, `Log2` | Procurement and inventory, fleet |
 | `Fin` | Financials |
 | `Adm` | Administrative (documents, legal, visitors) |

@@ -62,6 +62,10 @@ An account can also be created after a guest booking: verifying the same email a
 
 Accounts use a separate guest session, verified email, password hashes and one-hour password reset links. A reset link also verifies an account that was never verified, because it proves the guest owns the email (the same rule as the careers portal). This stops someone who signed up with another person's email from keeping access once the real owner takes it over. They sign out after 30 minutes idle. A customer session associates bookings by the verified email stored with the booking. In local development, verification and reset links appear on the page because no email is sent; production sends them by email.
 
+### Loyalty points
+
+The signed-in account page also has **ATIERA Loyalty**. A guest can join for free (birthday optional), then sees their points and what they are worth, the last day to use them, their level and what is left to reach the next one, and the last 50 entries. The membership is the one with the account's verified email, so a guest enrolled at the front desk sees the same points here. A guest sets their birthday once; the front desk changes it after that. Points are used with staff, not on the website. See [loyalty.md](loyalty.md).
+
 ### Protection on every form
 
 - Form token.

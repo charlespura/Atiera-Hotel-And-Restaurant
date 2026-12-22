@@ -64,8 +64,8 @@ snapshot. Sensitive HR fields are encrypted with `HR_DATA_KEY` (`App\Support\Fie
 
 `routes/console.php` is the schedule; run `php artisan schedule:run` every minute from cron (or Windows Task
 Scheduler). The jobs are `hr3:attendance-exceptions`, `backup:run`, `hr1:retention`, `notifications:reminders`,
-`lostfound:expire`, `approvals:escalate`, `notifications:discord`, `notifications:email` and `helpdesk:sla-check`.
-Each records its last run for **Settings → System status** (`App\System\CronJobs`). Other commands:
+`lostfound:expire`, `loyalty:daily`, `approvals:escalate`, `notifications:discord`, `notifications:email` and
+`helpdesk:sla-check`. Each records its last run for **Settings → System status** (`App\System\CronJobs`). Other commands:
 `backup:tool`, `chatbot:eval`, `chatbot:quality-report`, `chatbot:review-cases`, `atiera:encrypt-sensitive-data`,
 `hr3:private-files`, `face:switch`, `demo:operations` and `atiera:move-legacy-files` (moves stored files from an
 older install's `legacy/` folder).

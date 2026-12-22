@@ -117,6 +117,7 @@ Each row represents one page path. The last column counts its distinct views acr
 | `/core1/hotel/housekeeping-task-types` | Housekeeping task types | 1 |
 | `/core1/hotel/lost-found` | Found items, Guest inquiries, Disposals, History, My reports, Report a found item | 6 |
 | `/core1/hotel/lost-item-categories` | Lost & Found item categories | 1 |
+| `/core1/hotel/loyalty` | Members, Enroll a guest, Reports, Rules | 4 |
 | `/core1/hotel/reservations` | Arrivals (14 days), Online requests, Availability, All reservations, New reservation | 5 |
 | `/core1/hotel/rooms` | Room status, Room types and rooms, Seasonal rates | 3 |
 | `/core1/hotel/website` | Website | 1 |
