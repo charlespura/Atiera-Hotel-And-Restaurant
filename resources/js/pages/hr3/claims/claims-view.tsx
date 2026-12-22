@@ -2,7 +2,7 @@ import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -35,8 +35,6 @@ const amount = (value: string | number | null) =>
 
 
 export default function ClaimsBudgetSummary(props: Props) {
-    const flash = usePage<{ flash?: Record<string, string | null> }>().props
-        .flash;
     const stats = [
         ['Budget lines', props.stats?.lines ?? 0, 'Department and period'],
         ['Departments', props.stats?.departments ?? 0, 'With a budget'],
@@ -54,17 +52,6 @@ export default function ClaimsBudgetSummary(props: Props) {
                     <PageTitle title={translate("Budget summary")} fallback />
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                 </header>
-                {Object.entries(flash ?? {})
-                    .filter(([, value]) => value)
-                    .map(([key, value]) => (
-                        <p
-                            key={key}
-                            role={key === 'danger' ? 'alert' : 'status'}
-                            className="hr-alert hr-alert-info"
-                        >
-                            {value}
-                        </p>
-                    ))}
                 {props.locked ? (
                     <ClaimsVerifyCard />
                 ) : (

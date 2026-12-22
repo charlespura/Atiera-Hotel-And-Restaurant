@@ -2,7 +2,7 @@ import { tk, t as translate  } from '@/lib/i18n';
 import { DataTable, ManageTypesLink } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -461,8 +461,6 @@ function ClaimDetail({ props }: { props: Props }) {
 }
 
 export default function Claims(props: Props) {
-    const flash = usePage<{ flash?: Record<string, string | null> }>().props
-        .flash;
     const url = root + 'claims';
     return (
         <>
@@ -474,17 +472,6 @@ export default function Claims(props: Props) {
                         href="/hr3/claims/expenses-type"
                     >
                         {translate("Expense types")}</Link><ManageTypesLink href="/hr3/claims/event-types" permission="claims.approve" label={translate("Event types")} /></nav>
-                {Object.entries(flash ?? {})
-                    .filter(([, value]) => value)
-                    .map(([key, value]) => (
-                        <p
-                            className="hr-alert hr-alert-info"
-                            role={key === 'danger' ? 'alert' : 'status'}
-                            key={key}
-                        >
-                            {value}
-                        </p>
-                    ))}
                 {props.locked ? (
                     <ClaimsVerifyCard />
                 ) : (

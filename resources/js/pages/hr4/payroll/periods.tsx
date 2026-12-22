@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
     DataTable,
@@ -100,25 +100,8 @@ type Props = {
     me: string;
     can: { run: boolean; approve: boolean; release: boolean };
 };
-type Flash = Partial<Record<'success' | 'info' | 'warning' | 'danger', string>>;
 
 const base = '/hr4/payroll/periods';
-/** Every flash message, so a compute shows its result and its warnings together. */
-function Flashes() {
-    const flash = usePage<{ flash?: Flash }>().props.flash ?? {};
-    const tones = (['danger', 'success', 'info', 'warning'] as const).filter(
-        (tone) => flash[tone],
-    );
-    return (
-        <>
-            {tones.map((tone) => (
-                <div key={tone} role={tone === 'danger' ? 'alert' : 'status'}>
-                    <Notice tone={tone}>{flash[tone]}</Notice>
-                </div>
-            ))}
-        </>
-    );
-}
 
 function Step({
     label,
@@ -630,7 +613,6 @@ export default function PayrollPeriods(props: Props) {
             <Head title={title} />
             <div className="space-y-4">
                 {props.period ? <h2 className="hr-card-title" style={{ margin: 0 }}>{title}</h2> : <PageTitle title={title} fallback />}
-                <Flashes />
                 {props.period ? (
                     <Detail props={props} />
                 ) : (

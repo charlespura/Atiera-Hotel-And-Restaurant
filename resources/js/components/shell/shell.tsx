@@ -11,6 +11,7 @@ import { MobileBar, MobileOverlay } from './mobile-bar';
 import { ModuleTabs } from './module-tabs';
 import { PageHeader } from './page-header';
 import { PrivacyStep } from './privacy-step';
+import { FrameMessage, FrameMessageProvider } from './frame-message';
 import { PageTitleProvider, usePageTitleState } from './page-title';
 import { Sidebar } from './sidebar';
 import { StepUpHost } from './step-up-dialog';
@@ -24,8 +25,8 @@ import { useShell } from './types';
  */
 export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
-    const idleSeconds = usePage<{ idleSeconds?: number | null }>().props
-        .idleSeconds;
+    const { props: shared } = usePage<{ idleSeconds?: number | null }>();
+    const idleSeconds = shared.idleSeconds;
     const [menuOpen, setMenuOpen] = useState(false);
     const pageTitle = usePageTitleState();
     const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -96,11 +97,14 @@ export function Shell({ children }: { children: ReactNode }) {
                                 tabs={shell.tabs}
                             />
                         )}
-                        {shell?.configuration ? (
-                            <ConfigurationLayout configuration={shell.configuration} tabs={shell.tabs}>
-                                {children}
-                            </ConfigurationLayout>
-                        ) : children}
+                        <FrameMessage />
+                        <FrameMessageProvider>
+                                {shell?.configuration ? (
+                                    <ConfigurationLayout configuration={shell.configuration} tabs={shell.tabs}>
+                                        {children}
+                                    </ConfigurationLayout>
+                                ) : children}
+                        </FrameMessageProvider>
                     </main>
                     <ConfirmHost />
                     <PrivacyStep />

@@ -2,7 +2,7 @@ import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -263,8 +263,6 @@ function Dashboard({ metrics }: { metrics: Metrics }) {
 }
 
 export default function ClaimsToReview(props: Props) {
-    const flash = usePage<{ flash?: Record<string, string | null> }>().props
-        .flash;
     const title = props.scope === 'own' ? 'My claims' : 'Claims to review';
     return (
         <>
@@ -278,17 +276,6 @@ export default function ClaimsToReview(props: Props) {
                         >
                             {translate("Employees with claims")}</Link></nav>
                 </header>
-                {Object.entries(flash ?? {})
-                    .filter(([, value]) => value)
-                    .map(([key, value]) => (
-                        <p
-                            key={key}
-                            role={key === 'danger' ? 'alert' : 'status'}
-                            className="hr-alert hr-alert-info"
-                        >
-                            {value}
-                        </p>
-                    ))}
                 {props.locked ? (
                     <ClaimsVerifyCard />
                 ) : (

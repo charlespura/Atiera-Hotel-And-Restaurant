@@ -413,3 +413,23 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 
 /* Public pages without the login toolbar keep language controls in normal flow. */
 .public-language-setting { display: flex; justify-content: flex-end; padding: 0.75rem; border-radius: 0.5rem; background: var(--surface, #fff); color: var(--text, #172033); box-shadow: 0 1px 6px #0002; }
+
+/* What the staff frame shows on every page: the result of the last action, waiting, and pages that failed. */
+.hr-frame-message { display: grid; gap: 8px; }
+.hr-frame-message .hr-alert { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hr-frame-message-close { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.hr-frame-message-close:focus-visible { outline: 3px solid var(--focus-ring); }
+.hr-frame-message-close svg { width: 16px; height: 16px; }
+.hr-page.is-waiting > :not(.hr-shell-header) { opacity: .55; transition: opacity .15s; }
+.hr-visit-status { position: fixed; z-index: 10040; top: 14px; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.hr-visit-status span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(10, 20, 40, .18); }
+.hr-visit-status i { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: hr-spin .8s linear infinite; }
+@keyframes hr-spin { to { transform: rotate(360deg); } }
+.hr-page-state { max-width: 640px; margin: 32px auto; text-align: center; }
+.hr-page-state :is(h1, h2) { margin: 0 0 8px; font-size: 22px; font-weight: 650; color: var(--text); }
+.hr-page-state p { margin: 0 0 20px; color: var(--muted); line-height: 1.6; }
+.hr-page-state .hr-page-state-code { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.hr-page-state .hr-actions { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .hr-visit-status i { animation-duration: 2.4s; } .hr-page.is-waiting > * { transition: none; } }
+@media print { .hr-frame-message, .hr-visit-status { display: none; } }

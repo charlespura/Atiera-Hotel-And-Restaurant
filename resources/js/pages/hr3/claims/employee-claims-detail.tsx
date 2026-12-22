@@ -1,7 +1,7 @@
 import { t as translate } from '@/lib/i18n';
 import { DataTable } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,8 +49,6 @@ const date = (value: string | null) =>
 
 
 export default function EmployeeClaimsDetail(props: Props) {
-    const flash = usePage<{ flash?: Record<string, string | null> }>().props
-        .flash;
     const name = props.employee
         ? `${props.employee.first_name} ${props.employee.last_name}`.trim()
         : '';
@@ -82,17 +80,6 @@ export default function EmployeeClaimsDetail(props: Props) {
                     >
                         {translate("Back to claims")}</Link>
                 </header>
-                {Object.entries(flash ?? {})
-                    .filter(([, value]) => value)
-                    .map(([key, value]) => (
-                        <p
-                            key={key}
-                            role={key === 'danger' ? 'alert' : 'status'}
-                            className="hr-alert hr-alert-info"
-                        >
-                            {value}
-                        </p>
-                    ))}
                 {props.locked ? (
                     <ClaimsVerifyCard />
                 ) : (

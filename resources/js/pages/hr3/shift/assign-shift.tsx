@@ -1,7 +1,7 @@
 import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { ExportLinks } from '@/components/erp';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,6 @@ type Week = {
     leave: Record<string, Record<string, boolean>>;
     holidays: Record<string, Holiday>;
 };
-type Flash = { success?: string; warning?: string; danger?: string; info?: string };
 type Props = {
     isManager: boolean;
     ownDepartment?: boolean;
@@ -64,16 +63,6 @@ function dateValue(value: Date): string {
 
 function timeLabel(value: string): string {
     return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date(`2000-01-01T${value}`));
-}
-
-function Notice({ flash }: { flash: Flash }) {
-    return <div className="space-y-2">
-        {(['danger', 'warning', 'success', 'info'] as const).map((kind) => flash[kind] && <p
-            key={kind}
-            role={kind === 'danger' || kind === 'warning' ? 'alert' : 'status'}
-            className="hr-alert hr-alert-info"
-        >{flash[kind]}</p>)}
-    </div>;
 }
 
 function DiscordNotice({ discord, href }: { discord?: Props['discord']; href?: string | null }) {
@@ -371,10 +360,8 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
 }
 
 export default function AssignShift(props: Props) {
-    const flash = usePage<{ flash?: Flash }>().props.flash ?? {};
     return <><Head title={props.isManager ? translate("Roster") : translate("My schedule")} /><div className="space-y-6">
         <header><PageTitle title={props.isManager ? translate("Assign shift") : translate("My schedule")} fallback /><p className="text-sm text-muted-foreground">{props.isManager ? translate("Plan and review your team’s weekly roster.") : translate("Your published work schedule and calendar.")}</p></header>
-        <Notice flash={flash} />
         <DiscordNotice discord={props.discord} href={props.discordLink} />
         {props.isManager && props.week && props.monday && props.shifts && props.departments && props.positions && props.stats
             ? <ManagerRoster key={`${props.department}:${props.position}:${props.monday}`} week={props.week} monday={props.monday} shifts={props.shifts}

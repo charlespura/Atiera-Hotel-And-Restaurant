@@ -6,6 +6,7 @@ import { Check, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { Children } from 'react';
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import InputError from '@/components/input-error';
+import { useFrameShowsMessage } from '@/components/shell/frame-message';
 import { PageTitle } from '@/components/shell/page-title';
 import { PAGE_SIZES, SMALL, pageNumbers, sortable, textOf, useTableControls } from '@/hooks/use-table-controls';
 import { cn } from '@/lib/utils';
@@ -294,10 +295,11 @@ export function Tabs({ tabs, current, href, label }: { tabs: Record<string, stri
 
 type Flash = { success?: string; info?: string; warning?: string; danger?: string };
 
-/** The message the last action left (hr_flash). */
+/** The message the last action left (hr_flash), on pages outside the staff frame; the frame shows it itself. */
 export function FlashMessage() {
     const { flash } = usePage<{ flash?: Flash }>().props;
-    const text = flash?.danger || flash?.warning || flash?.success || flash?.info;
+    const shownByFrame = useFrameShowsMessage();
+    const text = shownByFrame ? null : flash?.danger || flash?.warning || flash?.success || flash?.info;
     if (!text) {
         return null;
     }
