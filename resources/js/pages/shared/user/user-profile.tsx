@@ -35,6 +35,8 @@ type Row = {
     locale: string;
     roles: string;
     photo: string | null;
+    /** The person's answer about face recognition (Data privacy); null when not answered. */
+    face: "given" | "declined" | "withdrawn" | null;
     status: string;
     tone: "success" | "info" | "warning" | "danger" | "neutral";
     status_detail: string;
@@ -170,6 +172,7 @@ function EditDialog({
                         <Input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
+                            disabled={row.face !== "given"}
                             onChange={(e) =>
                                 form.setData(
                                     "reference_image",
@@ -177,6 +180,13 @@ function EditDialog({
                                 )
                             }
                         />
+                        {row.face !== "given" && (
+                            <small className="text-muted-foreground">
+                                {row.face === null
+                                    ? translate("This person has not answered the face recognition question yet, so a photo cannot be added.")
+                                    : translate("This person did not agree to face recognition, so a photo cannot be added.")}
+                            </small>
+                        )}
                     </Field>
                     <Field label={translate("Phone (also updates the employee record)")} error={form.errors.phone}>
                         <Input

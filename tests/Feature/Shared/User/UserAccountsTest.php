@@ -55,6 +55,7 @@ final class UserAccountsTest extends TestCase
             $t->string('lock_scope')->nullable();
             $t->dateTime('lock_expires_at')->nullable();
         });
+        PrivacyTest::table();
         $this->root = sys_get_temp_dir().'/atiera-faces-'.bin2hex(random_bytes(4));
         config(['filesystems.disks.private_files.root' => $this->root]);
         DB::table('roles')->insert([['role_id' => 'r-admin', 'name' => 'Admin'], ['role_id' => 'r-emp', 'name' => 'Employee']]);
@@ -123,6 +124,12 @@ final class UserAccountsTest extends TestCase
         $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'timezone' => 'Mars/Base'])->assertSessionHasErrors('timezone');
         $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'reference_image' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
             ->assertSessionHasErrors('reference_image');
+        // No clock-in face photo without the person's own yes (Data privacy).
+        $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'first_name' => 'Anna', 'reference_image' => UploadedFile::fake()->image('face.jpg', 40, 40)])
+            ->assertSessionHasErrors('reference_image');
+        $this->assertNull(DB::table('users')->where('user_id', 'u-ana')->value('reference_image'));
+        PrivacyTest::agree('u-ana');
+        $this->get($this->base)->assertInertia(fn (AssertableInertia $page) => $page->where('rows.0.face', 'given')->where('rows.2.face', null));
         $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'first_name' => 'Anna', 'last_name' => 'Cruz', 'phone' => '09171234567',
             'address' => 'Makati', 'timezone' => 'Asia/Manila', 'locale' => 'en', 'reference_image' => UploadedFile::fake()->image('face.jpg', 40, 40)])
             ->assertRedirect($this->base)->assertSessionHas('success', "Saved ana's details.");

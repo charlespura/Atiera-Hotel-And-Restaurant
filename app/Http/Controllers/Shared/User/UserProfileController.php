@@ -6,6 +6,7 @@ use App\Exceptions\RuleViolation;
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Requests\Shared\User\ManageUserRequest;
 use App\Shared\Navigation\PageAccess;
+use App\Shared\User\PrivacyConsents;
 use App\Shared\User\ProfileService;
 use App\Shared\User\UserAccounts;
 use App\Shared\User\UserAccountService;
@@ -33,7 +34,7 @@ final class UserProfileController
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(Request $request, UserAccountService $service, UserAccounts $accounts, Access $access, PageAccess $pages): Response
+    public function index(Request $request, UserAccountService $service, UserAccounts $accounts, Access $access, PageAccess $pages, PrivacyConsents $consents): Response
     {
         $me = $request->user();
         abort_unless($pages->adminMenuScope($me) !== 'own', 403);
@@ -41,7 +42,8 @@ final class UserProfileController
         $superAdmin = $accounts->isSuperAdmin($me);
         $myId = (string) $me->user_id;
 
-        $rows = array_map(function (array $row) use ($canManage, $superAdmin, $myId): array {
+        $faceAnswers = $consents->faceAnswers();
+        $rows = array_map(function (array $row) use ($canManage, $superAdmin, $myId, $faceAnswers): array {
             $id = (string) $row['user_id'];
             [$label, $tone, $detail] = UserAccountService::status($row);
             $block = static fn (string $action): ?string => UserAccountService::blockReason($action, $id, $row['roles'], $myId, $superAdmin);
@@ -58,6 +60,7 @@ final class UserProfileController
                 'locale' => (string) ($row['locale'] ?? ''),
                 'roles' => implode(', ', $row['roles']),
                 'photo' => Hr3Files::abs((string) ($row['reference_image'] ?? ''), 'faces') !== null ? '/include/hr3-file.php?kind=face&id='.rawurlencode($id) : null,
+                'face' => $faceAnswers[$id] ?? null,
                 'status' => $label,
                 'tone' => $tone,
                 'status_detail' => $detail,

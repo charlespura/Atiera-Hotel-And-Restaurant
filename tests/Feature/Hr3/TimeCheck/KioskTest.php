@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Shared\User\PrivacyTest;
 use Tests\TestCase;
 
 final class KioskTest extends TestCase
@@ -95,6 +96,8 @@ final class KioskTest extends TestCase
             $table->text('details');
             $table->timestamp('created_at')->nullable();
         });
+        PrivacyTest::table();
+        PrivacyTest::agree('u-ana');
         DB::table('office_locations')->insert(['id' => 1, 'latitude' => 14.5995, 'longitude' => 120.9842, 'allowed_radius' => 100]);
         DB::table('users')->insert(['user_id' => 'u-ana', 'username' => 'ana', 'reference_image' => 'private:faces/'.str_repeat('a', 32).'.jpg']);
         DB::table('employees')->insert(['employee_id' => 'e-ana', 'user_id' => 'u-ana', 'first_name' => 'Ana', 'last_name' => 'Cruz', 'preferred_name' => 'Annie']);

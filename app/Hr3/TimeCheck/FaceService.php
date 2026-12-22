@@ -2,6 +2,7 @@
 
 namespace App\Hr3\TimeCheck;
 
+use App\Shared\User\PrivacyConsents;
 use App\Support\Db;
 use App\Support\Settings;
 use Illuminate\Http\Client\ConnectionException;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Http;
  */
 final class FaceService
 {
-    public function __construct(private Settings $settings) {}
+    public function __construct(private Settings $settings, private PrivacyConsents $consents) {}
 
     public function url(): string
     {
@@ -137,13 +138,24 @@ final class FaceService
         return ['ok' => true, 'status' => $status, 'data' => $data, 'error' => ''];
     }
 
-    /** @return list<array{user_id: string, path: string}> hr3_face_reference_users(): everyone with a reference photo */
+    /**
+     * hr3_face_reference_users(): everyone with a reference photo who agreed to face recognition. The Python service
+     * forgets the fingerprint of anyone who is not in this list.
+     *
+     * @return list<array{user_id: string, path: string}>
+     */
     public function referenceUsers(): array
     {
+        if (! $this->consents->ready()) {
+            return [];
+        }
+
         return array_map(static fn (array $row): array => [
             'user_id' => (string) $row['user_id'],
             'path' => Hr3Files::abs((string) $row['reference_image'], 'faces') ?? Hr3Files::faceDir().'/missing',
-        ], Db::all("SELECT user_id, reference_image FROM users WHERE reference_image IS NOT NULL AND reference_image <> ''"));
+        ], Db::all("SELECT u.user_id, u.reference_image FROM users u WHERE u.reference_image IS NOT NULL AND u.reference_image <> ''
+            AND (SELECT c.decision FROM privacy_consents c WHERE c.user_id = u.user_id AND c.notice = ? AND c.version = ? ORDER BY c.consent_id DESC LIMIT 1) = 'given'",
+            [PrivacyConsents::FACE, PrivacyConsents::VERSIONS[PrivacyConsents::FACE]]));
     }
 
     /**

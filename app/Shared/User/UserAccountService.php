@@ -18,7 +18,7 @@ use Illuminate\Http\UploadedFile;
  */
 final class UserAccountService
 {
-    public function __construct(private UserAccounts $accounts, private AuditTrail $audit, private UploadStore $uploads) {}
+    public function __construct(private UserAccounts $accounts, private AuditTrail $audit, private UploadStore $uploads, private PrivacyConsents $consents) {}
 
     public function username(string $userId): string
     {
@@ -136,10 +136,14 @@ final class UserAccountService
     /**
      * Saves the profile fields (first_name, last_name, phone, address, timezone, locale, already checked) and, when
      * one was uploaded, the clock-in face photo (the old private one is removed). The linked employee record takes the
-     * phone number. Audited user.profile.update. Throws RuleViolation for a bad photo before anything is saved.
+     * phone number. Audited user.profile.update. Throws RuleViolation for a bad photo, or a photo of someone who has not
+     * agreed to face recognition, before anything is saved.
      */
     public function update(string $userId, array $fields, ?UploadedFile $photo): void
     {
+        if ($photo) {
+            $this->consents->requireFace($userId);
+        }
         $stored = $photo ? $this->uploads->storeFace($photo) : null;
         $before = Db::one('SELECT u.reference_image, p.user_id AS profile_user_id, p.first_name, p.last_name, p.phone, p.address, p.timezone, p.locale
                              FROM users u LEFT JOIN user_profiles p ON p.user_id = u.user_id WHERE u.user_id = ?', [$userId]) ?? [];
