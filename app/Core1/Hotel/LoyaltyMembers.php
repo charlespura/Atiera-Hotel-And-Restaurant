@@ -65,6 +65,12 @@ final class LoyaltyMembers
         return Db::one(self::SELECT.' WHERE m.guest_id = ?', [$guestId]);
     }
 
+    /** @return array<string, mixed>|null the membership with this email, such as a website account's verified email */
+    public function ofEmail(string $email): ?array
+    {
+        return Db::one(self::SELECT.' WHERE m.email = ?', [mb_strtolower(trim($email))]);
+    }
+
     /** @return array<string, mixed> */
     public function need(string $memberId): array
     {
@@ -242,7 +248,8 @@ final class LoyaltyMembers
             throw new RuleViolation(__('Write why the member is paused.'));
         }
         $this->refuseOwn($member, $userId);
-        Db::exec('UPDATE loyalty_members SET status = ?, status_note = ? WHERE member_id = ?', [$paused ? 'Paused' : 'Active', $paused ? $note : null, $memberId]);
+        // An old expiry warning no longer counts: the guest could not use points while paused.
+        Db::exec('UPDATE loyalty_members SET status = ?, status_note = ?, expiry_warned_at = NULL WHERE member_id = ?', [$paused ? 'Paused' : 'Active', $paused ? $note : null, $memberId]);
         $this->audit->log('core1.loyalty.status', ['member_no' => $member['member_no'], 'status' => $paused ? 'Paused' : 'Active', 'reason' => $note]);
     }
 
@@ -308,6 +315,12 @@ final class LoyaltyMembers
         $after = $this->rules->all();
         if ($before === $after) {
             return false;
+        }
+        foreach (['loyalty_enabled', 'loyalty_expiry_months', 'loyalty_expiry_warning_days'] as $key) {
+            if ($before[$key] !== $after[$key]) {
+                Db::exec('UPDATE loyalty_members SET expiry_warned_at = NULL WHERE expiry_warned_at IS NOT NULL'); // everyone is warned again first
+                break;
+            }
         }
         $this->audit->log('core1.loyalty.rules', [], ['before' => $before, 'after' => $after]);
 

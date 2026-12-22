@@ -256,6 +256,18 @@ html[data-theme="dark"] .site-theme-sun { display: block; }
 .site-done .site-actions { justify-content: center; }
 .site-result { display: grid; gap: 6px; justify-items: start; margin: 0 0 18px; padding: 16px 18px; border-radius: 16px; background: var(--gold-soft); }
 
+/* Loyalty on the guest's account page */
+.site-loyalty { margin: 34px 0 26px; padding-top: 26px; border-top: 1px solid var(--line); }
+.site-loyalty > ul { padding-left: 18px; }
+.site-loyalty .site-ticket { margin: 16px 0; }
+.site-loyalty .site-form { margin: 18px 0; }
+.site-loyalty .site-points { margin: 18px 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 16px; }
+.site-points li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.site-points li:first-child { border-top: 0; }
+.site-points span { display: grid; gap: 2px; }
+.site-points small { color: var(--muted); }
+.site-points b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* Feedback page */
 .site-rating { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
 .site-rating legend { margin-bottom: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }

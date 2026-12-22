@@ -31,6 +31,8 @@ final class CronJobs
             'does' => 'Approvals waiting more than 3 days go to the company-wide approvers', 'max_age' => 26 * 3600, 'run_now' => true],
         'lost_found_expiry' => ['label' => 'Lost & Found hold dates', 'when' => 'Every morning', 'command' => 'lostfound:expire',
             'does' => 'Unclaimed found items past their hold date go to the disposal approvers', 'max_age' => 26 * 3600, 'run_now' => true],
+        'loyalty_daily' => ['label' => 'Loyalty points', 'when' => 'Every morning', 'command' => 'loyalty:daily',
+            'does' => 'Emails members before their points expire and takes off expired points', 'max_age' => 26 * 3600, 'run_now' => true],
         'discord_notifications' => ['label' => 'Discord messages', 'when' => 'Every minute', 'command' => 'notifications:discord',
             'does' => 'Sends new notifications as Discord DMs', 'max_age' => 10 * 60, 'run_now' => false],
     ];

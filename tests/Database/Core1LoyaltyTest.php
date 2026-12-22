@@ -5,6 +5,7 @@ namespace Tests\Database;
 use App\Core1\Hotel\Folio;
 use App\Core1\Hotel\FrontDeskService;
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\LoyaltyExpiry;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyPoints;
 use App\Core1\Hotel\ReservationService;
@@ -115,6 +116,25 @@ final class Core1LoyaltyTest extends TestCase
 
         $this->expectException(RuleViolation::class);
         app(LoyaltyPoints::class)->add($member, 'Used', -100000, 0, 'test', 'too-many', 'More than the balance');
+    }
+
+    public function test_points_are_warned_about_and_then_expire(): void
+    {
+        $member = $this->member('Xenia');
+        app(LoyaltyPoints::class)->add($member, 'Adjusted', 250, 0, 'manual', 'mariadb-test', 'Given by the test');
+        $expiry = fn (): LoyaltyExpiry => app(LoyaltyExpiry::class);
+        $mine = fn (array $rows): array => array_values(array_filter($rows, fn (array $row): bool => $row['member_no'] === $member['member_no']));
+
+        $this->travelTo(now()->addMonthsNoOverflow(12)->subDays(10));
+        $this->assertCount(1, $mine($expiry()->warn()));
+        $this->assertStringContainsString('250 points', $this->lastEmail);
+        $this->assertSame([], $mine($expiry()->warn()));
+        $this->travel(30)->days();
+        $this->assertSame([], $mine($expiry()->expire()));
+        $this->travel(1)->days();
+        $this->assertSame([['member_no' => $member['member_no'], 'points' => 250]], $mine($expiry()->expire()));
+        $this->assertSame(0, app(LoyaltyPoints::class)->balance($member['member_id']));
+        $this->travelBack();
     }
 
     public function test_the_pages_read_the_real_tables(): void

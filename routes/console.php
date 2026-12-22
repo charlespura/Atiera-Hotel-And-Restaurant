@@ -16,6 +16,7 @@ Schedule::command('hr1:retention')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('notifications:reminders')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('lostfound:expire')->dailyAt('07:30')->withoutOverlapping();
 Schedule::command('approvals:escalate')->dailyAt('08:00')->withoutOverlapping();
+Schedule::command('loyalty:daily')->dailyAt('09:00')->withoutOverlapping(); // guests get these emails, so not at night
 Schedule::command('notifications:discord')->everyMinute()->withoutOverlapping();
 Schedule::command('notifications:email')->everyMinute()->withoutOverlapping();
 Schedule::command('helpdesk:sla-check')->everyFiveMinutes()->withoutOverlapping();

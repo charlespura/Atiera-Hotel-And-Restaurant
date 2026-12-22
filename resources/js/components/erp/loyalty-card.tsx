@@ -1,9 +1,10 @@
-import { t as translate, tk } from '@/lib/i18n';
+import { t as translate } from '@/lib/i18n';
 import { Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { Field, StatusBadge } from '@/components/erp';
 import { Input } from '@/components/ui/input';
 import { money, whole } from '@/lib/format';
+import { loyaltyWord } from '@/lib/loyalty';
 
 /** App\Core1\Hotel\LoyaltyMembers::card(). */
 export type LoyaltyMember = {
@@ -17,22 +18,6 @@ export type LoyaltyMember = {
     worth: number;
     masked_email: string;
 };
-
-const WORDS: Record<string, string> = {
-    Member: tk('Member'),
-    Silver: tk('Silver'),
-    Gold: tk('Gold'),
-    Earned: tk('Earned'),
-    Used: tk('Used'),
-    Returned: tk('Returned'),
-    Bonus: tk('Bonus'),
-    Adjusted: tk('Adjusted'),
-    Expired: tk('Expired'),
-    'Front desk': tk('Front desk'),
-    Website: tk('Website'),
-};
-/** A level, a kind of points or where a member joined, in the page's language. */
-export const loyaltyWord = (word: string) => translate(WORDS[word] ?? word);
 
 /** A guest's membership in a few lines, on a stay, a restaurant bill and the guest profile. */
 export function LoyaltyCard({

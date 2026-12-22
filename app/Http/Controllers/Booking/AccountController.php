@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Booking;
 
 use App\Core1\Booking\BookingSite;
 use App\Core1\Booking\GuestAccounts;
+use App\Core1\Booking\GuestLoyalty;
+use App\Exceptions\RuleViolation;
 use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The optional guest account (legacy public/booking/account.php): sign-up with a verified email, sign-in, password
- * reset, and a private list of the room and table requests made with that email. Separate from staff accounts.
+ * reset, and a private page with the room and table requests made with that email and the guest's loyalty points.
+ * Separate from staff accounts.
  */
 final class AccountController
 {
@@ -22,7 +25,7 @@ final class AccountController
     private const TITLES = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'verify-pending' => 'Verify your email', 'verify' => 'Verify your email',
         'verify-invalid' => 'Verification link expired', 'forgot' => 'Reset password', 'reset' => 'Choose a new password', 'reset-invalid' => 'Reset link expired', 'login' => 'Sign in'];
 
-    public function __construct(private GuestAccounts $accounts) {}
+    public function __construct(private GuestAccounts $accounts, private GuestLoyalty $loyalty) {}
 
     public function __invoke(Request $request, BookingSite $site): Response|RedirectResponse
     {
@@ -39,6 +42,7 @@ final class AccountController
                 'verify' => $this->verify($site, $in, $now),
                 'forgot' => $this->forgot($site, $in, $now),
                 'reset' => $this->reset($site, $in, $now),
+                'loyalty-join', 'loyalty-birthday' => $this->loyalty($action, $request, $site, $customer, $in),
                 default => null,
             };
             if ($response) {
@@ -70,6 +74,7 @@ final class AccountController
             'title' => self::TITLES[$view],
             'customer' => $customer ? ['first_name' => $customer['first_name'], 'email' => $customer['email']] : null,
             'rows' => $view === 'dashboard' && $customer ? array_map($this->row(...), $this->bookings((string) $customer['email'])) : [],
+            'loyalty' => $customer ? $this->loyalty->panel($customer) : null,
             'verifyToken' => $verifyToken,
             'resetToken' => $resetToken,
             'mobileHint' => BookingSite::MOBILE_HINT,
@@ -103,6 +108,33 @@ final class AccountController
             },
             'chip' => in_array($status, ['Cancelled', 'No-show'], true) ? 'site-chip-off' : (in_array($status, ['Request', 'Requested'], true) ? 'site-chip-warn' : 'site-chip-ok'),
         ];
+    }
+
+    /**
+     * Join the loyalty program, or save the birthday, from the signed-in guest's own page.
+     *
+     * @param  array<string, mixed>|null  $customer
+     */
+    private function loyalty(string $action, Request $request, BookingSite $site, ?array $customer, callable $in): RedirectResponse
+    {
+        if ($customer === null) {
+            return redirect(self::BASE); // signed out in the meantime
+        }
+        try {
+            if ($action === 'loyalty-birthday') {
+                $this->loyalty->saveBirthday($customer, $in('birth_month'), $in('birth_day'));
+                $site->flash('success', __('Birthday saved.'));
+            } elseif (! $request->filled('consent')) {
+                $site->flash('danger', __('Please agree to how ATIERA uses your points and email.'));
+            } else {
+                $no = $this->loyalty->join($customer, $in('birth_month'), $in('birth_day'));
+                $site->flash('success', __('Welcome to ATIERA Loyalty. Your member number is :no.', ['no' => $no]));
+            }
+        } catch (RuleViolation $error) {
+            $site->flash('danger', $error->getMessage());
+        }
+
+        return redirect(self::BASE.'#loyalty');
     }
 
     private function register(Request $request, BookingSite $site, callable $in, string $now): RedirectResponse

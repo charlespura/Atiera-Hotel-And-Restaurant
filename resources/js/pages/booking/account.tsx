@@ -1,4 +1,6 @@
 import { t as translate } from '@/lib/i18n';
+import LoyaltyPanel from '@/components/booking/loyalty-panel';
+import type { GuestLoyalty } from '@/components/booking/loyalty-panel';
 import MobileInput from '@/components/booking/mobile-input';
 import GuestLayout from '@/layouts/guest-layout';
 
@@ -26,6 +28,7 @@ type Props = {
     title: string;
     customer: { first_name: string; email: string } | null;
     rows: Row[];
+    loyalty: GuestLoyalty | null;
     verifyToken: string;
     resetToken: string;
     mobileHint: string;
@@ -118,6 +121,9 @@ export default function Account(props: Props) {
                                 </div>
                             ))}
                         </>
+                    )}
+                    {props.loyalty && (
+                        <LoyaltyPanel csrf={csrf} loyalty={props.loyalty} />
                     )}
                     <p className="site-muted site-small">
                         {translate("Need to look up a guest booking made with another email?")}{' '}

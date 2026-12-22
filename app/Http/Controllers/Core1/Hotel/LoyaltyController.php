@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\GuestService;
+use App\Core1\Hotel\LoyaltyExpiry;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyRules;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,7 @@ use Inertia\Response;
 /** CORE1 Loyalty: members and their points history, enrolling guests, and the program's rules (docs/loyalty.md). */
 final class LoyaltyController
 {
-    public function __construct(private LoyaltyMembers $members, private LoyaltyRules $rules, private GuestService $guests) {}
+    public function __construct(private LoyaltyMembers $members, private LoyaltyRules $rules, private LoyaltyExpiry $expiry, private GuestService $guests) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -121,6 +122,7 @@ final class LoyaltyController
             'email' => $member['email'], 'phone' => $member['phone'], 'birth_month' => $member['birth_month'], 'birth_day' => $member['birth_day'],
             'joined_at' => $member['joined_at'], 'join_source' => $member['join_source'], 'status_note' => $member['status_note'],
             'last_activity_at' => $member['last_activity_at'],
+            'use_by' => $this->rules->enabled() ? $this->expiry->lastDay($member, (int) $member['balance']) : null,
             'next_level' => $this->rules->nextLevel((float) $this->members->card($member)['spent']),
             'history' => $this->members->history((string) $member['member_id']),
         ];

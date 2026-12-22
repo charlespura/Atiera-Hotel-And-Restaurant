@@ -190,6 +190,12 @@ final class LoyaltyCodes
         return $used;
     }
 
+    /** Remove codes that were never used and are a month old. Used codes stay: giving points back needs them. */
+    public function forgetOld(): int
+    {
+        return Db::exec('DELETE FROM loyalty_codes WHERE used_at IS NULL AND created_at < ?', [now()->subDays(30)->format('Y-m-d H:i:s')]);
+    }
+
     /** @param array{min: int, max: int} $usable */
     private function refuseTooMany(int $points, array $usable): void
     {

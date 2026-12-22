@@ -4,6 +4,7 @@ namespace Tests\Feature\Booking;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Core1\Hotel\LoyaltySchema;
 
 /** Tables the guest website reads in the SQLite feature tests. */
 final class BookingSchema
@@ -277,6 +278,11 @@ final class BookingSchema
             $table->string('review_note')->nullable();
             $table->dateTime('created_at')->useCurrent();
         });
+        // The account page also shows the guest's loyalty points.
+        if (! Schema::hasColumn('hotel_guests', 'blacklisted')) {
+            Schema::table('hotel_guests', fn (Blueprint $table) => $table->boolean('blacklisted')->default(false));
+        }
+        LoyaltySchema::tables();
     }
 
     /** The landing page (on top of base(), qr() and accounts()). */

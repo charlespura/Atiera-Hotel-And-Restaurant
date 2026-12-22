@@ -46,7 +46,7 @@ final class SystemPagesTest extends TestCase
         $this->get('/shared/settings/system-status')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/settings/system-status')
             ->has('departments', 12)->where('backups.state', 'off')->where('settings.2.0', 'HR_DATA_KEY'));
         $this->get('/shared/settings/system-health')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/settings/system-health')
-            ->where('database.ok', true)->has('jobs', 7)->where('jobs.0.state', 'never')->where('jobs.6.run_now', false)->where('canManage', false)
+            ->where('database.ok', true)->has('jobs', 8)->where('jobs.0.state', 'never')->where('jobs.7.run_now', false)->where('canManage', false)
             ->where('face.state', fn ($state) => is_string($state)));
         $this->get('/shared/settings/module-name.php')->assertStatus(308)->assertRedirect('/shared/settings/system-status');
         $this->get('/shared/settings/system-health.php')->assertStatus(308);

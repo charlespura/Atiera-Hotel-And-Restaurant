@@ -15,7 +15,7 @@ import {
     Stats,
     StatusBadge,
 } from '@/components/erp';
-import { loyaltyWord } from '@/components/erp/loyalty-card';
+import { loyaltyWord } from '@/lib/loyalty';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { newFormKey } from '@/lib/form-key';
@@ -52,6 +52,7 @@ type Member = MemberRow & {
     joined_at: string;
     join_source: string;
     status_note: string | null;
+    use_by: string | null;
     next_level: { level: string; pesos: number } | null;
     history: Entry[];
 };
@@ -449,6 +450,10 @@ function MemberView({
         [
             translate('Last earned or used points'),
             date(member.last_activity_at),
+        ],
+        [
+            translate('Points good until'),
+            member.use_by ? date(member.use_by) : '—',
         ],
     ];
     return (
