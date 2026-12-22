@@ -10,6 +10,7 @@ import { IdleWarning } from './idle-warning';
 import { MobileBar, MobileOverlay } from './mobile-bar';
 import { ModuleTabs } from './module-tabs';
 import { PageHeader } from './page-header';
+import { PrivacyStep } from './privacy-step';
 import { PageTitleProvider, usePageTitleState } from './page-title';
 import { Sidebar } from './sidebar';
 import { StepUpHost } from './step-up-dialog';
@@ -102,6 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         ) : children}
                     </main>
                     <ConfirmHost />
+                    <PrivacyStep />
                     <StepUpHost />
                     <TableExportBars />
                     {idleSeconds ? (

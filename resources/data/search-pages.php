@@ -109,6 +109,7 @@ return [
         'url' => '/shared/settings/system-status',
     ],
     ['title' => 'Approve a sign-in', 'keywords' => ['quick sign in', 'qr', 'scan', 'approve', 'code'], 'url' => '/shared/user/quick-signin.php'],
+    ['title' => 'Data privacy', 'keywords' => ['privacy', 'consent', 'face recognition', 'personal data', 'data privacy act'], 'url' => '/shared/user/privacy'],
     [
         'title' => 'Sign-in & security',
         'keywords' => ['2fa', 'two-factor', 'authenticator', 'passkey', 'sessions', 'devices', 'sign out', 'security', 'recovery codes'],

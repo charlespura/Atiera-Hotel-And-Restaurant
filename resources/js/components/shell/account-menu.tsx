@@ -8,6 +8,7 @@ import {
     LogIn,
     LogOut,
     Monitor,
+    ScanFace,
     Settings,
     ShieldCheck,
     User,
@@ -42,6 +43,12 @@ const ITEMS: [string, string, string, LucideIcon][] = [
         tk('Sign-in & security'),
         tk('2FA, passkeys, devices'),
         ShieldCheck,
+    ],
+    [
+        '/shared/user/privacy',
+        tk('Data privacy'),
+        tk('Privacy notice and face recognition'),
+        ScanFace,
     ],
     [
         '/shared/user/quick-signin',

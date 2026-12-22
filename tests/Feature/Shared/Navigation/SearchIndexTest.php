@@ -25,15 +25,20 @@ final class SearchIndexTest extends TestCase
         }
     }
 
+    /** Pages added to the hand-written list after the split. */
+    private const ADDED_SINCE = ['/shared/user/privacy'];
+
     /**
      * The hand-written list (resources/data/search-pages.php) is still exactly the list the old SearchIndex::PAGES
-     * constant held, in the same order. The type pages are added to it in code, not in the file.
+     * constant held, in the same order, apart from the pages in ADDED_SINCE. The type pages are added to it in code,
+     * not in the file.
      */
     public function test_the_hand_written_list_is_the_one_the_class_held_before_the_split(): void
     {
         $before = json_decode((string) file_get_contents(base_path('tests/Fixtures/search-pages-before-split.json')), true);
         $this->assertCount(126, $before);
-        $this->assertSame($before, SearchIndex::listed());
+        $listed = array_values(array_filter(SearchIndex::listed(), static fn (array $page): bool => ! in_array($page['url'], self::ADDED_SINCE, true)));
+        $this->assertSame($before, $listed);
     }
 
     /** Every Configurable Types page, a new one included, is found once, with the type menu's own rule. */

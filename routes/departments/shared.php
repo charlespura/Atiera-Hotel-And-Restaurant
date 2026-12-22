@@ -36,6 +36,7 @@ use App\Http\Controllers\Shared\Settings\SystemController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
 use App\Http\Controllers\Shared\User\CreateUserController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
+use App\Http\Controllers\Shared\User\PrivacyController;
 use App\Http\Controllers\Shared\User\ProfileController;
 use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
@@ -186,6 +187,12 @@ Route::get('/shared/user/setting.php', [SettingController::class, 'legacy'])->mi
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/profile', [ProfileController::class, 'index'])->name('shared.user.profile');
 Route::get('/shared/user/profile/download', [ProfileController::class, 'download'])->middleware(['auth', 'session.checks', 'throttle:10,1'])->name('shared.user.profile.download');
 Route::get('/shared/user/profile.php', [ProfileController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.profile.legacy');
+
+// Data privacy: anyone signed in, for their own answers (HR data notice, face recognition).
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::get('/shared/user/privacy', [PrivacyController::class, 'index'])->name('shared.user.privacy');
+    Route::post('/shared/user/privacy', [PrivacyController::class, 'store'])->middleware('throttle:30,1')->name('shared.user.privacy.store');
+});
 
 // User accounts: admins and managers view (checked in the controller); company-wide user.manage acts.
 Route::middleware(['auth', 'session.checks'])->group(function (): void {

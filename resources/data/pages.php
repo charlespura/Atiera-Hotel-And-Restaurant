@@ -61,6 +61,7 @@ $pages = [
     '/shared/user/change-password' => ['Change Password', 'users', 'signed-in'],
     '/shared/user/create-user' => ['Create account', 'users', ['rule' => ['user.invite', 'department']]],
     '/shared/user/pdf-report-password' => ['Settings | Export Protection', 'settings', ['rule' => ['admin_menu' => true]]],
+    '/shared/user/privacy' => ['Data privacy', null, 'signed-in'],
     '/shared/user/profile' => ['User Management | Profile', 'users', 'signed-in'],
     '/shared/user/quick-signin' => ['Approve a sign-in', null, 'signed-in'],
     '/shared/user/role-type' => ['User Management | Role Types', 'users', ['rule' => ['role.assign', 'all']]],

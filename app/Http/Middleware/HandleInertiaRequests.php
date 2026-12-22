@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\Shared\HeaderController;
 use App\Models\User;
 use App\Shared\Notifications\NotificationFeed;
+use App\Shared\User\PrivacyConsents;
 use App\Support\Access;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Exports\ProtectedExport;
@@ -100,6 +101,10 @@ class HandleInertiaRequests extends Middleware
             // Seconds without activity before sign-out (EnsureSessionIsValid); the "Still there?" box warns a minute
             // before (resources/js/components/shell/idle-warning.tsx).
             'idleSeconds' => fn (): ?int => $user instanceof User ? app(LoginSecurity::class)->idleMinutes(app(Access::class)->for($user)['permissions']) * 60 : null,
+            // The first-time privacy window (components/shell/privacy-step.tsx). Not over the pages a new account is held on
+            // until it has its own password and 2FA: EnsureSessionIsValid refuses every other request there.
+            'privacy' => fn (): ?array => $user instanceof User && ! $request->is('shared/user/change-password', 'shared/user/security', 'shared/user/step-up')
+                ? app(PrivacyConsents::class)->pending((string) $user->user_id) : null,
             'stepUp' => fn () => $request->session()->get('step_up_prompt'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
