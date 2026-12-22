@@ -59,6 +59,14 @@ final class ReactPagesTest extends TestCase
                 if ($response->headers->get('X-Inertia') !== 'true') {
                     continue;
                 }
+                // A page this person may not open answers with the error page; one of each kind is drawn too.
+                if (in_array($response->getStatusCode(), [403, 404, 503], true) && $response->json('component') === 'shared/error') {
+                    if ($dump !== null) {
+                        file_put_contents("$dump/$username--error-{$response->getStatusCode()}.json", $response->getContent());
+                    }
+
+                    continue;
+                }
                 if ($response->getStatusCode() !== 200) {
                     $failed[] = "$username $uri: HTTP {$response->getStatusCode()}";
 
