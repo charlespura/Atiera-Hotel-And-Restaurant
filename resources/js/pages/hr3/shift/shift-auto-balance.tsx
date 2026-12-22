@@ -2,7 +2,7 @@ import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { FlashMessage, FormErrors } from '@/components/erp';
+import { FlashMessage, FormErrors, EmptyState } from '@/components/erp';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -308,8 +308,8 @@ export default function ShiftAutoBalance({
                                         </label>
                                     ))}
                                     {shifts.length === 0 && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {translate("No active non-demo shifts are available.")}</p>
+                                        <EmptyState>
+                                            {translate("No active non-demo shifts are available.")}</EmptyState>
                                     )}
                                 </div>
                             </fieldset>

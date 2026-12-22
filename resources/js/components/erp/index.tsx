@@ -316,6 +316,11 @@ export function FormErrors({ errors }: { errors: Partial<Record<string, string>>
     return <div role="alert" className="hr-alert hr-alert-danger">{messages.join(' ')}</div>;
 }
 
+/** "Nothing here yet" for a list that is not a DataTable (a DataTable has its own `empty` text). */
+export function EmptyState({ children }: { children: ReactNode }) {
+    return <p className="hr-empty-state">{children}</p>;
+}
+
 export function Notice({ tone = 'warning', children }: { tone?: 'warning' | 'info' | 'danger' | 'success'; children: ReactNode }) {
     return <div className={`hr-alert hr-alert-${tone}`}>{children}</div>;
 }

@@ -1,5 +1,5 @@
 import { intlLocale, t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -147,8 +147,8 @@ export default function OvertimeRequests(props: Props) {
                                     </span>
                                 </h2>
                                 {props.queue.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {translate("Nothing waiting for you.")}</p>
+                                    <EmptyState>
+                                        {translate("Nothing waiting for you.")}</EmptyState>
                                 ) : (
                                     props.queue.map((item) => (
                                         <article
@@ -260,8 +260,8 @@ export default function OvertimeRequests(props: Props) {
                                     </span>
                                 </h2>
                                 {props.mine.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {translate("No overtime filed yet.")}</p>
+                                    <EmptyState>
+                                        {translate("No overtime filed yet.")}</EmptyState>
                                 ) : (
                                     props.mine.map((item) => (
                                         <article

@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable, RowAction } from '@/components/erp';
+import { FlashMessage, DataTable, RowAction, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -222,8 +222,8 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
     ...(canEdit ? [{ label: translate("Actions"), cell: (type: (typeof expenses)[number]) => <><DeleteType type={type} /></> }] : []),
 ]} />
                             {expenses.length === 0 && (
-                                <p className="py-5 text-sm text-muted-foreground">
-                                    {translate("No expense types yet.")}</p>
+                                <EmptyState>
+                                    {translate("No expense types yet.")}</EmptyState>
                             )}
                         </div>
                     </CardContent>

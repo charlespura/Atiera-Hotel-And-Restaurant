@@ -1,5 +1,5 @@
 import { tc, t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
@@ -37,7 +37,7 @@ export default function LeaveRequests(props: Props) {
     { label: translate("Days"), cell: (row) => row.days_text },
     { label: translate("Status"), cell: (row) => row.status },
     { label: translate("Actions"), cell: (row) => props.tab === 'approve' && row.status === 'Pending' ? <InlineDecision row={row} tab={props.tab}/> : <Link className="underline" href={`${base}?id=${row.leave_request_id}`}>{translate("Open")}</Link> },
-]} />{props.requests.length === 0 && <p className="py-6 text-sm text-muted-foreground">{props.tab === 'approve' ? translate("Nothing waiting for you.") : translate("No leave requests yet.")}</p>}</div></CardContent></Card>
+]} />{props.requests.length === 0 && <EmptyState>{props.tab === 'approve' ? translate("Nothing waiting for you.") : translate("No leave requests yet.")}</EmptyState>}</div></CardContent></Card>
                 <aside className="space-y-5">{props.showForm ? <FileForm {...props}/> : <><Card><CardHeader><CardTitle>{translate("How leave works")}</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>{translate("File dates and any required supporting document.")}</li><li>{translate("Your approver reviews the request.")}</li><li>{translate("Approved leave uses the yearly balance when applicable.")}</li><li>{translate("Pending leave can be cancelled; approved leave can be cancelled before it starts.")}</li></ol>{props.canRequest && <Link href={`${base}?new=1`} className="ui-button ui-button-primary mt-4 inline-flex">{translate("+ File leave")}</Link>}</CardContent></Card>{props.balances.length > 0 && <Card><CardHeader><CardTitle>{translate("My")} {new Date().getFullYear()}  {translate("balance")}</CardTitle></CardHeader><CardContent className="space-y-2">{props.balances.map(b => <p key={b.leave_name} className="flex justify-between text-sm"><span>{b.leave_name}</span><span>{Number(b.total_days) - Number(b.used_days)} / {b.total_days}</span></p>)}</CardContent></Card>}</>}</aside>
             </div></>}
     </div></>;

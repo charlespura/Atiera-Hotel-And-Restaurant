@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -72,7 +72,7 @@ export default function Corrections(props: Props) {
 
                 {props.canApprove && <section className="hr-card space-y-3">
                     <h2 className="text-lg font-medium">{translate("Waiting for approval")}</h2>
-                    {props.queue.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No pending corrections.")}</p> : props.queue.map((item) => <article key={item.correction_id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
+                    {props.queue.length === 0 ? <EmptyState>{translate("No pending corrections.")}</EmptyState> : props.queue.map((item) => <article key={item.correction_id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
                         <div><p className="font-medium">{item.name}  {translate("·")} {item.work_date}</p><p className="text-sm text-muted-foreground">{item.old_clock_in || translate("No clock-in")} → {item.clock_in || translate("unchanged")}  {translate("·")} {item.old_clock_out || translate("No clock-out")} → {item.clock_out || translate("unchanged")}  {translate("·")} {item.reason}</p></div>
                         <div className="flex gap-2">
                             <form onSubmit={(event) => submit(event, 'approve', item.correction_id)}><button className="ui-button ui-button-primary" disabled={form.processing}>{translate("Approve")}</button></form>
@@ -92,7 +92,7 @@ export default function Corrections(props: Props) {
 
                 <section className="hr-card space-y-3">
                     <h2 className="text-lg font-medium">{translate("My corrections")}</h2>
-                    {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No correction requests yet.")}</p> : props.mine.map((item) => <article key={item.correction_id} className="flex flex-wrap justify-between gap-3 border-t py-3">
+                    {props.mine.length === 0 ? <EmptyState>{translate("No correction requests yet.")}</EmptyState> : props.mine.map((item) => <article key={item.correction_id} className="flex flex-wrap justify-between gap-3 border-t py-3">
                         <div><p className="font-medium">{item.work_date}  {translate("·")} {item.status}</p><p className="text-sm text-muted-foreground">{item.clock_in || '—'} / {item.clock_out || '—'}  {translate("·")} {item.reason}</p></div>
                         {item.status === 'Pending' && <form onSubmit={(event) => submit(event, 'cancel', item.correction_id)}><button className="ui-button ui-button-secondary">{translate("Cancel request")}</button></form>}
                     </article>)}
@@ -107,7 +107,7 @@ export default function Corrections(props: Props) {
                         <label className="space-y-1 text-sm"><span className="block">{translate("Status")}</span><select className="hr-input" name="status" defaultValue={props.filters.status}><option value="">{translate("All statuses")}</option>{['Pending', 'Approved', 'Rejected', 'Cancelled'].map((status) => <option key={status}>{translate(status, undefined, 'status')}</option>)}</select></label>
                         <button className="ui-button ui-button-secondary">{translate("Filter")}</button>
                     </form>
-                    {props.history.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No corrections match these filters.")}</p> : props.history.map((item) => <article key={item.correction_id} className="border-t py-3">
+                    {props.history.length === 0 ? <EmptyState>{translate("No corrections match these filters.")}</EmptyState> : props.history.map((item) => <article key={item.correction_id} className="border-t py-3">
                         <p className="font-medium">{item.name}  {translate("·")} {item.work_date}  {translate("·")} {item.status}</p>
                         <p className="text-sm text-muted-foreground">{item.old_clock_in || translate("No clock-in")} → {item.clock_in || translate("unchanged")}  {translate("·")} {item.old_clock_out || translate("No clock-out")} → {item.clock_out || translate("unchanged")}  {translate("·")} {item.reason}{item.review_note ? ` · ${item.review_note}` : ''}</p>
                     </article>)}

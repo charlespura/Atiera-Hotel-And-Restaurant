@@ -3,7 +3,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { FlashMessage, Panel, StatusBadge } from '@/components/erp';
+import { FlashMessage, Panel, StatusBadge, EmptyState } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -100,8 +100,8 @@ export default function MyBenefits({ plans }: { plans: Plan[] }) {
                     ))}
                 </div>
                 {plans.length === 0 && (
-                    <p className="rounded-md border p-4 text-sm text-muted-foreground">
-                        {translate("No benefit plans are open right now.")}</p>
+                    <EmptyState>
+                        {translate("No benefit plans are open right now.")}</EmptyState>
                 )}
             </div>
         </>

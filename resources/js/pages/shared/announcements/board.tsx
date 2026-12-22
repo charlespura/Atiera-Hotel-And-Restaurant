@@ -10,6 +10,7 @@ import {
     Panel,
     Select,
     StatusBadge,
+    EmptyState,
 } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -335,8 +336,8 @@ export default function Board(props: Props) {
                                         );
                                     })}
                                     {props.feed.length === 0 && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {translate("No announcements right now.")}</p>
+                                        <EmptyState>
+                                            {translate("No announcements right now.")}</EmptyState>
                                     )}
                                 </div>
                             </Panel>

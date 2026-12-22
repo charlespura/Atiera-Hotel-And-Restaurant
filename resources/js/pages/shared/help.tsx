@@ -3,7 +3,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Panel } from "@/components/erp";
+import { Panel, EmptyState } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -195,6 +195,9 @@ export default function Help(props: Props) {
                 <Panel title={translate("How to do your work: step by step")}>
                     <p className="mb-4 text-sm text-muted-foreground">
                         {translate("Click a task to see the steps. You only see the tasks your account can do.")}</p>
+                    {props.guides.length === 0 && (
+                        <EmptyState>{translate("No guides for your account yet.")}</EmptyState>
+                    )}
                     {props.guides.map((group) => (
                         <div key={group.group} className="mb-5">
                             <h2 className="mb-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">

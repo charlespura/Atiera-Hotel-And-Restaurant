@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable, StatusBadge } from '@/components/erp';
+import { FlashMessage, DataTable, StatusBadge, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -74,7 +74,7 @@ function MyPanels({ props }: { props: Props }) {
     return <Card>
         <CardHeader><CardTitle>{translate("My interview panels")}</CardTitle><p>{translate("Score each applicant you interviewed")}</p></CardHeader>
         <CardContent>
-            {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">{translate("You are not on any interview panel.")}</p> : <div className="grid gap-3 lg:grid-cols-2">{props.mine.map((interview) => <article key={interview.interview_id} className="hr-stat">
+            {props.mine.length === 0 ? <EmptyState>{translate("You are not on any interview panel.")}</EmptyState> : <div className="grid gap-3 lg:grid-cols-2">{props.mine.map((interview) => <article key={interview.interview_id} className="hr-stat">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div><Link className="font-medium underline underline-offset-4" href={'/hr1/applicants/application?id=' + encodeURIComponent(interview.application_id)}>{interview.applicant}</Link><p className="text-sm text-muted-foreground">{interview.title}  {translate("·")} {interview.reference_no}</p></div><Badge variant="secondary">{interview.status}</Badge></div>
                 <p className="mt-2 text-sm text-muted-foreground">{interview.round}  {translate("·")} {dateLabel(interview.scheduled_at)}  {translate("·")} {interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''}</p>
                 {props.canScore && <Scorecard interview={interview} choices={props.scores} recommendations={props.recommendations} />}

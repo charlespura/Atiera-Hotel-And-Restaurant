@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -161,11 +161,11 @@ export default function Visitors(props: Props) {
                             </Field>
                         </div>
                         <p className="text-sm text-muted-foreground">{board.filter((visit) => visit.status === 'Inside').length}  {translate("inside now")}</p>
-                        {board.length === 0 && <p className="text-sm text-muted-foreground">{translate("No visitors expected this day.")}</p>}
+                        {board.length === 0 && <EmptyState>{translate("No visitors expected this day.")}</EmptyState>}
                         {board.map((visit) => <VisitCard key={visit.visit_id} visit={visit} children={<DeskActions visit={visit} idTypes={idTypes} />} />)}
                     </Panel>}
                     <Panel title={translate("My visitors")}>
-                        {mine.length === 0 && <p className="text-sm text-muted-foreground">{translate("No visitors in the last 30 days or upcoming.")}</p>}
+                        {mine.length === 0 && <EmptyState>{translate("No visitors in the last 30 days or upcoming.")}</EmptyState>}
                         {mine.map((visit) => <VisitCard key={visit.visit_id} visit={visit}>
                             {visit.status === 'Expected' && <Button type="button" size="sm" variant="outline" onClick={() => cancelVisit(visit)}>{translate("Cancel visit")}</Button>}
                         </VisitCard>)}
@@ -178,7 +178,7 @@ export default function Visitors(props: Props) {
                             <Input aria-label={translate("Search visitor, company, or host")} placeholder={translate("Search visitor, company, or host")} maxLength={128} value={query} onChange={(e) => setQuery(e.target.value)} />
                             <Button variant="outline">{translate("Search")}</Button>
                         </form>
-                        {search && log.length === 0 && <p className="text-sm text-muted-foreground">{translate("No visits found.")}</p>}
+                        {search && log.length === 0 && <EmptyState>{translate("No visits found.")}</EmptyState>}
                         {log.map((visit) => <VisitCard key={visit.visit_id} visit={visit} />)}
                     </Panel>}
                 </div>

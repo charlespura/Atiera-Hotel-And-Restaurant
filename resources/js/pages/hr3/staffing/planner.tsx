@@ -1,4 +1,5 @@
 import { t as translate } from '@/lib/i18n';
+import { EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -245,8 +246,8 @@ export default function StaffingPlanner(props: Props) {
                                 </CardHeader>
                                 <CardContent>
                                     {props.freeEmployees.length === 0 ? (
-                                        <p className="text-sm text-muted-foreground">
-                                            {translate("Nobody in this department is free that day (everyone is scheduled or on leave).")}</p>
+                                        <EmptyState>
+                                            {translate("Nobody in this department is free that day (everyone is scheduled or on leave).")}</EmptyState>
                                     ) : (
                                         <form
                                             method="post"

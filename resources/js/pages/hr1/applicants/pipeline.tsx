@@ -1,4 +1,5 @@
 import { t as translate } from '@/lib/i18n';
+import { EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import { type ReactNode } from 'react';
@@ -52,7 +53,7 @@ function StageBoard({ stages, byStage }: { stages: string[]; byStage: Props['byS
             </CardHeader>
             <CardContent className="space-y-2">
                 {(byStage[stage] ?? []).map((application) => <ApplicantCard key={application.application_id} application={application} />)}
-                {(byStage[stage] ?? []).length === 0 && <p className="text-sm text-muted-foreground">{translate("Empty")}</p>}
+                {(byStage[stage] ?? []).length === 0 && <EmptyState>{translate("Empty")}</EmptyState>}
             </CardContent>
         </Card>)}
     </div>;

@@ -33,6 +33,7 @@ import {
     StatusBadge,
     query,
     selectClass,
+    EmptyState,
 } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -821,6 +822,9 @@ function Detail(props: DetailProps) {
                         <History className="size-4" />  {translate("History")}</span>
                 }
             >
+                {props.events.length === 0 && (
+                    <EmptyState>{translate("No history yet.")}</EmptyState>
+                )}
                 <ol className="space-y-3 border-l pl-4">
                     {props.events.map((event) => (
                         <li key={event.event_id} className="text-sm">

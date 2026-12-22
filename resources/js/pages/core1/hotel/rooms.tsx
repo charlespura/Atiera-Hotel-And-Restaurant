@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, RowActionLink, FlashMessage, DataTable } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -108,7 +108,7 @@ function Board({ board, canOpenFolio, today }: BoardData & { today: string }) {
                     </article>)}
                 </div>
             </section>)}
-            {floors.length === 0 && <p className={muted}>{translate("No active rooms.")}</p>}
+            {floors.length === 0 && <EmptyState>{translate("No active rooms.")}</EmptyState>}
         </Panel>
         <Panel title={translate("Next 7 days")}>
             <Table headers={['Night', 'Arrivals', 'Rooms sold', 'Occupancy']} empty={translate("No forecast.")}

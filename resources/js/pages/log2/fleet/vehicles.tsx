@@ -2,7 +2,7 @@ import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, linkClass } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, linkClass, EmptyState } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -108,7 +108,7 @@ function VehicleView({ view, detail }: { view: Vehicle; detail: NonNullable<Prop
                 <strong><a className={linkClass} href={'/log1/logistics/assets.php?tab=maintenance&id=' + order.wo_id}>{order.wo_no}</a> <StatusBadge status={order.status} /></strong>
                 <div className="text-muted-foreground">{order.issue}  {translate("· parts")} {money(order.parts_cost)}</div>
             </div>)}
-            {detail.orders.length === 0 && <p className="text-sm text-muted-foreground">{translate("No repairs yet.")}</p>}
+            {detail.orders.length === 0 && <EmptyState>{translate("No repairs yet.")}</EmptyState>}
         </div>
         {view.status !== 'On trip' && <MaintenanceForm key={view.vehicle_id} vehicle={view} />}
     </>;

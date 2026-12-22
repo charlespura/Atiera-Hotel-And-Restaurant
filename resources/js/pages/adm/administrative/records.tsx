@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -140,7 +140,7 @@ function Detail({ document, canManage, versions, linked, disposalDue }: Pick<Pro
                 </dl>
                 <div className="space-y-2">
                     <h2 className="font-semibold">{translate("Versions")}</h2>
-                    {versions.length === 0 && <p className="text-sm text-muted-foreground">{translate("No versions recorded.")}</p>}
+                    {versions.length === 0 && <EmptyState>{translate("No versions recorded.")}</EmptyState>}
                     {versions.map((version) => <article key={version.version_id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border p-3 text-sm">
                         <div>
                             <p><strong>v{version.version_no}</strong>  {translate("·")} {version.original_name}  {translate("·")} {Math.round(version.file_size / 1024)} KB</p>
@@ -202,7 +202,7 @@ function Register(props: Props) {
                     </Field>
                     <Button variant="outline">{translate("Filter")}</Button>
                 </form>
-                {items.length === 0 && <p className="text-sm text-muted-foreground">{translate("No documents found.")}</p>}
+                {items.length === 0 && <EmptyState>{translate("No documents found.")}</EmptyState>}
                 {items.map((document) => <article key={document.document_id} className="rounded-md border p-3 text-sm">
                     <Link className={link} href={recordUrl(document.document_id)}>{document.title}</Link>
                     <p>{[document.category, document.access, document.department_name, 'v' + document.current_version, document.updated_at?.slice(0, 10)].filter(Boolean).join(' · ')}</p>

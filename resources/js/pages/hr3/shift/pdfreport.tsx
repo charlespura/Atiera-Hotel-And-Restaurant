@@ -1,4 +1,5 @@
 import { t as translate } from '@/lib/i18n';
+import { EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -82,7 +83,7 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
                         </td>)}
                 </tr>)}</tbody>
             </table>
-            {report.rows.length === 0 && <p className="py-5 text-sm text-muted-foreground">{report.positionId === '' ? translate("Pick a position on the roster first.") : translate("No employees found for this position.")}</p>}</div>
+            {report.rows.length === 0 && <EmptyState>{report.positionId === '' ? translate("Pick a position on the roster first.") : translate("No employees found for this position.")}</EmptyState>}</div>
         </CardContent></Card>
     </div></>;
 }

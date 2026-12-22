@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -35,7 +35,7 @@ function AssessmentForm({ props }: { props: Props }) {
                     <td className="p-2"><select aria-label={'Your rating for ' + row.name} className={control} value={form.data.level[row.competency_id]} onChange={(event) => form.setData('level', { ...form.data.level, [row.competency_id]: event.target.value })}><option value="">—</option>{[1, 2, 3, 4, 5].map((level) => <option key={level}>{level}</option>)}</select></td>
                 </tr>;
             })}
-        </tbody></table>{props.rows.length === 0 && <p className="py-4 text-muted-foreground">{translate("No competencies have been added to the library.")}</p>}</div>
+        </tbody></table>{props.rows.length === 0 && <EmptyState>{translate("No competencies have been added to the library.")}</EmptyState>}</div>
         <label className="block space-y-1 text-sm"><span>{translate("Notes")}</span><Input maxLength={500} placeholder={translate("Evidence or examples (optional)")} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} /></label>
         {Object.values(form.errors).map((message, i) => <p role="alert" key={i} className="text-sm text-destructive">{message}</p>)}
         <Button disabled={form.processing}>{translate("Save ratings")}</Button>
@@ -53,7 +53,7 @@ export default function Assessments(props: Props) {
             </CardHeader><CardContent><AssessmentForm key={props.employee.employee_id} props={props} /></CardContent></Card>
             {props.showGapReport && <Card><CardHeader><CardTitle>{translate("Gap report")}</CardTitle><p className="text-sm text-muted-foreground">{props.scope === 'all' ? translate("All departments") : translate("Your department")}</p></CardHeader><CardContent className="space-y-3">
                 {props.gapReport.map((row) => <Link key={row.employee_id} href={base + '?employee=' + encodeURIComponent(row.employee_id)} className="block rounded border p-3 text-sm"><strong>{row.name}</strong><p className="text-muted-foreground">{row.position_title}  {translate("·")} {translate(':count of :total required competencies below level', { count: row.gaps, total: row.required })}</p></Link>)}
-                {props.gapReport.length === 0 && <p className="text-sm text-muted-foreground">{translate("No gaps found. Set required levels in the library, then rate employees.")}</p>}
+                {props.gapReport.length === 0 && <EmptyState>{translate("No gaps found. Set required levels in the library, then rate employees.")}</EmptyState>}
             </CardContent></Card>}
         </div>
     </div></>;

@@ -11,6 +11,7 @@ import {
     Stat,
     Stats,
     StatusBadge,
+    EmptyState,
 } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -303,8 +304,8 @@ export default function MyLoans({
                             <p className="text-sm text-muted-foreground">
                                 {translate("You already have a company loan that is waiting or not yet paid. You can ask again once it is paid.")}</p>
                         ) : companyLoanTypes.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {translate("There are no active company loan types available. Please contact HR.")}</p>
+                            <EmptyState>
+                                {translate("There are no active company loan types available. Please contact HR.")}</EmptyState>
                         ) : (
                             <RequestForm
                                 types={companyLoanTypes}

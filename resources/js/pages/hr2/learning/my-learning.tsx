@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -48,11 +48,11 @@ export default function MyLearning(props: Props) {
     { label: translate("Status"), cell: (enrollment) => enrollment.status },
     { label: translate("Score"), cell: (enrollment) => enrollment.score === null ? '—' : enrollment.score + '%' },
     { label: translate("Certificate"), cell: (enrollment) => enrollment.certificate_no ? <Link className="underline" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—' },
-]} />{props.enrollments.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("You are not enrolled in any course. Browse Courses to start.")}</p>}</div></CardContent></Card>
+]} />{props.enrollments.length === 0 && <EmptyState>{translate("You are not enrolled in any course. Browse Courses to start.")}</EmptyState>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>{translate("My training sessions")}</CardTitle></CardHeader><CardContent className="space-y-4">
                 {props.sessions.map((session) => <article key={session.session_id} className="border-b pb-4 text-sm last:border-0"><strong>{session.title}</strong><p className="text-muted-foreground">{new Date(session.starts_at.replace(' ', 'T')).toLocaleString()}  {translate("·")} {session.location || translate("Location not set")}</p><p>{session.attendance}  {translate("·")} {session.status}</p>
                     {session.attendance === 'Present' && !session.rating ? <SessionRating session={session} /> : session.rating ? <p className="mt-2">{translate("You rated")} {session.rating}/5</p> : null}</article>)}
-                {props.sessions.length === 0 && <p className="text-sm text-muted-foreground">{translate("No training sessions.")}</p>}
+                {props.sessions.length === 0 && <EmptyState>{translate("No training sessions.")}</EmptyState>}
             </CardContent></Card>
         </div>
     </div></>;

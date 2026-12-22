@@ -5,7 +5,7 @@ import { confirmBefore } from '@/components/shell/step-up-dialog';
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { linkClass, Notice, Panel, Pills, Select } from "@/components/erp";
+import { linkClass, Notice, Panel, Pills, Select, EmptyState } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -399,8 +399,8 @@ function Single({ props }: { props: Props }) {
                             </label>
                         ))}
                         {shownPeople.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                {translate("No employee matches.")}</p>
+                            <EmptyState>
+                                {translate("No employee matches.")}</EmptyState>
                         )}
                     </div>
                     <InputError message={form.errors.employee_id} />

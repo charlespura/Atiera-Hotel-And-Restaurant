@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -53,7 +53,7 @@ export default function LeaveBalance(props: Props) {
     { label: translate("Pending"), cell: (balance) => format(balance.pending_days) },
     { label: translate("Remaining"), cell: (balance) => format(balance.remaining_days) },
     { label: translate("Year status"), cell: (balance) => balance.closed_at ? 'Closed' : 'Open' },
-]} />{props.balances.length === 0 && <p className="py-5 text-sm text-muted-foreground">{translate("No leave balances for this year.")}</p>}</div></CardContent></Card>
+]} />{props.balances.length === 0 && <EmptyState>{translate("No leave balances for this year.")}</EmptyState>}</div></CardContent></Card>
         {props.canManageBalance && <Assign people={props.people} types={props.leaveTypes} year={props.year} thisYear={props.thisYear} />}
     </div></>;
 }

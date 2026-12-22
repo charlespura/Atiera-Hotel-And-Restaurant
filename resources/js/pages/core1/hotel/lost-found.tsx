@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, EmptyState } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -310,7 +310,7 @@ function ItemDetail({
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-semibold">{translate("Open guest inquiries")}</h4>
                                     {view.suggestions.length === 0 ? (
-                                        <p className={muted}>{translate("No matching open inquiries yet.")}</p>
+                                        <EmptyState>{translate("No matching open inquiries yet.")}</EmptyState>
                                     ) : (
                                         view.suggestions.map((q) => (
                                             <div key={q.inquiry_id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-sm">
@@ -712,7 +712,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                             <div className="space-y-2 pt-2">
                                 <h3 className="text-sm font-semibold">{translate("Possible matches in storage")}</h3>
                                 {view.suggestions.length === 0 ? (
-                                    <p className={muted}>{translate("No matching items found yet.")}</p>
+                                    <EmptyState>{translate("No matching items found yet.")}</EmptyState>
                                 ) : (
                                     view.suggestions.map((i) => (
                                         <div key={i.item_id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-sm">

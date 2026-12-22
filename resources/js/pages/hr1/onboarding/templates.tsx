@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -110,7 +110,7 @@ export default function Templates(props: Props) {
             <Card>
                 <CardHeader><CardTitle>{translate("Checklist templates")}</CardTitle></CardHeader>
                 <CardContent>
-                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">{translate("No templates yet.")}</p> : <DataTable label={translate("Checklist templates")} rows={props.templates} rowKey={(template) => String(template.template_id)} empty={translate("Nothing to show.")} columns={[
+                    {props.templates.length === 0 ? <EmptyState>{translate("No templates yet.")}</EmptyState> : <DataTable label={translate("Checklist templates")} rows={props.templates} rowKey={(template) => String(template.template_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Order"), cell: (template) => template.sort_order },
     { label: translate("Task"), cell: (template) => <>{template.title}{template.action_url && <span className="block text-xs text-muted-foreground">{template.action_url}</span>}</> },
     { label: translate("Owner"), cell: (template) => template.owner_area },

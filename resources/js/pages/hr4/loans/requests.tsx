@@ -16,6 +16,7 @@ import {
     StatusBadge,
     linkClass,
     query,
+    EmptyState,
 } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
@@ -518,11 +519,11 @@ export default function LoanRequests(props: Props) {
                     {canManage && (
                         <Panel title={translate("Add a government loan")}>
                             {governmentLoanTypes.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
+                                <EmptyState>
                                     {translate("No active government loan types are configured.")}{' '}
                                     {manageTypes ||
                                         translate("Ask a company-wide payroll manager to add one.")}
-                                </p>
+                                </EmptyState>
                             ) : (
                                 <GovernmentForm
                                     manageTypes={manageTypes}

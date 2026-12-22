@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, FlashMessage, DataTable } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -57,7 +57,7 @@ function PlanCard({ plan, props }: { plan: Plan; props: Props }) {
     { label: translate("Competency fit"), cell: (candidate) => candidate.required ? <><div className="h-2 w-28 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${Math.round(candidate.met / candidate.required * 100)}%` }} /></div><small>{candidate.met}/{candidate.required}  {translate("met")}</small></> : <span className="text-muted-foreground">{translate("No requirements set")}</span> },
     { label: translate("Development plan"), cell: (candidate) => candidate.development_plan ?? '—' },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (candidate: NonNullable<typeof candidates>[number]) => <><RowAction kind="delete" label={translate("Remove")} onClick={() => remove(candidate.employee_id)} /></> }] : []),
-]} />{candidates.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("No candidates yet.")}</p>}</div>
+]} />{candidates.length === 0 && <EmptyState>{translate("No candidates yet.")}</EmptyState>}</div>
             {props.canManage && <><CandidateEditor plan={plan} props={props} /><div className="mt-3 flex justify-end"><RowAction kind="delete" label={translate("Delete plan")} onClick={removePlan} /></div></>}
         </CardContent></Card>;
 }

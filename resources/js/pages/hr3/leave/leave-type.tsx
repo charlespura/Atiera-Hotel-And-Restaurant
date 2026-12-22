@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, FlashMessage, DataTable } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -65,7 +65,7 @@ export default function LeaveTypes(props: Props) {
     { label: translate("For"), cell: (type) => type.gender === 'Both' ? 'Everyone' : type.gender },
     { label: translate("Paid"), cell: (type) => type.is_paid ? 'Paid' : 'Unpaid' },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (type: NonNullable<typeof props.types>[number]) => <><DeleteType id={type.leave_type_id} name={type.leave_name} /></> }] : []),
-]} />{props.types.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("No leave types yet.")}</p>}</div></CardContent></Card>
+]} />{props.types.length === 0 && <EmptyState>{translate("No leave types yet.")}</EmptyState>}</div></CardContent></Card>
             {props.canManage && <LeaveTypeForm props={props} />}
         </div>
     </div></>;

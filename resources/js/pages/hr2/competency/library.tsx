@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable, ManageTypesLink } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable, ManageTypesLink, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -57,7 +57,7 @@ export default function Library(props: Props) {
     { label: translate("Category"), cell: (row) => row.category },
     { label: translate("Used by"), cell: (row) => <>{row.positions}  {translate("position(s)")}</> },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (row: NonNullable<typeof props.competencies>[number]) => <><div className="flex items-center gap-3"><RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(row.competency_id) + '&position=' + encodeURIComponent(props.position)} /><DeleteCompetency id={row.competency_id} position={props.position} /></div></> }] : []),
-]} />{props.competencies.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("No competencies yet.")}</p>}</div></CardContent></Card>
+]} />{props.competencies.length === 0 && <EmptyState>{translate("No competencies yet.")}</EmptyState>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>{translate("Required levels by position")}</CardTitle></CardHeader><CardContent className="space-y-4"><label className="block space-y-1 text-sm"><span>{translate("Position")}</span><select className={control} value={props.position} onChange={(event) => router.get(base, { position: event.target.value }, { preserveScroll: true })}><option value="">{translate("Choose position")}</option>{props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.title}</option>)}</select></label>
                 {props.position && <RequiredLevels key={props.position + JSON.stringify(props.required) + props.competencies.map((row) => row.competency_id).join(',')} props={props} />}
             </CardContent></Card></div>

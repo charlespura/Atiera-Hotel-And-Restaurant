@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -145,8 +145,8 @@ export default function OfficialBusiness(props: Props) {
                                     </span>
                                 </h2>
                                 {props.queue.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {translate("Nothing waiting for you.")}</p>
+                                    <EmptyState>
+                                        {translate("Nothing waiting for you.")}</EmptyState>
                                 ) : (
                                     props.queue.map((item) => (
                                         <article
@@ -244,8 +244,8 @@ export default function OfficialBusiness(props: Props) {
                                 <h2 className="text-lg font-medium">
                                     {translate("My requests")}</h2>
                                 {props.mine.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {translate("No official business filed yet.")}</p>
+                                    <EmptyState>
+                                        {translate("No official business filed yet.")}</EmptyState>
                                 ) : (
                                     props.mine.map((item) => (
                                         <article

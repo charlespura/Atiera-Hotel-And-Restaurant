@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -107,7 +107,7 @@ export default function RecognitionWall(props: Props) {
                                 <div className="flex justify-between gap-3 text-sm"><span>{index + 1}. {leader.name}</span><span className="text-muted-foreground">{leader.count}</span></div>
                                 <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${leader.count / highestCount * 100}%` }} /></div>
                             </div>)}
-                            {props.leaders.length === 0 && <p className="text-sm text-muted-foreground">{translate("No data yet.")}</p>}
+                            {props.leaders.length === 0 && <EmptyState>{translate("No data yet.")}</EmptyState>}
                         </CardContent>
                     </Card>
                 </aside>

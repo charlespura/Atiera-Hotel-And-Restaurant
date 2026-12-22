@@ -431,5 +431,6 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 .hr-page-state p { margin: 0 0 20px; color: var(--muted); line-height: 1.6; }
 .hr-page-state .hr-page-state-code { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
 .hr-page-state .hr-actions { justify-content: center; }
+.hr-empty-state { margin: 0; padding: 20px 16px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; font-size: 14px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .hr-visit-status i { animation-duration: 2.4s; } .hr-page.is-waiting > * { transition: none; } }
 @media print { .hr-frame-message, .hr-visit-status { display: none; } }

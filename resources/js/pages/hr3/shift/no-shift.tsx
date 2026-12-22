@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
-import { DataTable } from '@/components/erp';
+import { DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -75,7 +75,7 @@ export default function NoShift(props: Props) {
     { label: translate("Position"), cell: (person) => person.position_title ?? '—' },
     { label: translate("Days"), cell: (person) => person.missing.length },
     { label: translate("Dates without a schedule"), cell: (person) => person.missing.map((date) => dateLabel(date)).join(', ') },
-]} />{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">{translate("Everyone has a shift or a rest day on these dates.")}</p>}</div></CardContent>
+]} />{people.length === 0 && <EmptyState>{translate("Everyone has a shift or a rest day on these dates.")}</EmptyState>}</div></CardContent>
                 </Card>
                 <Card><CardHeader><CardTitle>{translate("By date")}</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
                     <thead><tr className="border-b"><th className="p-2">{translate("Date and who")}</th><th className="p-2 text-right">{translate("Employees")}</th></tr></thead>
@@ -83,7 +83,7 @@ export default function NoShift(props: Props) {
                         <td className="p-2"><strong>{dateLabel(date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</strong><small className="block">{peopleForDate.map((person) => `${person.first_name} ${person.last_name}`).join(', ')}</small></td>
                         <td className="p-2 text-right">{peopleForDate.length}</td>
                     </tr>)}</tbody>
-                </table>{Object.keys(byDate).length === 0 && <p className="py-5 text-sm text-muted-foreground">{translate("No missing days.")}</p>}</div></CardContent></Card>
+                </table>{Object.keys(byDate).length === 0 && <EmptyState>{translate("No missing days.")}</EmptyState>}</div></CardContent></Card>
             </div>
         </>}
     </div></>;

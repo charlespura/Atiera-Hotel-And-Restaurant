@@ -1,5 +1,5 @@
 import { tk, t as translate  } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, EmptyState } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -318,8 +318,8 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                             </Field>
                                         </div>
                                         {view.cleanRooms.length === 0 && (
-                                            <p className={muted}>
-                                                {translate("No clean")} {res.type_name}  {translate("room is free. Ask housekeeping to finish one.")}</p>
+                                            <EmptyState>
+                                                {translate("No clean")} {res.type_name}  {translate("room is free. Ask housekeeping to finish one.")}</EmptyState>
                                         )}
                                         <Button type="submit" disabled={checkInForm.processing}>
                                             {translate("Check in")}</Button>

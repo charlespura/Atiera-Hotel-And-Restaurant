@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -171,7 +171,7 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
                         </Field>
                         <Button disabled={form.processing}>{translate("Add note")}</Button>
                     </form>}
-                    {notes.length === 0 && <p className="text-sm text-muted-foreground">{translate("No notes yet.")}</p>}
+                    {notes.length === 0 && <EmptyState>{translate("No notes yet.")}</EmptyState>}
                     <ol className="space-y-3">
                         {notes.map((note) => <li key={note.note_id} className="border-t pt-3 text-sm">
                             <p className="whitespace-pre-wrap">{note.note}</p>
@@ -203,7 +203,7 @@ export default function Legal(props: Props) {
                                     className={type === kind ? 'hr-pill is-active' : 'hr-pill'}>{kind || translate("All")}</Link>)}
                                 <Link href={filter(type, !showClosed)} preserveScroll className={showClosed ? 'hr-pill is-active' : 'hr-pill'}>{translate("Show closed")}</Link>
                             </nav>
-                            {items.length === 0 && <p className="text-sm text-muted-foreground">{translate("No matching legal items.")}</p>}
+                            {items.length === 0 && <EmptyState>{translate("No matching legal items.")}</EmptyState>}
                             {items.map((matter) => <article key={matter.matter_id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
                                 <div className="space-y-1">
                                     <Link href={pageUrl({ id: matter.matter_id })} className={link}>{matter.title}</Link>

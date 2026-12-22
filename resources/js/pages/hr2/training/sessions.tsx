@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, FlashMessage, DataTable } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -44,7 +44,7 @@ function Attendance({ props }: { props: Props }) {
     { label: translate("Attendance"), cell: (participant) => props.canMark && props.session?.status !== 'Cancelled' ? <select aria-label={'Attendance for ' + participant.name} className={control} value={form.data.attendance[participant.employee_id]} onChange={(event) => form.setData('attendance', { ...form.data.attendance, [participant.employee_id]: event.target.value })}>{['Invited', 'Present', 'Absent'].map((status) => <option key={status}>{translate(status, undefined, 'status')}</option>)}</select> : participant.attendance },
     { label: translate("Feedback"), cell: (participant) => <>{participant.rating ? participant.rating + '/5 ' : ''}<span className="text-xs text-muted-foreground">{participant.feedback}</span></> },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (participant: NonNullable<typeof props.participants>[number]) => <><RemoveParticipant sessionId={props.session!.session_id} participant={participant} /></> }] : []),
-]} />{props.participants.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("No participants yet.")}</p>}</div>
+]} />{props.participants.length === 0 && <EmptyState>{translate("No participants yet.")}</EmptyState>}</div>
         {props.participants.length > 0 && props.canMark && props.session?.status !== 'Cancelled' && <Button disabled={form.processing}>{translate("Save attendance")}</Button>}
     </form>;
 }
@@ -73,7 +73,7 @@ export default function Sessions(props: Props) {
     { label: translate("Participants"), cell: (session) => <>{session.present}  {translate("present /")} {session.participants}</> },
     { label: translate("Rating"), cell: (session) => session.avg_rating ? session.avg_rating + '/5' : '—' },
     { label: translate("Status"), cell: (session) => session.status },
-]} />{props.sessions.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("No training sessions yet.")}</p>}</div></CardContent></Card>
+]} />{props.sessions.length === 0 && <EmptyState>{translate("No training sessions yet.")}</EmptyState>}</div></CardContent></Card>
             {props.canManage && <CreateSession props={props} />}
         </div> : <div className="hr-split hr-split-form">
             <div className="space-y-4"><Card><CardHeader><CardTitle className="flex items-center justify-between gap-3">{translate("Session details")} <span className="rounded border px-2 py-1 text-xs">{props.session.status}</span></CardTitle></CardHeader><CardContent className="space-y-4 text-sm">

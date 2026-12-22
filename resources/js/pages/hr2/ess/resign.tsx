@@ -1,4 +1,5 @@
 import { t as translate } from '@/lib/i18n';
+import { EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -29,7 +30,7 @@ export default function Resign({ open, history, notice, canWithdraw }: Props) {
                 </form>
             </>}
         </section>
-        <aside className="hr-card space-y-3"><h2 className="font-semibold">{translate("History")}</h2>{history.map((item) => <div key={item.separation_id} className="flex justify-between gap-3 rounded border p-3 text-sm"><strong>{item.type}</strong><span className="text-right">{translate("Last day")} {date(item.last_day)}  {translate("·")} {item.status}</span></div>)}{history.length === 0 && <p className="text-sm text-muted-foreground">{translate("None.")}</p>}</aside>
+        <aside className="hr-card space-y-3"><h2 className="font-semibold">{translate("History")}</h2>{history.map((item) => <div key={item.separation_id} className="flex justify-between gap-3 rounded border p-3 text-sm"><strong>{item.type}</strong><span className="text-right">{translate("Last day")} {date(item.last_day)}  {translate("·")} {item.status}</span></div>)}{history.length === 0 && <EmptyState>{translate("None.")}</EmptyState>}</aside>
     </div></>;
 }
 Resign.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, ManageTypesLink } from '@/components/erp';
+import { FlashMessage, ManageTypesLink, EmptyState } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -167,7 +167,7 @@ function Interviews({ props }: { props: Props }) {
     return <Card>
         <CardHeader><CardTitle className="flex items-center justify-between">{translate("Interviews")}<Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/interviews">{translate("Scorecards")}</Link></CardTitle></CardHeader>
         <CardContent className="space-y-4">
-            {props.interviews.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No interviews yet.")}</p> : <div className="space-y-3">{props.interviews.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-3">
+            {props.interviews.length === 0 ? <EmptyState>{translate("No interviews yet.")}</EmptyState> : <div className="space-y-3">{props.interviews.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><strong>{interview.round}</strong><p className="text-sm text-muted-foreground">{interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''}  {translate("·")} {safeDate(interview.scheduled_at, true)}</p></div>
                     {props.canSchedule && !props.closed ? <InterviewStatus applicationId={props.application.application_id} interview={interview} statuses={props.interviewStatuses} /> : <Badge variant="secondary">{interview.status}</Badge>}</div>
                 <div className="mt-3 space-y-1 text-sm">{(props.panels[interview.interview_id] ?? []).map((member) => <p key={member.employee_id}>{member.name}: {member.submitted_at ? <>{member.score}/5 · {member.recommendation}</> : <span className="text-muted-foreground">{translate("No score yet")}</span>}{member.comments && <span className="block text-muted-foreground">{member.comments}</span>}</p>)}</div>
@@ -181,7 +181,7 @@ function SidePanel({ props }: { props: Props }) {
     return <div className="space-y-4">
         {props.canMove && !props.closed && <MoveStage props={props} />}
         <Card><CardHeader><CardTitle>{translate("Stage history")}</CardTitle></CardHeader><CardContent>
-            {props.history.length === 0 ? <p className="text-sm text-muted-foreground">{translate("No stage changes recorded.")}</p> : <ol className="space-y-3">{props.history.map((entry, index) => <li key={`${entry.to_stage}-${entry.changed_at}-${index}`} className="border-l pl-3"><strong className="text-sm">{entry.to_stage}</strong>{entry.note && <p className="text-sm text-muted-foreground">{entry.note}</p>}<p className="text-xs text-muted-foreground">{safeDate(entry.changed_at, true)}  {translate("·")} {entry.username ?? translate("applicant")}</p></li>)}</ol>}
+            {props.history.length === 0 ? <EmptyState>{translate("No stage changes recorded.")}</EmptyState> : <ol className="space-y-3">{props.history.map((entry, index) => <li key={`${entry.to_stage}-${entry.changed_at}-${index}`} className="border-l pl-3"><strong className="text-sm">{entry.to_stage}</strong>{entry.note && <p className="text-sm text-muted-foreground">{entry.note}</p>}<p className="text-xs text-muted-foreground">{safeDate(entry.changed_at, true)}  {translate("·")} {entry.username ?? translate("applicant")}</p></li>)}</ol>}
         </CardContent></Card>
     </div>;
 }
@@ -268,7 +268,7 @@ function OffersSection({ props }: { props: Props }) {
         </CardTitle></CardHeader>
         <CardContent className="space-y-4">
             {props.offers.length === 0
-                ? <p className="text-sm text-muted-foreground">{translate("No offer yet.")}</p>
+                ? <EmptyState>{translate("No offer yet.")}</EmptyState>
                 : <div className="space-y-3">{props.offers.map((offer) => <article key={offer.offer_id} className="space-y-3 rounded-lg border p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div><strong>{offer.position_title ?? translate("Position")} <span className="font-normal text-muted-foreground">({offer.contract_name ?? translate("Employment type")})</span></strong>

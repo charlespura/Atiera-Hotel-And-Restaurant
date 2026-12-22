@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -114,7 +114,7 @@ export default function Exceptions(props: Props) {
                 <section className="hr-card space-y-4">
                     <h2 className="text-lg font-medium">{props.scope === 'own' ? translate("My attendance exceptions") : translate("Attendance exceptions")} <span className="text-sm text-muted-foreground">({props.exceptions.length}  {translate("shown)")}</span></h2>
                     {props.scope === 'own' && <p className="text-sm text-muted-foreground">{translate("Fix a missing clock-out, file overtime or official business, or explain what happened. Your manager decides your explanation.")}</p>}
-                    {props.exceptions.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{translate("No exceptions found for these dates.")}</p> : props.exceptions.map((item) => {
+                    {props.exceptions.length === 0 ? <EmptyState>{translate("No exceptions found for these dates.")}</EmptyState> : props.exceptions.map((item) => {
                         const isMine = item.employee_id === props.currentEmployeeId;
                         const isOpen = ['Open', 'Explained'].includes(item.status);
                         const title = props.types[item.type]?.[0] || item.type;

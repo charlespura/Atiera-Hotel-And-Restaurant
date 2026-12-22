@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, FormModal } from '@/components/erp';
+import { FlashMessage, FormModal, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -197,7 +197,7 @@ export default function Facilities(props: Props) {
             <div className="hr-split hr-split-form">
                 <div className="space-y-5">
                     {canManage && <Panel title={translate("Bookings to approve")}>
-                        {queue.length === 0 && <p className="text-sm text-muted-foreground">{translate("No bookings awaiting review.")}</p>}
+                        {queue.length === 0 && <EmptyState>{translate("No bookings awaiting review.")}</EmptyState>}
                         {queue.map((booking) => <article key={booking.reservation_id} className="grid gap-3 rounded-md border p-3 sm:grid-cols-2">
                             <div className="space-y-1 text-sm">
                                 <h3 className="font-semibold">{booking.facility}</h3>
@@ -219,7 +219,7 @@ export default function Facilities(props: Props) {
                         </div>
                         {days.map((day) => <section key={day.date} className="border-t pt-3 text-sm">
                             <h3 className="mb-2 font-semibold">{day.date}</h3>
-                            {day.bookings.length === 0 && <p className="text-muted-foreground">{translate("No bookings.")}</p>}
+                            {day.bookings.length === 0 && <EmptyState>{translate("No bookings.")}</EmptyState>}
                             {day.bookings.map((booking) => <article key={booking.reservation_id} className="mb-2 rounded-md bg-muted/50 p-3">
                                 <p><strong>{booking.facility}</strong>  {translate("·")} {booking.span}</p>
                                 <p>{booking.purpose}  {translate("·")} {booking.name} {booking.status === 'Pending' && <Badge variant="secondary">{translate("Pending")}</Badge>}</p>
@@ -227,7 +227,7 @@ export default function Facilities(props: Props) {
                         </section>)}
                     </Panel>
                     {canReserve && <Panel title={translate("My bookings")}>
-                        {mine.length === 0 && <p className="text-sm text-muted-foreground">{translate("No bookings yet.")}</p>}
+                        {mine.length === 0 && <EmptyState>{translate("No bookings yet.")}</EmptyState>}
                         {mine.map((booking) => <article key={booking.reservation_id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
                             <div>
                                 <p><strong>{booking.facility}</strong>  {translate("·")} {booking.span}</p>
@@ -244,6 +244,7 @@ export default function Facilities(props: Props) {
                         </article>)}
                     </Panel>}
                     {canManage && <Panel title={translate("Facility register")}>
+                        {facilities.length === 0 && <EmptyState>{translate("No facilities yet.")}</EmptyState>}
                         {facilities.map((facility) => <article key={facility.facility_id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
                             <div>
                                 <p><strong>{facility.name}</strong>  {translate("·")} {facility.type}</p>

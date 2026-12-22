@@ -10,6 +10,7 @@ import {
     Panel,
     Select,
     StatusBadge,
+    EmptyState,
 } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import AppLayout from "@/layouts/app-layout";
@@ -370,8 +371,8 @@ export default function TicketPage(props: Props) {
                                 ))}
                             </ol>
                             {timeline.length === 0 && (
-                                <p className="text-sm text-muted-foreground">
-                                    {translate("Nothing yet.")}</p>
+                                <EmptyState>
+                                    {translate("Nothing yet.")}</EmptyState>
                             )}
                         </Panel>
                     </div>

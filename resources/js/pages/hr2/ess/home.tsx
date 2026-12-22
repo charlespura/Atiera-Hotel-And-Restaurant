@@ -1,4 +1,5 @@
 import { t as translate } from '@/lib/i18n';
+import { EmptyState } from '@/components/erp';
 import { Head, Link } from '@inertiajs/react';
 import { CalendarDays, FileText, MapPin, RefreshCw, Timer, User, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -56,11 +57,11 @@ export default function Home(props: Props) {
         <section className="grid items-start gap-4 xl:grid-cols-3">
             <Card><CardHeader><CardTitle>{translate("Leave balances")} <span className="text-sm font-normal text-muted-foreground">HR3</span></CardTitle></CardHeader><CardContent className="space-y-4">
                 {props.balances.map((balance) => { const left = Math.max(0, Number(balance.total_days) - Number(balance.used_days)); const percent = Number(balance.total_days) > 0 ? Math.round(left / Number(balance.total_days) * 100) : 0; return <div key={balance.leave_name} className="grid grid-cols-[100px_1fr_40px] items-center gap-2 text-sm"><span>{balance.leave_name}</span><div className="h-2 overflow-hidden rounded bg-muted"><div className="h-full bg-primary" style={{ width: percent + '%' }} /></div><span className="text-right">{left.toFixed(1).replace(/\.0$/, '')}</span></div>; })}
-                {props.balances.length === 0 && <p className="text-sm text-muted-foreground">{translate("No leave balances yet.")}</p>}
+                {props.balances.length === 0 && <EmptyState>{translate("No leave balances yet.")}</EmptyState>}
             </CardContent></Card>
             <Card><CardHeader><CardTitle>{translate("This week’s shifts")} <span className="text-sm font-normal text-muted-foreground">HR3</span></CardTitle></CardHeader><CardContent className="space-y-3">
                 {props.shifts.map((shift) => <div key={shift.work_date + shift.name} className="flex justify-between gap-2 border-b pb-2 text-sm"><span>{day(shift.work_date, { weekday: 'short', month: 'short', day: 'numeric' })}</span><span>{shift.name}  {translate("·")} {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}</span></div>)}
-                {props.shifts.length === 0 && <p className="text-sm text-muted-foreground">{translate("No shifts scheduled.")}</p>}
+                {props.shifts.length === 0 && <EmptyState>{translate("No shifts scheduled.")}</EmptyState>}
             </CardContent></Card>
             <Card><CardHeader><CardTitle>{translate("To do")}</CardTitle></CardHeader><CardContent className="space-y-3">
                 {props.tasks.map((task, index) => <div key={index} className="rounded border p-3 text-sm"><strong>{task.title}</strong><p className="text-xs text-muted-foreground">{translate("Onboarding · due")} {day(task.due_date)}</p></div>)}

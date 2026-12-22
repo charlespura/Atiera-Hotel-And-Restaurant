@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, FormModal, DataTable, RowAction } from '@/components/erp';
+import { FlashMessage, FormModal, DataTable, RowAction, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -68,7 +68,7 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
     { label: translate("Status"), cell: (shift) => Number(shift.is_active) ? 'Active' : 'Inactive' },
     { label: translate("Schedules"), cell: (shift) => Number(shift.used).toLocaleString('en-PH') },
     ...(canEdit ? [{ label: translate("Actions"), cell: (shift: (typeof shifts)[number]) => <><div className="flex gap-2"><ShiftAction shift={shift} action="toggle_active" />{Number(shift.used) === 0 && <ShiftAction shift={shift} action="delete" />}</div></> }] : []),
-]} />{shifts.length === 0 && <p className="py-5 text-sm text-muted-foreground">{translate("No shifts yet.")}</p>}</div></CardContent></Card>
+]} />{shifts.length === 0 && <EmptyState>{translate("No shifts yet.")}</EmptyState>}</div></CardContent></Card>
         {canEdit && <Card><CardHeader><CardTitle>{translate("How shifts work")}</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>{translate("Shifts are assigned to employees in")} <a className="underline" href="/hr3/shift/assign-shift">{translate("Assign shift")}</a>.</li><li>{translate("A shift's times are used for late, undertime and overtime, so they cannot change once it was worked.")}</li><li>{translate("Switch a shift off to stop offering it; its history stays.")}</li></ol></CardContent></Card>}
     </div></>;
 }

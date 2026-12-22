@@ -3,7 +3,7 @@ import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Notice, Panel, Select, StatusBadge, Tabs, query, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Notice, Panel, Select, StatusBadge, Tabs, query, RowActionLink, EmptyState } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -361,6 +361,9 @@ function Packages({ props }: { props: Props }) {
         <>
             <Notice tone="info">
                 {translate("The system picks the package from the employee's position when HR approves (HR can still choose another). Tests are printed on the referral slip, one per line.")}</Notice>
+            {props.packages.length === 0 && (
+                <EmptyState>{translate("No packages yet.")}</EmptyState>
+            )}
             <div className="grid gap-4 lg:grid-cols-3">
                 {props.packages.map((p) => (
                     <Panel

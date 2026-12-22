@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -99,7 +99,7 @@ export default function Tasks(props: Props) {
                                 <div className="h-full bg-primary" style={{ width: (props.tasks.length ? Math.round(done / props.tasks.length * 100) : 0) + '%' }} />
                             </div>
                             {props.tasks.length === 0
-                                ? <p className="py-5 text-sm text-muted-foreground">{translate("No onboarding tasks for this employee.")}</p>
+                                ? <EmptyState>{translate("No onboarding tasks for this employee.")}</EmptyState>
                                 : <DataTable label={translate("Tasks")} rows={props.tasks} rowKey={(task) => String(task.task_id)} empty={translate("No tasks yet.")} columns={[
                                     { label: translate("Task"), cell: (task) => {
                                         const actionUrl = task.action_url
@@ -160,7 +160,7 @@ export default function Tasks(props: Props) {
                                 {Number(person.done)} / {Number(person.total)}  {translate("done")}{Number(person.overdue) > 0 ? ' ? ' + Number(person.overdue) + ' overdue' : ''}
                             </span>
                         </Link>)}
-                        {props.people.length === 0 && <p className="text-sm text-muted-foreground">{translate("No one is onboarding right now.")}</p>}
+                        {props.people.length === 0 && <EmptyState>{translate("No one is onboarding right now.")}</EmptyState>}
                     </CardContent>
                 </Card>
             </div>

@@ -2,7 +2,7 @@ import { t as translate } from '@/lib/i18n';
 import InputError from '@/components/input-error';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query, RowActionLink, FormModal } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query, RowActionLink, FormModal, EmptyState } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -147,7 +147,7 @@ function InvoicePage({ view, today, cashAccounts, methods }: { view: View; today
                         <strong>{c.receipt_no}  {translate("·")} {money(c.amount)}</strong>
                         <div className="text-muted-foreground">{date(c.received_date)}  {translate("·")} {c.method}{c.reference_no ? ' · ' + c.reference_no : ''}</div>
                     </div>)}
-                    {view.collections.length === 0 && <p className="text-sm text-muted-foreground">{translate("No payments yet.")}</p>}
+                    {view.collections.length === 0 && <EmptyState>{translate("No payments yet.")}</EmptyState>}
                 </div>
             </Panel>
             <div className="space-y-4">

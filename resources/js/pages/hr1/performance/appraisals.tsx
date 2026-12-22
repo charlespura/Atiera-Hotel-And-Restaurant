@@ -1,5 +1,5 @@
 import { tk, t as translate  } from '@/lib/i18n';
-import { RowAction, FlashMessage, DataTable, ManageTypesLink } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable, ManageTypesLink, EmptyState } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -97,7 +97,7 @@ export default function Appraisals(props: Props) {
                                     </select> : <span className="text-sm">{translate("Manager:")} {goal.manager_score ?? '—'}</span>}
                                 {props.canReview && props.appraisal!.status === 'Goal setting' && props.cycleOpen && <GoalRemove appraisalId={props.appraisal!.appraisal_id} goalId={goal.goal_id} tab={props.tab} />}
                             </div>)}
-                            {props.appraisal.goals.length === 0 && <p className="text-sm text-muted-foreground">{translate("No goals yet.")}</p>}
+                            {props.appraisal.goals.length === 0 && <EmptyState>{translate("No goals yet.")}</EmptyState>}
                             {props.appraisal.self_comments && <p className="whitespace-pre-wrap text-sm"><strong>{translate("Employee self-review:")}</strong> {props.appraisal.self_comments}</p>}
                         </section>
                         {props.canReview && props.cycleOpen && props.appraisal.status === 'Goal setting' && <section className="space-y-3 border-t pt-4">
