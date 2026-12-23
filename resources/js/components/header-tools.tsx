@@ -139,7 +139,7 @@ export function NotificationBell() {
                     {unread > 0 && (
                         <button
                             type="button"
-                            className="text-xs font-medium text-[var(--accent)] hover:underline"
+                            className="hr-link text-xs"
                             onClick={async () => {
                                 await postJson(
                                     "/shared/notifications/read-all",

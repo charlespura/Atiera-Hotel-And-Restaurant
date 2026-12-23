@@ -1,5 +1,5 @@
 import { t } from '@/lib/i18n';
-import { isValidElement, useMemo, useState } from 'react';
+import { Fragment, isValidElement, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 /*
@@ -27,6 +27,30 @@ export function textOf(node: ReactNode): string {
     }
 
     return '';
+}
+
+/** True when a cell shows nothing, or only a dash: a phone card leaves that line out. */
+export function isBlank(node: ReactNode): boolean {
+    if (Array.isArray(node)) {
+        return node.every(isBlank);
+    }
+    if (isValidElement(node)) {
+        const { children } = node.props as { children?: ReactNode };
+
+        // A component or a picture shows something of its own.
+        return (
+            (node.type === Fragment || typeof node.type === 'string') &&
+            children !== undefined &&
+            isBlank(children)
+        );
+    }
+
+    return (
+        node === null ||
+        node === undefined ||
+        typeof node === 'boolean' ||
+        (typeof node === 'string' && /^\s*[—–-]?\s*$/.test(node))
+    );
 }
 
 export function sortable(label: string): boolean {

@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { router, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfigurationLayout } from './configuration-layout';
 import { BottomNav } from './bottom-nav';
@@ -38,6 +38,9 @@ export function Shell({ children }: { children: ReactNode }) {
     useEffect(() => {
         installConfirm();
         installInertiaLinks();
+    }, []);
+    // Before the first paint: the class makes room for the phone's top bar, so adding it later moves the page down.
+    useLayoutEffect(() => {
         document.body.classList.add('app-page');
 
         return () => document.body.classList.remove('app-page');

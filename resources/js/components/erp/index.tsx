@@ -8,7 +8,7 @@ import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'reac
 import InputError from '@/components/input-error';
 import { useFrameShowsMessage } from '@/components/shell/frame-message';
 import { PageTitle } from '@/components/shell/page-title';
-import { PAGE_SIZES, SMALL, pageNumbers, sortable, textOf, useTableControls } from '@/hooks/use-table-controls';
+import { isBlank, PAGE_SIZES, SMALL, pageNumbers, sortable, textOf, useTableControls } from '@/hooks/use-table-controls';
 import { cn } from '@/lib/utils';
 
 const TONES: Record<string, string[]> = {
@@ -83,6 +83,8 @@ export function positionsOf<T>(items: T[], departmentId: string | null | undefin
 
 export const selectClass = 'hr-input';
 export const linkClass = 'hr-link';
+/** Smaller grey text beside or under the main one. */
+export const muted = 'hr-muted';
 
 export function Field({ label, error, children, className }: { label: ReactNode; error?: string; children: ReactNode; className?: string }) {
     return <label className={cn('hr-field', className)}>
@@ -109,13 +111,16 @@ export function Panel({ title, children, className, actions }: { title?: ReactNo
     </section>;
 }
 
-/** erp_stat(): label, value and an optional note. */
-export function Stat({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
-    return <div className="hr-stat">
+/** erp_stat(): label, value and an optional note. With `href` the whole tile is a link (`current`: the page it opens is this one). */
+export function Stat({ label, value, detail, href, current }: { label: string; value: ReactNode; detail?: ReactNode; href?: string; current?: boolean }) {
+    const content = <>
         <div className="hr-stat-label">{label}</div>
         <div className="hr-stat-value">{value}</div>
         {detail && <div className="hr-stat-note">{detail}</div>}
-    </div>;
+    </>;
+    return href
+        ? <Link className={cn('hr-stat hr-stat-link', current && 'is-current')} href={href} aria-current={current ? 'page' : undefined}>{content}</Link>
+        : <div className="hr-stat">{content}</div>;
 }
 
 /** The stat row: hr-grid with as many columns as stats (2, 3 or 4), like main's pages. */
@@ -136,6 +141,7 @@ type Column<Row> = {
  * main's list table: ui-table inside ui-table-scroll, with DataTables' controls (search, page size, sorting, pager)
  * in DataTables' own markup so components.css styles it like main. A small table hides what it does not need: one
  * page → no page-size menu or pager; five rows or fewer → no search box. Cells in `numeric` columns are right-aligned.
+ * On a phone a table of four columns or more shows each row as a card (ui-table-cards): put what names the row first.
  */
 export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string; perPage?: { size: number; href: (size: number) => string } };
 
@@ -149,7 +155,7 @@ export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, f
     footer?: ReactNode;
     /** The server pages this list: show all its rows and one pager (the server's), not a second one. */
     server?: ServerPages;
-    /** The table's id, for main's page CSS that targets one table (e.g. #attendanceTable's phone cards). */
+    /** The table's id, for main's page CSS that targets one table (e.g. #attendanceTable's status colours). */
     id?: string;
     /** An extra class for one row (e.g. the row a link pointed at). */
     rowClass?: (row: Row) => string | undefined;
@@ -194,7 +200,7 @@ export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, f
             </div>
             <div className="dt-layout-row dt-layout-table">
                 <div className="dt-layout-cell">
-                    <table id={id} aria-label={label} className="ui-table dataTable">
+                    <table id={id} aria-label={label} className={cn('ui-table dataTable', columns.length > 3 && 'ui-table-cards')}>
                         <thead><tr>
                             {columns.map((column, index) => {
                                 if (!sortable(column.label)) {
@@ -221,7 +227,10 @@ export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, f
                         </tr></thead>
                         <tbody>
                             {visible.map((row) => <tr key={rowKey(row)} className={rowClass?.(row)}>
-                                {columns.map((column, index) => <td key={column.label || index} data-label={column.label || undefined} className={column.numeric ? 'hr-num' : undefined}>{column.cell(row)}</td>)}
+                                {columns.map((column, index) => {
+                                    const cell = column.cell(row);
+                                    return <td key={column.label || index} data-label={sortable(column.label) ? column.label : undefined} data-blank={isBlank(cell) || undefined} className={column.numeric ? 'hr-num' : undefined}>{cell}</td>;
+                                })}
                             </tr>)}
                             {visible.length === 0 && <tr><td colSpan={columns.length} className="dt-empty hr-empty">{table.total === 0 ? empty : translate("No matching records found.")}</td></tr>}
                         </tbody>
@@ -382,7 +391,9 @@ export function Pills({ label, items, current }: { label: string; items: { value
     </nav>;
 }
 
-export { FormModal, ModalFooter } from './form-modal';
+export { FormModal, ModalFooter, wasRefused } from './form-modal';
+export { FilterPills, List, ListRow } from './list';
+export { StepForm, Steps } from './steps';
 
 /** main's " · Manage types" beside a field label, for people whose role has the permission that manages the list. */
 export function ManageTypesLink({ href, permission, label = 'Manage types' }: { href: string; permission: string; label?: string }) {

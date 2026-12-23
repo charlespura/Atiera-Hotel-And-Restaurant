@@ -33,6 +33,8 @@
     /* main's .ui-button-primary: the same dark blue with white text in both themes */
     --color-primary: #244b85;
     --color-primary-foreground: #fff;
+    /* As a text colour (links, icons) that dark blue cannot be read on a dark page. */
+    --text-color-primary: var(--accent);
 
     --color-secondary: var(--surface-muted);
     --color-secondary-foreground: var(--text);
@@ -42,6 +44,9 @@
     --color-accent-foreground: var(--accent);
     --color-destructive: var(--danger-text);
     --color-destructive-foreground: var(--danger-text);
+    --color-success: var(--success-text);
+    --color-warning: var(--warning-text);
+    --color-info: var(--info-text);
 
     --color-border: var(--border);
     --color-input: var(--border);

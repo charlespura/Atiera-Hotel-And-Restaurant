@@ -58,6 +58,33 @@ The few pages that load the shared theme scripts list them in `resources/data/pa
 | Empty list | `DataTable`'s `empty` text, or `EmptyState` for a list that is not a table |
 | Error page (403, 404, 419, 429, 500, 503) | `App\Support\ErrorPage` and `pages/shared/error.tsx`; `abort(403, __('Why'))` shows your reason |
 
+## One design
+
+Use the shared pieces from `components/erp`; a page does not draw its own copy.
+
+| Need | Use |
+|---|---|
+| A section of a page | `Panel` |
+| Numbers at the top | `Stats` with `Stat` (give `Stat` an `href` to make the whole tile a link) |
+| A list of records | `DataTable`; for a few lines without columns, `List` with `ListRow` |
+| Choosing a status above a list | `FilterPills` |
+| A small form | `FormModal` |
+| A form of more than about five fields | `StepForm`: a few fields per step. It checks each step before the next, and opens the step the server refused |
+| Where a record stands | `Steps` |
+| A link | `hr-link` |
+| An icon PHP names (tabs, dashboard, notifications) | `TabIcon`; add a new name to `components/shell/tab-icon.tsx` |
+
+**Corners and gaps** are set once, at the top of `public/assets/css/components.css`: `--corner-sm`, `--corner`,
+`--corner-lg`, `--corner-xl`, `--corner-pill`, `--gap-page`, `--gap-form` and `--pad-card`. A test fails when a shared
+style uses a corner size of its own.
+
+**Colours** come from `theme.css` (`--success-text`, `--danger-bg` …) or their Tailwind names (`text-success`,
+`text-warning`, `text-destructive`, `text-info`). A fixed colour such as `text-green-700` cannot be read in dark mode.
+
+**On a phone** a `DataTable` of four columns or more shows each row as a card: the first column is the card's title, the
+others read "label  value", and empty values are left out. So put what names the record in the first column. Number tiles
+stand two in a row.
+
 ## Button words
 
 | Say | For | Not |
@@ -69,7 +96,8 @@ The few pages that load the shared theme scripts list them in `resources/data/pa
 | Delete | removing a record for good | |
 | Cancel | closing a form without saving; "Cancel booking" when a record is cancelled | |
 
-`tests/js/page-basics.test.cjs` fails when a button breaks the first three rows or a list repeats a main button.
+`tests/js/page-basics.test.cjs` fails when a button breaks the first three rows, a list repeats a main button, or a shared
+style uses its own corner size.
 
 ## Checks
 
