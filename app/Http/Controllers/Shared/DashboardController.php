@@ -6,6 +6,7 @@ use App\Hr3\Timesheet\DashboardService;
 use App\Models\User;
 use App\Shared\Approvals\ApprovalInbox;
 use App\Shared\Dashboard\DashboardOverview;
+use App\Shared\Dashboard\TodayWork;
 use App\Shared\Navigation\PageAccess;
 use App\Support\Access;
 use App\Support\Format;
@@ -17,10 +18,12 @@ use Inertia\Response;
  * The shared dashboard is the first page after sign-in for every role.
  *  1. Welcome banner: greeting, what this person sees (company, department or own records), quick actions and My day.
  *  2. Needs your attention: My approvals by kind plus other to-dos, most urgent first.
- *  3. Department snapshot: a figure for each department the person has a permission in.
- *  4. Workforce, for attendance.view at department or all scope: today, trends, who is out, attendance watch, activity.
- *     The department filter is only for all scope; department scope always sees its own department.
- *     Personal view, for own scope: my month, the last 14 days, leave balances, shifts and requests.
+ *  3. Today: the names behind the work, by permission: staff late or not in, guests arriving and leaving, table
+ *     bookings, banquets, trips and low stock (TodayWork). A list with nothing on it does not show.
+ *  4. Personal view, for own scope: my month, the last 14 days, leave balances, shifts and requests.
+ *  5. Department snapshot: a figure for each department the person has a permission in.
+ *  6. Workforce, for attendance.view at department or all scope: figures, who is out and attendance watch, then the
+ *     charts last. The department filter is only for all scope; department scope always sees its own department.
  */
 final class DashboardController
 {
@@ -30,7 +33,7 @@ final class DashboardController
         'Banquet Coordinator', 'Fleet Dispatcher', 'Recruiter', 'Training Officer', 'Manager', 'Restaurant Server', 'Kitchen Staff', 'Room Attendant',
         'Driver', 'Interviewer'];
 
-    public function index(Request $request, DashboardService $dashboard, DashboardOverview $overview, ApprovalInbox $approvals, PageAccess $pages, Access $access): Response
+    public function index(Request $request, DashboardService $dashboard, DashboardOverview $overview, TodayWork $todayWork, ApprovalInbox $approvals, PageAccess $pages, Access $access): Response
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -46,6 +49,7 @@ final class DashboardController
         $days = in_array((int) $request->query('days'), DashboardService::PERIODS, true) ? (int) $request->query('days') : 30;
 
         $board = $overview->overview($user);
+        $today = $todayWork->today($user, $now);
         $quick = $overview->quickActions($user, (int) $board['approvals']);
         $myDay = $dashboard->myDay($user, $now);
         $workforce = $team ? $dashboard->workforce($user, $scope, $department, $days, $withPay, $now) : null;
@@ -60,8 +64,7 @@ final class DashboardController
         if ($workforce) {
             $workforce['activity'] = array_map(static fn (array $item): array => $item + ['ago' => DashboardService::ago($item['at'], $now),
                 'when' => date('M j, Y g:i A', (int) strtotime($item['at']))], $workforce['activity']);
-            $workforce['today_list'] = array_map(static fn (array $row): array => $row + ['initials' => DashboardService::initials($row['name']),
-                'starts_at' => DashboardService::time($row['starts']), 'in_at' => DashboardService::time($row['first_in'])], $workforce['today_list']);
+            unset($workforce['today_list'], $workforce['today_list_total']); // the names are in Today, above
             foreach (['leave_soon', 'watch', 'hired'] as $list) {
                 $workforce[$list] = array_map(static fn (array $row): array => $row + ['initials' => DashboardService::initials($row['name'])], $workforce[$list]);
             }
@@ -102,7 +105,8 @@ final class DashboardController
             },
             'quick' => $quick,
             'myDay' => $myDay,
-            'todos' => $board['todos'],
+            'todos' => DashboardOverview::mostUrgentFirst([...$board['todos'], ...$today['todos']]),
+            'todayLists' => $today['lists'],
             'approvals' => (int) $board['approvals'],
             'covering' => array_values(array_map(static fn (array $row): string => (string) $row[0], $board['covering'])),
             'escalationDays' => $approvals->escalationDays(),

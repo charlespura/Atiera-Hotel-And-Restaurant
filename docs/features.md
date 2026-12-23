@@ -74,7 +74,8 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ### `/shared/dashboard`
 - Shared home dashboard for all departments.
 - Role-aware summary for Admin, Manager, and Employee views.
-- Displays employee counts, status counts, claim counts, leave counts, attendance counts, and anomaly counts.
+- Starts with what the person must act on: approvals and tasks (oldest and overdue first), then today's arrivals and departures, low stock, and staff who are late or not in, each only for those whose permissions cover it.
+- Department figures and the team follow; charts are at the bottom.
 - Shows attendance trend charts.
 - Shows claims trend data.
 - Filters data by manager department where applicable.

@@ -233,6 +233,72 @@ final class DashboardService
     }
 
     /**
+     * Who is late or not in yet today, in the scope: people not in first, then the latest. The home dashboard's "Today"
+     * needs only this, so it does not wait for the whole workforce view.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function lateToday(User $user, string $scope, ?int $now = null): array
+    {
+        [$w, $p] = $this->where($user, $scope);
+        $now ??= time();
+        $today = date('Y-m-d', $now);
+        $late = [];
+        foreach ($this->scheduledDays($w, $p, $today, $today) as $row) {
+            $state = self::shiftState($row['work_date'], $row['starts'], $row['first_in'], (bool) $row['on_leave'], $now, $this->grace());
+            if ($state === 'late' || $state === 'not_in') {
+                $late[] = self::lateRow($row, $state, $now);
+            }
+        }
+
+        return self::notInFirst($late);
+    }
+
+    /**
+     * One row per scheduled day: first clock-in (attendance is tied to its schedule) and approved leave.
+     * Schedules without a shift (no start time) still count; they just cannot be late.
+     *
+     * @param  list<mixed>  $p
+     * @return array<array<string, mixed>>
+     */
+    private function scheduledDays(string $w, array $p, string $from, string $to): array
+    {
+        return Db::all("SELECT es.employee_id, es.work_date, TIMESTAMP(es.work_date, s.start_time) starts, COALESCE(s.name, 'Shift') shift,
+                                CONCAT(e.first_name, ' ', e.last_name) name, d.name department, a.first_in,
+                                EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.employee_id = es.employee_id AND lr.status = 'Approved'
+                                          AND es.work_date BETWEEN lr.start_date AND lr.end_date) on_leave
+                           FROM employee_schedules es
+                           LEFT JOIN shifts s ON s.shift_id = es.shift_id
+                           JOIN employees e ON e.employee_id = es.employee_id
+                           LEFT JOIN departments d ON d.department_id = e.department_id
+                           LEFT JOIN (SELECT schedule_id, MIN(clock_in) first_in FROM attendance WHERE clock_in >= ? GROUP BY schedule_id) a ON a.schedule_id = es.schedule_id
+                          WHERE es.work_date BETWEEN ? AND ? AND e.status IN (1, 2) AND $w
+                          ORDER BY es.work_date, starts, name, es.employee_id", [date('Y-m-d', strtotime("$from -1 day")), $from, $to, ...$p]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private static function lateRow(array $row, string $state, int $now): array
+    {
+        return ['employee_id' => $row['employee_id'], 'name' => $row['name'], 'department' => $row['department'], 'shift' => $row['shift'],
+            'starts' => $row['starts'], 'first_in' => $row['first_in'], 'state' => $state, 'minutes' => $state === 'late'
+                ? self::minutesLate($row['starts'], $row['first_in']) : (int) floor(($now - strtotime($row['starts'])) / 60)];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $late
+     * @return list<array<string, mixed>>
+     */
+    private static function notInFirst(array $late): array
+    {
+        usort($late, static fn ($a, $b) => [$a['state'] === 'late', -$a['minutes']] <=> [$b['state'] === 'late', -$b['minutes']]);
+
+        return $late;
+    }
+
+    /**
      * Attendance, leave and claims for the scope, optionally one department ('all' scope only), over the last $days days.
      * Every figure is limited by where(), so a manager only sees their department.
      */
@@ -249,19 +315,7 @@ final class DashboardService
                                   COALESCE(SUM(CASE WHEN e.status IN (1, 2) THEN e.salary_amount END), 0) payroll
                              FROM employees e WHERE $w", [date('Y-m-01', $now), ...$p]);
 
-        // One row per scheduled day: first clock-in (attendance is tied to its schedule) and approved leave.
-        // Schedules without a shift (no start time) still count; they just cannot be late.
-        $rows = Db::all("SELECT es.employee_id, es.work_date, TIMESTAMP(es.work_date, s.start_time) starts, COALESCE(s.name, 'Shift') shift,
-                                CONCAT(e.first_name, ' ', e.last_name) name, d.name department, a.first_in,
-                                EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.employee_id = es.employee_id AND lr.status = 'Approved'
-                                          AND es.work_date BETWEEN lr.start_date AND lr.end_date) on_leave
-                           FROM employee_schedules es
-                           LEFT JOIN shifts s ON s.shift_id = es.shift_id
-                           JOIN employees e ON e.employee_id = es.employee_id
-                           LEFT JOIN departments d ON d.department_id = e.department_id
-                           LEFT JOIN (SELECT schedule_id, MIN(clock_in) first_in FROM attendance WHERE clock_in >= ? GROUP BY schedule_id) a ON a.schedule_id = es.schedule_id
-                          WHERE es.work_date BETWEEN ? AND ? AND e.status IN (1, 2) AND $w
-                          ORDER BY es.work_date, starts, name, es.employee_id", [date('Y-m-d', strtotime("$from -1 day")), $from, $today, ...$p]);
+        $rows = $this->scheduledDays($w, $p, $from, $today);
 
         $trend = [];
         for ($t = strtotime($from); $t <= strtotime($today); $t = strtotime('+1 day', $t)) {
@@ -296,9 +350,7 @@ final class DashboardService
                     $todayState['late']++;
                 }
                 if ($state === 'late' || $state === 'not_in') {
-                    $todayList[] = ['employee_id' => $row['employee_id'], 'name' => $row['name'], 'department' => $row['department'], 'shift' => $row['shift'],
-                        'starts' => $row['starts'], 'first_in' => $row['first_in'], 'state' => $state, 'minutes' => $state === 'late'
-                            ? self::minutesLate($row['starts'], $row['first_in']) : (int) floor(($now - strtotime($row['starts'])) / 60)];
+                    $todayList[] = self::lateRow($row, $state, $now);
                 }
             }
             if (in_array($state, ['late', 'absent'], true)) {
@@ -309,7 +361,7 @@ final class DashboardService
                 }
             }
         }
-        usort($todayList, static fn ($a, $b) => [$a['state'] === 'late', -$a['minutes']] <=> [$b['state'] === 'late', -$b['minutes']]);
+        $todayList = self::notInFirst($todayList);
         uasort($watch, static fn ($a, $b) => [$b['absent'] * 2 + $b['late'], $b['late_minutes']] <=> [$a['absent'] * 2 + $a['late'], $a['late_minutes']]);
 
         $onLeaveToday = (int) Db::val("SELECT COUNT(DISTINCT lr.employee_id) FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id

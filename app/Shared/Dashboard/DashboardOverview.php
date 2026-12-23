@@ -372,14 +372,25 @@ final class DashboardOverview
             $this->skip('self-service', $error);
         }
 
-        // Most urgent first: overdue, then red, then decisions, then the largest count.
+        $result['cards'] = $cards;
+        $result['todos'] = self::mostUrgentFirst($todos);
+
+        return $result;
+    }
+
+    /**
+     * Overdue first, then red, then decisions, then the largest count.
+     *
+     * @param  array<array<string, mixed>>  $todos
+     * @return list<array<string, mixed>>
+     */
+    public static function mostUrgentFirst(array $todos): array
+    {
         $rank = ['danger' => 0, 'warning' => 1, 'info' => 2];
         usort($todos, static fn (array $a, array $b): int => [! $a['overdue'], $rank[$a['tone']] ?? 3, ! $a['approval'], -$a['count']]
             <=> [! $b['overdue'], $rank[$b['tone']] ?? 3, ! $b['approval'], -$b['count']]);
-        $result['cards'] = $cards;
-        $result['todos'] = $todos;
 
-        return $result;
+        return $todos;
     }
 
     /** dash_quick_actions(): buttons under the greeting, the person's most used actions, by permission. */
