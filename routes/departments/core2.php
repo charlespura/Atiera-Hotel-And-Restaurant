@@ -47,11 +47,14 @@ Route::middleware(['auth', 'session.checks', 'permission:pos.use,pos.supervise']
         Route::middleware('permission:pos.use')->group(function (): void {
             Route::post('/open', 'open')->name('open');
             Route::post('/{order}/lines', 'add')->name('lines.add');
+            Route::post('/{order}/lines/{line}', 'changeLine')->name('lines.change');
             Route::delete('/{order}/lines/{line}', 'remove')->name('lines.remove');
             Route::post('/{order}/send', 'send')->name('send');
             Route::post('/{order}/served', 'served')->name('served');
             Route::post('/{order}/lines/{line}/void', 'voidLine')->name('lines.void');
             Route::post('/{order}/discount', 'discount')->name('discount');
+            Route::delete('/{order}/discount', 'removeDiscount')->name('discount.remove');
+            Route::post('/{order}/senior-pwd', 'seniorPwd')->name('senior-pwd');
             Route::post('/{order}/member', 'attachMember')->name('member');
             Route::delete('/{order}/member', 'detachMember')->name('member.remove');
             Route::post('/{order}/points-code', 'pointsCode')->name('points.code');

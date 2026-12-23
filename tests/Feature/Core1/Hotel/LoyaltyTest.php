@@ -125,8 +125,8 @@ it('gives points when a restaurant bill is paid, but not twice for a bill charge
     $bill = LoyaltySchema::bill('1', 1000, 'Dine-in');
     $this->post('/core2/restaurant/pos/1/member', ['lookup' => 'LM-0000-0000'])->assertSessionHas('danger');
     $this->post('/core2/restaurant/pos/1/member', ['lookup' => '+63 917 123 4567'])->assertSessionHas('success');
-    $this->get('/core2/restaurant/pos?order=1')->assertInertia(fn (AssertableInertia $page) => $page->where('data.loyalty.member.member_no', $member['member_no'])
-        ->where('data.loyalty.member.masked_email', 'an***@example.com')->missing('data.loyalty.member.email'));
+    $this->get('/core2/restaurant/pos?order=1')->assertInertia(fn (AssertableInertia $page) => $page->where('bill.loyalty.member.member_no', $member['member_no'])
+        ->where('bill.loyalty.member.masked_email', 'an***@example.com')->missing('bill.loyalty.member.email'));
     // 1,000 food + 100 service charge: the service charge belongs to the staff and earns nothing.
     $this->post('/core2/restaurant/pos/1/pay', ['method' => 'Cash', 'tendered' => 1100])->assertSessionHas('info', 'The guest earned 10 loyalty points.');
     expect(balanceOf($member))->toBe(10);

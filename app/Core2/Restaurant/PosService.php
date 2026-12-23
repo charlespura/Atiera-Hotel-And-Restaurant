@@ -7,6 +7,7 @@ use App\Core1\Hotel\LoyaltyCodes;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyPoints;
 use App\Core1\Hotel\LoyaltyRules;
+use App\Core1\Hotel\SeniorPwdDiscount;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Fin\Financials\JournalPoster;
@@ -40,12 +41,26 @@ final class PosService
         private LoyaltyPoints $loyalty,
         private LoyaltyRules $loyaltyRules,
         private LoyaltyCodes $codes,
+        private SeniorPwdDiscount $seniorPwd,
     ) {}
 
     /** @return list<array<string, mixed>> */
     public function outlets(): array
     {
         return Db::all('SELECT * FROM rest_outlets WHERE is_active = 1 ORDER BY name');
+    }
+
+    /**
+     * The outlet the POS opens with: the one asked for or used last, else the first one that has tables.
+     *
+     * @param  list<array<string, mixed>>  $outlets
+     */
+    public function startOutlet(array $outlets, string ...$wanted): string
+    {
+        $ids = array_map(static fn (array $outlet): string => (string) $outlet['outlet_id'], $outlets);
+        $withTables = array_column(Db::all('SELECT DISTINCT outlet_id FROM rest_tables WHERE is_active = 1'), 'outlet_id');
+
+        return array_values(array_intersect($wanted, $ids))[0] ?? array_values(array_intersect($ids, $withTables))[0] ?? $ids[0] ?? '';
     }
 
     /** @return list<array<string, mixed>> */
@@ -123,25 +138,68 @@ final class PosService
 
     public function add(array $order, string $menuItemId, int $qty, string $notes): void
     {
-        $menu = Db::one('SELECT * FROM rest_menu_items WHERE menu_item_id = ? AND is_available = 1', [$menuItemId]);
-        $qty = max(1, min(50, $qty));
-        if (! $menu) {
-            throw new RuleViolation(__('That dish is not available.'));
+        $this->addDishes($order, [['menu_item_id' => $menuItemId, 'qty' => $qty, 'notes' => $notes]]);
+    }
+
+    /**
+     * Add dishes to an open order. A dish already on it with the same note, and not sent to the kitchen yet, gets a
+     * higher quantity instead of a second line.
+     *
+     * @param  array<string, mixed>  $order
+     * @param  list<array{menu_item_id: string, qty: int, notes: string}>  $dishes
+     */
+    public function addDishes(array $order, array $dishes): void
+    {
+        $id = (string) $order['order_id'];
+        Db::tx(function () use ($id, $dishes): void {
+            $this->lockOpen($id);
+            foreach ($dishes as $dish) {
+                $menu = Db::one('SELECT * FROM rest_menu_items WHERE menu_item_id = ? AND is_available = 1', [$dish['menu_item_id']]);
+                if (! $menu) {
+                    throw new RuleViolation(__('That dish is not available.'));
+                }
+                $qty = max(1, min(50, $dish['qty']));
+                $notes = mb_substr(trim($dish['notes']), 0, 255);
+                $line = Db::one(
+                    "SELECT line_id, qty FROM rest_order_lines WHERE order_id = ? AND menu_item_id = ? AND sent_at IS NULL AND kitchen_status = 'New' AND COALESCE(notes, '') = ? AND unit_price = ? ORDER BY created_at LIMIT 1",
+                    [$id, $menu['menu_item_id'], $notes, $menu['price']],
+                );
+                if ($line && (int) $line['qty'] + $qty <= 50) {
+                    Db::exec('UPDATE rest_order_lines SET qty = ? WHERE line_id = ?', [(int) $line['qty'] + $qty, $line['line_id']]);
+
+                    continue;
+                }
+                Db::exec('INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [(string) Str::uuid(), $id, $menu['menu_item_id'], $menu['name'], $menu['kind'], $qty, $menu['price'], $notes ?: null]);
+            }
+            $this->closer->recalculate($id);
+        });
+    }
+
+    /**
+     * Change the quantity or the note of a dish not sent to the kitchen yet; quantity 0 takes it off.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    public function changeLine(array $order, string $lineId, int $qty, string $notes): void
+    {
+        if ($qty < 1) {
+            $this->remove($order, $lineId);
+
+            return;
         }
-        Db::exec(
-            'INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-                (string) Str::uuid(),
-                $order['order_id'],
-                $menu['menu_item_id'],
-                $menu['name'],
-                $menu['kind'],
-                $qty,
-                $menu['price'],
-                mb_substr(trim($notes), 0, 255) ?: null,
-            ],
-        );
-        $this->closer->recalculate((string) $order['order_id']);
+        Db::tx(function () use ($order, $lineId, $qty, $notes): void {
+            $locked = $this->lockOpen((string) $order['order_id']);
+            $line = Db::one('SELECT qty, sent_at FROM rest_order_lines WHERE line_id = ? AND order_id = ?', [$lineId, $order['order_id']]);
+            if (! $line || ! empty($line['sent_at'])) {
+                throw new RuleViolation(__('This dish was already sent to the kitchen. Add a new one, or void it.'));
+            }
+            if ($qty < (int) $line['qty']) {
+                $this->refusePointsOn($locked);
+            }
+            Db::exec('UPDATE rest_order_lines SET qty = ?, notes = ? WHERE line_id = ?', [min(50, $qty), mb_substr(trim($notes), 0, 255) ?: null, $lineId]);
+            $this->closer->recalculate((string) $order['order_id']);
+        });
     }
 
     public function remove(array $order, string $lineId): void
@@ -218,6 +276,7 @@ final class PosService
             throw new RuleViolation(__('This order is already closed.'));
         }
         $this->refusePointsOn($order);
+        $this->refuseSeniorPwdOn($order);
         $totals = $this->closer->recalculate((string) $order['order_id']);
         $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
 
@@ -233,7 +292,9 @@ final class PosService
         // Lock the order, check it is still open and work the discount out again from the bill as it is now, so a
         // discount cannot land on a bill that was closed (or changed) while the manager typed the PIN.
         [$amount, $totals] = Db::tx(function () use ($order, $kind, $value, $reason, $userId, $manager, $limitPercent): array {
-            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
+            $locked = $this->lockOpen((string) $order['order_id']);
+            $this->refusePointsOn($locked);
+            $this->refuseSeniorPwdOn($locked);
             $totals = $this->closer->recalculate((string) $order['order_id']);
             $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
             if ($amount <= 0 || $amount > $totals['subtotal']) {
@@ -264,6 +325,56 @@ final class PosService
         }
 
         return $amount;
+    }
+
+    /**
+     * Give the senior citizen / PWD discount on an open bill, change who gets it, or take it off (no people). The bill is
+     * divided by the number of diners, and their share has no VAT and 20% off. No manager PIN: it is the law.
+     *
+     * @param  array<string, mixed>  $order
+     * @param  array<array-key, mixed>  $people
+     * @return float the VAT and discount now off the bill
+     */
+    public function seniorPwd(array $order, array $people, int $diners, string $userId): float
+    {
+        $id = (string) $order['order_id'];
+        [$count, $amount] = Db::tx(function () use ($id, $people, $diners, $userId): array {
+            $locked = $this->lockOpen($id);
+            $this->refusePointsOn($locked);
+            if ($people !== [] && (float) $locked['discount'] > 0) {
+                throw new RuleViolation(__('This bill already has a discount. A guest gets one or the other: take that discount off first.'));
+            }
+            $diners = max(1, min(60, $diners));
+            $count = $this->seniorPwd->savePeople(SeniorPwdDiscount::BILL, $id, $people, $diners, $userId);
+            Db::exec('UPDATE rest_orders SET benefit_count = ?, covers = ? WHERE order_id = ?', [$count, $diners, $id]);
+            $totals = $this->closer->recalculate($id);
+
+            return [$count, JournalPoster::round($totals['benefit_vat'] + $totals['benefit_discount'])];
+        });
+        $this->audit->log('core2.order.senior_pwd', ['order_no' => $order['order_no'], 'people' => $count, 'diners' => $diners, 'amount' => $amount]);
+
+        return $amount;
+    }
+
+    /** @return array<int, array<string, mixed>> the seniors and PWDs on a bill, with their ID numbers masked */
+    public function seniorPwdPeople(string $orderId): array
+    {
+        return $this->seniorPwd->people(SeniorPwdDiscount::BILL, $orderId);
+    }
+
+    /**
+     * Take the manual discount off an open bill again.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    public function removeDiscount(array $order): void
+    {
+        Db::tx(function () use ($order): void {
+            $this->refusePointsOn($this->lockOpen((string) $order['order_id']));
+            Db::exec('UPDATE rest_orders SET discount = 0, discount_reason = NULL, discount_requested_by = NULL, discount_approved_by = NULL, discount_requested_at = NULL WHERE order_id = ?', [$order['order_id']]);
+            $this->closer->recalculate((string) $order['order_id']);
+        });
+        $this->audit->log('core2.order.discount_removed', ['order_no' => $order['order_no'], 'amount' => (float) $order['discount']]);
     }
 
     /**
@@ -310,6 +421,7 @@ final class PosService
     public function sendPointsCode(array $order, int $points, string $userId): ?string
     {
         $member = $this->memberOn($order);
+        $this->refuseSeniorPwdOn($order);
 
         return $this->codes->send($member, LoyaltyPoints::BILL, (string) $order['order_id'], 'bill '.$order['order_no'], $points, $this->pointsFor($order, $member), $userId);
     }
@@ -327,6 +439,7 @@ final class PosService
             $this->lockOpen((string) $order['order_id']);
             $this->closer->recalculate((string) $order['order_id']);
             $now = $this->lockOpen((string) $order['order_id']);
+            $this->refuseSeniorPwdOn($now);
             $member = $this->memberOn($now);
             $amount = $this->codes->spend($member, $checked, $this->pointsFor($now, $member), 'Used on bill '.$order['order_no'], $userId);
             Db::exec('UPDATE rest_orders SET points_used = points_used + ?, points_discount = points_discount + ? WHERE order_id = ?', [(int) $checked['points'], $amount, $order['order_id']]);
@@ -391,7 +504,7 @@ final class PosService
      */
     private function pointsFor(array $order, array $member): array
     {
-        return $order['status'] !== 'Open' ? ['min' => 0, 'max' => 0]
+        return $order['status'] !== 'Open' || (int) ($order['benefit_count'] ?? 0) > 0 ? ['min' => 0, 'max' => 0]
             : $this->codes->usable($member, (float) $order['subtotal'] - (float) $order['discount'], (float) $order['total'], (float) $order['points_discount']);
     }
 
@@ -405,6 +518,18 @@ final class PosService
     {
         if ((int) ($order['points_used'] ?? 0) > 0) {
             throw new RuleViolation(__('Take the loyalty points off the bill first.'));
+        }
+    }
+
+    /**
+     * The senior/PWD discount is not added to another discount or to points: the guest gets one or the other.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    private function refuseSeniorPwdOn(array $order): void
+    {
+        if ((int) ($order['benefit_count'] ?? 0) > 0) {
+            throw new RuleViolation(__('This bill has the senior citizen / PWD discount. A guest gets one or the other: take that one off first.'));
         }
     }
 
@@ -533,7 +658,9 @@ final class PosService
     public function openOrders(string $outletId): array
     {
         return Db::all(
-            "SELECT o.*, t.name AS table_name, rm.room_no
+            "SELECT o.*, t.name AS table_name, rm.room_no,
+                    (SELECT COUNT(*) FROM rest_order_lines l WHERE l.order_id = o.order_id AND l.kitchen_status = 'Ready') AS ready,
+                    (SELECT COUNT(*) FROM rest_order_lines l WHERE l.order_id = o.order_id AND l.sent_at IS NULL AND l.kitchen_status = 'New') AS unsent
                FROM rest_orders o
                LEFT JOIN rest_tables t ON t.table_id = o.table_id
                LEFT JOIN hotel_reservations r ON r.reservation_id = o.reservation_id

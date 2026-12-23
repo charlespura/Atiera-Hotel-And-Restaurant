@@ -128,7 +128,7 @@ it('takes points off a restaurant bill as its own line and keeps the service cha
     $this->post('/core2/restaurant/pos/1/member', ['lookup' => $member['member_no']]);
     $this->post("$url-code", ['points' => 501])->assertSessionHas('danger', 'Between 100 and 500 points can be used on this bill now.');
     $this->post("$url-code", ['points' => 400]);
-    $this->get('/core2/restaurant/pos?order=1')->assertInertia(fn (AssertableInertia $page) => $page->where('data.loyalty.pending.points', 400)->where('data.loyalty.use.max', 500));
+    $this->get('/core2/restaurant/pos?order=1')->assertInertia(fn (AssertableInertia $page) => $page->where('bill.loyalty.pending.points', 400)->where('bill.loyalty.use.max', 500));
     $this->post($url, ['code' => emailedCode($this->mails)])->assertSessionHas('success');
     expect($pos->order('1'))->toMatchArray(['subtotal' => 1000.0, 'discount' => 0.0, 'points_used' => 400, 'points_discount' => 400.0, 'service_charge' => 100.0, 'total' => 700.0]);
 

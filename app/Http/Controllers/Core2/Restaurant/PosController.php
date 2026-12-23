@@ -8,6 +8,7 @@ use App\Core2\Restaurant\MenuService;
 use App\Core2\Restaurant\PosService;
 use App\Core2\Restaurant\RestaurantQueries;
 use App\Exceptions\RuleViolation;
+use App\Http\Requests\Core1\Hotel\SeniorPwdPeople;
 use App\Support\Format;
 use App\Support\Me;
 use App\Support\Settings;
@@ -41,7 +42,8 @@ final class PosController
     {
         $canSupervise = Gate::allows('pos.supervise');
         $outlets = $this->pos->outlets();
-        $outletId = $request->string('outlet')->toString() ?: (string) ($outlets[0]['outlet_id'] ?? '');
+        $outletId = $this->pos->startOutlet($outlets, $request->string('outlet')->toString(), (string) $request->session()->get('pos_outlet', ''));
+        $request->session()->put('pos_outlet', $outletId);
 
         $openCount = $outletId !== '' ? $this->pos->openCount($outletId) : 0;
         $tabs = ['floor' => $openCount > 0 ? "Tables and orders ($openCount)" : 'Tables and orders'];
@@ -53,22 +55,9 @@ final class PosController
 
         $orderId = $request->string('order')->toString();
         $order = $orderId !== '' ? $this->pos->order($orderId) : null;
-        $menu = $this->pos->menu();
-        $photos = $this->menuService->menuPhotoUrls(array_column($menu, 'menu_item_id'));
 
         $data = [];
-        if ($order) {
-            $data = [
-                'order' => $order,
-                'lines' => $this->pos->lines((string) $order['order_id']),
-                'menu' => $menu,
-                'photos' => $photos,
-                'cashAccounts' => $this->hotel->cashAccounts(),
-                'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
-                'discountLimitPercent' => (float) $this->settings->get('pos_discount_manager_percent', 10),
-                'loyalty' => $this->pos->loyalty($order),
-            ];
-        } elseif ($tab === 'sales' && $canSupervise) {
+        if (! $order && $tab === 'sales') {
             $day = $request->string('day')->toString();
             if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
                 $day = date('Y-m-d');
@@ -78,11 +67,10 @@ final class PosController
                 'sales' => $this->restaurant->daySales($outletId, $day),
                 'actions' => $this->pos->managerActionReport($day),
             ];
-        } else {
+        } elseif (! $order) {
             $data = [
                 'tables' => $outletId !== '' ? $this->restaurant->tables($outletId) : [],
                 'openOrders' => $outletId !== '' ? $this->pos->openOrders($outletId) : [],
-                'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
             ];
         }
 
@@ -93,9 +81,33 @@ final class PosController
             'outletId' => $outletId,
             'canUse' => Gate::allows('pos.use'),
             'canSupervise' => $canSupervise,
-            'hasOrder' => $order !== null,
+            // The bill, the menu and the till are separate, so adding a dish brings back only the bill.
+            'bill' => $order === null ? null : fn (): array => [
+                'order' => $order,
+                'lines' => $this->pos->lines((string) $order['order_id']),
+                'people' => (int) $order['benefit_count'] > 0 ? $this->pos->seniorPwdPeople((string) $order['order_id']) : [],
+                'loyalty' => $this->pos->loyalty($order),
+                'discountLimitPercent' => (float) $this->settings->get('pos_discount_manager_percent', 10),
+            ],
+            'menu' => fn (): array => $order !== null && $order['status'] === 'Open' ? $this->dishes() : [],
+            'till' => fn (): array => [
+                'cashAccounts' => $order !== null ? $this->hotel->cashAccounts() : [],
+                'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
+            ],
             'data' => $data,
         ]);
+    }
+
+    /** @return list<array<string, mixed>> the dishes that can be ordered now, with a photo when there is one */
+    private function dishes(): array
+    {
+        $menu = $this->pos->menu();
+        $photos = $this->menuService->menuPhotoUrls(array_column($menu, 'menu_item_id'));
+
+        return array_map(static fn (array $dish): array => [
+            'menu_item_id' => $dish['menu_item_id'], 'name' => $dish['name'], 'category' => $dish['category'], 'price' => $dish['price'],
+            'photo' => $photos[$dish['menu_item_id']] ?? null,
+        ], $menu);
     }
 
     public function open(Request $request): RedirectResponse
@@ -117,13 +129,47 @@ final class PosController
     {
         $row = $this->requireOpenOrder($order);
         $input = $request->validate([
-            'menu_item_id' => ['required', 'string', 'max:36'],
-            'qty' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'notes' => ['nullable', 'string', 'max:255'],
+            'dishes' => ['required', 'array', 'min:1', 'max:60'],
+            'dishes.*.menu_item_id' => ['required', 'string', 'max:36'],
+            'dishes.*.qty' => ['required', 'integer', 'min:1', 'max:50'],
+            'dishes.*.notes' => ['nullable', 'string', 'max:255'],
         ]);
-        $this->pos->add($row, $input['menu_item_id'], (int) ($input['qty'] ?? 1), (string) ($input['notes'] ?? ''));
+        $this->pos->addDishes($row, array_map(static fn (array $dish): array => [
+            'menu_item_id' => (string) $dish['menu_item_id'], 'qty' => (int) $dish['qty'], 'notes' => (string) ($dish['notes'] ?? ''),
+        ], array_values($input['dishes'])));
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']]);
+    }
+
+    public function changeLine(Request $request, string $order, string $line): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $input = $request->validate(['qty' => ['required', 'integer', 'min:0', 'max:50'], 'notes' => ['nullable', 'string', 'max:255']]);
+        $this->pos->changeLine($row, $line, (int) $input['qty'], (string) ($input['notes'] ?? ''));
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']]);
+    }
+
+    /** The senior citizen / PWD discount: who gets it and how many diners share the bill. No people takes it off. */
+    public function seniorPwd(Request $request, string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $input = $request->validate(SeniorPwdPeople::rules());
+        $amount = $this->pos->seniorPwd($row, $input['people'] ?? [], (int) $input['sharing'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
+            ->with('success', $amount > 0
+                ? __('Senior citizen / PWD discount applied: :amount off the bill.', ['amount' => Format::money($amount)])
+                : __('The senior citizen / PWD discount is off this bill.'));
+    }
+
+    public function removeDiscount(string $order): RedirectResponse
+    {
+        $row = $this->requireOpenOrder($order);
+        $this->pos->removeDiscount($row);
+
+        return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
+            ->with('success', __('The discount is off the bill.'));
     }
 
     public function remove(string $order, string $line): RedirectResponse
