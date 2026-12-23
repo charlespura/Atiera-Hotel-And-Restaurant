@@ -141,7 +141,12 @@ export function IdleWarning({ idleSeconds }: { idleSeconds: number }) {
             document.addEventListener(name, onActivity, { passive: true }),
         );
         window.addEventListener('atiera:idle-stay', onStay);
-        const stopSuccess = router.on('success', serverReset);
+        // A page refreshing itself is not activity, for the server either (EnsureSessionIsValid).
+        const stopSuccess = router.on('finish', ({ detail: { visit } }) => {
+            if (visit.completed && !visit.headers['X-Background-Refresh']) {
+                serverReset();
+            }
+        });
 
         const timer = window.setInterval(() => {
             const now = Date.now();

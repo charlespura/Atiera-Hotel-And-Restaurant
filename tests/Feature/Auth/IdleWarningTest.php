@@ -48,6 +48,18 @@ final class IdleWarningTest extends TestCase
         $this->postJson('/shared/user/keepalive.php')->assertOk()->assertJson(['success' => true, 'idle_seconds' => 25 * 60]);
     }
 
+    public function test_a_page_that_refreshes_itself_does_not_keep_the_person_signed_in(): void
+    {
+        $this->actingAs(Hr4Schema::user('u-admin', ['system.settings.manage' => 'all']));
+        $earlier = time() - 600;
+
+        $this->withSession(['last_activity' => $earlier])->get('/shared/settings/session-timeout', ['X-Background-Refresh' => '1'])
+            ->assertOk()->assertSessionHas('last_activity', $earlier);
+
+        $this->withSession(['last_activity' => $earlier])->get('/shared/settings/session-timeout')->assertOk();
+        self::assertGreaterThan($earlier, session('last_activity'));
+    }
+
     public function test_the_timeout_sign_out_names_the_minutes_on_the_sign_in_page(): void
     {
         $this->actingAs(Hr4Schema::user('u-staff'));

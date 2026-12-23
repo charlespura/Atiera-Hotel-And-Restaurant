@@ -23,6 +23,9 @@ final class EnsureSessionIsValid
     /** Routes that poll in the background and must not count as activity. */
     private const PASSIVE_ROUTES = ['shared.notifications.feed', 'shared.executive.live-office.feed', 'shared.executive.live-office.feed.legacy'];
 
+    /** Sent by a page that refreshes itself, such as the POS floor (resources/js/hooks/use-refresh.ts). */
+    private const BACKGROUND_REFRESH = 'X-Background-Refresh';
+
     public function __construct(private LoginSecurity $auth) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -58,7 +61,7 @@ final class EnsureSessionIsValid
         }
 
         // Polling (the bell, the Live Office feed) is not activity: someone who leaves a page open is still signed out.
-        if (! $request->routeIs(...self::PASSIVE_ROUTES)) {
+        if (! $request->routeIs(...self::PASSIVE_ROUTES) && ! $request->hasHeader(self::BACKGROUND_REFRESH)) {
             $session->put('last_activity', time());
         }
 
