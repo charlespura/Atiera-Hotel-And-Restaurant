@@ -96,6 +96,12 @@ two bills cannot use the same points.
 - *Settings → Monitoring & maintenance → Scheduled jobs*: *Loyalty points*.
 - The audit trail records joining, changes by hand, pausing, the email, the birthday and the rules.
 
+## The screens
+
+`pages/core1/hotel/loyalty.tsx` only chooses the view; the views are in `components/loyalty/`: the member list, one member,
+enrolling (find the guest → their details → birthday and consent), the reports and the rules. Changing points or an email
+takes two steps: the change, then the manager's PIN.
+
 ## Not built
 
 - Points for banquets, and moving points between members.
