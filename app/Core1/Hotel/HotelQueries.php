@@ -42,8 +42,9 @@ final class HotelQueries
         };
 
         return Db::all(
-            "SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.vip, t.code, rm.room_no, rm.housekeeping_status,
-                    (SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id) AS balance
+            "SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.vip, t.code, t.name AS type_name, rm.room_no, rm.housekeeping_status,
+                    (SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id) AS balance,
+                    (SELECT GROUP_CONCAT(f.source_id) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id AND f.source = 'Room night') AS nights_charged
                FROM hotel_reservations r
                JOIN hotel_guests g ON g.guest_id = r.guest_id
                JOIN hotel_room_types t ON t.type_id = r.type_id
@@ -53,14 +54,36 @@ final class HotelQueries
         );
     }
 
-    /** @return array<int, array<string, mixed>> clean or inspected rooms of a type, for check-in */
-    public function cleanRoomsOfType(string $typeId): array
+    /**
+     * The clean, empty rooms each arriving guest can check in to today: of the booked type, and not promised to another
+     * booking during the stay. The room already set for the guest comes first.
+     *
+     * @param  array<int, array<string, mixed>>  $reservations
+     * @return array<string, list<array{room_id: string, room_no: string, housekeeping_status: string}>> by reservation id
+     */
+    public function checkInRooms(array $reservations, string $today): array
     {
-        return Db::all(
-            "SELECT room_id, room_no, housekeeping_status FROM hotel_rooms
-              WHERE type_id = ? AND is_active = 1 AND housekeeping_status IN ('Clean', 'Inspected') ORDER BY room_no",
-            [$typeId],
+        if ($reservations === []) {
+            return [];
+        }
+        $rooms = Db::all(
+            "SELECT rm.room_id, rm.room_no, rm.type_id, rm.housekeeping_status FROM hotel_rooms rm
+              WHERE rm.is_active = 1 AND rm.housekeeping_status IN ('Clean', 'Inspected')
+                AND NOT EXISTS (SELECT 1 FROM hotel_reservations r WHERE r.room_id = rm.room_id AND r.status = 'Checked in') ORDER BY rm.room_no",
         );
+        $promised = Db::all("SELECT reservation_id, room_id, arrival, departure FROM hotel_reservations WHERE status = 'Confirmed' AND room_id IS NOT NULL AND departure > ?", [$today]);
+        $choices = [];
+        foreach ($reservations as $res) {
+            $taken = array_column(array_filter($promised, static fn (array $other): bool => $other['reservation_id'] !== $res['reservation_id']
+                && $other['arrival'] < $res['departure'] && $other['departure'] > $today), 'room_id');
+            $free = array_values(array_filter($rooms, static fn (array $room): bool => $room['type_id'] === $res['type_id'] && ! in_array($room['room_id'], $taken, true)));
+            usort($free, static fn (array $a, array $b): int => ($b['room_id'] === $res['room_id']) <=> ($a['room_id'] === $res['room_id']));
+            $choices[(string) $res['reservation_id']] = array_map(static fn (array $room): array => [
+                'room_id' => (string) $room['room_id'], 'room_no' => (string) $room['room_no'], 'housekeeping_status' => (string) $room['housekeeping_status'],
+            ], $free);
+        }
+
+        return $choices;
     }
 
     /** @return array<int, array<string, mixed>> rooms of a type that are not out of order, for assigning a room */
@@ -71,11 +94,6 @@ final class HotelQueries
               WHERE type_id = ? AND is_active = 1 AND housekeeping_status <> 'Out of order' ORDER BY room_no",
             [$typeId],
         );
-    }
-
-    public function roomOccupied(string $roomId): bool
-    {
-        return (bool) Db::val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in'", [$roomId]);
     }
 
     /** @return array<int, array<string, mixed>> */

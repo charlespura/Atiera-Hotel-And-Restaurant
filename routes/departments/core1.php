@@ -79,6 +79,10 @@ Route::middleware(['auth', 'session.checks', 'permission:frontdesk.manage'])
         Route::post('/{reservation}/payment', 'payment')->name('payment');
         Route::post('/{reservation}/city-ledger', 'cityLedger')->name('city-ledger');
         Route::post('/{reservation}/checkout', 'checkOut')->name('checkout');
+        Route::post('/{reservation}/settle', 'settle')->name('settle');
+        Route::post('/{reservation}/move', 'move')->name('move');
+        Route::post('/{reservation}/senior-pwd', 'seniorPwd')->name('senior-pwd');
+        Route::post('/{reservation}/items/{item}/own-use', 'ownUse')->name('own-use');
         Route::post('/{reservation}/refund', 'refundBalance')->name('refund');
         Route::post('/{reservation}/points-code', 'pointsCode')->name('points.code');
         Route::post('/{reservation}/points', 'usePoints')->name('points.use');

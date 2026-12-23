@@ -11,7 +11,11 @@ use App\Core1\Hotel\LoyaltyCodes;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyPoints;
 use App\Core1\Hotel\LoyaltyRules;
+use App\Core1\Hotel\RoomMoves;
+use App\Core1\Hotel\SeniorPwdDiscount;
 use App\Exceptions\RuleViolation;
+use App\Http\Requests\Core1\Hotel\SeniorPwdPeople;
+use App\Shared\Navigation\ModuleTabs;
 use App\Support\Format;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +38,8 @@ final class FrontdeskController
         private LoyaltyMembers $members,
         private LoyaltyRules $loyaltyRules,
         private LoyaltyCodes $codes,
+        private SeniorPwdDiscount $seniorPwd,
+        private RoomMoves $moves,
     ) {}
 
     public function legacy(Request $request): RedirectResponse
@@ -60,6 +66,14 @@ final class FrontdeskController
 
         $id = $request->string('id')->toString();
         $view = $id !== '' ? $this->detailData($id, $today) : null;
+        if ($view !== null) {
+            $tab = match ($view['reservation']['status']) {
+                'Checked in' => 'inhouse',
+                'Checked out' => 'departures',
+                default => 'arrivals',
+            };
+            $request->attributes->set(ModuleTabs::SHOWN_TAB, $tab);
+        }
 
         $data = [];
         if ($view === null) {
@@ -84,7 +98,11 @@ final class FrontdeskController
                     'noShows' => $this->hotelQueries->noShows(),
                 ];
             } else {
-                $data = ['reservations' => $this->hotelQueries->frontDeskList($tab)];
+                $stays = $this->hotelQueries->frontDeskList($tab);
+                $data = $tab === 'arrivals'
+                    ? ['reservations' => $stays, 'rooms' => $this->hotelQueries->checkInRooms($stays, $today)]
+                    : ['reservations' => array_map(fn (array $stay): array => ['due' => $this->frontDesk->due($stay, $today)] + $stay, $stays),
+                        'cashAccounts' => $this->hotel->cashAccounts(), 'payMethods' => HotelOperations::PAY_METHODS];
             }
         }
 
@@ -137,6 +155,7 @@ final class FrontdeskController
             'manager_username' => ['nullable', 'string', 'max:80'],
             'manager_pin' => ['nullable', 'string', 'max:6'],
             'form_key' => ['nullable', 'uuid'],
+            'own_use' => ['nullable', 'boolean'],
         ]);
         $isDiscount = (bool) ($input['discount'] ?? false);
         $amount = $this->frontDesk->postCharge(
@@ -148,6 +167,7 @@ final class FrontdeskController
             ['username' => $input['manager_username'] ?? '', 'pin' => $input['manager_pin'] ?? ''],
             (string) $request->user()->user_id,
             isset($input['form_key']) ? (string) $input['form_key'] : null,
+            (bool) ($input['own_use'] ?? false),
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
@@ -194,7 +214,77 @@ final class FrontdeskController
     public function checkOut(string $reservation): RedirectResponse
     {
         $res = $this->requireReservation($reservation);
-        $out = $this->frontDesk->checkOut($res, date('Y-m-d'));
+
+        return $this->checkedOut($res, $this->frontDesk->checkOut($res, date('Y-m-d')));
+    }
+
+    /** Take what is due and check the guest out in one step. */
+    public function settle(Request $request, string $reservation): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $input = $request->validate([
+            'total' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'method' => ['required', 'string', 'max:30'],
+            'reference' => ['nullable', 'string', 'max:64'],
+            'cash_account' => ['nullable', 'string', 'max:16'],
+            'form_key' => ['required', 'uuid'],
+        ]);
+
+        return $this->checkedOut($res, $this->frontDesk->settle($res, (float) $input['total'], [
+            'method' => (string) $input['method'], 'reference' => (string) ($input['reference'] ?? ''),
+            'cash_account' => (string) ($input['cash_account'] ?? ''), 'form_key' => (string) $input['form_key'],
+        ], date('Y-m-d')));
+    }
+
+    public function move(Request $request, string $reservation): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $input = $request->validate([
+            'room_id' => ['required', 'string', 'max:36'],
+            'reason' => ['required', 'string', 'max:255'],
+            'new_rate' => ['nullable', 'boolean'],
+            'needs_repair' => ['nullable', 'boolean'],
+        ]);
+        $moved = $this->moves->move($res, [
+            'room_id' => (string) $input['room_id'], 'reason' => (string) $input['reason'],
+            'new_rate' => (bool) ($input['new_rate'] ?? false), 'needs_repair' => (bool) ($input['needs_repair'] ?? false),
+        ], (string) $request->user()->getAuthIdentifier(), date('Y-m-d'));
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
+            ->with('success', __(':guest moved to room :room, at :rate a night. Housekeeping was told about room :old.', [
+                'guest' => $res['guest_name'], 'room' => $moved['room_no'], 'rate' => Format::money($moved['rate']), 'old' => $res['room_no'],
+            ]));
+    }
+
+    /** The senior citizen / PWD discount on the stay: who gets it and how many guests share the room. No people takes it off. */
+    public function seniorPwd(Request $request, string $reservation): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $input = $request->validate(SeniorPwdPeople::rules());
+        $amount = $this->seniorPwd->saveOnStay($res, $input['people'] ?? [], (int) $input['sharing'], (string) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])->with('success', match (true) {
+            ($input['people'] ?? []) === [] => __('The senior citizen / PWD discount is off this stay.'),
+            $amount > 0 => __('Senior citizen / PWD discount saved: :amount off so far. Every next night gets it too.', ['amount' => Format::money($amount)]),
+            default => __('Senior citizen / PWD discount saved. Every room night gets it when it is charged.'),
+        });
+    }
+
+    /** Mark a charge as used only by the senior or PWD, so it gets the discount, or not. */
+    public function ownUse(Request $request, string $reservation, string $item): RedirectResponse
+    {
+        $res = $this->requireReservation($reservation);
+        $this->seniorPwd->markOwnUse($res, $item, $request->boolean('own_use'));
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $res
+     * @param  array<string, mixed>  $out  what FrontDeskService::checkOut answered
+     */
+    private function checkedOut(array $res, array $out): RedirectResponse
+    {
         if (! isset($out['link'])) {
             $posted = $out['posted'] ?? 0;
             $balance = $out['balance'] ?? 0.0;
@@ -280,22 +370,21 @@ final class FrontdeskController
         if (! $res) {
             return null;
         }
-        $rooms = $this->hotelQueries->cleanRoomsOfType((string) $res['type_id']);
-        $cleanRooms = array_values(array_filter(
-            $rooms,
-            fn (array $room): bool => $this->hotel->roomFree(
-                (string) $room['room_id'],
-                $today,
-                (string) $res['departure'],
-                (string) $res['reservation_id'],
-            ) && ! $this->hotelQueries->roomOccupied((string) $room['room_id']),
-        ));
+        $stay = (string) $res['reservation_id'];
+        $items = $this->hotelQueries->folioItemsWithNames($stay);
+        $balance = $this->folio->balance($stay);
+        $inHouse = $res['status'] === 'Checked in';
+        $charged = array_column(array_filter($items, static fn (array $item): bool => $item['source'] === 'Room night'), 'source_id');
 
         return [
             'reservation' => $res,
-            'items' => $this->hotelQueries->folioItemsWithNames((string) $res['reservation_id']),
-            'balance' => $this->folio->balance((string) $res['reservation_id']),
-            'cleanRooms' => $cleanRooms,
+            'items' => $items,
+            'balance' => $balance,
+            'due' => $inHouse ? $this->frontDesk->due(['balance' => $balance, 'nights_charged' => implode(',', $charged)] + $res, $today) : null,
+            'cleanRooms' => $res['status'] === 'Confirmed' ? $this->hotelQueries->checkInRooms([$res], $today)[$stay] : [],
+            'moveRooms' => $inHouse ? $this->moves->choices($res, $today) : [],
+            'moves' => $this->moves->history($stay),
+            'people' => (int) $res['benefit_count'] > 0 ? $this->seniorPwd->people(SeniorPwdDiscount::STAY, $stay) : [],
             'customers' => $this->guests->customers(),
             'chargeKinds' => HotelOperations::CHARGE_KINDS,
             'payMethods' => HotelOperations::PAY_METHODS,

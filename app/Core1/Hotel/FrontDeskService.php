@@ -8,6 +8,7 @@ use App\Fin\Financials\JournalPoster;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\FieldCrypto;
+use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\ManagerOverride;
 use App\Support\Notifications\Notifier;
@@ -31,6 +32,7 @@ final class FrontDeskService
         private AuditTrail $audit,
         private LoyaltyPoints $loyalty,
         private LoyaltyCodes $codes,
+        private SeniorPwdDiscount $seniorPwd,
     ) {}
 
     /** @return array{0: int, 1: float} */
@@ -40,30 +42,44 @@ final class FrontDeskService
             throw new RuleViolation(__('The night audit cannot run for a future date.'));
         }
 
-        $result = Db::tx(function () use ($date): array {
-            $nights = 0;
-            $value = 0.0;
-            $nextDay = date('Y-m-d', strtotime("$date +1 day"));
-            foreach (Db::all("SELECT reservation_id FROM hotel_reservations WHERE status = 'Checked in' AND arrival <= ?", [$date]) as $row) {
-                $res = $this->hotel->findReservation((string) $row['reservation_id']);
-                if (! $res) {
-                    continue;
-                }
-                $before = (int) Db::val("SELECT COUNT(*) FROM hotel_folio_items WHERE reservation_id = ? AND source = 'Room night'", [$res['reservation_id']]);
-                $nights += $this->hotel->postRoomNights($res, $nextDay);
-                $after = (int) Db::val("SELECT COUNT(*) FROM hotel_folio_items WHERE reservation_id = ? AND source = 'Room night'", [$res['reservation_id']]);
-                $value += (float) $res['rate'] * ($after - $before);
-                if (! empty($res['room_id']) && (string) $res['departure'] > $nextDay) {
-                    $this->hotel->createHousekeepingTask((string) $res['room_id'], $nextDay, 'Stayover clean');
-                }
+        // One stay at a time, so the audit never holds the whole house while a desk checks out or moves a guest. Running
+        // it again posts only what is missing.
+        $nights = 0;
+        $value = 0.0;
+        $nextDay = date('Y-m-d', strtotime("$date +1 day"));
+        foreach (Db::all("SELECT reservation_id FROM hotel_reservations WHERE status = 'Checked in' AND arrival <= ?", [$date]) as $row) {
+            [$res, $posted] = $this->postNights((string) $row['reservation_id'], $nextDay);
+            if ($res === null) {
+                continue;
             }
+            $nights += $posted;
+            $value += (float) $res['rate'] * $posted;
+            if (! empty($res['room_id']) && (string) $res['departure'] > $nextDay) {
+                $this->hotel->createHousekeepingTask((string) $res['room_id'], $nextDay, 'Stayover clean');
+            }
+        }
 
-            return [$nights, $value];
+        $this->audit->log('core1.night_audit', ['date' => $date, 'nights' => $nights, 'value' => $value]);
+
+        return [$nights, $value];
+    }
+
+    /**
+     * Post a stay's missing room nights before $until, at the rate and room it has now: read under a lock, so a room
+     * move at another desk cannot leave a night at the old price.
+     *
+     * @return array{0: ?array<string, mixed>, 1: int} the stay (null when it is not in house any more) and the nights posted
+     */
+    private function postNights(string $reservationId, string $until): array
+    {
+        return Db::tx(function () use ($reservationId, $until): array {
+            if ($this->hotel->lockReservation($reservationId)['status'] !== 'Checked in') {
+                return [null, 0];
+            }
+            $res = $this->hotel->findReservation($reservationId);
+
+            return $res ? [$res, $this->hotel->postRoomNights($res, $until)] : [null, 0];
         });
-
-        $this->audit->log('core1.night_audit', ['date' => $date, 'nights' => $result[0], 'value' => $result[1]]);
-
-        return $result;
     }
 
     /** @return array<string, mixed> */
@@ -131,6 +147,7 @@ final class FrontDeskService
         array $managerAuth,
         string $userId,
         ?string $formKey = null,
+        bool $ownUse = false,
     ): float {
         if ($res['status'] !== 'Checked in') {
             throw new RuleViolation(__('Charges are posted while the guest is in house.'));
@@ -168,7 +185,13 @@ final class FrontDeskService
             ]);
         } else {
             $kind = in_array($kind, HotelOperations::CHARGE_KINDS, true) ? $kind : 'Other';
-            $this->folio->post($res, $kind, $description, $amount, Folio::formKey($formKey));
+            // Together, so a charge is never left on the bill without the discount it was entered with.
+            Db::tx(function () use ($res, $kind, $description, $amount, $formKey, $ownUse): void {
+                $itemId = $this->folio->post($res, $kind, $description, $amount, Folio::formKey($formKey));
+                if ($ownUse) {
+                    $this->seniorPwd->markOwnUse($res, $itemId, true);
+                }
+            });
         }
 
         return $amount;
@@ -338,15 +361,77 @@ final class FrontDeskService
         return [$balance, $customer, $invoiceNo];
     }
 
+    /**
+     * The first day a guest leaving today does not pay a night for. A stay is always at least one night.
+     *
+     * @param  array<string, mixed>  $res
+     */
+    private static function chargedUntil(array $res, string $today): string
+    {
+        return $today < $res['departure'] ? max($today, date('Y-m-d', (int) strtotime($res['arrival'].' +1 day'))) : (string) $res['departure'];
+    }
+
+    /**
+     * What a guest in house pays when they leave today: the balance, plus the nights not on the bill yet.
+     *
+     * @param  array<string, mixed>  $res  a stay with its balance and nights_charged (HotelQueries::frontDeskList)
+     * @return array{nights: int, amount: float, total: float}
+     */
+    public function due(array $res, string $today): array
+    {
+        $charged = array_flip(array_filter(explode(',', (string) ($res['nights_charged'] ?? ''))));
+        $until = self::chargedUntil($res, $today);
+        $nights = 0;
+        for ($night = (string) $res['arrival']; $night < $until; $night = date('Y-m-d', (int) strtotime("$night +1 day"))) {
+            $nights += isset($charged[$night]) ? 0 : 1;
+        }
+        $rate = (float) $res['rate'];
+        $off = $this->seniorPwd->split(SeniorPwdDiscount::share($rate, (int) ($res['benefit_count'] ?? 0), (int) ($res['benefit_sharing'] ?? 0)));
+        $amount = JournalPoster::round($nights * ($rate - $off['vat'] - $off['discount']));
+
+        return ['nights' => $nights, 'amount' => $amount, 'total' => JournalPoster::round((float) $res['balance'] + $amount)];
+    }
+
+    /**
+     * Take the whole amount due and check the guest out, in one step. $expected is the total the desk showed the
+     * guest: when the bill changed meanwhile, nothing is taken.
+     *
+     * @param  array<string, mixed>  $res
+     * @param  array{method: string, reference: string, cash_account: string, form_key: ?string}  $in
+     * @return array{paid: float, link?: string, points?: int, posted?: int, balance?: float}
+     */
+    public function settle(array $res, float $expected, array $in, string $today): array
+    {
+        $id = (string) $res['reservation_id'];
+        if ($res['status'] !== 'Checked in') {
+            throw new RuleViolation(__('This guest is not in house.'));
+        }
+        if (! $this->folio->hasFormKey($id, $in['form_key'])) {
+            [$now] = $this->postNights($id, self::chargedUntil($res, $today));
+            $balance = $this->folio->balance($id);
+            if ($now === null || abs($balance - $expected) >= 0.01) {
+                throw new RuleViolation(__('The bill just changed to :amount. Check it with the guest, then try again.', ['amount' => Format::money($balance)]));
+            }
+            if ($balance > 0) {
+                $this->payment($now, $balance, $in['method'], $in['reference'], $in['cash_account'], $in['form_key']);
+            }
+        }
+
+        return ['paid' => max(0.0, $expected)] + $this->checkOut($res, $today);
+    }
+
     /** @return array{posted?: int, balance?: float, link?: string, points?: int} points: loyalty points the stay earned */
     public function checkOut(array $res, string $today): array
     {
         if ($res['status'] !== 'Checked in') {
             throw new RuleViolation(__('This guest is not in house.'));
         }
-        $until = max(min($today, (string) $res['departure']), date('Y-m-d', strtotime($res['arrival'].' +1 day')));
-        $until = $today < $res['departure'] ? $until : (string) $res['departure'];
-        $posted = Db::tx(fn (): int => $this->hotel->postRoomNights($res, $until));
+        $until = self::chargedUntil($res, $today);
+        [$now, $posted] = $this->postNights((string) $res['reservation_id'], $until);
+        if ($now === null) {
+            throw new RuleViolation(__('This guest is not in house.'));
+        }
+        $res = $now;
         $balance = $this->folio->balance((string) $res['reservation_id']);
         if (abs($balance) >= 0.01) {
             return ['posted' => $posted, 'balance' => $balance];
