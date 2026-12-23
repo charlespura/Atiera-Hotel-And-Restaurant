@@ -585,6 +585,12 @@ return [
         'permission' => 'fin.reports.view',
     ],
     [
+        'title' => 'Senior citizen and PWD sales',
+        'keywords' => ['senior citizen', 'pwd', 'senior discount', 'osca', 'vat exempt'],
+        'url' => '/fin/financials/reports?tab=senior_pwd',
+        'permission' => 'fin.reports.view',
+    ],
+    [
         'title' => 'Roles and permissions',
         'keywords' => ['rbac', 'role', 'permission', 'access'],
         'url' => '/shared/rbac/assignments.php',

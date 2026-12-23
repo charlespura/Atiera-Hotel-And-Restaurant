@@ -2,6 +2,7 @@
 
 namespace App\Shared\Executive;
 
+use App\Core1\Hotel\SeniorPwdDiscount;
 use App\Fin\Financials\LedgerService;
 use App\Log1\Logistics\StockLedger;
 use App\Shared\Approvals\ApprovalInbox;
@@ -16,7 +17,7 @@ use Throwable;
  * screen for a month (a running month counts up to today), compared with the same days of the month before. Money
  * comes from the FIN general ledger (posted entries); operations from each department's tables.
  *   Occupancy  room nights sold (CORE1 folio room-night lines) ÷ (active rooms × days)
- *   ADR        revenue of those room nights without VAT ÷ room nights sold
+ *   ADR        revenue of those room nights without VAT, after senior/PWD discounts ÷ room nights sold
  *   RevPAR     revenue of those room nights without VAT ÷ (active rooms × days)
  *   Labor cost payrolls of the period (gross without the service charge share, plus the employer share) ÷ total revenue
  */
@@ -77,16 +78,31 @@ final class DashboardService
     /** exec_revenue(): revenue by stream from the ledger (rooms, fnb, banquets, other, total), without VAT. */
     public function revenue(string $from, string $to): array
     {
-        $rows = array_column(Db::all("SELECT l.account_code, SUM(l.credit - l.debit) AS amount
-                                        FROM fin_journal j JOIN fin_journal_lines l ON l.entry_id = j.entry_id JOIN fin_accounts a ON a.account_code = l.account_code
-                                       WHERE j.status = 'Posted' AND a.type = 'Revenue' AND j.entry_date BETWEEN ? AND ? GROUP BY l.account_code", [$from, $to]), 'amount', 'account_code');
-        $sum = static fn (array $codes): float => round(array_sum(array_map(static fn (string $c): float => (float) ($rows[$c] ?? 0), $codes)), 2);
-        $total = round(array_sum(array_map('floatval', $rows)), 2);
-        $out = ['rooms' => $sum(['4000']), 'fnb' => $sum(['4100', '4110']), 'banquets' => $sum(['4200'])];
-        $out['other'] = round($total - $out['rooms'] - $out['fnb'] - $out['banquets'], 2);
-        $out['total'] = $total;
+        $out = ['rooms' => 0.0, 'fnb' => 0.0, 'banquets' => 0.0, 'other' => 0.0, 'total' => 0.0];
+        foreach (Db::all("SELECT l.account_code, l.department_id, SUM(l.credit - l.debit) AS amount
+                            FROM fin_journal j JOIN fin_journal_lines l ON l.entry_id = j.entry_id JOIN fin_accounts a ON a.account_code = l.account_code
+                           WHERE j.status = 'Posted' AND a.type = 'Revenue' AND j.entry_date BETWEEN ? AND ? GROUP BY l.account_code, l.department_id", [$from, $to]) as $row) {
+            $out[$this->stream($row)] += (float) $row['amount'];
+            $out['total'] += (float) $row['amount'];
+        }
 
-        return $out;
+        return array_map(static fn (float $amount): float => round($amount, 2), $out);
+    }
+
+    /**
+     * Where a revenue line belongs: rooms, fnb, banquets or other. A senior/PWD discount comes off what it was given on.
+     *
+     * @param  array<string, mixed>  $row  account_code and department_id
+     */
+    private function stream(array $row): string
+    {
+        return match ((string) $row['account_code']) {
+            '4000' => 'rooms',
+            '4100', '4110' => 'fnb',
+            '4200' => 'banquets',
+            SeniorPwdDiscount::ACCOUNT => (string) $row['department_id'] === trim((string) $this->settings->get('hotel_department_id', '')) ? 'rooms' : 'fnb',
+            default => 'other',
+        };
     }
 
     /** exec_labor(): payrolls whose period ends in the span (Computed, Approved, Released). */
@@ -104,8 +120,10 @@ final class DashboardService
         $days = max(1, (int) CarbonImmutable::parse($from)->diffInDays(CarbonImmutable::parse($to)) + 1);
         $nights = Db::one("SELECT COUNT(*) AS sold, COALESCE(SUM(amount), 0) AS amount FROM hotel_folio_items
                             WHERE kind = 'Room' AND source = 'Room night' AND posted_date BETWEEN ? AND ?", [$from, $to]) ?? ['sold' => 0, 'amount' => 0];
+        $discount = (float) Db::val("SELECT COALESCE(SUM(d.benefit_discount), 0) FROM hotel_folio_items d JOIN hotel_folio_items n ON n.item_id = d.benefit_of
+                                      WHERE n.source = 'Room night' AND d.posted_date BETWEEN ? AND ?", [$from, $to]);
         $sold = (int) $nights['sold'];
-        $revenue = $this->vatSplit((float) $nights['amount'])[0];
+        $revenue = round($this->vatSplit((float) $nights['amount'])[0] - $discount, 2);
         $available = $rooms * $days;
 
         return [
@@ -214,10 +232,11 @@ final class DashboardService
         $from = $end->subDays($days - 1)->format('Y-m-d');
         $rooms = max(1, (int) Db::val('SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1'));
         $revenue = [];
-        foreach (Db::all("SELECT j.entry_date AS day, l.account_code, SUM(l.credit - l.debit) AS amount
+        foreach (Db::all("SELECT j.entry_date AS day, l.account_code, l.department_id, SUM(l.credit - l.debit) AS amount
                             FROM fin_journal j JOIN fin_journal_lines l ON l.entry_id = j.entry_id JOIN fin_accounts a ON a.account_code = l.account_code
-                           WHERE j.status = 'Posted' AND a.type = 'Revenue' AND j.entry_date BETWEEN ? AND ? GROUP BY j.entry_date, l.account_code", [$from, $to]) as $row) {
-            $stream = $row['account_code'] === '4000' ? 'rooms' : (in_array($row['account_code'], ['4100', '4110'], true) ? 'fnb' : 'other');
+                           WHERE j.status = 'Posted' AND a.type = 'Revenue' AND j.entry_date BETWEEN ? AND ? GROUP BY j.entry_date, l.account_code, l.department_id", [$from, $to]) as $row) {
+            $stream = $this->stream($row);
+            $stream = $stream === 'banquets' ? 'other' : $stream; // the chart has no line for banquets
             $day = substr((string) $row['day'], 0, 10);
             $revenue[$day][$stream] = ($revenue[$day][$stream] ?? 0) + (float) $row['amount'];
         }

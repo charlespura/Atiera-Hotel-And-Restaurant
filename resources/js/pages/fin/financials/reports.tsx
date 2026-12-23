@@ -1,12 +1,14 @@
 import { t as translate } from '@/lib/i18n';
+import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { date } from '@/lib/format';
 
 type Money = number | string;
 type Account = { account_code: string; name: string };
@@ -14,6 +16,18 @@ type StatementRow = Account & { cents: number };
 type TrialRow = Account & { type: string; debit: number; credit: number };
 type AgingRow = { name: string; current?: number; d30?: number; d60?: number; d90?: number; over?: number; total: number };
 type Withholding = { supplier_id: string; name: string; tin: string | null; payments: number; base: Money; withheld: Money };
+
+/** App\Core1\Hotel\SeniorPwdDiscount::report(): one bill with the discount and who got it. */
+type SeniorPwdSale = {
+    bill_type: string;
+    bill_id: string;
+    bill_no: string;
+    sale_date: string;
+    net: Money;
+    vat: Money;
+    discount: Money;
+    people: { kind: string; full_name: string; id_no: string }[];
+};
 
 type Summary = {
     tab: 'summary';
@@ -36,6 +50,7 @@ type Report =
     | { tab: 'income'; revenue: StatementRow[]; expenses: StatementRow[]; revenueTotal: number; expenseTotal: number; netIncome: number }
     | { tab: 'balance'; assets: StatementRow[]; liabilities: StatementRow[]; equity: StatementRow[]; assetTotal: number; liabilityTotal: number; earnings: number; liabilitiesAndEquity: number; matched: boolean }
     | { tab: 'aging'; receivables: AgingRow[]; payables: AgingRow[] }
+    | { tab: 'senior_pwd'; showIds: boolean; rows: SeniorPwdSale[]; net: number; vat: number; discount: number }
     | { tab: 'tax'; inputVat: number; outputVat: number; netVat: number; withholding: Withholding[]; totalWithheld: number };
 type Props = {
     tabs: Record<Report['tab'], string>;
@@ -54,7 +69,7 @@ const muted = 'text-sm text-muted-foreground print:text-black';
 
 function PeriodFilter({ report, from, to, department, departments }: Props) {
     const { tab } = report;
-    const range = tab === 'income' || tab === 'tax';
+    const range = tab === 'income' || tab === 'tax' || tab === 'senior_pwd';
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -222,6 +237,8 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
                 <AgingTable title={translate("Receivables (customers)")} rows={report.receivables} />
                 <AgingTable title={translate("Payables (suppliers)")} rows={report.payables} />
             </>;
+        case 'senior_pwd':
+            return <SeniorPwdReport report={report} from={from} to={to} />;
         case 'tax':
             return <>
                 <p className={muted}>{from}  {translate("to")} {to}</p>
@@ -239,6 +256,35 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
                 <p className={muted}>{translate("Issue a BIR 2307 to each supplier. The total goes to the 1601-EQ.")}</p>
             </>;
     }
+}
+
+/** The book of senior citizen and PWD sales the BIR asks for. The whole ID numbers show only when asked, and that is logged. */
+function SeniorPwdReport({ report, from, to }: { report: Extract<Report, { tab: 'senior_pwd' }>; from: string; to: string }) {
+    return <>
+        <StatCards items={[
+            { label: translate("Sales without VAT"), value: money(report.net) },
+            { label: translate("VAT not charged"), value: money(report.vat) },
+            { label: translate("20% discounts"), value: money(report.discount) },
+        ]} />
+        <DataTable
+            label={translate("Senior citizen and PWD sales")}
+            rows={report.rows}
+            rowKey={(row) => row.bill_type + row.bill_id + row.sale_date}
+            empty={translate("No senior citizen or PWD sales in this period.")}
+            columns={[
+                { label: translate("Name"), cell: (row) => row.people.map((person) => <div key={person.full_name}>{person.full_name}<div className="hr-muted">{translate(person.kind)} · {person.id_no}</div></div>) },
+                { label: translate("Date"), sort: (row) => row.sale_date, cell: (row) => date(row.sale_date) },
+                { label: translate("Bill"), cell: (row) => row.bill_no },
+                { label: translate("Sale without VAT"), numeric: true, sort: (row) => Number(row.net), cell: (row) => money(row.net) },
+                { label: translate("VAT not charged"), numeric: true, sort: (row) => Number(row.vat), cell: (row) => money(row.vat) },
+                { label: translate("20% discount"), numeric: true, sort: (row) => Number(row.discount), cell: (row) => money(row.discount) },
+            ]}
+        />
+        {!report.showIds && report.rows.length > 0 && <p className={muted}>
+            <Link className="hr-link print:hidden" href={base + '?' + new URLSearchParams({ tab: 'senior_pwd', from, to, ids: '1' })}>{translate("Show the whole ID numbers")}</Link>{' '}
+            {translate("The audit trail records who looked at them.")}
+        </p>}
+    </>;
 }
 
 export default function Reports(props: Props) {

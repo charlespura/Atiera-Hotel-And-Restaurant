@@ -27,7 +27,7 @@ final class DashboardTest extends TestCase
             'payroll_periods' => ['period_id', 'status', 'end_date'],
             'payslips' => ['period_id', 'gross_pay:dec', 'service_charge:dec', 'sss_er:dec', 'sss_ec:dec', 'philhealth_er:dec', 'pagibig_er:dec'],
             'hotel_rooms' => ['room_id', 'is_active:int', 'housekeeping_status'],
-            'hotel_folio_items' => ['kind', 'source', 'posted_date', 'amount:dec'],
+            'hotel_folio_items' => ['item_id', 'kind', 'source', 'posted_date', 'amount:dec', 'benefit_of', 'benefit_discount:dec'],
             'hotel_reservations' => ['status', 'arrival', 'departure'],
             'rest_orders' => ['status', 'covers:int', 'total:dec', 'service_charge:dec', 'closed_at'],
             'rest_table_bookings' => ['status', 'reserved_at'],
@@ -107,6 +107,27 @@ final class DashboardTest extends TestCase
             ->where('figures.highSecurityAlerts', 1)->has('figures.trend.labels', 30)->where('figures.trend.days.29', '2026-12-11')
             ->where('figures.trend.rooms.23', 1000)->where('figures.trend.occupancy.24', 50));
         $this->get($this->base.'.php?month=2026-11')->assertStatus(308)->assertRedirect($this->base.'?month=2026-11');
+    }
+
+    /** The senior/PWD discount comes off the rooms or the restaurant it was given on, and off the average room rate. */
+    public function test_senior_and_pwd_discounts_come_off_the_sales_they_were_given_on(): void
+    {
+        DB::table('erp_settings')->insert(['setting_key' => 'hotel_department_id', 'value' => 'D-HOTEL']);
+        DB::table('fin_accounts')->insert(['account_code' => '4800', 'type' => 'Revenue', 'is_cash' => 0, 'is_active' => 1]);
+        DB::table('fin_journal')->insert(['entry_id' => 'j4', 'status' => 'Posted', 'entry_date' => '2026-12-06']);
+        DB::table('fin_journal_lines')->insert([
+            ['entry_id' => 'j4', 'account_code' => '4800', 'debit' => 200, 'credit' => 0, 'department_id' => 'D-HOTEL'],
+            ['entry_id' => 'j4', 'account_code' => '4800', 'debit' => 30, 'credit' => 0, 'department_id' => 'D-REST'],
+        ]);
+        DB::table('hotel_folio_items')->insert([
+            ['item_id' => 'night', 'kind' => 'Room', 'source' => 'Room night', 'posted_date' => '2026-12-06', 'amount' => 1120, 'benefit_of' => null, 'benefit_discount' => 0],
+            ['item_id' => 'off', 'kind' => 'Senior/PWD discount', 'source' => 'Senior/PWD', 'posted_date' => '2026-12-06', 'amount' => -320, 'benefit_of' => 'night', 'benefit_discount' => 200],
+        ]);
+        $this->actingAs(Hr4Schema::user('u-gm', ['executive.dashboard.view' => 'all']));
+        $this->get($this->base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('figures.revenue', ['rooms' => 800, 'fnb' => 370, 'banquets' => 0, 'other' => 100, 'total' => 1270])
+            ->where('figures.trend.rooms.24', -200)->where('figures.trend.fnb.24', -30)
+            ->where('figures.rooms.sold', 3)->where('figures.rooms.revenue', 2800)->where('figures.rooms.adr', 933.33));
     }
 
     public function test_others_cannot_open_it(): void

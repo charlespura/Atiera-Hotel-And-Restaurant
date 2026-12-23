@@ -26,7 +26,7 @@ final class SearchIndexTest extends TestCase
     }
 
     /** Pages added to the hand-written list after the split. */
-    private const ADDED_SINCE = ['/shared/user/privacy', '/core1/hotel/loyalty.php'];
+    private const ADDED_SINCE = ['/shared/user/privacy', '/core1/hotel/loyalty.php', '/fin/financials/closing', '/fin/financials/reports?tab=senior_pwd'];
 
     /**
      * The hand-written list (resources/data/search-pages.php) is still exactly the list the old SearchIndex::PAGES

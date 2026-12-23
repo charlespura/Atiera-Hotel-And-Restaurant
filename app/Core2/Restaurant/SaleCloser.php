@@ -4,6 +4,7 @@ namespace App\Core2\Restaurant;
 
 use App\Core1\Hotel\Folio;
 use App\Core1\Hotel\LoyaltyPoints;
+use App\Core1\Hotel\SeniorPwdDiscount;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\JournalPoster;
 use App\Log1\Logistics\StockLedger;
@@ -30,6 +31,7 @@ final class SaleCloser
         private Notifier $notify,
         private Settings $settings,
         private LoyaltyPoints $loyalty,
+        private SeniorPwdDiscount $seniorPwd,
     ) {}
 
     /**
@@ -57,7 +59,10 @@ final class SaleCloser
             $order = array_merge($order, $totals);
             $sales = $this->salesByKind($order);
             $departmentId = $order['department_id'] ?: null;
-            [$serviceNet, $serviceVat] = $this->vatSplit((float) $order['service_charge']);
+            // The seniors' and PWDs' part of the bill is sold without VAT, and so is the service charge on it.
+            $exemptService = $totals['service_charge_exempt'];
+            [$serviceNet, $serviceVat] = $this->vatSplit((float) $order['service_charge'] - $exemptService);
+            $serviceNet = JournalPoster::round($serviceNet + $exemptService);
             Db::exec('UPDATE rest_orders SET service_charge_net = ? WHERE order_id = ?', [$serviceNet, $order['order_id']]);
             $userId = Auth::id();
 
@@ -73,8 +78,12 @@ final class SaleCloser
                 $revenue = array_values(array_filter([
                     ['4100', $sales['Food'], $departmentId],
                     ['4110', $sales['Beverage'], $departmentId],
-                    ['2170', (float) $order['service_charge'], null],
-                ], static fn (array $part): bool => $part[1] > 0));
+                    ['2170', JournalPoster::round((float) $order['service_charge'] - $exemptService), null],
+                    ['4100', $sales['Food exempt'], $departmentId, false],
+                    ['4110', $sales['Beverage exempt'], $departmentId, false],
+                    ['2170', $exemptService, null, false],
+                    [SeniorPwdDiscount::ACCOUNT, -$totals['benefit_discount'], $departmentId, false],
+                ], static fn (array $part): bool => abs($part[1]) >= 0.005));
                 $this->folio->post(
                     $reservation,
                     'Restaurant',
@@ -110,8 +119,9 @@ final class SaleCloser
                     $order['order_no'].' · '.$order['outlet'].' · '.$method,
                     [
                         JournalPoster::debit($cashAccount, (float) $order['total'], null, $method.' '.$reference),
-                        JournalPoster::credit('4100', $foodNet, $departmentId, 'Food sales'),
-                        JournalPoster::credit('4110', $beverageNet, $departmentId, 'Beverage sales'),
+                        JournalPoster::debit(SeniorPwdDiscount::ACCOUNT, $totals['benefit_discount'], $departmentId, 'Senior citizen / PWD 20% discount'),
+                        JournalPoster::credit('4100', $foodNet + $sales['Food exempt'], $departmentId, 'Food sales'),
+                        JournalPoster::credit('4110', $beverageNet + $sales['Beverage exempt'], $departmentId, 'Beverage sales'),
                         JournalPoster::credit('2200', $foodVat + $beverageVat + $serviceVat, null, 'Output VAT'),
                         JournalPoster::credit('2170', $serviceNet, null, 'Service charge for staff (RA 11360)'),
                     ],
@@ -135,9 +145,12 @@ final class SaleCloser
     }
 
     /**
-     * Loyalty points lower the total but not the service charge: that belongs to the staff, not to the program.
+     * Loyalty points lower the total but not the service charge: that belongs to the staff, not to the program. Seniors
+     * and PWDs pay their share of the bill (by the number of diners) without VAT and less 20%, and their part of the
+     * service charge is worked out on that lower amount.
      *
-     * @return array{subtotal: float, discount: float, points_discount: float, service_charge: float, total: float}
+     * @return array{subtotal: float, discount: float, points_discount: float, service_charge: float, service_charge_exempt: float,
+     *     benefit_net: float, benefit_vat: float, benefit_discount: float, total: float}
      */
     public function recalculate(string $orderId): array
     {
@@ -145,22 +158,31 @@ final class SaleCloser
             "SELECT COALESCE(SUM(qty * unit_price), 0) FROM rest_order_lines WHERE order_id = ? AND kitchen_status <> 'Void'",
             [$orderId],
         ));
-        $order = Db::one('SELECT discount, points_discount, order_type FROM rest_orders WHERE order_id = ?', [$orderId]);
+        $order = Db::one('SELECT discount, points_discount, order_type, covers, benefit_count FROM rest_orders WHERE order_id = ?', [$orderId]);
         $discount = min($subtotal, (float) ($order['discount'] ?? 0));
-        $points = min(JournalPoster::round($subtotal - $discount), (float) ($order['points_discount'] ?? 0));
-        $serviceCharge = $this->serviceChargeApplies((string) ($order['order_type'] ?? ''))
-            ? JournalPoster::round(max(0, $subtotal - $discount) * $this->serviceChargeRate())
-            : 0.0;
-        $total = JournalPoster::round($subtotal - $discount - $points + $serviceCharge);
+        $share = SeniorPwdDiscount::share($subtotal, (int) ($order['benefit_count'] ?? 0), (int) ($order['covers'] ?? 1));
+        ['net' => $net, 'vat' => $vat, 'discount' => $twenty] = $this->seniorPwd->split($share);
+        $points = min(JournalPoster::round($subtotal - $discount - $vat - $twenty), (float) ($order['points_discount'] ?? 0));
+        $rate = $this->serviceChargeApplies((string) ($order['order_type'] ?? '')) ? $this->serviceChargeRate() : 0.0;
+        $exemptService = JournalPoster::round(($net - $twenty) * $rate);
+        $serviceCharge = JournalPoster::round(JournalPoster::round(max(0, $subtotal - $discount - $share) * $rate) + $exemptService);
+        $total = JournalPoster::round($subtotal - $discount - $vat - $twenty - $points + $serviceCharge);
 
-        Db::exec('UPDATE rest_orders SET subtotal = ?, discount = ?, service_charge = ?, total = ? WHERE order_id = ?', [
-            $subtotal, $discount, $serviceCharge, $total, $orderId,
+        Db::exec('UPDATE rest_orders SET subtotal = ?, discount = ?, service_charge = ?, total = ?, benefit_net = ?, benefit_vat = ?, benefit_discount = ? WHERE order_id = ?', [
+            $subtotal, $discount, $serviceCharge, $total, $net, $vat, $twenty, $orderId,
         ]);
 
-        return ['subtotal' => $subtotal, 'discount' => $discount, 'points_discount' => $points, 'service_charge' => $serviceCharge, 'total' => $total];
+        return ['subtotal' => $subtotal, 'discount' => $discount, 'points_discount' => $points, 'service_charge' => $serviceCharge, 'service_charge_exempt' => $exemptService,
+            'benefit_net' => $net, 'benefit_vat' => $vat, 'benefit_discount' => $twenty, 'total' => $total];
     }
 
-    /** @param array<string, mixed> $order @return array{Food: float, Beverage: float} */
+    /**
+     * Food and beverage sales after discounts: with VAT, and the seniors' and PWDs' exempt part without VAT (before
+     * their 20%, which has its own account).
+     *
+     * @param  array<string, mixed>  $order
+     * @return array{Food: float, Beverage: float, 'Food exempt': float, 'Beverage exempt': float}
+     */
     public function salesByKind(array $order): array
     {
         $byKind = ['Food' => 0.0, 'Beverage' => 0.0];
@@ -171,11 +193,12 @@ final class SaleCloser
         }
 
         $subtotal = array_sum($byKind);
-        $sales = (float) $order['total'] - (float) ($order['service_charge'] ?? 0);
-        $factor = $subtotal > 0 ? $sales / $subtotal : 0;
-        $food = JournalPoster::round($byKind['Food'] * $factor);
+        $exempt = (float) $order['benefit_net'];
+        $sales = JournalPoster::round((float) $order['total'] - (float) ($order['service_charge'] ?? 0) - $exempt + (float) $order['benefit_discount']);
+        $food = $subtotal > 0 ? JournalPoster::round($byKind['Food'] * ($sales / $subtotal)) : 0.0;
+        $foodExempt = $subtotal > 0 ? JournalPoster::round($byKind['Food'] * ($exempt / $subtotal)) : 0.0;
 
-        return ['Food' => $food, 'Beverage' => JournalPoster::round($sales - $food)];
+        return ['Food' => $food, 'Beverage' => JournalPoster::round($sales - $food), 'Food exempt' => $foodExempt, 'Beverage exempt' => JournalPoster::round($exempt - $foodExempt)];
     }
 
     private function serviceChargeRate(): float

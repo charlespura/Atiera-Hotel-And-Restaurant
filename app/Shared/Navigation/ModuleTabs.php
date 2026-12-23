@@ -341,6 +341,7 @@ final class ModuleTabs
                 ['/fin/financials/reports?tab=balance', 'Balance sheet', 'landmark', ['fin.reports.view']],
                 ['/fin/financials/reports?tab=aging', 'Aging', 'timer', ['fin.reports.view']],
                 ['/fin/financials/reports?tab=tax', 'VAT and withholding', 'receipt', ['fin.reports.view']],
+                ['/fin/financials/reports?tab=senior_pwd', 'Senior and PWD sales', 'users', ['fin.reports.view']],
             ]],
             'fin_remittances' => ['Government Remittances', [
                 [$tabUrl('/hr4/payroll/remittances', ['module' => 'fin', 'tab' => 'sss', 'month' => $get('month'), 'year' => $get('year')]), 'SSS contributions (R3)', 'file-text', ['fin.reports.view']],
@@ -547,16 +548,16 @@ final class ModuleTabs
             return null;
         }
         $query = $this->request->query();
+        $shown = $this->request->attributes->get(self::SHOWN_TAB);
+        if (is_string($shown)) {
+            $query['tab'] = $shown;
+        }
         $default = null;
         foreach ($config[1] as $index => $tab) {
             if (!empty($tab[4]) || !$this->visible($tab) || !$this->access->pageExists((string) $tab[0])) {
                 continue;
             }
             if (rtrim((string) parse_url((string) $tab[0], PHP_URL_PATH), '/') !== rtrim($path, '/')) {
-        $shown = $this->request->attributes->get(self::SHOWN_TAB);
-        if (is_string($shown)) {
-            $query['tab'] = $shown;
-        }
                 continue;
             }
             $tabQuery = [];

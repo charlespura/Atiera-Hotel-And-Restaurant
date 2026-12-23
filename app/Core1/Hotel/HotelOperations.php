@@ -22,6 +22,7 @@ final class HotelOperations
     public function __construct(
         private Folio $folio,
         private JournalPoster $journals,
+        private SeniorPwdDiscount $seniorPwd,
     ) {}
 
     public function nights(string $arrival, string $departure): int
@@ -154,7 +155,10 @@ final class HotelOperations
         );
     }
 
-    /** Post the room charge for every night of the stay up to (not including) $until that is not posted yet. */
+    /**
+     * Post the room charge for every night of the stay up to (not including) $until that is not posted yet, with the
+     * senior/PWD discount on it when the stay has one.
+     */
     public function postRoomNights(array $res, string $until): int
     {
         $posted = 0;
@@ -171,6 +175,9 @@ final class HotelOperations
                 ['source' => 'Room night', 'source_id' => $night, 'date' => $night],
             );
             $posted++;
+        }
+        if ($posted > 0 && (int) ($res['benefit_count'] ?? 0) > 0) {
+            $this->seniorPwd->syncStay((string) $res['reservation_id']);
         }
 
         return $posted;

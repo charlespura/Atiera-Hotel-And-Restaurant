@@ -48,7 +48,7 @@ final class GuestService
         return Db::all(
             "SELECT r.reservation_id, r.res_no, r.arrival, r.departure, r.status, t.name AS type_name, rm.room_no,
                     (SELECT COALESCE(SUM(f.amount), 0) FROM hotel_folio_items f
-                      WHERE f.reservation_id = r.reservation_id AND f.amount > 0 AND f.kind <> 'Refund') AS spent,
+                      WHERE f.reservation_id = r.reservation_id AND f.kind NOT IN ('Payment', 'Deposit', 'Refund', 'City ledger')) AS spent,
                     fb.rating, fb.comments
                FROM hotel_reservations r JOIN hotel_room_types t ON t.type_id = r.type_id
                LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id

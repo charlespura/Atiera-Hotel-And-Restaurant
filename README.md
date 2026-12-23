@@ -114,7 +114,7 @@ Outside the staff app:
   the kiosk.
 
 More detail per department is in [docs/](docs/), for example [core1-core2-log2.md](docs/core1-core2-log2.md),
-[loyalty.md](docs/loyalty.md), [log1-fin.md](docs/log1-fin.md), [hr3-processes.md](docs/hr3-processes.md) and [gm-dashboard.md](docs/gm-dashboard.md).
+[loyalty.md](docs/loyalty.md), [senior-pwd-discount.md](docs/senior-pwd-discount.md), [log1-fin.md](docs/log1-fin.md), [hr3-processes.md](docs/hr3-processes.md) and [gm-dashboard.md](docs/gm-dashboard.md).
 
 ## ATIERAbot
 

@@ -8,6 +8,7 @@ use App\Core2\Restaurant\PosService;
 use App\Core2\Restaurant\SaleCloser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Assert;
 use Tests\Feature\Hr4\Hr4Schema;
 
 /**
@@ -16,7 +17,7 @@ use Tests\Feature\Hr4\Hr4Schema;
  */
 final class LoyaltySchema
 {
-    /** The loyalty tables, and the loyalty columns of rest_orders when a test has that table. */
+    /** The loyalty and senior/PWD tables, and their columns on the bills and stays a test has. */
     public static function tables(): void
     {
         DB::unprepared("
@@ -30,6 +31,26 @@ final class LoyaltySchema
             foreach (['member_id', 'member_added_by', 'points_used DEFAULT 0', 'points_discount DEFAULT 0'] as $column) {
                 DB::unprepared("ALTER TABLE rest_orders ADD COLUMN $column");
             }
+        }
+        self::seniorPwd();
+    }
+
+    /** database/migrations/20270113_senior_pwd_discount.sql, for the tables a test has. */
+    public static function seniorPwd(): void
+    {
+        DB::unprepared('CREATE TABLE IF NOT EXISTS senior_pwd_guests (person_id PRIMARY KEY, bill_type, bill_id, kind, full_name, id_no, created_by, created_at)');
+        $columns = [
+            'rest_orders' => ['benefit_count DEFAULT 0', 'benefit_net DEFAULT 0', 'benefit_vat DEFAULT 0', 'benefit_discount DEFAULT 0'],
+            'hotel_reservations' => ['benefit_count DEFAULT 0', 'benefit_sharing DEFAULT 0'],
+            'hotel_folio_items' => ['own_use DEFAULT 0', 'benefit_of', 'benefit_net DEFAULT 0', 'benefit_vat DEFAULT 0', 'benefit_discount DEFAULT 0'],
+        ];
+        foreach ($columns as $table => $names) {
+            foreach (Schema::hasTable($table) ? $names : [] as $column) {
+                DB::unprepared("ALTER TABLE $table ADD COLUMN $column");
+            }
+        }
+        if (Schema::hasTable('fin_accounts')) {
+            DB::table('fin_accounts')->insertOrIgnore(['account_code' => '4800', 'name' => 'Senior citizen and PWD discounts']);
         }
     }
 
@@ -57,13 +78,18 @@ final class LoyaltySchema
             CREATE TABLE fin_journal (entry_id PRIMARY KEY, entry_no UNIQUE, entry_date, description, source, source_id, status, created_by, approved_by, posted_at, UNIQUE (source, source_id));
             CREATE TABLE fin_journal_lines (line_id PRIMARY KEY, entry_id, account_code, department_id, debit DEFAULT 0, credit DEFAULT 0, memo);
             CREATE TABLE hotel_guests (guest_id PRIMARY KEY, first_name, last_name, email, phone, id_type, id_number, nationality, address, notes, vip DEFAULT 0, blacklisted DEFAULT 0, created_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE hotel_room_types (type_id PRIMARY KEY, code, name, base_rate, is_active DEFAULT 1);
-            CREATE TABLE hotel_rooms (room_id PRIMARY KEY, room_no, type_id, housekeeping_status DEFAULT 'Clean', is_active DEFAULT 1);
-            CREATE TABLE hotel_reservations (reservation_id PRIMARY KEY, res_no, guest_id, type_id, room_id, arrival, departure, rate, stay_total, customer_id, status,
+            CREATE TABLE hotel_room_types (type_id PRIMARY KEY, code, name, base_rate, max_guests DEFAULT 2, extra_person_rate DEFAULT 0, sort_order DEFAULT 0, is_active DEFAULT 1);
+            CREATE TABLE hotel_rates (rate_id PRIMARY KEY, type_id, start_date, end_date, rate);
+            CREATE TABLE hotel_rooms (room_id PRIMARY KEY, room_no, type_id, housekeeping_status DEFAULT 'Clean', status_note, floor, is_active DEFAULT 1);
+            CREATE TABLE hotel_reservations (reservation_id PRIMARY KEY, res_no, guest_id, type_id, room_id, arrival, departure, adults DEFAULT 2, children DEFAULT 0, rate, stay_total, source, special_requests,
+                deposit_required DEFAULT 0, created_by, confirmed_by, cancel_reason, customer_id, status,
                 deposit_applied DEFAULT 1, checked_in_at, checked_out_at, feedback_token, created_at DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE hotel_folio_items (item_id PRIMARY KEY, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id,
                 created_by, requested_by, approved_by, created_at DEFAULT CURRENT_TIMESTAMP, UNIQUE (reservation_id, source, source_id));
+            CREATE TABLE hotel_room_moves (move_id PRIMARY KEY, reservation_id, from_room_id, to_room_id, old_rate, new_rate, reason, needs_repair DEFAULT 0, moved_by,
+                moved_at DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE hotel_hk_tasks (task_id PRIMARY KEY, room_id, task_date, kind, notes, UNIQUE (room_id, task_date, kind));
+            CREATE TABLE fleet_trips (trip_id PRIMARY KEY, trip_no, reservation_id, depart_at, status);
             CREATE TABLE rest_outlets (outlet_id PRIMARY KEY, name, storeroom_id, department_id, is_active DEFAULT 1);
             CREATE TABLE rest_tables (table_id PRIMARY KEY, outlet_id, name, seats DEFAULT 4, is_active DEFAULT 1);
             CREATE TABLE rest_menu_items (menu_item_id PRIMARY KEY, name, category, kind, price, is_available DEFAULT 1);
@@ -77,7 +103,7 @@ final class LoyaltySchema
         ");
         self::tables();
 
-        foreach (['1000' => 1, '1010' => 1, '1100' => 0, '1110' => 0, '2170' => 0, '2200' => 0, '4000' => 0, '4100' => 0, '4110' => 0, '4300' => 0] as $code => $cash) {
+        foreach (['1000' => 1, '1010' => 1, '1100' => 0, '1110' => 0, '2170' => 0, '2200' => 0, '2300' => 0, '4000' => 0, '4100' => 0, '4110' => 0, '4300' => 0, '4900' => 0] as $code => $cash) {
             DB::table('fin_accounts')->insert(['account_code' => (string) $code, 'name' => "Account $code", 'is_cash' => $cash]);
         }
         DB::table('hotel_room_types')->insert(['type_id' => 'type-1', 'code' => 'DLX', 'name' => 'Deluxe', 'base_rate' => 3000]);
@@ -133,6 +159,25 @@ final class LoyaltySchema
     {
         DB::table('hotel_folio_items')->insert(['item_id' => "$stay-$kind-$sourceId", 'reservation_id' => $stay, 'posted_date' => today()->toDateString(), 'kind' => $kind,
             'description' => $kind, 'amount' => $amount, 'source' => $source, 'source_id' => $sourceId]);
+    }
+
+    /** A second room of a dearer type, for guests who move. */
+    public static function suite(string $status = 'Clean'): void
+    {
+        DB::table('hotel_room_types')->insert(['type_id' => 'type-2', 'code' => 'STE', 'name' => 'Suite', 'base_rate' => 5000, 'max_guests' => 4, 'sort_order' => 1]);
+        DB::table('hotel_rooms')->insert(['room_id' => 'room-9', 'room_no' => '901', 'type_id' => 'type-2', 'housekeeping_status' => $status]);
+    }
+
+    /** The posted journal of one source as account => credit minus debit, after checking that every entry balances. @return array<string, float> */
+    public static function posted(string $source, ?string $sourceId = null): array
+    {
+        $lines = DB::table('fin_journal_lines as l')->join('fin_journal as j', 'j.entry_id', '=', 'l.entry_id')->where('j.source', $source)
+            ->when($sourceId !== null, fn ($query) => $query->where('j.source_id', $sourceId))->get(['l.entry_id', 'l.account_code', 'l.debit', 'l.credit']);
+        foreach ($lines->groupBy('entry_id') as $entry) {
+            Assert::assertEqualsWithDelta($entry->sum('debit'), $entry->sum('credit'), 0.001, 'A journal entry does not balance.');
+        }
+
+        return $lines->groupBy('account_code')->map(fn ($rows): float => round($rows->sum('credit') - $rows->sum('debit'), 2))->filter(fn (float $amount): bool => abs($amount) >= 0.005)->sortKeys()->all();
     }
 
     /** An open bill at the restaurant with this much food on it. @return array<string, mixed> */

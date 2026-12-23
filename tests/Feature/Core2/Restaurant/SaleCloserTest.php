@@ -58,6 +58,7 @@ function restaurantSaleTables(): void
         $table->string('order_no');
         $table->string('outlet_id');
         $table->string('order_type');
+        $table->unsignedInteger('covers')->default(1);
         $table->string('reservation_id')->nullable();
         $table->string('status');
         $table->decimal('subtotal', 12, 2)->default(0);

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Exceptions\RuleViolation;
 use RuntimeException;
 
 /** Reads and writes the existing HR enc:v1 AES-256-GCM field format. */
@@ -92,7 +93,7 @@ final class FieldCrypto
         }
 
         if ($raw === '') {
-            throw new RuntimeException('HR_DATA_KEY is missing from .env.');
+            throw new RuleViolation(__('Private numbers cannot be saved or read yet, because the encryption key (HR_DATA_KEY) is not set up. Ask the system administrator.'));
         }
 
         $decoded = base64_decode(preg_replace('/^base64:/', '', $raw), true);

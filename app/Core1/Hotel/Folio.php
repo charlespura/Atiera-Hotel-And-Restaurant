@@ -59,7 +59,8 @@ final class Folio
     }
 
     /**
-     * Add one folio line and its journal entry. Charges are positive and payments negative.
+     * Add one folio line and its journal entry. Charges are positive and payments negative. A date in a month FIN has
+     * closed stays on the folio, and the journal entry goes to the first open day.
      *
      * @param  array<string, mixed>  $reservation
      * @param  array<string, mixed>  $options
@@ -114,10 +115,13 @@ final class Folio
                 $lines,
                 'Posted',
                 Auth::id(),
+                late: true,
             );
+            $benefit = array_intersect_key((array) ($options['benefit'] ?? []), array_flip(['benefit_of', 'benefit_net', 'benefit_vat', 'benefit_discount']));
             Db::exec(
-                'INSERT INTO hotel_folio_items (item_id, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id, created_by, requested_by, approved_by)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                'INSERT INTO hotel_folio_items (item_id, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id, created_by, requested_by, approved_by'
+                    .implode('', array_map(static fn (string $column): string => ', '.$column, array_keys($benefit))).')
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?'.str_repeat(', ?', count($benefit)).')',
                 [
                     $itemId,
                     $reservation['reservation_id'],
@@ -133,6 +137,7 @@ final class Folio
                     Auth::id(),
                     $options['requested_by'] ?? null,
                     $options['approved_by'] ?? null,
+                    ...array_values($benefit),
                 ],
             );
 
@@ -142,7 +147,7 @@ final class Folio
 
     /**
      * @param  array<string, mixed>  $options
-     * @return list<array<string, mixed>>
+     * @return list<array{account: string, debit: float, credit: float, department_id: ?string, memo: ?string}>
      */
     private function paymentLines(string $kind, float $amount, string $cashAccount, array $options, string $memo): array
     {
@@ -157,8 +162,11 @@ final class Folio
     }
 
     /**
+     * A charge's revenue parts are [account, amount, department], VAT included; a fourth value false means the part has
+     * no VAT in it (an exempt sale, or a senior/PWD discount).
+     *
      * @param  array<string, mixed>  $options
-     * @return list<array<string, mixed>>
+     * @return list<array{account: string, debit: float, credit: float, department_id: ?string, memo: ?string}>
      */
     private function chargeLines(string $kind, string $description, float $amount, ?string $departmentId, string $memo, array $options): array
     {
@@ -168,8 +176,9 @@ final class Folio
             $departmentId,
         ]];
         $lines = [JournalPoster::debit('1100', $amount, null, $memo)];
-        foreach ($parts as [$account, $inclusive, $department]) {
-            [$net, $vat] = $this->vatSplit((float) $inclusive);
+        foreach ($parts as $part) {
+            [$account, $inclusive, $department] = $part;
+            [$net, $vat] = ($part[3] ?? true) ? $this->vatSplit((float) $inclusive) : [(float) $inclusive, 0.0];
             $lines[] = JournalPoster::credit((string) $account, $net, $department, $description);
             $lines[] = JournalPoster::credit('2200', $vat, null, 'Output VAT');
         }

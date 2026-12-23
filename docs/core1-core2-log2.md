@@ -13,7 +13,7 @@ Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migra
 
 | Page | What it does |
 | --- | --- |
-| [Front desk](../public/core1/hotel/frontdesk.php) | Arrivals, in-house guests and departures. Check-in needs a clean or inspected room that is free; the guest's ID is stored encrypted; deposits are applied to the stay. The folio takes charges (restaurant, minibar, laundry, transport, other), discounts, payments, refunds, and "bill to company" (moves the balance to the company's FIN city-ledger account as an invoice). Check-out posts any room nights not charged yet, needs a zero balance, sends the room to housekeeping and gives a feedback link. The **night audit** posts tonight's room charge once per in-house guest and plans tomorrow's stay-over cleaning. |
+| [Front desk](../public/core1/hotel/frontdesk.php) | Arrivals, in-house guests and departures. Check-in needs a clean or inspected room that is free; the guest's ID is stored encrypted; deposits are applied to the stay. The folio takes charges (restaurant, minibar, laundry, transport, other), discounts, payments, refunds, the [senior citizen and PWD discount](senior-pwd-discount.md), and "bill to company" (moves the balance to the company's FIN city-ledger account as an invoice). **Move room** takes a guest to another clean, free room during the stay: the nights before today keep their price, the desk chooses the old rate or the new room's rate for the nights left, the old room goes to housekeeping (or out of order, with a repair reason), and every move stays on the stay's history. **Take ₱… and check out** takes the last payment and checks out in one step. Check-out posts any room nights not charged yet, needs a zero balance, sends the room to housekeeping and gives a feedback link. The **night audit** posts tonight's room charge once per in-house guest and plans tomorrow's stay-over cleaning. |
 | [Reservations](../public/core1/hotel/reservations.php) | Availability for 14 nights per room type, new reservations (walk-in, phone, email, agency, corporate), online requests to confirm or decline, room assignment, date changes, deposits (held in 2300 until check-in), cancellations and no-shows (deposit refunded or kept as a fee), airport transfers through LOG2. A type is never sold beyond its rooms that are not out of order. |
 | [Rooms and rates](../public/core1/hotel/rooms.php) | Room status board per floor (occupied, vacant ready, dirty, out of order) and a 7-day occupancy forecast; room types with base rates and extra-person rates; rooms; seasonal rates; the department that earns room revenue. |
 | [Housekeeping](../public/core1/hotel/housekeeping.php) | Daily tasks (check-out cleans from check-out, stay-over cleans from the night audit), assignment to room attendants, done → inspected (the room becomes ready to sell), out-of-order rooms, room problems sent to LOG1 maintenance, amenities requested from LOG1 storerooms. Attendants see only their own rooms. |
@@ -27,7 +27,7 @@ Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migra
 
 | Page | What it does |
 | --- | --- |
-| [POS](../public/core2/restaurant/pos.php) | Table floor per outlet, dine-in, take-out and room service. Dishes are added and sent to the kitchen in one batch; servers mark ready dishes served. The bill is paid by cash (change shown), card or e-wallet, or charged to an in-house guest's room. Discounts and voids need `pos.supervise` and a reason. A loyalty member can be put on the bill to earn or use points. Daily sales by outlet and payment method, best sellers, voids. |
+| [POS](../public/core2/restaurant/pos.php) | Table floor per outlet, dine-in, take-out and room service. Dishes are added and sent to the kitchen in one batch; servers mark ready dishes served. The bill is paid by cash (change shown), card or e-wallet, or charged to an in-house guest's room. Discounts and voids need `pos.supervise` and a reason; the [senior citizen and PWD discount](senior-pwd-discount.md) does not. Quick taps on a dish are saved together, the floor refreshes itself, and the page opens with the outlet used last. A loyalty member can be put on the bill to earn or use points. Daily sales by outlet and payment method, best sellers, voids. |
 | [QR orders](../public/core2/restaurant/qr.php) | Digital room service and QR table ordering ([qr-ordering.md](qr-ordering.md)). Guests scan the code on a table or in their room and order from their phone (a room first checks the checked-in guest's last name). Servers accept the order, which adds the dishes to the table's or stay's POS bill and sends them to the kitchen, or reject it with a reason the guest reads. The guest's phone shows Received → Preparing → Ready / On the way → Served. Printable QR codes per table and room, a new code when one is lost, and an on/off switch. |
 | [Kitchen display](../public/core2/restaurant/kitchen.php) | Dishes sent from the POS by order, oldest first, with the waiting time (red after 15 minutes); Start → Ready. Refreshes every 20 seconds. |
 | [Tables](../public/core2/restaurant/tables.php) | Table bookings (no double booking within 2 hours); seating a booking opens its order in the POS; table setup per outlet; **Online requests** from the guest website to confirm (optionally on a table) or decline with a note for the guest. |
@@ -53,12 +53,13 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 | Room night (night audit or check-out) | 1100 | 4000 Room revenue + 2200 Output VAT |
 | Folio charge | 1100 | 4100 Food / 4110 Beverage / 4300 Other operating revenue + 2200 |
 | Discount on a folio | 4000 + 2200 | 1100 |
+| Senior citizen or PWD discount on a folio | 2200 + 4800 Senior citizen and PWD discounts | 1100 |
 | Loyalty points used on a folio | 4000 + 2200 | 1100 (the same as a discount) |
 | Loyalty points used in the restaurant | (none of their own) | The sale is booked at the lower total |
 | Folio payment | Cash/bank | 1100 |
 | Bill to company | 1110 AR city ledger | 1100 (and a FIN invoice for collection) |
 | Cancellation or no-show fee | 2300 | 4900 Other income |
-| Restaurant sale paid | Cash/bank | 4100 + 4110 + 2200 (+ 2170 Service charges payable on dine-in and room service) |
+| Restaurant sale paid | Cash/bank (+ 4800 for a senior or PWD) | 4100 + 4110 + 2200 (+ 2170 Service charges payable on dine-in and room service) |
 | Restaurant sale charged to room | 1100 (folio line) | 4100 + 4110 + 2200 (+ 2170) |
 | Recipe ingredients used | 5000 Cost of food / 5010 Cost of beverage (outlet department) | Inventory |
 | Banquet deposit | Cash/bank | 2300 |
@@ -126,7 +127,6 @@ Import `database/seeds/20261128_core_log2_seed.sql` after the other demo seeds. 
 ## 9. Not built yet
 
 - Online payment on the booking page (it sends requests only; the user chose this).
-- Room moves during a stay, split folios and group bookings.
-- Service charge and senior citizen / PWD VAT exemption rules (discounts are a supervisor-approved amount or %).
+- Split folios and group bookings.
 - Monthly depreciation of vehicles and other assets.
 - GPS tracking of vehicles; trips record the odometer only.
