@@ -39,8 +39,11 @@ function months(): string[] {
     return names;
 }
 
+/** Nothing owed is "₱0.00", never "-₱0.00". */
 export const money = (amount: Amount) =>
-    numbers('currency').format(Number(amount ?? 0));
+    numbers('currency')
+        .format(Number(amount ?? 0))
+        .replace(/^-(?=[^1-9]*$)/, '');
 export const qty = (amount: Amount) =>
     numbers('quantity').format(Number(amount ?? 0));
 export const whole = (amount: Amount) =>
@@ -53,6 +56,20 @@ export function date(value: string | null | undefined): string {
         return '—';
     }
     return months()[Number(match[2]) - 1] + ' ' + Number(match[3]) + ', ' + match[1];
+}
+
+/** "December 2026" for "2026-12". */
+export const monthYear = (month: string) =>
+    new Intl.DateTimeFormat(intlLocale(), {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(Date.parse(`${month}-01T00:00:00Z`));
+
+/** A stay or period: "Dec 23 → Dec 25, 2026", with both years only when they differ. */
+export function dateRange(from: string, to: string): string {
+    const start = date(from);
+    return `${from.slice(0, 4) === to.slice(0, 4) ? start.split(',')[0] : start} → ${date(to)}`;
 }
 
 /** hr_date($value, 'M j, Y g:i A') */

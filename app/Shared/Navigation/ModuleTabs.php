@@ -17,6 +17,9 @@ use Illuminate\Http\Request;
  */
 final class ModuleTabs
 {
+    /** A page that opens one record without ?tab names the tab it belongs to in this request attribute. */
+    public const SHOWN_TAB = 'shown_tab';
+
     /** @var array<string, array{0: string, 1: list<array<int, mixed>>}>|null */
     private ?array $catalog = null;
 
@@ -545,6 +548,10 @@ final class ModuleTabs
                 continue;
             }
             if (rtrim((string) parse_url((string) $tab[0], PHP_URL_PATH), '/') !== rtrim($path, '/')) {
+        $shown = $this->request->attributes->get(self::SHOWN_TAB);
+        if (is_string($shown)) {
+            $query['tab'] = $shown;
+        }
                 continue;
             }
             $tabQuery = [];

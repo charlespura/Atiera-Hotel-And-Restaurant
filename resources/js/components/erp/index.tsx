@@ -6,6 +6,8 @@ import { Check, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { Children } from 'react';
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import InputError from '@/components/input-error';
+import { ServerSearchBox } from './server-search';
+import type { ServerSearch } from './server-search';
 import { useFrameShowsMessage } from '@/components/shell/frame-message';
 import { PageTitle } from '@/components/shell/page-title';
 import { isBlank, PAGE_SIZES, SMALL, pageNumbers, sortable, textOf, useTableControls } from '@/hooks/use-table-controls';
@@ -14,7 +16,7 @@ import { cn } from '@/lib/utils';
 const TONES: Record<string, string[]> = {
     success: [tk('Approved'), tk('Success'), tk('Active'), tk('Verified'), tk('Completed'), tk('Hired'), tk('Accepted'), tk('Released'), tk('Published'), tk('Cleared'), tk('Present'), tk('Ready now'), tk('Done'), tk('Regularize'), tk('Hire'), tk('Ready'), tk('Acknowledged'), tk('Inside'),
         tk('Accredited'), tk('Received'), tk('Paid'), tk('Posted'), tk('Matched'), tk('In use'), tk('Within budget'), tk('Good'), tk('Billed / Closed'), tk('Confirmed'), tk('Checked in'), tk('Checked out'), tk('Clean'), tk('Inspected'),
-        tk('Available'), tk('Served'), tk('Seated'), tk('Charged to room'), tk('Resolved'), tk('Fixed'), tk('Claimed'), tk('Shipped')],
+        tk('Available'), tk('Served'), tk('Seated'), tk('Charged to room'), tk('Resolved'), tk('Fixed'), tk('Claimed'), tk('Shipped'), tk('Finished')],
     warning: [tk('Pending'), tk('Not verified'), tk('Submitted'), tk('Due'), tk('Pending Approval'), tk('Screening'), tk('Scheduled'), tk('Computed'), tk('Clearance'), tk('Enrolled'), tk('Invited'), tk('Assessment'), tk('Hold'), tk('Medium'), tk('1-2 years'), tk('Required'), tk('Conflict'), tk('Expected'), tk('Filed late'), tk('Self-review'), tk('Manager review'),
         tk('Budget check'), tk('Pending approval'), tk('Partially received'), tk('Partially issued'), tk('Partially paid'), tk('Unpaid'), tk('In progress'), tk('Under repair'), tk('Low stock'), tk('Fair'), tk('Dirty'),
         tk('For Approval'), tk('Requested'), tk('Reopened'), tk('No PO'), tk('Preparing'), tk('Inquiry'), tk('Under maintenance'), tk('Reported'), tk('For disposal')],
@@ -143,7 +145,7 @@ type Column<Row> = {
  * page → no page-size menu or pager; five rows or fewer → no search box. Cells in `numeric` columns are right-aligned.
  * On a phone a table of four columns or more shows each row as a card (ui-table-cards): put what names the row first.
  */
-export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string; perPage?: { size: number; href: (size: number) => string } };
+export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string; perPage?: { size: number; href: (size: number) => string }; search?: ServerSearch };
 
 export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, footer, server, id, rowClass }: {
     label: string;
@@ -166,7 +168,7 @@ export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, f
     });
     const table = useTableControls(rows, values);
     const singlePage = server ? false : table.total <= Math.min(SMALL, table.pageSize);
-    const tiny = !filters && table.total <= 5 && table.search === '' && (!server || server.pages < 2);
+    const tiny = !filters && !server?.search && table.total <= 5 && table.search === '' && (!server || server.pages < 2);
     const visible = server ? table.rows : table.visible;
     const end = table.start + table.visible.length;
 
@@ -191,11 +193,11 @@ export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, f
                     </div>}
                 </div>
                 <div className="dt-layout-cell dt-layout-end">
-                    <div className="dt-search">
+                    {server?.search ? <div className="dt-search"><ServerSearchBox {...server.search} /></div> : <div className="dt-search">
                         <label>
                             {translate("Search records")}<input type="search" className="dt-input" placeholder={translate("Search records…")} value={table.search} onChange={(event) => table.setSearch(event.target.value)} />
                         </label>
-                    </div>
+                    </div>}
                 </div>
             </div>
             <div className="dt-layout-row dt-layout-table">

@@ -7461,5 +7461,11 @@
     "With a :year balance": "May balanse sa :year",
     "Carried-over days included": "Kasama ang mga araw na dinala mula sa nakaraang taon",
     ":percent% of entitlement": ":percent% ng karapatan",
-    "Still available to file": "Puwede pang i-file"
+    "Still available to file": "Puwede pang i-file",
+    "Approval or reference number": "Approval o reference number",
+    "How does the guest pay?": "Paano magbabayad ang guest?",
+    "One less: :what": "Bawasan ng isa: :what",
+    "One more: :what": "Dagdagan ng isa: :what",
+    "The money goes to": "Pupunta ang pera sa",
+    "Finished": "Tapos na"
 }
