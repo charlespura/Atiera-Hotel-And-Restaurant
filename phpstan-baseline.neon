@@ -373,12 +373,6 @@ parameters:
 			path: app/Console/Commands/OperationsDemoCommand.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array, array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Console/Commands/OperationsDemoCommand.php
-
-		-
 			message: '#^Parameter \#7 \$createdBy of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects string\|null, int\|string\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -449,12 +443,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: app/Core1/Booking/BookingSite.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, list\<array\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Core1/Hotel/Folio.php
 
 		-
 			message: '#^Parameter \#7 \$createdBy of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects string\|null, int\|string\|null given\.$#'
@@ -616,12 +604,6 @@ parameters:
 			message: '#^Parameter \#2 \$timestamp of function date expects int\|null, int\|false given\.$#'
 			identifier: argument.type
 			count: 3
-			path: app/Core1/Hotel/HotelOperations.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Core1/Hotel/HotelOperations.php
 
 		-
@@ -1009,12 +991,6 @@ parameters:
 			path: app/Core1/Hotel/ReservationService.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Core1/Hotel/ReservationService.php
-
-		-
 			message: '#^Parameter \#7 \$createdBy of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects string\|null, int\|string\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1255,18 +1231,6 @@ parameters:
 			path: app/Core2/Restaurant/BanquetService.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array, array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Core2/Restaurant/BanquetService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Core2/Restaurant/BanquetService.php
-
-		-
 			message: '#^Method App\\Core2\\Restaurant\\KitchenService\:\:lines\(\) should return list\<array\<string, mixed\>\> but returns array\.$#'
 			identifier: return.type
 			count: 1
@@ -1495,12 +1459,6 @@ parameters:
 			path: app/Core2/Restaurant/SaleCloser.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array, array, array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Core2/Restaurant/SaleCloser.php
-
-		-
 			message: '#^Parameter \#7 \$createdBy of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects string\|null, int\|string\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1669,28 +1627,10 @@ parameters:
 			path: app/Fin/Financials/HrVoucherSync.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Fin/Financials/HrVoucherSync.php
-
-		-
 			message: '#^Parameter \#6 \$amounts of method App\\Fin\\Financials\\BudgetGuard\:\:record\(\) expects array\<string, float\|int\>, array\<int, float\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Fin/Financials/HrVoucherSync.php
-
-		-
-			message: '#^Method App\\Fin\\Financials\\JournalPoster\:\:credit\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Fin/Financials/JournalPoster.php
-
-		-
-			message: '#^Method App\\Fin\\Financials\\JournalPoster\:\:debit\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Fin/Financials/JournalPoster.php
 
 		-
 			message: '#^Offset ''account'' on array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
@@ -1773,12 +1713,6 @@ parameters:
 		-
 			message: '#^Method App\\Fin\\Financials\\LedgerService\:\:sourceUrl\(\) has parameter \$entry with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Fin/Financials/LedgerService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, non\-empty\-list\<array\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Fin/Financials/LedgerService.php
 
@@ -1879,18 +1813,6 @@ parameters:
 			path: app/Fin/Financials/PayablesService.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array, array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Fin/Financials/PayablesService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Fin/Financials/PayablesService.php
-
-		-
 			message: '#^Method App\\Fin\\Financials\\ReceivablesService\:\:activeCustomers\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1964,18 +1886,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$timestamp of function date expects int\|null, int\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Fin/Financials/ReceivablesService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Fin/Financials/ReceivablesService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, non\-empty\-list\<array\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Fin/Financials/ReceivablesService.php
@@ -2092,24 +2002,6 @@ parameters:
 			message: '#^Method App\\Fin\\Financials\\VoucherRelease\:\:release\(\) has parameter \$voucher with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Fin/Financials/VoucherRelease.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{0\: array, 1\: array, 2\?\: array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Fin/Financials/VoucherRelease.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Fin/Financials/VoucherRelease.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, non\-empty\-list\<array\> given\.$#'
-			identifier: argument.type
-			count: 2
 			path: app/Fin/Financials/VoucherRelease.php
 
 		-
@@ -5641,12 +5533,6 @@ parameters:
 			path: app/Hr4/Separation/SeparationService.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Hr4/Separation/SeparationService.php
-
-		-
 			message: '#^Method App\\Hr4\\Separation\\TypeService\:\:all\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -9055,12 +8941,6 @@ parameters:
 			path: app/Log1/Logistics/InventoryService.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Log1/Logistics/InventoryService.php
-
-		-
 			message: '#^Method App\\Log1\\Logistics\\OrderService\:\:approvedRequest\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -9171,12 +9051,6 @@ parameters:
 		-
 			message: '#^Method App\\Log1\\Logistics\\OrderService\:\:saveQuote\(\) has parameter \$pr with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Log1/Logistics/OrderService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, non\-empty\-list\<array\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Log1/Logistics/OrderService.php
 
@@ -9307,12 +9181,6 @@ parameters:
 			path: app/Log1/Logistics/StockLedger.php
 
 		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, list\<array\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Log1/Logistics/StockLedger.php
-
-		-
 			message: '#^Parameter \#7 \$createdBy of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects string\|null, int\|string\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -9423,12 +9291,6 @@ parameters:
 		-
 			message: '#^Offset ''odometer'' on array\{liters\: float\|string, amount\: float\|string, odometer\: int\|non\-empty\-string, station\?\: string\|null, receipt_no\?\: string\|null, paid_from\?\: string\|null, department_id\?\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Log2/Fleet/FuelService.php
-
-		-
-			message: '#^Parameter \#5 \$lines of method App\\Fin\\Financials\\JournalPoster\:\:post\(\) expects list\<array\{account\: string, debit\?\: float\|int\|string, credit\?\: float\|int\|string, department_id\?\: string\|null, memo\?\: string\|null\}\>, array\{array, array\} given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Log2/Fleet/FuelService.php
 

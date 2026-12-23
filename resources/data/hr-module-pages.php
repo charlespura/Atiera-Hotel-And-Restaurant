@@ -89,6 +89,7 @@ return [
     'supplier_bills' => ['Supplier bills (accounts payable)', ['bill', 'supplier invoice', 'accounts payable', '3-way match'], '/fin/financials/payables.php', 'payables.manage'],
     'receivables' => ['Receivables and collections', ['receivable', 'invoice', 'collection', 'official receipt', 'city ledger', 'deposit'], '/fin/financials/receivables.php', 'receivables.manage'],
     'ledger' => ['General ledger and chart of accounts', ['ledger', 'journal entry', 'chart of accounts', 'gl'], '/fin/financials/ledger.php', 'ledger.view'],
+    'month_closing' => ['Month closing and bank matching', ['close month', 'month end', 'closing', 'bank reconciliation', 'bank statement', 'match bank'], '/fin/financials/closing', 'ledger.view'],
     'budgets' => ['Budgets', ['budget', 'over budget', 'budget left'], '/fin/financials/budgets.php', 'budget.view'],
     'financial_reports' => ['Financial reports', ['income statement', 'balance sheet', 'trial balance', 'aging', 'vat', '2307'], '/fin/financials/reports.php', 'fin.reports.view'],
     'roles' => ['Roles and permissions', ['rbac', 'role', 'permission', 'access'], '/shared/rbac/assignments.php', 'role.assign'],

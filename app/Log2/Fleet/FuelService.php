@@ -87,6 +87,7 @@ final class FuelService
                 [JournalPoster::debit('5600', $amount, $departmentId, $vehicle['plate_no']), JournalPoster::credit($paidFrom, $amount, null, $receipt ?: 'Fuel')],
                 'Posted',
                 $actor,
+                late: true,
             );
             if ($departmentId) {
                 $this->budgets->record('fleet_fuel_logs', $id, 'Actual', (int) substr($date, 0, 4), $departmentId, ['5600' => $amount]);

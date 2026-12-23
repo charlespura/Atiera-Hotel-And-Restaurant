@@ -58,6 +58,26 @@ Direct bills without a PO (electricity, water, services) are checked against the
 
 System entries are written once per event (`fin_journal.source` + `source_id` is unique), so a retry never doubles the books. Manual entries are saved as a Draft and posted by a second person.
 
+### Month closing and bank matching
+
+*FIN → Month Closing* ([ClosingController.php](../app/Http/Controllers/Fin/Financials/ClosingController.php),
+[MonthClosing.php](../app/Fin/Financials/MonthClosing.php), [BankMatching.php](../app/Fin/Financials/BankMatching.php);
+tables `fin_month_closings`, `fin_bank_statements`, `fin_bank_lines`, `fin_bank_matches`).
+
+1. **Match the bank** (`ledger.post`). Add the bank's CSV file, or paste its rows, with the opening and closing balance. The
+   first row names the columns: Date, Description, and either Amount, or Withdrawal and Deposit (Reference is optional).
+   Lines with one certain entry match by themselves. The others are matched by hand: tick the entries that make up the
+   amount (a whole day of card sales has one button), or prepare a draft entry for something only the bank knew, such as a
+   fee. An entry and its reversal can be ticked as cancelling each other.
+2. **Finish** works only when every bank line is matched and the bank and the books agree. The next statement starts where
+   the last one ended.
+3. **Close the month** (`ledger.approve`, asks for the password). Draft entries and room nights not charged yet stop it. A bank
+   account not matched to the end of the month and unpaid restaurant orders are only warnings. Older open months close
+   with it.
+4. **After closing**, no entry can be dated in the month, whichever page it comes from. Things that already happened (a room
+   night, a supplier's invoice that came late) are booked on the first open day, with the real date in the description.
+   Only the last closed month can be opened again, with a reason; every closing and reopening is kept.
+
 ## 3. Connections to HR and ADM
 
 | From → To | What happens | Where |
@@ -95,6 +115,7 @@ The rules that need two different people (requester ≠ approver, PO creator ≠
 | `po_approval_from` | 50000 | POs at or above this net amount wait for the Finance Manager |
 | `three_quotes_from` | 50000 | Purchases at or above this estimate need three quotations |
 | `invoice_tolerance` | 1.00 | Allowed difference between an invoice and the received value |
+| `fin_closed_through` | blank | The last day of the last closed month. Set only by *Month Closing* |
 | `fin_go_live` | import date | Claims paid outside FIN before this date are not copied into the ledger |
 
 ## 6. Try it with the demo accounts
@@ -107,7 +128,7 @@ Import `database/seeds/20261127_log1_fin_seed.sql` (after the HR and ADM demo se
 4. **demo.inventory** → open the PO → *Receive delivery*. Receive only part of one line to see a partial delivery. Check *Inventory → Stock levels*.
 5. **demo.accountant** → *FIN → Payables → Supplier bills*: record the invoice. Try a wrong amount first to see the 3-way match refuse it.
 6. **demo.finmanager** → *Payments*: approve the voucher. **demo.finance** releases it.
-7. **demo.finance** → *Reports*: trial balance, income statement, balance sheet and the BIR 2307 list.
+7. **demo.finance** → *Reports*: trial balance, income statement, balance sheet, the BIR 2307 list, and the [senior citizen and PWD sales](senior-pwd-discount.md).
 8. Over budget: as demo.manager request ₱90,000 of repairs (5300). demo.admin approves as department head; demo.accountant cannot pass the budget check; demo.finmanager approves over budget with a reason. See *FIN → Budgets*.
 9. HR: approve a payroll in HR4 (demo.payroll computes, demo.admin approves), then release it as demo.finance in *FIN → Payments*. Approved HR3 claims appear there as well.
 10. Clearance: start a separation for demo.employee. As demo.inventory, the Logistics clearance is refused until the chef uniform (AST-DEMO-0003) is returned in *Assets*.
@@ -115,6 +136,4 @@ Import `database/seeds/20261127_log1_fin_seed.sql` (after the HR and ADM demo se
 ## 7. Not built yet
 
 - Depreciation is shown as book value on each asset but not posted monthly.
-- No period closing: posted entries can be dated in any open period.
-- Collections are not matched to bank statements (no bank reconciliation).
 - Core 1, Core 2 and LOG2 were built on 2026-11-28 and post to FIN as described in [core1-core2-log2.md](core1-core2-log2.md).

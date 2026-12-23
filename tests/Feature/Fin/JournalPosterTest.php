@@ -13,6 +13,10 @@ function journalPostingTables(): void
         $table->string('name');
         $table->boolean('is_active')->default(true);
     });
+    Schema::create('erp_settings', function (Blueprint $table): void {
+        $table->string('setting_key')->primary();
+        $table->string('value')->nullable();
+    });
     Schema::create('erp_sequences', function (Blueprint $table): void {
         $table->string('prefix');
         $table->unsignedSmallInteger('year');

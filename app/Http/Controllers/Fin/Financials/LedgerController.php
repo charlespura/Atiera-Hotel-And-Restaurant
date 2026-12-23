@@ -61,7 +61,7 @@ final class LedgerController
                 'yearStart' => substr($entry['entry_date'], 0, 4).'-01-01',
                 'canPost' => $entry['status'] === 'Draft' && $canApprove && ! $mine,
                 'canDelete' => $entry['status'] === 'Draft' && ($mine || $canApprove),
-                'canReverse' => $entry['status'] === 'Posted' && $entry['source'] === 'Manual' && ! $reversedBy && $canApprove,
+                'canReverse' => $entry['status'] === 'Posted' && in_array($entry['source'], ['Manual', 'Bank line'], true) && ! $reversedBy && $canApprove,
             ];
         }
 

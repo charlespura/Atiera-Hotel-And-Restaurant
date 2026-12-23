@@ -194,6 +194,7 @@ $pages = [
     '/log2/fleet/vehicles' => ['Vehicles & Drivers', 'log2_vehicles', ['any' => ['vehicle.manage']]],
     // FIN: financials
     '/fin/financials/budgets' => ['Budgets', null, ['any' => ['budget.view', 'budget.manage']]],
+    '/fin/financials/closing' => ['Month Closing', 'fin_closing', ['any' => ['ledger.view', 'ledger.post']]],
     '/fin/financials/ledger' => ['General Ledger', 'fin_ledger', ['any' => ['ledger.view', 'ledger.post']]],
     '/fin/financials/payables' => ['Payables & Payments', 'fin_payables', ['any' => ['payables.manage', 'disbursement.approve', 'disbursement.release']]],
     '/fin/financials/receivables' => ['Receivables', 'fin_receivables', ['any' => ['receivables.manage']]],

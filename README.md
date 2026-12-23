@@ -42,8 +42,8 @@ All screenshots use the demo data from `database/seeds/` and `php artisan demo:o
 
 ## Module and feature counts
 
-ATIERA has **10 departments**, **56 departmental modules** and **11 shared sidebar links** across all roles.
-The [full feature inventory](docs/feature-inventory.md) lists **203 pages and 273 distinct page or tab views**,
+ATIERA has **10 departments**, **57 departmental modules** and **11 shared sidebar links** across all roles.
+The [full feature inventory](docs/feature-inventory.md) lists **204 pages and 276 distinct page or tab views**,
 including screens outside the staff sidebar. Permissions determine which links each person sees.
 
 | Area | Sidebar links | Pages | Views |
@@ -56,7 +56,7 @@ including screens outside the staff sidebar. Permissions determine which links e
 | CORE2 · Restaurant | 6 | 8 | 18 |
 | LOG1 · Logistics | 6 | 10 | 25 |
 | LOG2 · Fleet | 3 | 6 | 12 |
-| FIN · Financials | 6 | 6 | 17 |
+| FIN · Financials | 7 | 7 | 20 |
 | ADM · Administrative | 4 | 8 | 8 |
 | Shared workspace and administration | 11 | 50 | 50 |
 | Booking | — | 5 | 5 |
@@ -64,7 +64,7 @@ including screens outside the staff sidebar. Permissions determine which links e
 | Guest kiosk | — | 2 | 2 |
 | Sign-in and policies | — | 6 | 6 |
 | Public information | — | 2 | 2 |
-| **Total** | **67** | **203** | **273** |
+| **Total** | **68** | **204** | **276** |
 
 The columns measure different things. For example, Front Desk is one sidebar link and one page with five views
 covering arrivals, in-house guests, departures, night audit, and adjustments or refunds. Government remittances

@@ -567,6 +567,12 @@ return [
         'permission' => 'ledger.view',
     ],
     [
+        'title' => 'Month closing and bank matching',
+        'keywords' => ['close month', 'month end', 'closing', 'bank reconciliation', 'bank statement', 'match bank'],
+        'url' => '/fin/financials/closing',
+        'permission' => 'ledger.view',
+    ],
+    [
         'title' => 'Budgets',
         'keywords' => ['budget', 'over budget', 'budget left'],
         'url' => '/fin/financials/budgets.php',

@@ -118,7 +118,7 @@ final class ProtectedExport
         // FIN Financials
         'payables' => ['Supplier bills and payments', 'FIN', 'password', ['fin/financials/payables.php']],
         'receivables' => ['Invoices, collections and customers', 'FIN', 'password', ['fin/financials/receivables.php']],
-        'ledger' => ['Journal and general ledger', 'FIN', 'password', ['fin/financials/ledger.php']],
+        'ledger' => ['Journal and general ledger', 'FIN', 'password', ['fin/financials/ledger.php', 'fin/financials/closing.php']],
         'budgets' => ['Budgets', 'FIN', 'password', ['fin/financials/budgets.php']],
         'financial_reports' => ['Financial statements and tax reports', 'FIN', 'confirm', ['fin/financials/reports.php']],
         // System

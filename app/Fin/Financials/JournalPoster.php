@@ -11,15 +11,15 @@ use Illuminate\Support\Str;
 /** The single Laravel entry point for balanced FIN journal postings. */
 final class JournalPoster
 {
-    public function __construct(private BudgetGuard $budgets) {}
+    public function __construct(private BudgetGuard $budgets, private ClosedMonths $months) {}
 
-    /** @param array<string, mixed> $line */
+    /** @return array{account: string, debit: float, credit: float, department_id: ?string, memo: ?string} */
     public static function debit(string $account, int|float|string $amount, ?string $departmentId = null, ?string $memo = null): array
     {
         return ['account' => $account, 'debit' => self::round($amount), 'credit' => 0.0, 'department_id' => $departmentId, 'memo' => $memo];
     }
 
-    /** @param array<string, mixed> $line */
+    /** @return array{account: string, debit: float, credit: float, department_id: ?string, memo: ?string} */
     public static function credit(string $account, int|float|string $amount, ?string $departmentId = null, ?string $memo = null): array
     {
         return ['account' => $account, 'debit' => 0.0, 'credit' => self::round($amount), 'department_id' => $departmentId, 'memo' => $memo];
@@ -33,6 +33,9 @@ final class JournalPoster
     /**
      * A source event may be posted once. A repeated call returns its original entry id.
      *
+     * A date in a closed month is refused. With $late (events that already happened, such as a supplier's invoice or a
+     * room night) the entry goes to the first open day instead, and its description keeps the real date.
+     *
      * @param  list<array{account: string, debit?: int|float|string, credit?: int|float|string, department_id?: ?string, memo?: ?string}>  $lines
      */
     public function post(
@@ -43,6 +46,7 @@ final class JournalPoster
         array $lines,
         string $status = 'Posted',
         ?string $createdBy = null,
+        bool $late = false,
     ): string {
         if ($sourceId !== null && ($existing = Db::val('SELECT entry_id FROM fin_journal WHERE source = ? AND source_id = ?', [$source, $sourceId]))) {
             return (string) $existing;
@@ -87,10 +91,20 @@ final class JournalPoster
             throw new RuleViolation(__('Enter a valid journal date.'));
         }
 
-        return Db::tx(function () use ($source, $sourceId, $date, $description, $clean, $status, $createdBy): string {
+        return Db::tx(function () use ($source, $sourceId, $date, $description, $clean, $status, $createdBy, $late): string {
             // Recheck under the transaction so concurrent retries do not duplicate an event.
             if ($sourceId !== null && ($existing = Db::val('SELECT entry_id FROM fin_journal WHERE source = ? AND source_id = ?', [$source, $sourceId]))) {
                 return (string) $existing;
+            }
+
+            $closed = $this->months->through();
+            if ($closed !== null && $date <= $closed) {
+                $open = ClosedMonths::nextDay($closed);
+                if (! $late) {
+                    throw new RuleViolation(__('The books are closed up to :closed. Use a date from :open.', ['closed' => Format::date($closed), 'open' => Format::date($open)]));
+                }
+                $description = mb_substr($description, 0, 225).' (dated '.$date.')';
+                $date = $open;
             }
 
             $id = (string) Str::uuid();

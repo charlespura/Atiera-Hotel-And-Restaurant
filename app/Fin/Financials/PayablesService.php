@@ -122,7 +122,7 @@ final class PayablesService
                 JournalPoster::debit('5900', $net - $received, $po['department_id'], 'Invoice rounding difference'),
                 JournalPoster::debit('1300', $vat, null, 'Input VAT'),
                 JournalPoster::credit('2000', $gross, null, $po['supplier']),
-            ], 'Posted', $me['user_id']);
+            ], 'Posted', $me['user_id'], late: true);
             $this->budgets->record('fin_bills', $id, 'Actual', (int) substr($po['order_date'], 0, 4), $po['department_id'], $actual);
             $this->recommitPurchaseOrder($po['po_id']);
             $this->vouchers->upsert('fin_bills', $id, 'Supplier', $po['supplier'], $po['department_id'], "$no · invoice $invoiceNo · ".$po['po_no'], $gross, $ewt, 'Pending approval');
@@ -201,7 +201,7 @@ final class PayablesService
                 JournalPoster::debit($account, $net, $departmentId, $description),
                 JournalPoster::debit('1300', $vat, null, 'Input VAT'),
                 JournalPoster::credit('2000', $gross, null, $supplier['name']),
-            ], 'Posted', $me['user_id']);
+            ], 'Posted', $me['user_id'], late: true);
             $this->budgets->record('fin_bills', $id, 'Actual', $year, $departmentId, [$account => $net]);
             if ($session) {
                 Db::exec('UPDATE fin_bills SET training_session_id = ? WHERE bill_id = ?', [$session['session_id'], $id]);

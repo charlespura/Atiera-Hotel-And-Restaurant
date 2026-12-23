@@ -185,6 +185,7 @@ final class ModuleTabs
                 ['/fin/financials/payables', 'Payables and payments', 'banknote', ['payables.manage', 'disbursement.approve', 'disbursement.release']],
                 ['/fin/financials/receivables', 'Receivables', 'receipt', ['receivables.manage']],
                 ['/fin/financials/ledger', 'General ledger', 'book-open', ['ledger.view', 'ledger.post']],
+                ['/fin/financials/closing', 'Month closing', 'lock', ['ledger.view', 'ledger.post']],
                 ['/fin/financials/budgets', 'Budgets', 'piggy-bank', ['budget.view', 'budget.manage']],
                 ['/fin/financials/reports', 'Reports', 'landmark', ['fin.reports.view']],
             ]],
@@ -328,6 +329,10 @@ final class ModuleTabs
                 ['/fin/financials/ledger?tab=new', 'New journal entry', 'file-plus', ['ledger.post']],
                 ['/fin/financials/ledger?tab=accounts', 'Chart of accounts', 'list-tree', ['ledger.view']],
                 ['/fin/financials/ledger?tab=gl', 'Account ledger', 'calculator', ['ledger.view']],
+            ]],
+            'fin_closing' => ['Month Closing', [
+                ['/fin/financials/closing?tab=months', 'Months', 'lock', ['ledger.view', 'ledger.post']],
+                ['/fin/financials/closing?tab=bank', 'Bank matching', 'landmark', ['ledger.view', 'ledger.post']],
             ]],
             'fin_reports' => ['Financial Reports', [
                 ['/fin/financials/reports?tab=summary', 'Summary', 'chart', ['fin.reports.view']],

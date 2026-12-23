@@ -91,6 +91,12 @@ final class ChatbotParityTest extends TestCase
                     + ['loyalty' => ['title' => 'Loyalty points and members', 'url' => '/core1/hotel/loyalty']]
                     + $old;
             }
+            // So is month closing, right after the ledger.
+            if ($access->has('ledger.view')) {
+                $old = array_slice($old, 0, array_search('ledger', array_keys($old), true) + 1, true)
+                    + ['month_closing' => ['title' => 'Month closing and bank matching', 'url' => '/fin/financials/closing']]
+                    + $old;
+            }
             $this->assertSame($old, $plain((new ChatbotNavigation(''))->links($access->overall())), $username);
             $this->assertSame($expected['shortcuts'], array_merge(ChatbotIntents::shortcuts($access->overall()), ChatbotIntents::workflowShortcuts($access->overall(), $access)), $username);
             foreach (self::CALLS as $i => [$name, $arguments]) {

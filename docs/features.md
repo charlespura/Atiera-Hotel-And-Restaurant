@@ -426,7 +426,7 @@ The Super Admin department gateway (`HRSuperadmin/`) and the HR3 SSO receiver (`
 
 ## 15b. LOG1 Logistics 1 and FIN Financials
 
-Suppliers, purchase requests with a budget check, quotations and purchase orders, receiving, storerooms and issue slips, assets and work orders, logistics documents; payables and payments (including HR4 payroll, HR3 claims and final pay), receivables, general ledger, budgets and financial reports. Details: [log1-fin.md](log1-fin.md).
+Suppliers, purchase requests with a budget check, quotations and purchase orders, receiving, storerooms and issue slips, assets and work orders, logistics documents; payables and payments (including HR4 payroll, HR3 claims and final pay), receivables, general ledger, month closing with bank matching, budgets and financial reports. Details: [log1-fin.md](log1-fin.md).
 
 ## 16. Sync And Sample Utilities
 

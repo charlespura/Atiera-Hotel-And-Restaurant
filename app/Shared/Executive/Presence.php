@@ -111,6 +111,7 @@ final class Presence
         'fin/financials/payables.php' => 'Supplier bills (accounts payable)',
         'fin/financials/receivables.php' => 'Receivables and collections',
         'fin/financials/ledger.php' => 'General ledger and chart of accounts',
+        'fin/financials/closing.php' => 'Month closing and bank matching',
         'fin/financials/budgets.php' => 'Budgets',
         'fin/financials/reports.php' => 'Financial reports',
         'shared/rbac/assignments.php' => 'Roles and permissions',

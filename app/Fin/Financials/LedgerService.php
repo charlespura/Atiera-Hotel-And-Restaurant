@@ -5,6 +5,7 @@ namespace App\Fin\Financials;
 use App\Exceptions\RuleViolation;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Format;
 use App\Support\Notifications\Notifier;
 
 /**
@@ -17,9 +18,9 @@ final class LedgerService
 
     /** Accounts the system posts to automatically: they can be renamed but not deactivated. */
     public const SYSTEM_ACCOUNTS = ['1000', '1010', '1110', '1200', '1210', '1220', '1230', '1300', '2000', '2010', '2110', '2120', '2130', '2140', '2150', '2160',
-        '2200', '2300', '3000', '5000', '5010', '5100', '5105', '5140', '5200', '5210', '5300', '5310', '5500', '5900', '5910'];
+        '2170', '2200', '2300', '3000', '4000', '4100', '4110', '4300', '4800', '4900', '5000', '5010', '5100', '5105', '5140', '5200', '5210', '5300', '5310', '5500', '5900', '5910'];
 
-    public function __construct(private JournalPoster $journal, private AuditTrail $audit, private Notifier $notifier) {}
+    public function __construct(private JournalPoster $journal, private AuditTrail $audit, private Notifier $notifier, private ClosedMonths $months) {}
 
     /** erp_doc_url(): the page of a LOG1, FIN, CORE or LOG2 document. */
     public static function docUrl(string $type, string $id): string
@@ -63,6 +64,7 @@ final class LedgerService
             'POS sale', 'POS cost of sales' => self::docUrl('rest_orders', $id),
             'Fuel' => self::docUrl('fleet_fuel_logs', $id),
             'Final pay' => '/hr4/separation/requests.php?id='.rawurlencode($id),
+            'Bank line' => ($statement = Db::val('SELECT statement_id FROM fin_bank_lines WHERE bank_line_id = ?', [$id])) ? '/fin/financials/closing?tab=bank&id='.rawurlencode((string) $statement) : null,
             default => null,
         };
     }
@@ -120,7 +122,13 @@ final class LedgerService
         if ($entry['created_by'] === $userId) {
             throw new RuleViolation(__('You prepared this entry, so someone else must post it.'));
         }
-        Db::exec("UPDATE fin_journal SET status = 'Posted', approved_by = ?, posted_at = ? WHERE entry_id = ? AND status = 'Draft'", [$userId, date('Y-m-d H:i:s'), $entry['entry_id']]);
+        Db::tx(function () use ($entry, $userId): void {
+            $closed = $this->months->through();
+            if ($closed !== null && (string) $entry['entry_date'] <= $closed) {
+                throw new RuleViolation(__('The books are closed up to :closed. Delete this draft and prepare it again with a date from :open.', ['closed' => Format::date($closed), 'open' => Format::date(ClosedMonths::nextDay($closed))]));
+            }
+            Db::exec("UPDATE fin_journal SET status = 'Posted', approved_by = ?, posted_at = ? WHERE entry_id = ? AND status = 'Draft'", [$userId, date('Y-m-d H:i:s'), $entry['entry_id']]);
+        });
         $this->audit->log('fin.journal.post', ['entry_no' => $entry['entry_no']]);
     }
 
@@ -140,7 +148,7 @@ final class LedgerService
     /** Reverses a posted manual entry once (dated today); returns the reversing entry's id. */
     public function reverse(array $entry, string $reason): string
     {
-        if ($entry['status'] !== 'Posted' || $entry['source'] !== 'Manual') {
+        if ($entry['status'] !== 'Posted' || ! in_array($entry['source'], ['Manual', 'Bank line'], true)) {
             throw new RuleViolation(__('Only a posted manual entry can be reversed here. Correct system entries in the module that made them.'));
         }
         if (Db::val("SELECT 1 FROM fin_journal WHERE source = 'Reversal' AND source_id = ?", [$entry['entry_id']])) {

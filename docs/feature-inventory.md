@@ -166,11 +166,12 @@ Each row represents one page path. The last column counts its distinct views acr
 | Page | Screen or tabs | Views |
 | --- | --- | ---: |
 | `/fin/financials/budgets` | Budgets | 1 |
+| `/fin/financials/closing` | Months, Bank matching | 2 |
 | `/fin/financials/customer-types` | Customer types | 1 |
 | `/fin/financials/ledger` | Journal, New journal entry, Chart of accounts, Account ledger | 4 |
 | `/fin/financials/payables` | Payments, Supplier bills | 2 |
 | `/fin/financials/receivables` | Invoices, Collections, Customers | 3 |
-| `/fin/financials/reports` | Summary, Trial balance, Income statement, Balance sheet, Aging, VAT and withholding | 6 |
+| `/fin/financials/reports` | Summary, Trial balance, Income statement, Balance sheet, Aging, VAT and withholding, Senior and PWD sales | 7 |
 
 ## ADM · Administrative
 

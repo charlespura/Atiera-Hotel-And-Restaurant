@@ -15,6 +15,10 @@ function receivablesTables(): void
         $table->boolean('is_active')->default(true);
         $table->boolean('is_cash')->default(false);
     });
+    Schema::create('erp_settings', function (Blueprint $table): void {
+        $table->string('setting_key')->primary();
+        $table->string('value')->nullable();
+    });
     Schema::create('erp_sequences', function (Blueprint $table): void {
         $table->string('prefix');
         $table->unsignedSmallInteger('year');

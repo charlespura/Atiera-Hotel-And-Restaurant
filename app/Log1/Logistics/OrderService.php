@@ -311,7 +311,7 @@ final class OrderService
                 $lines[] = JournalPoster::debit($account, $value, $department ?: null, $po['po_no']);
             }
             $lines[] = JournalPoster::credit('2010', $total, null, $po['supplier']);
-            $this->journal->post('Receiving', $rrId, $date, "$rrNo: received ".$po['po_no'].' from '.$po['supplier'], $lines, 'Posted', $me['user_id']);
+            $this->journal->post('Receiving', $rrId, $date, "$rrNo: received ".$po['po_no'].' from '.$po['supplier'], $lines, 'Posted', $me['user_id'], late: true);
             Db::exec('UPDATE receiving_reports SET total_value = ? WHERE rr_id = ?', [JournalPoster::round($total), $rrId]);
             $open = (int) Db::val('SELECT COUNT(*) FROM purchase_order_lines WHERE po_id = ? AND qty_received + 0.0005 < qty', [$po['po_id']]);
             Db::exec('UPDATE purchase_orders SET status = ? WHERE po_id = ?', [$open ? 'Partially received' : 'Received', $po['po_id']]);

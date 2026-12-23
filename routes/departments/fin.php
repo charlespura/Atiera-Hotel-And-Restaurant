@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Fin\Financials\BudgetsController;
+use App\Http\Controllers\Fin\Financials\ClosingController;
 use App\Http\Controllers\Fin\Financials\LedgerController;
 use App\Http\Controllers\Fin\Financials\PayablesController;
 use App\Http\Controllers\Fin\Financials\ReceivablesController;
@@ -32,6 +33,24 @@ Route::middleware(['auth', 'session.checks', 'permission:ledger.view,ledger.post
         Route::post('/{entry}/post', 'post')->middleware(['permission:ledger.approve', 'step-up:post a journal entry'])->name('post');
         Route::post('/{entry}/reverse', 'reverse')->middleware(['permission:ledger.approve', 'step-up:reverse a journal entry'])->name('reverse');
         Route::post('/{entry}/delete', 'destroy')->name('destroy');
+    });
+
+Route::middleware(['auth', 'session.checks', 'permission:ledger.view,ledger.post'])
+    ->prefix('fin/financials/closing')->name('fin.closing.')
+    ->controller(ClosingController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/close', 'close')->middleware(['permission:ledger.approve', 'step-up:close a month'])->name('close');
+        Route::post('/reopen', 'reopen')->middleware(['permission:ledger.approve', 'step-up:open a closed month again'])->name('reopen');
+        Route::middleware('permission:ledger.post')->group(function (): void {
+            Route::post('/statements', 'storeStatement')->name('statements.store');
+            Route::post('/statements/{statement}/auto', 'auto')->name('statements.auto');
+            Route::post('/statements/{statement}/match', 'match')->name('statements.match');
+            Route::post('/statements/{statement}/unmatch', 'unmatch')->name('statements.unmatch');
+            Route::post('/statements/{statement}/record', 'record')->name('statements.record');
+            Route::post('/statements/{statement}/finish', 'finish')->name('statements.finish');
+            Route::post('/statements/{statement}/reopen', 'reopenStatement')->name('statements.reopen');
+            Route::delete('/statements/{statement}', 'deleteStatement')->name('statements.delete');
+        });
     });
 
 Route::get('/fin/financials/payables.php', [PayablesController::class, 'legacy'])->name('fin.payables.legacy');
