@@ -1,7 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, selectClass, muted, linkClass, Field } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -121,9 +121,6 @@ type Props = {
 };
 
 const base = '/core1/hotel/reservations';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
 
@@ -140,16 +137,6 @@ function statusVariant(status: string): 'default' | 'secondary' | 'outline' | 'd
         default:
             return 'outline';
     }
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            {label}
-            {children}
-            <InputError message={error} />
-        </label>
-    );
 }
 
 function ReservationDetail({ view }: { view: DetailView }) {

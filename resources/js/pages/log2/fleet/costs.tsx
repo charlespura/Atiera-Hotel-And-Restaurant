@@ -1,9 +1,8 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable, FlashMessage } from '@/components/erp';
+import { DataTable, FlashMessage, selectClass, Field, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -46,18 +45,11 @@ type Props = {
 };
 
 const base = '/log2/fleet/costs';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
 const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (amount: Amount) => currency.format(Number(amount));
 const qty = (amount: Amount) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(Number(amount));
 const whole = (amount: Amount) => new Intl.NumberFormat('en-US').format(Number(amount));
 const date = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium">
-        <span>{label}</span>{children}<InputError message={error} />
-    </label>;
-}
 
 function Period({ tab, from, to }: Pick<Props, 'tab' | 'from' | 'to'>) {
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -73,24 +65,14 @@ function Period({ tab, from, to }: Pick<Props, 'tab' | 'from' | 'to'>) {
     </form>;
 }
 
-function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
-    return <Card className="gap-2 py-4">
-        <CardHeader><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>
-        <CardContent>
-            <p className="text-lg font-semibold tabular-nums">{value}</p>
-            {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
-        </CardContent>
-    </Card>;
-}
-
 function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab' | 'from' | 'to'>) {
     return <>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stats>
             <Stat label={translate("Transport cost")} value={money(report.totalCost)} detail={translate("Fuel and repair parts")} />
             <Stat label={translate("Distance")} value={whole(report.totalKm) + ' km'} />
             <Stat label={translate("Cost per km")} value={report.totalKm ? money(report.totalCost / report.totalKm) : '—'} />
             <Stat label={translate("Guest transfer revenue")} value={money(report.revenue)} detail={translate("Charged to room folios")} />
-        </div>
+        </Stats>
         <Card>
             <CardHeader><CardTitle>{translate("Fleet")}</CardTitle></CardHeader>
             <CardContent className="space-y-4">

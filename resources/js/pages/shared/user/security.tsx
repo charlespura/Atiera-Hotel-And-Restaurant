@@ -611,7 +611,7 @@ export default function Security(props: Props) {
                     <p className="mt-3 text-sm text-muted-foreground">
                         {translate("Something you don't recognize? Sign out the other sessions above and")}{" "}
                         <a
-                            className="underline"
+                            className="hr-link"
                             href="/shared/user/change-password"
                         >
                             {translate("change your password")}</a>

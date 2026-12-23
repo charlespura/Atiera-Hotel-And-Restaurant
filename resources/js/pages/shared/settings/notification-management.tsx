@@ -96,7 +96,7 @@ export default function NotificationManagement(props: Props) {
                     <p className="mb-3 text-sm text-muted-foreground">
                         {translate("Alerts are the email, Discord and browser pop-up messages. The bell inside ATIERA always shows every notification. Each person can also choose per department in")}{" "}
                         <Link
-                            className="font-medium underline underline-offset-4"
+                            className="hr-link"
                             href="/shared/settings/notification-preferences"
                         >
                             {translate("Notification preferences")}</Link>

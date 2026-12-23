@@ -39,7 +39,7 @@ export default function EmployeeClaimsList({
                     </CardHeader>
                     <CardContent>
                         <DataTable label={translate("Employees")} rows={employees} rowKey={(e) => String(e.employee_id)} empty={translate("Nothing to show.")} columns={[
-    { label: translate("Employee"), cell: (e) => <Link className="font-medium underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{e.employee_name}</Link> },
+    { label: translate("Employee"), cell: (e) => <Link className="hr-link" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{e.employee_name}</Link> },
     { label: translate("Department"), cell: (e) => e.department_name ?? 'No Department' },
     { label: translate("Pending"), numeric: true, cell: (e) => e.pending_claims },
     { label: translate("Approved"), numeric: true, cell: (e) => e.approved_claims },

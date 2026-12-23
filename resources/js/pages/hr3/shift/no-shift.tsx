@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
-import { DataTable, EmptyState } from '@/components/erp';
+import { DataTable, EmptyState, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -63,12 +63,12 @@ export default function NoShift(props: Props) {
         </CardContent></Card>
 
         {error ? <p role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">{error}</p> : <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stats>
                 {[['Employees without a shift', people.length], ['Days missing', missingDays], ['Departments', departmentCount], ['Dates checked', dates.length]].map(([label, count]) =>
-                    <Card key={String(label)}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}
-            </div>
+                    <Stat key={String(label)} label={translate(String(label))} value={count} />)}
+            </Stats>
             <div className="hr-split">
-                <Card><CardHeader><CardTitle>{translate("By employee")} <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">{translate("Assign shifts")}</Link></CardTitle></CardHeader>
+                <Card><CardHeader><CardTitle>{translate("By employee")} <Link className="hr-link float-right text-sm" href="/hr3/shift/assign-shift">{translate("Assign shifts")}</Link></CardTitle></CardHeader>
                     <CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Records")} rows={people} rowKey={(person) => String(person.employee_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Employee"), cell: (person) => <><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</> },
     { label: translate("Department"), cell: (person) => person.department_name ?? 'Unassigned' },

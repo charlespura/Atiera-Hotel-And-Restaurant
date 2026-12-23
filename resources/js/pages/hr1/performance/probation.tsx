@@ -41,7 +41,7 @@ export default function Probation(props: Props) {
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div><PageTitle title={translate("Probation reviews")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">{translate("Review new hires at month 3 and month 5; a different approver handles the decision.")}</p></div>
-                <Link href="/hr1/performance/appraisals" className="text-sm underline underline-offset-4">{translate("Performance appraisals")}</Link>
+                <Link href="/hr1/performance/appraisals" className="hr-link text-sm">{translate("Performance appraisals")}</Link>
             </header>
             <FlashMessage />
             <div className="hr-split">
@@ -49,7 +49,7 @@ export default function Probation(props: Props) {
                     <CardHeader><CardTitle>{props.review && props.employee ? <>{props.employee.full_name}  {translate("· month")} {props.review.review_month} <Badge variant="outline">{props.review.status}</Badge></> : translate("Reviews")}</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                         {props.review && props.employee ? <>
-                            <Link className="text-sm underline underline-offset-4" href={base + '?tab=' + props.tab}>{translate("← Review list")}</Link>
+                            <Link className="hr-link text-sm" href={base + '?tab=' + props.tab}>{translate("← Review list")}</Link>
                             <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")}  {translate("·")} {props.employee.department_name ?? translate("No department")}  {translate("· hired")} {props.employee.hire_date ?? '—'}  {translate("·")} {props.employee.contract_name ?? translate("Contract")}  {translate("· due")} {props.review.due_date}</p>
                             {props.review.attendance_summary && <h2 className="font-medium">{translate("HR3 attendance since hire")}</h2>}
                             {props.summary && <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border p-3 text-sm sm:grid-cols-3">
@@ -81,7 +81,7 @@ export default function Probation(props: Props) {
     { label: translate("Review"), cell: (item) => <>{translate("Month")} {item.review_month}</> },
     { label: translate("Due"), cell: (item) => item.due_date },
     { label: translate("Status"), cell: (item) => <><Badge variant="outline">{item.status}</Badge></> },
-    { label: translate("Actions"), cell: (item) => <><Link className="underline" href={reviewUrl(item.review_id)}>{translate("Open")}</Link></> },
+    { label: translate("Actions"), cell: (item) => <><Link className="hr-link" href={reviewUrl(item.review_id)}>{translate("Open")}</Link></> },
 ]} />
                         </>}
                     </CardContent>

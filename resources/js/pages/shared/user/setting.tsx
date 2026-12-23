@@ -42,8 +42,8 @@ export default function Setting(props: Props) {
                         {translate("Two-factor authentication (")}<strong
                             className={
                                 props.twoFactor
-                                    ? "text-emerald-700 dark:text-emerald-400"
-                                    : "text-red-600 dark:text-red-400"
+                                    ? "text-success"
+                                    : "text-destructive"
                             }
                         >
                             {props.twoFactor ? translate('On') : translate('Off')}
@@ -113,7 +113,7 @@ export default function Setting(props: Props) {
                     <p className="mb-3 text-sm text-muted-foreground">
                         {translate("Connect your Discord account to receive your shift schedules and updates directly in Discord. Choose what is sent in")}{" "}
                         <Link
-                            className="font-medium underline underline-offset-4"
+                            className="hr-link"
                             href="/shared/settings/notification-preferences"
                         >
                             {translate("Notification preferences")}</Link>
@@ -124,7 +124,7 @@ export default function Setting(props: Props) {
                             {translate("Your account is not linked to an employee record, so Discord cannot be connected.")}</Notice>
                     ) : props.discord ? (
                         <div className="flex flex-wrap items-center gap-3">
-                            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+                            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-success dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
                                 {translate("Connected as")}{" "}
                                 {props.discord.username ||
                                     translate("your Discord account")}

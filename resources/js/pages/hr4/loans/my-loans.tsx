@@ -249,7 +249,7 @@ export default function MyLoans({
                                             {translate("Cancel")}</Button>
                                     ) : loan.status === 'Active' ? (
                                         <details>
-                                            <summary className="cursor-pointer text-sm underline">
+                                            <summary className="hr-link cursor-pointer text-sm">
                                                 {translate("Schedule")}</summary>
                                             <table className="ui-table mt-2 text-sm">
                                                 <thead>

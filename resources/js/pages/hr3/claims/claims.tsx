@@ -213,7 +213,7 @@ const claimColumns: Column[] = [
         label: tk('Reference'),
         render: (row) => (
             <Link
-                className="underline"
+                className="hr-link"
                 href={`${root}claims?claim_id=${row.claim_id}`}
             >
                 {row.reference_id}
@@ -384,7 +384,7 @@ function ClaimDetail({ props }: { props: Props }) {
                                 label: translate("View / download"),
                                 render: (row) => (
                                     <a
-                                        className="underline"
+                                        className="hr-link"
                                         target="_blank"
                                         rel="noopener"
                                         href={`${root}attachments/${row.attachment_id}`}
@@ -454,7 +454,7 @@ function ClaimDetail({ props }: { props: Props }) {
                         />
                     ))}
                     <Link
-                        className="text-sm underline"
+                        className="hr-link text-sm"
                         href={`${root}claims?reset=1`}
                     >
                         {translate("New claim")}</Link>

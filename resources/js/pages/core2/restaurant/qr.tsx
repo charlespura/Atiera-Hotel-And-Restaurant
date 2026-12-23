@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, DataTable } from '@/components/erp';
+import { RowAction, DataTable, selectClass, muted, Field } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,18 +68,6 @@ type Props = {
 };
 
 const base = '/core2/restaurant/qr';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            {label}
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 function IncomingOrderCard({ order }: { order: QrOrder }) {
     const [covers, setCovers] = useState('1');
@@ -231,7 +218,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 <DataTable label={translate("Table QR codes")} rows={codesData.tables} rowKey={(t) => String(t.table_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Table"), cell: (t) => <><strong>{t.name}</strong> ({t.seats}  {translate("seats)")}</> },
     { label: translate("Ordering link"), cell: (t) => <><a
-                                                            className="underline underline-offset-4"
+                                                            className="hr-link"
                                                             href={`/booking/order.php?k=${encodeURIComponent(t.qr_key)}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
@@ -262,7 +249,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 <DataTable label={translate("Room QR codes")} rows={codesData.rooms} rowKey={(r) => String(r.room_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Room"), cell: (r) => <><strong>{translate("Room")} {r.room_no}</strong>  {translate("(floor")} {r.floor})</> },
     { label: translate("Ordering link"), cell: (r) => <><a
-                                                            className="underline underline-offset-4"
+                                                            className="hr-link"
                                                             href={`/booking/order.php?k=${encodeURIComponent(r.qr_key)}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
@@ -331,7 +318,7 @@ export default function Qr({ tabs, tab, data }: Props) {
     { label: translate("Kiosk"), cell: (k) => <><strong>{k.name}</strong>
                                                             <div className={muted}>
                                                                 <a
-                                                                    className="underline underline-offset-4"
+                                                                    className="hr-link"
                                                                     href={`/kiosk/index.php?k=${encodeURIComponent(k.device_key)}`}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"

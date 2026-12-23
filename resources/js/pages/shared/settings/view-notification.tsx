@@ -2,8 +2,7 @@ import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import { BellOff, CheckCheck, SlidersHorizontal } from "lucide-react";
-import { DynamicIcon } from "lucide-react/dynamic";
-import type { IconName } from "lucide-react/dynamic";
+import { TabIcon, hasTabIcon } from "@/components/shell/tab-icon";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Notice } from "@/components/erp";
@@ -34,12 +33,12 @@ type Feed = {
 
 const PAGE_SIZE = 50;
 const toneClass: Record<string, string> = {
-    info: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+    info: "bg-sky-100 text-info dark:bg-sky-950 dark:text-sky-300",
     success:
-        "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+        "bg-emerald-100 text-success dark:bg-emerald-950 dark:text-emerald-300",
     warning:
-        "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-    danger: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+        "bg-amber-100 text-warning dark:bg-amber-950 dark:text-amber-300",
+    danger: "bg-red-100 text-destructive dark:bg-red-950 dark:text-red-300",
     purple: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
     accent: "bg-primary/10 text-primary",
     neutral: "bg-muted text-muted-foreground",
@@ -256,7 +255,7 @@ export default function ViewNotification() {
                                 {count > 0 && (
                                     <span
                                         aria-label={translate(":value1 unread", { value1: count })}
-                                        className="min-w-[18px] rounded-full bg-red-100 px-1 text-[11px] leading-[18px] text-red-700 dark:bg-red-950 dark:text-red-300"
+                                        className="min-w-[18px] rounded-full bg-red-100 px-1 text-[11px] leading-[18px] text-destructive dark:bg-red-950 dark:text-red-300"
                                     >
                                         {count > 99 ? "99+" : count}
                                     </span>
@@ -301,18 +300,14 @@ export default function ViewNotification() {
                                         className={`grid cursor-pointer grid-cols-[40px_minmax(0,1fr)_auto] items-start gap-3.5 border-t px-4 py-3.5 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${isUnread ? "bg-primary/5" : ""}`}
                                     >
                                         <span
-                                            className={`grid size-10 place-items-center rounded-xl ${toneClass[item.tone] ?? toneClass.neutral}`}
+                                            className={`grid size-10 place-items-center rounded-xl [&>svg]:size-[18px] ${toneClass[item.tone] ?? toneClass.neutral}`}
                                         >
-                                            <DynamicIcon
+                                            <TabIcon
                                                 name={
-                                                    (/^[a-z0-9-]+$/.test(
-                                                        item.icon,
-                                                    )
+                                                    hasTabIcon(item.icon)
                                                         ? item.icon
-                                                        : "bell") as IconName
+                                                        : "bell"
                                                 }
-                                                className="size-[18px]"
-                                                aria-hidden
                                             />
                                         </span>
                                         <div className="min-w-0">

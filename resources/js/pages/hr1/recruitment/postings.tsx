@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { RowActionLink, FlashMessage, DataTable, StatusBadge } from '@/components/erp';
+import { RowActionLink, FlashMessage, DataTable, StatusBadge, Field } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -43,10 +43,6 @@ function dateAfter(days: number) {
     return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
-}
-
 function Editor({ props }: { props: Props }) {
     const form = useForm({
         posting_id: props.editing?.posting_id ?? '',
@@ -72,7 +68,7 @@ function Editor({ props }: { props: Props }) {
     return <Card>
         <CardHeader><CardTitle>{props.editing ? translate("Edit job posting") : translate("New job posting")}</CardTitle></CardHeader>
         <CardContent>
-            {!props.approved.length ? <p className="text-sm text-muted-foreground">{translate("No approved manpower requests yet.")} <Link className="underline underline-offset-4" href="/hr1/recruitment/requisitions.php">{translate("Open requisitions")}</Link></p> :
+            {!props.approved.length ? <p className="text-sm text-muted-foreground">{translate("No approved manpower requests yet.")} <Link className="hr-link" href="/hr1/recruitment/requisitions.php">{translate("Open requisitions")}</Link></p> :
                 <form className="space-y-3" onSubmit={(event) => submit(event, '0')}>
                     <Field label={translate("Approved manpower request")} error={form.errors.requisition_id}>
                         <select className={shortControl} required disabled={Boolean(props.editing)} value={form.data.requisition_id} onChange={(e) => form.setData('requisition_id', e.target.value)}>

@@ -74,7 +74,7 @@ export default function ShiftRequestStatuses({
                         <CardContent>
                             <DataTable label={translate("All statuses")} rows={statuses} rowKey={(status) => String(status.status_id)} empty={translate("No statuses yet.")} columns={[
     { label: translate("Status"), cell: (status) => <><Link
-                                                        className="font-medium underline underline-offset-2"
+                                                        className="hr-link"
                                                         href={`${base}?edit=${encodeURIComponent(status.status_id)}`}
                                                     >
                                                         {status.status_name

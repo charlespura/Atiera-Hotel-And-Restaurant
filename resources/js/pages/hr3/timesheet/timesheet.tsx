@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable, ExportLinks, FlashMessage, positionsOf } from '@/components/erp';
+import { DataTable, ExportLinks, FlashMessage, positionsOf, Stat } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -146,22 +146,22 @@ export default function Timesheets(props: Props) {
                     <Stat
                         label={translate("Timesheets")}
                         value={String(stats.count)}
-                        note={periodNote}
+                        detail={periodNote}
                     />
                     <Stat
                         label={translate("Total hours")}
                         value={`${stats.totalHours.toFixed(1)}h`}
-                        note={translate("Average :value1 h a day", { value1: average.toFixed(1) })}
+                        detail={translate("Average :value1 h a day", { value1: average.toFixed(1) })}
                     />
                     <Stat
                         label={translate("Pending")}
                         value={String(stats.pending)}
-                        note={canEdit ? translate("Waiting for a decision") : translate("In review")}
+                        detail={canEdit ? translate("Waiting for a decision") : translate("In review")}
                     />
                     <Stat
                         label={translate("Overtime")}
                         value={`${stats.overtime.toFixed(1)}h`}
-                        note={translate("In these timesheets")}
+                        detail={translate("In these timesheets")}
                     />
                 </section>
 
@@ -344,24 +344,6 @@ export default function Timesheets(props: Props) {
                 </section>
             </div>
         </>
-    );
-}
-
-function Stat({
-    label,
-    value,
-    note,
-}: {
-    label: string;
-    value: string;
-    note: string;
-}) {
-    return (
-        <div className="hr-stat">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-2xl font-semibold">{value}</p>
-            <p className="text-xs text-muted-foreground">{note}</p>
-        </div>
     );
 }
 

@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, EmptyState } from '@/components/erp';
+import { FlashMessage, EmptyState, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -75,16 +75,14 @@ export default function Exceptions(props: Props) {
                 </header>
                 <FlashMessage />
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Stats>
                     {[
                         ['Open', openRows.length],
                         ['Waiting for you', props.actionableCount + props.ownCount],
                         ['Serious', props.seriousCount],
                         ['Closed in view', props.closedCount],
-                    ].map(([label, count]) => <article key={String(label)} className="hr-stat">
-                        <p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{count}</p>
-                    </article>)}
-                </section>
+                    ].map(([label, count]) => <Stat key={String(label)} label={translate(String(label))} value={count} />)}
+                </Stats>
 
                 <section className="hr-card space-y-4">
                     <form method="get" action={page} className="flex flex-wrap items-end gap-3">

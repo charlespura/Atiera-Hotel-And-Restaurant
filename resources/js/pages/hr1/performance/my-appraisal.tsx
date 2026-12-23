@@ -87,7 +87,7 @@ export default function MyAppraisal(props: Props) {
                             {item.status === 'Approved' && <span className="block text-sm text-muted-foreground">{Number(item.final_score ?? 0).toFixed(2)}  {translate("·")} {item.overall_rating}</span>}
                         </Link>)}
                         {props.mine.length === 0 && <EmptyState>{translate("None yet.")}</EmptyState>}
-                        <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">{translate("Probation reviews")}</Link>
+                        <Link href="/hr1/performance/probation" className="hr-link text-sm">{translate("Probation reviews")}</Link>
                     </CardContent>
                 </Card>
             </div>

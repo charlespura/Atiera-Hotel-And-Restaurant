@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable, Pills, StatusBadge } from '@/components/erp';
+import { FlashMessage, DataTable, Pills, StatusBadge, Field } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -38,10 +38,6 @@ const statuses = ['Pending', 'Approved', 'Rejected', 'Cancelled'];
 function dateLabel(value: string | null) {
     if (!value || value.startsWith('0000')) return '—';
     return date.format(new Date(value.slice(0, 10) + 'T00:00:00+08:00'));
-}
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
 function RequestForm({ props }: { props: Props }) {
@@ -130,7 +126,7 @@ function RequisitionActions({ row, budget, props }: { row: Requisition; budget?:
             <Button type="button" size="sm" variant="outline" onClick={() => router.post(path + '/cancel', {}, { preserveScroll: true })}>{translate("Cancel")}</Button></div>;
     }
     if (row.status === 'Approved' && props.canManagePostings) {
-        return <Link className="text-sm font-medium text-primary underline underline-offset-4" href={'/hr1/recruitment/postings?requisition=' + encodeURIComponent(row.requisition_id)}>
+        return <Link className="hr-link text-sm" href={'/hr1/recruitment/postings?requisition=' + encodeURIComponent(row.requisition_id)}>
             {Number(row.posting_count) ? translate("View posting") : translate("Create job posting")}
         </Link>;
     }

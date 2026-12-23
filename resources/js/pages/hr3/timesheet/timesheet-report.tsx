@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
@@ -85,22 +85,22 @@ export default function TimesheetReport(props: Props) {
                         <Stat
                             label={translate("Total hours")}
                             value={hm(stats.totalHours)}
-                            note={translate(":value1 timesheet(s)", { value1: rows.length })}
+                            detail={translate(":value1 timesheet(s)", { value1: rows.length })}
                         />
                         <Stat
                             label={translate("Overtime")}
                             value={`${stats.overtime.toFixed(1)}h`}
-                            note={rangeNote}
+                            detail={rangeNote}
                         />
                         <Stat
                             label={translate("Undertime")}
                             value={`${stats.undertime.toFixed(1)}h`}
-                            note={rangeNote}
+                            detail={rangeNote}
                         />
                         <Stat
                             label={translate("Approved")}
                             value={`${stats.approved} / ${rows.length}`}
-                            note={translate("Timesheets approved")}
+                            detail={translate("Timesheets approved")}
                         />
                     </section>
                 )}
@@ -188,24 +188,6 @@ export default function TimesheetReport(props: Props) {
                 </section>
             </div>
         </>
-    );
-}
-
-function Stat({
-    label,
-    value,
-    note,
-}: {
-    label: string;
-    value: string;
-    note: string;
-}) {
-    return (
-        <div className="hr-stat">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-2xl font-semibold">{value}</p>
-            <p className="text-xs text-muted-foreground">{note}</p>
-        </div>
     );
 }
 

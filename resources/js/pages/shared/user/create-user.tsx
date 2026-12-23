@@ -56,8 +56,8 @@ type Props = {
 const base = "/shared/user/create-user";
 const chip =
     "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap";
-const warnChip = `${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`;
-const infoChip = `${chip} border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300`;
+const warnChip = `${chip} border-amber-200 bg-amber-50 text-warning dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`;
+const infoChip = `${chip} border-sky-200 bg-sky-50 text-info dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300`;
 
 function Step({
     n,
@@ -171,7 +171,7 @@ function Results({
                                 {translate("Copy link")}</Button>
                         ) : (
                             <span
-                                className={`${chip} border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}
+                                className={`${chip} border-emerald-200 bg-emerald-50 text-success dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}
                             >
                                 {translate("Invite sent")}</span>
                         )}
@@ -427,7 +427,7 @@ function Single({ props }: { props: Props }) {
                     )}
                     <button
                         type="button"
-                        className="mt-3 text-sm font-medium text-primary hover:underline"
+                        className="hr-link mt-3 text-sm"
                         aria-expanded={allRoles}
                         onClick={() => setAllRoles(!allRoles)}
                     >

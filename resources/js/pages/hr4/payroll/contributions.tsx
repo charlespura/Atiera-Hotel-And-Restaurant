@@ -142,7 +142,7 @@ export default function PayrollRates({
                 <FlashMessage />
                 <p
                     role="note"
-                    className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+                    className="hr-alert hr-alert-warning"
                 >
                     {translate("These are 2025 Philippine values for testing. Verify them against the latest SSS, PhilHealth, Pag-IBIG and BIR circulars before paying real employees.")}</p>
                 <form

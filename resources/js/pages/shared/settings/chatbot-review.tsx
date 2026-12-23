@@ -11,6 +11,8 @@ import {
     query,
     Select,
     StatusBadge,
+    Stat,
+    Stats,
 } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -266,30 +268,18 @@ export default function ChatbotReview(props: Props) {
                             {translate("database/migrations/20261223_chatbot_review.sql")}</strong>{" "}
                         {translate("first. Until then people can still mark answers Incorrect and say why, but they cannot share them for review.")}</Notice>
                 )}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Stats>
                     {props.statuses.map((status) => (
-                        <Link
+                        <Stat
                             key={status}
                             href={base + query({ status })}
-                            aria-current={
-                                !props.item && props.status === status
-                                    ? "page"
-                                    : undefined
-                            }
-                            className={`rounded-xl border bg-card p-4 hover:bg-muted/40 ${!props.item && props.status === status ? "ring-2 ring-primary" : ""}`}
-                        >
-                            <div className="text-sm text-muted-foreground">
-                                {status}
-                            </div>
-                            <div className="text-2xl font-semibold">
-                                {props.counts.status[status] ?? 0}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                                {notes[status]}
-                            </div>
-                        </Link>
+                            current={!props.item && props.status === status}
+                            label={status}
+                            value={props.counts.status[status] ?? 0}
+                            detail={notes[status]}
+                        />
                     ))}
-                </div>
+                </Stats>
                 {props.item ? (
                     <>
                         <p>

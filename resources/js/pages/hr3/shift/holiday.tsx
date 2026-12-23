@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, FormModal, DataTable, RowAction, EmptyState } from '@/components/erp';
+import { FlashMessage, FormModal, DataTable, RowAction, EmptyState, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -162,7 +162,7 @@ function HolidayForm({
                             <span>
                                 {translate("Type ·")}{' '}
                                 <Link
-                                    className="underline"
+                                    className="hr-link"
                                     href={`${base}?tab=types`}
                                 >
                                     {translate("Manage types")}</Link>
@@ -239,7 +239,7 @@ function HolidayForm({
                     <div className="flex items-center gap-4">
                         <Button disabled={form.processing}>{translate("Save")}</Button>
                         <Link
-                            className="text-sm underline"
+                            className="hr-link text-sm"
                             href={`${base}?year=${year}`}
                         >
                             {translate("Cancel")}</Link>
@@ -357,7 +357,7 @@ function TypeForm({
                         <Button disabled={form.processing}>
                             {translate("Save")}</Button>
                         <Link
-                            className="text-sm underline"
+                            className="hr-link text-sm"
                             href={`${base}?tab=types`}
                         >
                             {translate("Cancel")}</Link>
@@ -467,42 +467,39 @@ export default function Holidays(props: Props) {
                     )}
                 </header>
                 <FlashMessage />
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Stats>
                     {[
                         ['Holidays this year', stats.total],
                         ['This month', stats.this_month],
                         ['Upcoming', stats.upcoming],
                         ['Next holiday', next ? date(next.holiday_date) : '—'],
                     ].map(([label, value]) => (
-                        <Card key={label}>
-                            <CardHeader>
-                                <CardTitle>{label}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-xl font-semibold">{value}</p>
-                                {label === 'Next holiday' && next && (
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        {next.holiday_name}  {translate("· in")} {next.days}{' '}
-                                        {translate("day(s)")}</p>
-                                )}
-                            </CardContent>
-                        </Card>
+                        <Stat
+                            key={label}
+                            label={translate(String(label))}
+                            value={value}
+                            detail={
+                                label === 'Next holiday' && next
+                                    ? <>{next.holiday_name}  {translate("· in")} {next.days} {translate("day(s)")}</>
+                                    : undefined
+                            }
+                        />
                     ))}
-                </div>
+                </Stats>
                 <nav
                     aria-label={translate("Holiday sections")}
                     className="flex gap-4 text-sm"
                 >
                     <Link
                         aria-current={tab === 'holidays' ? 'page' : undefined}
-                        className="underline"
+                        className="hr-link"
                         href={`${base}?year=${year}`}
                     >
                         {translate("Holidays (")}{holidays.length})
                     </Link>
                     <Link
                         aria-current={tab === 'types' ? 'page' : undefined}
-                        className="underline"
+                        className="hr-link"
                         href={`${base}?tab=types&year=${year}`}
                     >
                         {translate("Holiday types (")}{types.length})
@@ -562,7 +559,7 @@ export default function Holidays(props: Props) {
                                     <DataTable label={translate("Records")} rows={holidays} rowKey={(h) => String(h.holiday_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Holiday"), cell: (h) => <>{canEdit ? (
                                                             <Link
-                                                                className="font-medium underline"
+                                                                className="hr-link"
                                                                 href={`${base}?year=${year}&edit=${h.holiday_id}`}
                                                             >
                                                                 {h.holiday_name}
@@ -634,7 +631,7 @@ export default function Holidays(props: Props) {
                                                     />
                                                     {canEdit ? (
                                                         <Link
-                                                            className="font-medium underline"
+                                                            className="hr-link"
                                                             href={`${base}?tab=types&edit=${t.holiday_type_id}`}
                                                         >
                                                             {t.type_name}

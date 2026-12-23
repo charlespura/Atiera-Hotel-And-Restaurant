@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, RowActionLink, FormModal, DataTable } from '@/components/erp';
+import { RowAction, RowActionLink, FormModal, DataTable, selectClass, muted, linkClass, Field } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import type { FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,21 +77,8 @@ type Props = {
 };
 
 const base = '/core2/restaurant/menu';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            <span>{label}</span>
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 function DishEditor({ data }: { data: MenuTabData }) {
     const editing = data.editing ?? {};

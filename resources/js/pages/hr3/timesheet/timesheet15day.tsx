@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, Stat } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -141,17 +141,17 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("Employees")}
                                 value={String(props.detailRows.length)}
-                                note={periodLabel(detail.start, detail.end)}
+                                detail={periodLabel(detail.start, detail.end)}
                             />
                             <Stat
                                 label={translate("Timesheets")}
                                 value={String(detail.timesheets)}
-                                note={translate("In this period")}
+                                detail={translate("In this period")}
                             />
                             <Stat
                                 label={translate("Pending")}
                                 value={String(detail.pending)}
-                                note={
+                                detail={
                                     canEdit
                                         ? translate("Waiting for a decision")
                                         : translate("In review")
@@ -160,7 +160,7 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("Total hours")}
                                 value={`${detail.hours.toFixed(1)}h`}
-                                note={translate("All timesheets in the period")}
+                                detail={translate("All timesheets in the period")}
                             />
                         </section>
                         <section className="hr-card space-y-4">
@@ -168,7 +168,7 @@ export default function CutoffReview(props: Props) {
                                 <h2 className="font-semibold">
                                     {periodLabel(detail.start, detail.end)}
                                 </h2>
-                                <Link className="text-sm underline" href={page}>
+                                <Link className="hr-link text-sm" href={page}>
                                     {translate("All periods")}</Link>
                             </div>
                             {canEdit && detail.pending > 0 && (
@@ -252,7 +252,7 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("Pay periods")}
                                 value={String(props.periods.length)}
-                                note={
+                                detail={
                                     {
                                         all: 'All departments',
                                         department: 'My department',
@@ -263,7 +263,7 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("With pending timesheets")}
                                 value={String(pendingPeriods)}
-                                note={
+                                detail={
                                     canEdit
                                         ? translate("Waiting for a decision")
                                         : translate("In review")
@@ -272,7 +272,7 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("This period")}
                                 value={props.current.status ?? '—'}
-                                note={periodLabel(
+                                detail={periodLabel(
                                     props.current.start,
                                     props.current.end,
                                 )}
@@ -286,7 +286,7 @@ export default function CutoffReview(props: Props) {
                             </div>
                             <DataTable label={translate("Pay periods")} rows={props.periods} rowKey={(period) => String(period.start)} empty={translate("No timesheet periods yet. Periods appear here when timesheet records are available.")} columns={[
     { label: translate("Period"), cell: (period) => <><Link
-                                                        className="underline"
+                                                        className="hr-link"
                                                         href={`${page}?period=${period.start}`}
                                                     >
                                                         <strong>
@@ -333,24 +333,6 @@ export default function CutoffReview(props: Props) {
                 )}
             </div>
         </>
-    );
-}
-
-function Stat({
-    label,
-    value,
-    note,
-}: {
-    label: string;
-    value: string;
-    note: string;
-}) {
-    return (
-        <div className="hr-stat">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-2xl font-semibold">{value}</p>
-            <p className="text-xs text-muted-foreground">{note}</p>
-        </div>
     );
 }
 

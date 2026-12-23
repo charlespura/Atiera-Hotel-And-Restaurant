@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat, Stats } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
@@ -56,23 +56,16 @@ export default function ClaimsBudgetSummary(props: Props) {
                     <ClaimsVerifyCard />
                 ) : (
                     <>
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <Stats>
                             {stats.map(([label, value, description]) => (
-                                <Card key={label}>
-                                    <CardHeader>
-                                        <CardTitle>{label}</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="text-2xl font-semibold">
-                                            {value}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {description}
-                                        </p>
-                                    </CardContent>
-                                </Card>
+                                <Stat
+                                    key={label}
+                                    label={translate(String(label))}
+                                    value={value}
+                                    detail={translate(String(description))}
+                                />
                             ))}
-                        </div>
+                        </Stats>
                         <Card>
                             <CardHeader>
                                 <CardTitle>{translate("Department budget summary")}</CardTitle>

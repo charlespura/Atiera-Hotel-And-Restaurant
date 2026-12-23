@@ -144,3 +144,28 @@ test('a list does not repeat the main button on every row', () => {
     }
     assert.deepEqual(wrong, []);
 });
+
+test('the shared styles use one set of corners', () => {
+    const css = path.join(root, '..', '..', 'public', 'assets', 'css');
+    const wrong = [];
+    for (const name of [
+        'app',
+        'components',
+        'dashboard',
+        'header',
+        'hr-modules',
+        'sidebar',
+    ]) {
+        const text = fs.readFileSync(path.join(css, `${name}.css`), 'utf8');
+        for (const [, value] of text.matchAll(/border-radius:\s*([^;}]+)/g)) {
+            // Below 5px it is a thin bar or a swatch, not a corner.
+            const own = [...value.matchAll(/([\d.]+)(px|rem|em)/g)].some(
+                ([, size, unit]) => unit !== 'px' || Number(size) > 4,
+            );
+            if (own) {
+                wrong.push(`${name}.css: ${value.trim()}`);
+            }
+        }
+    }
+    assert.deepEqual(wrong, [], 'use var(--corner…) from components.css');
+});

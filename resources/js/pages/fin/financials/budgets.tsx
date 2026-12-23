@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable, FlashMessage } from '@/components/erp';
+import { DataTable, FlashMessage, selectClass, linkClass, Field, Stat, Stats } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import type { FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,17 +49,9 @@ type Props = {
 };
 
 const base = '/fin/financials/budgets';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const linkClass = 'font-medium underline underline-offset-4';
 const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (amount: Amount) => currency.format(Number(amount));
 const remaining = (row: Props['totals']) => Math.round((Number(row.budget) - Number(row.committed) - Number(row.actual)) * 100) / 100;
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium">
-        <span>{label}</span>{children}<InputError message={error} />
-    </label>;
-}
 
 function BudgetForm({ year, departments, accounts, selectedDepartment, selectedAccount }: Props) {
     const form = useForm({
@@ -133,7 +124,7 @@ function used(row: Budget) {
 export default function Budgets(props: Props) {
     const { year, years, canManage, allDepartments, rows, totals, detail, overrides } = props;
     const cards: [string, Amount][] = [
-        ['Budget ' + year, totals.budget], ['Committed', totals.committed], ['Spent', totals.actual], ['Left', remaining(totals)],
+        [translate("Budget") + ' ' + year, totals.budget], [translate("Committed"), totals.committed], [translate("Spent"), totals.actual], [translate("Left"), remaining(totals)],
     ];
 
     return <AppLayout breadcrumbs={[{ title: translate("Budgets"), href: base }]}>
@@ -148,12 +139,9 @@ export default function Budgets(props: Props) {
                 </nav>
             </div>
             <FlashMessage />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {cards.map(([label, amount]) => <Card key={label} className="gap-2 py-4">
-                    <CardHeader><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>
-                    <CardContent className="text-lg font-semibold tabular-nums">{money(amount)}</CardContent>
-                </Card>)}
-            </div>
+            <Stats>
+                {cards.map(([label, amount]) => <Stat key={label} label={label} value={money(amount)} />)}
+            </Stats>
             <div className={'grid items-start gap-4 ' + (canManage ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : '')}>
                 <div className="min-w-0 space-y-4">
                     <Card><CardHeader><CardTitle>{translate("Department and account budgets")}</CardTitle></CardHeader>

@@ -220,7 +220,11 @@ function Footer({ cols, rows }: { cols: Column[]; rows: Row[] }) {
             <th colSpan={first} scope="row">
                 {translate("Total")}</th>
             {cols.slice(first).map((c) => (
-                <th key={c.label} className="text-right tabular-nums">
+                <th
+                    key={c.label}
+                    data-label={c.total ? c.label : undefined}
+                    className="text-right tabular-nums"
+                >
                     {c.total ? money(sum(c.total)) : ''}
                 </th>
             ))}

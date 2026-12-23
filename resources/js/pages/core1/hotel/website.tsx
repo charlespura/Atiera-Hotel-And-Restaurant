@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, DataTable } from '@/components/erp';
+import { RowAction, DataTable, muted, linkClass, Field, Stat, Stats } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import type { FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,18 +39,6 @@ type Props = {
 };
 
 const base = '/core1/hotel/website';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            {label}
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 function SlotPhotos({
     slot,
@@ -148,40 +135,15 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
             <Head title={translate("Website")} />
             <div className="space-y-4">
                 {info.sample && (
-                    <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    <p className="hr-alert hr-alert-warning">
                         {translate("The website still shows")} <strong>{translate("sample")}</strong>  {translate("details (address, phone, email and text). Replace them with ATIERA's real details below.")}</p>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                    <a
-                        className="rounded-lg border bg-card p-3 transition hover:bg-muted/40"
-                        href="/booking/index.php"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <div className={muted}>{translate("Guest website")}</div>
-                        <div className="text-lg font-semibold">{translate("Open /booking/")}</div>
-                        <div className={muted}>{translate("Opens in a new tab")}</div>
-                    </a>
-                    <Link
-                        className="rounded-lg border bg-card p-3 transition hover:bg-muted/40"
-                        href="/core1/hotel/reservations?tab=requests"
-                    >
-                        <div className={muted}>{translate("Room requests waiting")}</div>
-                        <div className="text-lg font-semibold">{waiting.rooms}</div>
-                        <div className={muted}>{translate("Reservations → Online requests")}</div>
-                    </Link>
-                    {canManageTables && (
-                        <Link
-                            className="rounded-lg border bg-card p-3 transition hover:bg-muted/40"
-                            href="/core2/restaurant/tables.php?tab=requests"
-                        >
-                            <div className={muted}>{translate("Table requests waiting")}</div>
-                            <div className="text-lg font-semibold">{waiting.tables}</div>
-                            <div className={muted}>{translate("Restaurant → Tables")}</div>
-                        </Link>
-                    )}
-                </div>
+                <Stats>
+                    <Stat label={translate("Guest website")} value={<a className="hr-link" href="/booking/index.php" target="_blank" rel="noopener noreferrer">{translate("Open /booking/")}</a>} detail={translate("Opens in a new tab")} />
+                    <Stat href="/core1/hotel/reservations?tab=requests" label={translate("Room requests waiting")} value={waiting.rooms} detail={translate("Reservations → Online requests")} />
+                    {canManageTables && <Stat href="/core2/restaurant/tables?tab=requests" label={translate("Table requests waiting")} value={waiting.tables} detail={translate("Restaurant → Tables")} />}
+                </Stats>
 
                 <div className="hr-split hr-split-form">
                     <div className="space-y-4">

@@ -69,7 +69,7 @@ function DiscordNotice({ discord, href }: { discord?: Props['discord']; href?: s
     return <p className="hr-alert hr-alert-info">
         {discord?.discord_id
             ? translate("Discord connected: you receive automatic shift notifications.")
-            : <>{translate("Get automatic shift notifications through Discord.")} {href && <a className="underline" href={href}>{translate("Connect with Discord")}</a>}</>}
+            : <>{translate("Get automatic shift notifications through Discord.")} {href && <a className="hr-link" href={href}>{translate("Connect with Discord")}</a>}</>}
     </p>;
 }
 
@@ -208,7 +208,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                     <label className="space-y-1 text-sm"><span>{translate("Week of")}</span><Input type="date" name="week_start" defaultValue={monday} onChange={(event) => event.currentTarget.form?.requestSubmit()} /></label>
                     <div className="flex gap-2"><Button asChild variant="outline"><Link href={weekLink(dateValue(previous))}>{translate("‹ Previous")}</Link></Button><Button asChild variant="outline"><Link href={weekLink()}>{translate("This week")}</Link></Button><Button asChild variant="outline"><Link href={weekLink(dateValue(next))}>{translate("Next ›")}</Link></Button></div>
                 </form>
-                {department && !published && <p className="hr-alert hr-alert-info">{translate("Draft: employees see this week once it is published.")} <a className="underline" href="/hr3/shift/publish.php">{translate("Publish roster")}</a></p>}
+                {department && !published && <p className="hr-alert hr-alert-info">{translate("Draft: employees see this week once it is published.")} <a className="hr-link" href="/hr3/shift/publish.php">{translate("Publish roster")}</a></p>}
             </CardContent>
         </Card>
 
@@ -344,7 +344,7 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
                     const shift = schedule?.shift_id ? allShifts[schedule.shift_id] : null;
                     return <td key={day} className={`h-28 min-w-24 align-top p-2 ${day === today ? 'bg-accent/30' : ''}`}>
                         <strong>{Number(day.slice(-2))}</strong><div className="mt-1 space-y-1">
-                            {myLeave[day] ? <span className="block text-xs text-blue-700">{translate("On leave")}</span>
+                            {myLeave[day] ? <span className="block text-xs text-info">{translate("On leave")}</span>
                                 : holiday && !Number(holiday.is_paid) ? <span className="block text-xs text-muted-foreground">{holiday.holiday_name}  {translate("(unpaid)")}</span>
                                     : schedule?.status === 'scheduled' && shift ? <><span className="block font-medium">{shift.shift_code}</span><small>{timeLabel(shift.start_time)}–{timeLabel(shift.end_time)}</small>{Number(schedule.rest_day_work) === 1 && <small className="block text-muted-foreground">{translate("Rest-day work")}</small>}</>
                                         : schedule?.status === 'rest_day' ? <span className="block text-xs text-muted-foreground">{translate("Rest day")}</span>

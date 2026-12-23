@@ -116,7 +116,7 @@ function Stop({ loan, url }: { loan: Loan; url: string }) {
     }
     return (
         <details>
-            <summary className="cursor-pointer text-sm underline">{translate("Stop")}</summary>
+            <summary className="hr-link cursor-pointer text-sm">{translate("Stop")}</summary>
             <form
                 onSubmit={submit}
                 className="mt-2 flex flex-wrap items-center gap-2"

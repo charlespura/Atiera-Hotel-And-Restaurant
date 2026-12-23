@@ -1,11 +1,10 @@
 import { tk, t as translate  } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, selectClass, linkClass, muted, Field } from '@/components/erp';
 import { LoyaltyCard } from '@/components/erp/loyalty-card';
 import type { LoyaltyMember } from '@/components/erp/loyalty-card';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,9 +68,6 @@ type Props = {
 };
 
 const base = '/core1/hotel/guests';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const linkClass = 'font-medium underline underline-offset-4';
-const muted = 'text-sm text-muted-foreground';
 const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: string | number) => currency.format(Number(value));
 const guestUrl = (id: string) => base + '?id=' + encodeURIComponent(id);
@@ -82,14 +78,6 @@ function Status({ guest }: { guest: Guest }) {
         {Boolean(guest.vip) && <Badge variant="secondary">{translate("VIP")}</Badge>}
         {Boolean(guest.blacklisted) && <Badge variant="destructive">{translate("Blacklisted")}</Badge>}
     </span>;
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1 text-sm font-medium">
-        {label}
-        {children}
-        <InputError message={error} />
-    </label>;
 }
 
 function Table({ headers, rows, empty }: {

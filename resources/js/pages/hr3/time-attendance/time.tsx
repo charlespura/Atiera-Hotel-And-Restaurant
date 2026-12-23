@@ -280,7 +280,7 @@ export default function AttendanceLog(props: Props) {
                             <p className="hr-alert hr-alert-info">
                                 {translate("To fix clock times, use")}{' '}
                                 <a
-                                    className="underline"
+                                    className="hr-link"
                                     href="/hr3/time-attendance/corrections.php?for=1#correctionForm"
                                 >
                                     {translate("Corrections → File for an employee")}</a>
@@ -403,7 +403,7 @@ export default function AttendanceLog(props: Props) {
                                                         .filter(Boolean)
                                                         .map((photo, index) => (
                                                             <a
-                                                                className="mr-2 underline"
+                                                                className="hr-link mr-2"
                                                                 key={photo}
                                                                 href={
                                                                     photo ??

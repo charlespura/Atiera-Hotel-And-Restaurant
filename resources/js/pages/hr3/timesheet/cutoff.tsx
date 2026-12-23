@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, Stat } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -50,24 +50,6 @@ type Props = {
 
 const page = '/hr3/timesheet/cutoff';
 const input = 'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm';
-
-function Stat({
-    label,
-    value,
-    note,
-}: {
-    label: string;
-    value: string;
-    note: string;
-}) {
-    return (
-        <div className="hr-stat">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-1 text-2xl font-semibold">{value}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-        </div>
-    );
-}
 
 export default function Cutoff(props: Props) {
     const [override, setOverride] = useState('');
@@ -192,13 +174,13 @@ export default function Cutoff(props: Props) {
                     <Stat
                         label={translate("Cut-off")}
                         value={label}
-                        note={translate(":value1 · same dates as payroll", { value1: props.year })}
+                        detail={translate(":value1 · same dates as payroll", { value1: props.year })}
                     />
-                    <Stat label={translate("Status")} value={status} note={statusNote} />
+                    <Stat label={translate("Status")} value={status} detail={statusNote} />
                     <Stat
                         label={translate("Open items")}
                         value={String(props.blocking)}
-                        note={
+                        detail={
                             props.departmentId
                                 ? translate("In this department")
                                 : translate("Company-wide")
@@ -207,7 +189,7 @@ export default function Cutoff(props: Props) {
                     <Stat
                         label={translate("Payroll")}
                         value={payroll?.status ?? 'Not created'}
-                        note={payroll?.name ?? translate("HR4 creates the period")}
+                        detail={payroll?.name ?? translate("HR4 creates the period")}
                     />
                 </section>
 
@@ -258,7 +240,7 @@ export default function Cutoff(props: Props) {
                                                 : 'No, a warning' },
     { label: translate("Actions"), cell: (item) => item.count > 0 && (
                                                 <a
-                                                    className="underline"
+                                                    className="hr-link"
                                                     href={item.link}
                                                 >
                                                     {translate("Open")}</a>

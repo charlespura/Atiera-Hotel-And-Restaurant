@@ -24,7 +24,7 @@ function CompetencyForm({ props }: { props: Props }) {
             <label className="block space-y-1 text-sm"><span>{translate("Category")}<ManageTypesLink href="/hr2/competency/categories" permission="competency.manage" /></span><select required className={control} value={form.data.category} onChange={(event) => form.setData('category', event.target.value)}><option value="">{translate("Choose category")}</option>{props.categories.map((category) => <option key={category}>{category}</option>)}</select></label>
             <label className="block space-y-1 text-sm"><span>{translate("Description")}</span><textarea className={control} rows={4} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
             {Object.values(form.errors).map((message, i) => <p key={i} role="alert" className="text-sm text-destructive">{message}</p>)}
-            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save")}</Button>{props.editing && <Link className="self-center text-sm underline" href={base + (props.position ? '?position=' + encodeURIComponent(props.position) : '')}>{translate("Cancel")}</Link>}</div>
+            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save")}</Button>{props.editing && <Link className="hr-link self-center text-sm" href={base + (props.position ? '?position=' + encodeURIComponent(props.position) : '')}>{translate("Cancel")}</Link>}</div>
         </form>
     </CardContent></Card>;
 }
@@ -49,7 +49,7 @@ function RequiredLevels({ props }: { props: Props }) {
 
 export default function Library(props: Props) {
     return <><Head title={translate("Competency library")} /><div className="space-y-6">
-        <header><PageTitle title={translate("Competency library")} fallback /><p className="text-sm text-muted-foreground">{translate("Skills and behaviors the hotel expects")}</p><Link className="text-sm underline" href="/hr2/competency/assessments">{translate("Competency assessments")}</Link></header>
+        <header><PageTitle title={translate("Competency library")} fallback /><p className="text-sm text-muted-foreground">{translate("Skills and behaviors the hotel expects")}</p><Link className="hr-link text-sm" href="/hr2/competency/assessments">{translate("Competency assessments")}</Link></header>
         <FlashMessage />
         <div className="hr-split hr-split-form">
             <div className="space-y-6"><Card><CardHeader><CardTitle>{translate("Competencies")}</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Competencies")} rows={props.competencies} rowKey={(row) => String(row.competency_id)} empty={translate("Nothing to show.")} columns={[

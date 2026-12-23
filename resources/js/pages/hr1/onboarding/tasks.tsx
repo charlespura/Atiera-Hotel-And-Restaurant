@@ -80,7 +80,7 @@ export default function Tasks(props: Props) {
                     <PageTitle title={translate("Onboarding tasks")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">{translate("Track each new hire?s checklist and complete or add tasks.")}</p>
                 </div>
-                {props.canManageTemplates && <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/templates">{translate("Manage templates")}</Link>}
+                {props.canManageTemplates && <Link className="hr-link text-sm" href="/hr1/onboarding/templates">{translate("Manage templates")}</Link>}
             </header>
             <FlashMessage />
 
@@ -105,7 +105,7 @@ export default function Tasks(props: Props) {
                                         const actionUrl = task.action_url
                                             ? task.action_url + (task.action_url.includes('governmentIds') ? '?employee=' + encodeURIComponent(props.employee!.employee_id) : '')
                                             : null;
-                                        return <>{task.title}{actionUrl && !task.completed_at && <Link className="mt-1 block text-xs underline underline-offset-4" href={actionUrl}>{translate("Open related page")}</Link>}</>;
+                                        return <>{task.title}{actionUrl && !task.completed_at && <Link className="hr-link mt-1 block text-xs" href={actionUrl}>{translate("Open related page")}</Link>}</>;
                                     } },
                                     { label: translate("Owner"), cell: (task) => task.owner_area },
                                     { label: translate("Due"), cell: (task) => dateLabel(task.due_date) },
@@ -146,7 +146,7 @@ export default function Tasks(props: Props) {
                 <Card>
                     <CardHeader className="flex-row items-center justify-between gap-2">
                         <CardTitle>{translate("New hires")}</CardTitle>
-                        <Link className="text-sm underline underline-offset-4" href={queryFor(props.employee?.employee_id ?? null, !props.showAll)}>
+                        <Link className="hr-link text-sm" href={queryFor(props.employee?.employee_id ?? null, !props.showAll)}>
                             {props.showAll ? translate("Open only") : translate("Show all")}
                         </Link>
                     </CardHeader>

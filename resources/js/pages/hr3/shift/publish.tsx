@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -176,7 +176,7 @@ export default function PublishRoster({
                     </CardContent>
                 </Card>
 
-                <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Stats>
                     {[
                         [
                             'Week',
@@ -203,38 +203,31 @@ export default function PublishRoster({
                             'People with nothing that week',
                         ],
                     ].map(([label, value, note]) => (
-                        <Card key={label}>
-                            <CardHeader>
-                                <CardTitle>{label}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-semibold">
-                                    {value}
-                                </div>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {note}
-                                </p>
-                            </CardContent>
-                        </Card>
+                        <Stat
+                            key={label}
+                            label={translate(label)}
+                            value={value}
+                            detail={note}
+                        />
                     ))}
-                </section>
+                </Stats>
 
                 {week.no_schedule.length > 0 && (
                     <p
                         role="status"
-                        className="rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+                        className="hr-alert hr-alert-warning"
                     >
                         {week.no_schedule.length}  {translate("employee(s) have nothing scheduled this week:")}{' '}
                         {week.no_schedule.slice(0, 8).join(', ')}
                         {week.no_schedule.length > 8 ? '…' : ''}.{' '}
-                        <Link className="underline" href="/hr3/shift/no-shift">
+                        <Link className="hr-link" href="/hr3/shift/no-shift">
                             {translate("Assign them")}</Link>{' '}
                         {translate("or give rest days.")}</p>
                 )}
                 {Object.keys(week.gaps).length > 0 && (
                     <p
                         role="status"
-                        className="rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+                        className="hr-alert hr-alert-warning"
                     >
                         {translate("The staffing planner needs more people on")}{' '}
                         {Object.entries(week.gaps)
@@ -245,7 +238,7 @@ export default function PublishRoster({
                             .join('; ')}
                         .{' '}
                         <Link
-                            className="underline"
+                            className="hr-link"
                             href={`/hr3/staffing/planner.php?start=${monday}`}
                         >
                             {translate("Open the planner")}</Link>
@@ -259,7 +252,7 @@ export default function PublishRoster({
                             <span className="ml-2 text-sm font-normal text-muted-foreground">
                                 {translate("Shift codes, rest days and approved leave")}</span>
                             <Link
-                                className="float-right text-sm font-normal underline"
+                                className="hr-link float-right text-sm"
                                 href="/hr3/shift/assign-shift"
                             >
                                 {translate("Edit on the roster board")}</Link>
@@ -279,7 +272,7 @@ export default function PublishRoster({
                             <p>
                                 {translate("This week is published. Any change now sends the employee their updated week at once; staff can request changes with")}{' '}
                                 <Link
-                                    className="underline"
+                                    className="hr-link"
                                     href="/hr3/shift/req-shift"
                                 >
                                     {translate("shift requests")}</Link>

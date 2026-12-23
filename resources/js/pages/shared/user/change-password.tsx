@@ -72,9 +72,9 @@ const toneBar: Record<string, string> = {
     green: 'bg-green-600',
 };
 const toneText: Record<string, string> = {
-    red: 'text-red-600',
-    yellow: 'text-yellow-600',
-    green: 'text-green-600',
+    red: 'text-destructive',
+    yellow: 'text-warning',
+    green: 'text-success',
 };
 
 export default function ChangePassword({ mustChange, signOut }: Props) {
@@ -105,23 +105,23 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
     let confirmMessage: ReactNode = null;
     if (mismatchOnSubmit && password !== confirm) {
         confirmMessage = (
-            <span className="font-medium text-red-600">
+            <span className="font-medium text-destructive">
                 {translate("✗ Please ensure passwords match before submitting")}</span>
         );
     } else if (password || confirm) {
         if (!confirm)
             confirmMessage = (
-                <span className="text-yellow-600">
+                <span className="text-warning">
                     {translate("Please confirm your password")}</span>
             );
         else if (password === confirm)
             confirmMessage = (
-                <span className="font-medium text-green-600">
+                <span className="font-medium text-success">
                     {translate("✓ Passwords match")}</span>
             );
         else
             confirmMessage = (
-                <span className="font-medium text-red-600">
+                <span className="font-medium text-destructive">
                     {translate("✗ Passwords do not match")}</span>
             );
     }
@@ -148,7 +148,7 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
         <div className="space-y-2">
             <Label htmlFor={name}>
                 {label}{' '}
-                <span className="text-red-500" aria-hidden="true">
+                <span className="text-destructive" aria-hidden="true">
                     *
                 </span>
             </Label>

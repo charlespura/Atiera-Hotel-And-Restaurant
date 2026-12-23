@@ -1,10 +1,9 @@
 import { tk, t as translate  } from '@/lib/i18n';
-import { RowAction, DataTable } from '@/components/erp';
+import { RowAction, DataTable, selectClass, muted, linkClass, Field } from '@/components/erp';
 import { LoyaltyCard, UsePoints } from '@/components/erp/loyalty-card';
 import type { LoyaltyMember, PendingCode, PointsUse } from '@/components/erp/loyalty-card';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import { useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,21 +105,8 @@ type Props = {
 };
 
 const base = '/core2/restaurant/pos';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            {label}
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 /** Find the guest's membership for this bill, by exact member number, email or phone. The bill earns when it is paid. */
 function MemberPanel({ order, loyalty }: { order: OrderRow; loyalty: LoyaltyData }) {
@@ -633,7 +619,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <select
                         aria-label={translate("Outlet")}
-                        className="hr-input h-9"
+                        className="hr-input max-w-xs"
                         value={outletId}
                         onChange={(e) => router.get(base, { outlet: e.target.value, tab })}
                     >

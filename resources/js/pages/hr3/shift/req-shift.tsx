@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -173,7 +173,7 @@ export default function RequestShift(props: Props) {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <Link className="text-sm underline" href={base}>
+                                <Link className="hr-link text-sm" href={base}>
                                     {translate("Back to shift requests")}</Link>
                                 <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-3 text-sm">
                                     <dt className="text-muted-foreground">
@@ -345,7 +345,7 @@ export default function RequestShift(props: Props) {
                     </section>
                 ) : (
                     <>
-                        <section className="grid gap-4 sm:grid-cols-3">
+                        <Stats>
                             {[
                                 [
                                     'Pending',
@@ -365,21 +365,14 @@ export default function RequestShift(props: Props) {
                                     'Kept for the record',
                                 ],
                             ].map(([label, count, note]) => (
-                                <Card key={String(label)}>
-                                    <CardHeader>
-                                        <CardTitle>{label}</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="text-2xl font-semibold">
-                                            {count}
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            {note}
-                                        </p>
-                                    </CardContent>
-                                </Card>
+                                <Stat
+                                    key={String(label)}
+                                    label={translate(String(label))}
+                                    value={count}
+                                    detail={translate(String(note))}
+                                />
                             ))}
-                        </section>
+                        </Stats>
 
                         <section className="hr-split hr-split-form">
                             <Card>
@@ -459,7 +452,7 @@ export default function RequestShift(props: Props) {
                                                                         aria-label={translate("Select :value1's request", { value1: row.employee_name })}
                                                                     />) : null }] : []),
                                             { label: translate("Employee"), sort: (row) => row.employee_name, cell: (row) => <><Link
-                                                                className="underline"
+                                                                className="hr-link"
                                                                 href={`${base}?id=${encodeURIComponent(row.request_id)}`}
                                                             >
                                                                 <strong>

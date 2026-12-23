@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, selectClass, muted, linkClass, Field } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import { useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,19 +65,6 @@ type Props = {
 };
 
 const base = '/core1/hotel/housekeeping';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            <span>{label}</span>
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 function TaskActions({
     task,

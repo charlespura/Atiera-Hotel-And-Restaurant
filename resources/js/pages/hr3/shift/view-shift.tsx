@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -120,36 +120,29 @@ export default function DepartmentSchedule({
                     </p>
                 </header>
 
-                <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Stats>
                     {[
                         ['Shifts today', stats.today],
                         ['Next 7 days', stats.week],
                         ['Employees', stats.people],
                         ['Rest days', stats.rest],
                     ].map(([label, count]) => (
-                        <Card key={String(label)}>
-                            <CardHeader>
-                                <CardTitle>{label}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-semibold">
-                                    {count}
-                                </div>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {label === 'Rest days'
-                                        ? translate("Of :value1 schedule rows", { value1: stats.total.toLocaleString() })
-                                        : label === 'Next 7 days'
-                                          ? translate("Scheduled from today")
-                                          : label === 'Employees'
-                                            ? scope === 'department'
-                                                ? translate("In your department")
-                                                : translate("Across all departments")
-                                            : dateLabel(today)}
-                                </p>
-                            </CardContent>
-                        </Card>
+                        <Stat
+                            key={String(label)}
+                            label={translate(String(label))}
+                            value={count}
+                            detail={label === 'Rest days'
+                                ? translate("Of :value1 schedule rows", { value1: stats.total.toLocaleString() })
+                                : label === 'Next 7 days'
+                                  ? translate("Scheduled from today")
+                                  : label === 'Employees'
+                                    ? scope === 'department'
+                                        ? translate("In your department")
+                                        : translate("Across all departments")
+                                    : dateLabel(today)}
+                        />
                     ))}
-                </section>
+                </Stats>
 
                 <Card>
                     <CardHeader>

@@ -184,7 +184,7 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
                     rows={report.vouchers.map((voucher) => ({ id: voucher.payee_type, cells: [voucher.payee_type, voucher.count, money(voucher.amount)] }))}
                     empty={translate("Nothing waiting.")}
                 />
-                {canOpenPayments && <a className="inline-block font-medium underline underline-offset-4 print:hidden" href="/fin/financials/payables.php">{translate("Go to payments")}</a>}
+                {canOpenPayments && <a className="hr-link inline-block print:hidden" href="/fin/financials/payables.php">{translate("Go to payments")}</a>}
             </>;
         case 'trial':
             return <>

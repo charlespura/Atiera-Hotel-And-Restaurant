@@ -44,13 +44,13 @@ export function PayslipDetail({ p }: { p: Payslip }) {
 
 export default function Payslips({ me, payslip, list }: Props) {
     return <><Head title={payslip ? 'Payslip ' + payslip.period_name : translate("My payslips")} /><div className="space-y-5">
-        {payslip ? <><div className="flex items-center gap-3 print:hidden"><a className="text-sm underline" href={payslip.employee_id === me.employee_id ? '/hr2/ess/payslips' : '/hr4/payroll/periods?id=' + encodeURIComponent(payslip.period_id)}>  {translate("- Back")}</a><button type="button" className="ui-button ui-button-secondary" onClick={() => window.print()}>{translate("Print / save as PDF")}</button>{payslip.period_status !== 'Released' && <span className="text-sm text-muted-foreground">{translate("Draft preview: not released to the employee yet")}</span>}</div><PayslipDetail p={payslip} /></> : <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><PageTitle title={translate("My payslips")} fallback /><p className="text-sm text-muted-foreground">{translate("Released by Finance after HR approval")}</p></header><DataTable label={translate("Records")} rows={list} rowKey={(row) => String(row.payslip_id)} empty={translate("No payslips released yet.")} columns={[
+        {payslip ? <><div className="flex items-center gap-3 print:hidden"><a className="hr-link text-sm" href={payslip.employee_id === me.employee_id ? '/hr2/ess/payslips' : '/hr4/payroll/periods?id=' + encodeURIComponent(payslip.period_id)}>  {translate("- Back")}</a><button type="button" className="ui-button ui-button-secondary" onClick={() => window.print()}>{translate("Print / save as PDF")}</button>{payslip.period_status !== 'Released' && <span className="text-sm text-muted-foreground">{translate("Draft preview: not released to the employee yet")}</span>}</div><PayslipDetail p={payslip} /></> : <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><PageTitle title={translate("My payslips")} fallback /><p className="text-sm text-muted-foreground">{translate("Released by Finance after HR approval")}</p></header><DataTable label={translate("Records")} rows={list} rowKey={(row) => String(row.payslip_id)} empty={translate("No payslips released yet.")} columns={[
     { label: translate("Period"), cell: (row) => row.name },
     { label: translate("Pay date"), cell: (row) => date(row.pay_date) },
     { label: translate("Gross"), numeric: true, cell: (row) => money(row.gross_pay) },
     { label: translate("Deductions"), numeric: true, cell: (row) => money(row.total_deductions) },
     { label: translate("Net pay"), numeric: true, cell: (row) => money(row.net_pay) },
-    { label: translate("Actions"), cell: (row) => <><a className="underline" href={'/hr2/ess/payslips?id=' + encodeURIComponent(row.payslip_id)}>{translate("View")}</a></> },
+    { label: translate("Actions"), cell: (row) => <><a className="hr-link" href={'/hr2/ess/payslips?id=' + encodeURIComponent(row.payslip_id)}>{translate("View")}</a></> },
 ]} /></section>}
     </div></>;
 }

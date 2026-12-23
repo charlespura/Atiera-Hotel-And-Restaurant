@@ -1,3 +1,4 @@
+import { muted } from '@/components/erp';
 import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
@@ -34,7 +35,6 @@ type Props = {
 };
 
 const base = '/core2/restaurant/kitchen';
-const muted = 'text-sm text-muted-foreground';
 
 export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
     useEffect(() => {
@@ -57,7 +57,7 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                     <PageTitle title={translate("Kitchen display")} fallback />
                     <select
                         aria-label={translate("Outlet")}
-                        className="hr-input h-9"
+                        className="hr-input max-w-xs"
                         value={outletId}
                         onChange={(e) => router.get(base, e.target.value ? { outlet: e.target.value } : {})}
                     >

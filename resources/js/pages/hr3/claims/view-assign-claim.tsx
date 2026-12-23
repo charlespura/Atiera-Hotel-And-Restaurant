@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat, Stats } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -142,7 +142,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
         <Card>
             <CardHeader>
                 <CardTitle>{translate("Filters")}</CardTitle>
-                <Link className="text-sm underline" href={base}>
+                <Link className="hr-link text-sm" href={base}>
                     {translate("Clear filters")}</Link>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -153,7 +153,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                     {Object.entries(props.quick ?? {}).map(([label, query]) => (
                         <Link
                             key={label}
-                            className="underline"
+                            className="hr-link"
                             aria-current={
                                 Object.entries(query).every(
                                     ([key, value]) =>
@@ -225,7 +225,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                 </form>
                 {props.scope !== 'own' && (
                     <a
-                        className="text-sm underline"
+                        className="hr-link text-sm"
                         href="/hr3/claims/event-types"
                     >
                         {translate("Manage event types")}</a>
@@ -247,18 +247,15 @@ function Dashboard({ metrics }: { metrics: Metrics }) {
         ["Today's claims", metrics.today ?? 0],
     ];
     return (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stats>
             {stats.map(([label, value]) => (
-                <Card key={label}>
-                    <CardHeader>
-                        <CardTitle>{label}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-2xl font-semibold">
-                        {value}
-                    </CardContent>
-                </Card>
+                <Stat
+                    key={label}
+                    label={translate(String(label))}
+                    value={value}
+                />
             ))}
-        </div>
+        </Stats>
     );
 }
 
@@ -307,7 +304,7 @@ export default function ClaimsToReview(props: Props) {
     { label: translate("Rejected"), numeric: true, cell: (e) => e.rejected_claims },
     { label: translate("Cancelled"), numeric: true, cell: (e) => e.cancelled_claims },
     { label: translate("Amount"), numeric: true, cell: (e) => amount(e.total_amount) },
-    { label: translate("Actions"), cell: (e) => <Link className="underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{translate("View claims")}</Link> },
+    { label: translate("Actions"), cell: (e) => <Link className="hr-link" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{translate("View claims")}</Link> },
 ]} />
                                 {props.metrics && (
                                     <p className="text-sm text-muted-foreground">

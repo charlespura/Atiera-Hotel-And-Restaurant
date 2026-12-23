@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { EmployeePicker } from '@/components/erp/employee-picker';
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -82,19 +82,16 @@ export default function AbsenceManagement(props: Props) {
                 </header>
                 <FlashMessage />
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Stats>
                     {[
                         ['Active employees', props.stats.employees],
                         ['Scheduled today', props.stats.scheduled],
                         ['Clocked in today', props.stats.attendance],
                         ['Hours worked today', (props.stats.minutes / 60).toFixed(2)],
                     ].map(([label, value]) => (
-                        <article key={String(label)} className="hr-stat">
-                            <p className="text-sm text-muted-foreground">{label}</p>
-                            <p className="mt-2 text-2xl font-semibold">{value}</p>
-                        </article>
+                        <Stat key={String(label)} label={translate(String(label))} value={value} />
                     ))}
-                </section>
+                </Stats>
 
                 <div className={`grid items-start gap-6 ${props.canManage || props.canDetect ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
                     <section className="hr-card space-y-4">
@@ -143,7 +140,7 @@ export default function AbsenceManagement(props: Props) {
 
                         <DataTable label={translate("Records")} rows={props.absences} rowKey={(row) => String(row.absence_id)} empty={translate("No absence records found.")} columns={[
     { label: translate("Date"), cell: (row) => <>{row.absence_date}
-                                                {row.related_leave_request_id && <small className="block text-green-700">{translate("Has leave")}</small>}</> },
+                                                {row.related_leave_request_id && <small className="block text-success">{translate("Has leave")}</small>}</> },
     { label: translate("Employee"), cell: (row) => <><strong>{row.employee_name || translate("Unknown")}</strong>
                                                 <small className="block text-muted-foreground">
                                                     {row.position_title || '—'}  {translate("· ID:")} {row.employee_code || row.employee_id}
@@ -154,8 +151,8 @@ export default function AbsenceManagement(props: Props) {
     { label: translate("Source"), cell: (row) => row.auto_detected ? 'Auto' : 'Manual' },
     { label: translate("Penalty"), cell: (row) => row.penalty_applied ? 'Yes' : 'No' },
     { label: translate("Deduction"), numeric: true, cell: (row) => <>₱{Number(row.deducted_amount || 0).toFixed(2)}</> },
-    ...(props.canManage ? [{ label: translate("Actions"), cell: (row: NonNullable<typeof props.absences>[number]) => <><a className="mr-2 underline" href={url({ ...filters, decide: row.absence_id })}>{translate("Decide")}</a>
-                                                    {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="underline" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>{translate("Fix")}</a>}</> }] : []),
+    ...(props.canManage ? [{ label: translate("Actions"), cell: (row: NonNullable<typeof props.absences>[number]) => <><a className="hr-link mr-2" href={url({ ...filters, decide: row.absence_id })}>{translate("Decide")}</a>
+                                                    {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="hr-link" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>{translate("Fix")}</a>}</> }] : []),
 ]} />
                     </section>
 
@@ -165,7 +162,7 @@ export default function AbsenceManagement(props: Props) {
                                 <>
                                     <div className="flex justify-between gap-2">
                                         <h2 className="text-lg font-medium">{translate("Decide the absence")}</h2>
-                                        <a className="underline" href={url(filters)}>{translate("Close")}</a>
+                                        <a className="hr-link" href={url(filters)}>{translate("Close")}</a>
                                     </div>
                                     <p className="text-sm text-muted-foreground">
                                         {props.deciding.employee_name}, {props.deciding.absence_date}  {translate("·")} {props.deciding.absence_type}  {translate("·")} {props.deciding.status}
@@ -203,7 +200,7 @@ export default function AbsenceManagement(props: Props) {
                                 <>
                                     <div className="flex justify-between gap-2">
                                         <h2 className="text-lg font-medium">{translate("Add a manual absence")}</h2>
-                                        <a className="underline" href={url(filters)}>{translate("Close")}</a>
+                                        <a className="hr-link" href={url(filters)}>{translate("Close")}</a>
                                     </div>
                                     <form onSubmit={(event) => submit(event, 'create')} className="space-y-3">
                                         <label className="block space-y-1 text-sm">

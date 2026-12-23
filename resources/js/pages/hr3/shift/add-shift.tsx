@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, FormModal, DataTable, RowAction, EmptyState } from '@/components/erp';
+import { FlashMessage, FormModal, DataTable, RowAction, EmptyState, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -33,7 +33,7 @@ function ShiftForm({ shift }: { shift: Partial<Shift> }) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_overnight === '1'} onChange={(e) => form.setData('is_overnight', e.target.checked ? '1' : '')} />{translate("Overnight shift (ends the next day)")}</label>
             {Number(shift.used ?? 0) > 0 && <p className="text-sm text-muted-foreground">{translate("If this shift was already worked, only its code and name can change.")}</p>}
             {Object.entries(form.errors).map(([key, message]) => <p key={key} role="alert" className="text-sm text-destructive">{message}</p>)}
-            <div className="flex items-center gap-4"><Button disabled={form.processing}>{translate("Save")}</Button><Link className="text-sm underline" href={base}>{translate("Cancel")}</Link></div>
+            <div className="flex items-center gap-4"><Button disabled={form.processing}>{translate("Save")}</Button><Link className="hr-link text-sm" href={base}>{translate("Cancel")}</Link></div>
         </form>
     </CardContent></Card>;
 }
@@ -57,10 +57,10 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
     return <><Head title={translate("Shifts")} /><div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4"><div><PageTitle title={translate("Shifts")} fallback /><p className="text-sm text-muted-foreground">{translate("Company-wide shift definitions for employee schedules.")}</p></div>{canEdit && <Button asChild><Link href={`${base}?edit=new`}>{translate("Add shift")}</Link></Button>}</header>
         <FlashMessage />
-        <div className="grid gap-4 sm:grid-cols-3">{[['Shifts', shifts.length], ['Active', active], ['Switched off', shifts.length - active]].map(([label, count]) => <Card key={label}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}</div>
+        <Stats>{[['Shifts', shifts.length], ['Active', active], ['Switched off', shifts.length - active]].map(([label, count]) => <Stat key={label} label={translate(String(label))} value={count} />)}</Stats>
         {canEdit && editing !== null && <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><ShiftForm key={editing.shift_id ?? 'new'} shift={editing} /></FormModal>}
         <Card><CardHeader><CardTitle>{translate("All shifts")}</CardTitle>{!canEdit && <p className="text-sm text-muted-foreground">{translate("Only HR changes shifts.")}</p>}</CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("All shifts")} rows={shifts} rowKey={(shift) => String(shift.shift_id)} empty={translate("Nothing to show.")} columns={[
-    { label: translate("Code"), cell: (shift) => canEdit ? <Link className="underline" href={`${base}?edit=${shift.shift_id}`}>{shift.shift_code}</Link> : shift.shift_code },
+    { label: translate("Code"), cell: (shift) => canEdit ? <Link className="hr-link" href={`${base}?edit=${shift.shift_id}`}>{shift.shift_code}</Link> : shift.shift_code },
     { label: translate("Name"), cell: (shift) => shift.name },
     { label: translate("Time"), cell: (shift) => <>{time(shift.start_time)} – {time(shift.end_time)}</> },
     { label: translate("Break"), cell: (shift) => <>{shift.break_minutes}  {translate("min")}</> },
@@ -69,7 +69,7 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
     { label: translate("Schedules"), cell: (shift) => Number(shift.used).toLocaleString('en-PH') },
     ...(canEdit ? [{ label: translate("Actions"), cell: (shift: (typeof shifts)[number]) => <><div className="flex gap-2"><ShiftAction shift={shift} action="toggle_active" />{Number(shift.used) === 0 && <ShiftAction shift={shift} action="delete" />}</div></> }] : []),
 ]} />{shifts.length === 0 && <EmptyState>{translate("No shifts yet.")}</EmptyState>}</div></CardContent></Card>
-        {canEdit && <Card><CardHeader><CardTitle>{translate("How shifts work")}</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>{translate("Shifts are assigned to employees in")} <a className="underline" href="/hr3/shift/assign-shift">{translate("Assign shift")}</a>.</li><li>{translate("A shift's times are used for late, undertime and overtime, so they cannot change once it was worked.")}</li><li>{translate("Switch a shift off to stop offering it; its history stays.")}</li></ol></CardContent></Card>}
+        {canEdit && <Card><CardHeader><CardTitle>{translate("How shifts work")}</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>{translate("Shifts are assigned to employees in")} <a className="hr-link" href="/hr3/shift/assign-shift">{translate("Assign shift")}</a>.</li><li>{translate("A shift's times are used for late, undertime and overtime, so they cannot change once it was worked.")}</li><li>{translate("Switch a shift off to stop offering it; its history stays.")}</li></ol></CardContent></Card>}
     </div></>;
 }
 

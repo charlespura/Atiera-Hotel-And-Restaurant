@@ -1,5 +1,5 @@
 import { tk, t as translate  } from '@/lib/i18n';
-import { RowAction, FlashMessage, DataTable, ManageTypesLink, EmptyState } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable, ManageTypesLink, EmptyState, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -73,7 +73,7 @@ export default function Appraisals(props: Props) {
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div><PageTitle title={translate("Performance appraisals")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">{translate("Regular employees. New hires use probation reviews.")}</p></div>
-                <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">{translate("Probation reviews")}</Link>
+                <Link href="/hr1/performance/probation" className="hr-link text-sm">{translate("Probation reviews")}</Link>
             </header>
             <FlashMessage />
 
@@ -81,7 +81,7 @@ export default function Appraisals(props: Props) {
                 <Card>
                     <CardHeader><CardTitle>{props.employee.full_name}  {translate("·")} {props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></CardTitle>
                         <p className="text-sm text-muted-foreground">{props.employee.position_title ?? translate("Position")}  {translate("·")} {props.employee.department_name ?? translate("No department")}  {translate("·")} {props.appraisal.period_start}  {translate("to")} {props.appraisal.period_end}  {translate("· due")} {props.appraisal.due_date}</p>
-                        <Link href={base + '?cycle=' + props.appraisal.cycle_id + '&tab=' + props.tab} className="text-sm underline">{translate("← Appraisal list")}</Link>
+                        <Link href={base + '?cycle=' + props.appraisal.cycle_id + '&tab=' + props.tab} className="hr-link text-sm">{translate("← Appraisal list")}</Link>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {props.appraisal.return_note && <div className="rounded-md border p-3 text-sm">{translate("Returned by HR:")} {props.appraisal.return_note}</div>}
@@ -142,7 +142,7 @@ export default function Appraisals(props: Props) {
                     onChange={(event) => router.get(base, { cycle: event.target.value, tab: props.tab }, { preserveState: true })}>{props.cycles.map((cycle) => <option key={cycle.cycle_id} value={cycle.cycle_id}>{cycle.name}{cycle.status === 'Closed' ? translate(" (closed)") : ''}</option>)}</select>}</CardHeader>
                     <CardContent className="space-y-4">
                         {!props.cycle ? <p className="text-sm text-muted-foreground">{props.canManage ? translate("No appraisal cycle yet. Open one on the right.") : translate("HR has not opened an appraisal cycle yet.")}</p> : <>
-                            <div className="grid gap-3 sm:grid-cols-4"><Stat label={translate("Employees")} value={props.stats.total} note={props.cycle.cycle_type + ' · due ' + props.cycle.due_date} /><Stat label={translate("Approved")} value={props.stats.approved} note={(props.stats.total ? Math.round(props.stats.approved * 100 / props.stats.total) : 0) + '% complete'} /><Stat label={translate("Average score")} value={props.stats.avg === null ? '—' : Number(props.stats.avg).toFixed(2)} note={translate("Approved ratings")} /><Stat label={translate("For HR")} value={props.counts.Submitted ?? 0} note={props.cycle.status} /></div>
+                            <Stats><Stat label={translate("Employees")} value={props.stats.total} detail={props.cycle.cycle_type + ' · due ' + props.cycle.due_date} /><Stat label={translate("Approved")} value={props.stats.approved} detail={(props.stats.total ? Math.round(props.stats.approved * 100 / props.stats.total) : 0) + '% complete'} /><Stat label={translate("Average score")} value={props.stats.avg === null ? '—' : Number(props.stats.avg).toFixed(2)} detail={translate("Approved ratings")} /><Stat label={translate("For HR")} value={props.counts.Submitted ?? 0} detail={props.cycle.status} /></Stats>
                             <nav className="flex flex-wrap gap-2">{props.tabs.map((tab) => <Link key={tab.key} href={base + '?cycle=' + props.cycle!.cycle_id + '&tab=' + tab.key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === tab.key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{tab.label} ({tabCount(props.counts, tab.key)})</Link>)}</nav>
                             <DataTable label={translate("Appraisal cycles")} rows={props.rows} rowKey={(row) => String(row.appraisal_id)} empty={translate("No appraisals in this list.")} columns={[
@@ -150,7 +150,7 @@ export default function Appraisals(props: Props) {
     { label: translate("Goals"), cell: (row) => row.goal_count },
     { label: translate("Status"), cell: (row) => <><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">{translate("Acknowledged")}</span>}</> },
     { label: translate("Score"), cell: (row) => row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating },
-    { label: translate("Actions"), cell: (row) => <><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>{translate("Open")}</Link></> },
+    { label: translate("Actions"), cell: (row) => <><Link className="hr-link" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>{translate("Open")}</Link></> },
 ]} />
                         </>}
                     </CardContent>
@@ -169,10 +169,6 @@ export default function Appraisals(props: Props) {
             </div>}
         </div>
     </>;
-}
-
-function Stat({ label, value, note }: { label: string; value: string | number; note: string }) {
-    return <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-semibold">{value}</p><p className="text-xs text-muted-foreground">{note}</p></div>;
 }
 
 Appraisals.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

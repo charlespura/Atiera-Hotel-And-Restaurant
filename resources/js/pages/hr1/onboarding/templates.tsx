@@ -99,7 +99,7 @@ export default function Templates(props: Props) {
                     <p className="mt-1 text-sm text-muted-foreground">{translate("Active templates are copied to new hires; edits do not change existing checklists.")}</p>
                 </div>
                 <div className="flex gap-3">
-                    <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/tasks">{translate("Onboarding tasks")}</Link>
+                    <Link className="hr-link text-sm" href="/hr1/onboarding/tasks">{translate("Onboarding tasks")}</Link>
                     {!props.creating && !props.editing && <Link className="ui-button ui-button-primary" href={base + '?new=1'}>{translate("Add template")}</Link>}
                 </div>
             </header>

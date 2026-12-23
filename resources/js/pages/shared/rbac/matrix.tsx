@@ -27,8 +27,8 @@ const base = "/shared/rbac/matrix";
 const short: Record<Scope, string> = { own: "O", department: "D", all: "A" };
 const tone: Record<Scope, string> = {
     own: "bg-muted text-foreground",
-    department: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200",
-    all: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
+    department: "bg-sky-100 text-info dark:bg-sky-950 dark:text-sky-200",
+    all: "bg-emerald-100 text-success dark:bg-emerald-950 dark:text-emerald-200",
 };
 
 function EditRole({

@@ -108,7 +108,7 @@ export default function DiagnosticNew({
                         <Notice tone="info">
                             {translate("You already have a check-up request in progress:")}{' '}
                             <Link
-                                className="underline"
+                                className="hr-link"
                                 href={
                                     LIST +
                                     '?id=' +
@@ -184,7 +184,7 @@ export default function DiagnosticNew({
                                         <small
                                             className={
                                                 match
-                                                    ? 'font-normal text-emerald-700 dark:text-emerald-400'
+                                                    ? 'font-normal text-success'
                                                     : 'font-normal text-muted-foreground'
                                             }
                                         >

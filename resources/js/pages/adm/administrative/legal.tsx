@@ -1,9 +1,8 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, EmptyState } from '@/components/erp';
+import { FlashMessage, EmptyState, Field, linkClass } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,24 +26,16 @@ type Props = {
 
 const base = '/adm/administrative/legal';
 const control = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
-const link = 'font-medium underline underline-offset-4';
+const link = linkClass;
 const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
 function pageUrl(params: Record<string, string>) {
     return base + '?' + new URLSearchParams(params).toString();
 }
 
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium">
-        <span>{label}</span>
-        {children}
-        <InputError message={error} />
-    </label>;
-}
-
 function Status({ matter }: { matter: Matter }) {
     return <Badge variant={matter.status_tone === 'danger' ? 'destructive' : 'secondary'}
-        className={matter.status_tone === 'warning' ? 'border-amber-500/50 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100' : undefined}>
+        className={matter.status_tone === 'warning' ? 'border-amber-500/50 bg-amber-100 text-warning dark:bg-amber-950 dark:text-amber-100' : undefined}>
         {matter.status_label}
     </Badge>;
 }

@@ -1,13 +1,11 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, EmptyState } from '@/components/erp';
+import { FlashMessage, EmptyState, Panel, Field } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 
@@ -27,14 +25,6 @@ const dateTime = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', mon
 
 function formatDate(value: string) {
     return dateTime.format(new Date(value.replace(' ', 'T') + '+08:00'));
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-    return <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent className="space-y-3">{children}</CardContent></Card>;
-}
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
 function IdSelect({ idTypes, value, onChange }: { idTypes: string[]; value: string; onChange: (value: string) => void }) {

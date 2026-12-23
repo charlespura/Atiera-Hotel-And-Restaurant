@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, DataTable } from '@/components/erp';
+import { RowAction, DataTable, selectClass, muted, Field } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import { useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,18 +39,6 @@ type Props = {
 };
 
 const base = '/core2/restaurant/tables';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            {label}
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 function BookingActions({ b, activeTables }: { b: BookingRow; activeTables: TableRow[] }) {
     const [tableId, setTableId] = useState(b.table_id ?? '');

@@ -1,13 +1,11 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, EmptyState } from '@/components/erp';
+import { FlashMessage, EmptyState, Panel, Field, linkClass } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 
@@ -30,19 +28,11 @@ type Props = {
 
 const base = '/adm/administrative/records';
 const select = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const link = 'font-medium underline underline-offset-4';
+const link = linkClass;
 const allowedFiles = '.pdf,.docx,.jpg,.jpeg,.png';
 
 function recordUrl(id: string) {
     return base + '?id=' + encodeURIComponent(id);
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-    return <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent className="space-y-3">{children}</CardContent></Card>;
-}
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
 function Select({ options, ...props }: { options: string[] } & React.SelectHTMLAttributes<HTMLSelectElement>) {

@@ -1,12 +1,10 @@
 import { t as translate } from '@/lib/i18n';
-import { RowAction, RowActionLink, FlashMessage, DataTable, EmptyState } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, DataTable, EmptyState, selectClass, muted, linkClass, Field, Panel, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -54,27 +52,11 @@ type Props = { tabs: Record<string, string>; today: string } & (
 
 const base = '/core1/hotel/rooms';
 const typeTab = base + '?tab=types';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
 const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const price = (value: Money) => money.format(Number(value));
 const typeUrl = (id: string) => typeTab + '&type=' + encodeURIComponent(id);
 const photoUrl = (id: string) => base + '/types/' + encodeURIComponent(id) + '/photos';
 const badgeVariant = { Occupied: 'default', 'Vacant ready': 'secondary', Dirty: 'outline', 'Out of order': 'destructive' } as const;
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1 text-sm font-medium">
-        {label}{children}<InputError message={error} />
-    </label>;
-}
-
-function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-    return <Card className="min-w-0">
-        <CardHeader className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{title}</CardTitle>{action}</CardHeader>
-        <CardContent className="space-y-3">{children}</CardContent>
-    </Card>;
-}
 
 function Table({ headers, rows, empty }: { headers: string[]; rows: { id: string; cells: ReactNode[] }[]; empty: string }) {
     return <DataTable label={headers[0] ?? translate("Records")} rows={rows} rowKey={(row) => row.id} empty={empty}
@@ -86,12 +68,10 @@ function Board({ board, canOpenFolio, today }: BoardData & { today: string }) {
     const roomTotal = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
     return <>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {(Object.keys(counts) as State[]).map((state) => <div className="rounded-lg border bg-card p-3" key={state}>
-                <dt className={muted}>{state}</dt><dd className="text-lg font-semibold tabular-nums">{counts[state]}</dd>
-                {state === 'Occupied' && roomTotal > 0 && <dd className={muted}>{Math.round(counts.Occupied / roomTotal * 100)}{translate("% of")} {roomTotal}  {translate("rooms")}</dd>}
-            </div>)}
-        </dl>
+        <Stats>
+            {(Object.keys(counts) as State[]).map((state) => <Stat key={state} label={translate(state)} value={counts[state]}
+                detail={state === 'Occupied' && roomTotal > 0 ? <>{Math.round(counts.Occupied / roomTotal * 100)}{translate("% of")} {roomTotal}  {translate("rooms")}</> : undefined} />)}
+        </Stats>
         <Panel title={translate("Room status")}>
             {floors.map(({ floor, rooms }) => <section key={floor} className="space-y-2">
                 <h2 className="text-sm font-semibold">{translate("Floor")} {floor}</h2>
@@ -152,7 +132,7 @@ function TypeForm({ type }: { type: RoomType | null }) {
         form.post(base + '/types' + (type ? '/' + encodeURIComponent(type.type_id) : ''), { preserveScroll: true, preserveState: 'errors' });
     }
 
-    return <Panel title={type ? translate("Edit room type") : translate("New room type")} action={type && <Link href={typeTab} className={linkClass}>{translate("New type")}</Link>}>
+    return <Panel title={type ? translate("Edit room type") : translate("New room type")} actions={type && <Link href={typeTab} className={linkClass}>{translate("New type")}</Link>}>
         <form className="space-y-3" onSubmit={submit}>
             <Field label={translate("Code")} error={form.errors.code}><Input required maxLength={12} value={form.data.code} onChange={(event) => form.setData('code', event.target.value)} /></Field>
             <Field label={translate("Name")} error={form.errors.name}><Input required maxLength={80} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} /></Field>
@@ -215,7 +195,7 @@ function PhotoGallery({ type, photos, limit }: { type: RoomType; photos: Photo[]
         } });
     }
 
-    return <Panel title={translate("Photos on the website")} action={<a href="/booking/index.php#stay" target="_blank" rel="noreferrer" className={linkClass}>{translate("View website")}</a>}>
+    return <Panel title={translate("Photos on the website")} actions={<a href="/booking/index.php#stay" target="_blank" rel="noreferrer" className={linkClass}>{translate("View website")}</a>}>
         {photos.length > 0 ? <div className="grid grid-cols-2 gap-3">
             {photos.map((photo, position) => <figure key={photo.id} className="space-y-1">
                 <img className="aspect-video w-full rounded-md object-cover" alt={photo.caption ?? ''} src={photo.url} loading="lazy" />
@@ -274,7 +254,7 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
                     ] }))}
                 />
             </Panel>
-            <Panel title={translate("Rooms")} action={<Button size="sm" asChild><Link href={returnTo + '&room=new'}>{translate("Add room")}</Link></Button>}>
+            <Panel title={translate("Rooms")} actions={<Button size="sm" asChild><Link href={returnTo + '&room=new'}>{translate("Add room")}</Link></Button>}>
                 <Table headers={['Room', 'Type', 'Floor', 'Cleaning', '']} empty={translate("No rooms yet.")}
                     rows={rooms.map((room) => ({ id: room.room_id, cells: [
                         <>{room.room_no} {!room.is_active && <Badge variant="outline">{translate("Inactive")}</Badge>}</>,

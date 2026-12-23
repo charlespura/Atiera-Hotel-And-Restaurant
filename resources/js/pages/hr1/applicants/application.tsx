@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, ManageTypesLink, EmptyState } from '@/components/erp';
+import { FlashMessage, ManageTypesLink, EmptyState, Field } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -65,10 +65,6 @@ function safeDate(value: string | null | undefined, withTime = false) {
     if (!value || value.startsWith('0000')) return '—';
     const date = new Date(value.replace(' ', 'T') + (value.includes('+') || value.endsWith('Z') ? '' : '+08:00'));
     return withTime ? dateTime.format(date) : dateOnly.format(date);
-}
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
 function MoveStage({ props }: { props: Props }) {
@@ -165,7 +161,7 @@ function ApplicantDetails({ props }: { props: Props }) {
 
 function Interviews({ props }: { props: Props }) {
     return <Card>
-        <CardHeader><CardTitle className="flex items-center justify-between">{translate("Interviews")}<Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/interviews">{translate("Scorecards")}</Link></CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center justify-between">{translate("Interviews")}<Link className="hr-link text-sm" href="/hr1/applicants/interviews">{translate("Scorecards")}</Link></CardTitle></CardHeader>
         <CardContent className="space-y-4">
             {props.interviews.length === 0 ? <EmptyState>{translate("No interviews yet.")}</EmptyState> : <div className="space-y-3">{props.interviews.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><strong>{interview.round}</strong><p className="text-sm text-muted-foreground">{interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''}  {translate("·")} {safeDate(interview.scheduled_at, true)}</p></div>
@@ -262,8 +258,8 @@ function OffersSection({ props }: { props: Props }) {
     return <Card>
         <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">
             {translate("Job offers")}<div className="flex gap-3">
-                {(props.canCreateOffer || props.canApproveOffer) && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/offers">{translate("All offers")}</Link>}
-                {props.canReviewRequirements && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/onboarding/requirements">{translate("Requirements")}</Link>}
+                {(props.canCreateOffer || props.canApproveOffer) && <Link className="hr-link text-sm" href="/hr1/applicants/offers">{translate("All offers")}</Link>}
+                {props.canReviewRequirements && <Link className="hr-link text-sm" href="/hr1/onboarding/requirements">{translate("Requirements")}</Link>}
             </div>
         </CardTitle></CardHeader>
         <CardContent className="space-y-4">
@@ -345,7 +341,7 @@ function HireSection({ props }: { props: Props }) {
                         <Button disabled={form.processing}>{translate("Hire applicant")}</Button>
                     </form>}
                 </>}
-            {props.canReviewRequirements && <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/requirements">{translate("Review pre-employment requirements")}</Link>}
+            {props.canReviewRequirements && <Link className="hr-link text-sm" href="/hr1/onboarding/requirements">{translate("Review pre-employment requirements")}</Link>}
         </CardContent>
     </Card>;
 }
@@ -355,7 +351,7 @@ export default function Application(props: Props) {
     return <>
         <Head title={translate("Application · :value1", { value1: fullName })} />
         <div className="space-y-4">
-            <Link className="text-sm underline underline-offset-4" href={'/hr1/applicants/pipeline?posting=' + encodeURIComponent(props.application.posting_id)}>{translate("← Applicant pipeline")}</Link>
+            <Link className="hr-link text-sm" href={'/hr1/applicants/pipeline?posting=' + encodeURIComponent(props.application.posting_id)}>{translate("← Applicant pipeline")}</Link>
             <FlashMessage />
             {props.panelOnly && <p className="text-sm text-muted-foreground">{translate("You are viewing an applicant assigned to your interview panel.")}</p>}
             <div className="hr-split">

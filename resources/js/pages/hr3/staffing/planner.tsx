@@ -83,7 +83,7 @@ export default function StaffingPlanner(props: Props) {
                 </header>
 
                 {props.missing.length > 0 && (
-                    <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
+                    <div className="hr-alert hr-alert-warning">
                         {translate("Choose the HR department for")} {props.missing.join(', ')}{' '}
                         {translate("in the settings so the planner can count and suggest staff.")}</div>
                 )}
@@ -197,7 +197,7 @@ export default function StaffingPlanner(props: Props) {
                                                                     day.date >=
                                                                         props.today && (
                                                                         <Link
-                                                                            className="mt-1 block text-primary underline"
+                                                                            className="hr-link mt-1 block"
                                                                             href={fillHref(
                                                                                 props.start,
                                                                                 day.date,

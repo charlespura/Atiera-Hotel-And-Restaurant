@@ -60,9 +60,9 @@ function IssueForm({ row }: { row: DocumentRow }) {
 
 function MineActions({ row }: { row: DocumentRow }) {
     const form = useForm({ request_id: row.request_id, action: 'cancel' });
-    return <>{row.status === 'Ready' && row.doc_type === 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?download=' + encodeURIComponent(row.request_id)} target="_blank" rel="noreferrer">{translate("Download")}</a>}
-        {row.status === 'Ready' && row.doc_type !== 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?view=' + encodeURIComponent(row.request_id)}>{translate("View / print")}</a>}
-        {row.status === 'Pending' && <form onSubmit={(e) => { e.preventDefault(); form.post('/hr2/ess/documents'); }}><button className="text-sm underline">{translate("Cancel")}</button></form>}
+    return <>{row.status === 'Ready' && row.doc_type === 'BIR2316' && <a className="hr-link" href={'/hr2/ess/documents?download=' + encodeURIComponent(row.request_id)} target="_blank" rel="noreferrer">{translate("Download")}</a>}
+        {row.status === 'Ready' && row.doc_type !== 'BIR2316' && <a className="hr-link" href={'/hr2/ess/documents?view=' + encodeURIComponent(row.request_id)}>{translate("View / print")}</a>}
+        {row.status === 'Pending' && <form onSubmit={(e) => { e.preventDefault(); form.post('/hr2/ess/documents'); }}><button className="hr-link text-sm">{translate("Cancel")}</button></form>}
     </>;
 }
 
@@ -80,12 +80,12 @@ function DocumentView({ row, data }: { row: DocumentRow; data: Record<string, an
 }
 
 function VerifyLine({ row }: { row: DocumentRow }) {
-    return <p className="mt-7 text-xs text-muted-foreground">{translate("Verification code")} <strong>{row.verification_code}</strong>   {translate("- check at")} <a className="underline" href="/verify/document.php">{translate("/verify/document.php")}</a></p>;
+    return <p className="mt-7 text-xs text-muted-foreground">{translate("Verification code")} <strong>{row.verification_code}</strong>   {translate("- check at")} <a className="hr-link" href="/verify/document.php">{translate("/verify/document.php")}</a></p>;
 }
 
 export default function Documents({ canRequest, canManage, mine, queue, periods, view, viewData }: Props) {
     return <><Head title={view ? translate(labels[view.doc_type]) : translate("Documents")} /><div className="space-y-6">
-        {view ? <><div className="print:hidden"><a className="underline" href="/hr2/ess/documents">  {translate("- Documents")}</a>  -  <button className="underline" onClick={() => window.print()}>{translate("Print / save as PDF")}</button></div><DocumentView row={view} data={viewData} /></> : <div className="hr-split hr-split-form">
+        {view ? <><div className="print:hidden"><a className="hr-link" href="/hr2/ess/documents">  {translate("- Documents")}</a>  -  <button className="hr-link" onClick={() => window.print()}>{translate("Print / save as PDF")}</button></div><DocumentView row={view} data={viewData} /></> : <div className="hr-split hr-split-form">
             <div className="space-y-5">
                 {canManage && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">{translate("Requests to issue")} <small className="text-muted-foreground">{queue.length}  {translate("pending")}</small></h2></header><DataTable<DocumentRow> label={translate("Requests to issue")} rows={queue} rowKey={(row) => row.request_id} empty={translate("No document requests waiting.")} columns={[
                     { label: translate("Employee"), sort: (row) => row.name, cell: (row) => <><strong>{row.name}</strong><p className="text-xs text-muted-foreground">{row.department_name || ''}</p></> },

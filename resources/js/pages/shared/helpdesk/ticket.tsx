@@ -91,10 +91,10 @@ function Countdown({ due, start }: { due: number; start: number }) {
     const used = (now - start) / Math.max(1, due - start);
     const tone =
         left <= 0
-            ? "text-red-600"
+            ? "text-destructive"
             : used >= 0.75
-              ? "text-amber-600"
-              : "text-emerald-600";
+              ? "text-warning"
+              : "text-success";
     return (
         <strong className={tone}>
             {left <= 0 ? translate("Overdue by :value1", { value1: span(-left) }) : translate(":value1 left", { value1: span(left) })}

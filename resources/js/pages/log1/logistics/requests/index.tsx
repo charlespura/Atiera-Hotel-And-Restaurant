@@ -31,7 +31,7 @@ export default function PurchaseRequests({ tab, tabs, requests, checks }: Props)
                 <Card>
                     <CardContent className="overflow-x-auto p-0">
                         <DataTable label={translate("Records")} rows={requests} rowKey={(pr) => String(pr.pr_id)} empty={translate("No purchase requests here.")} columns={[
-    { label: translate("PR"), cell: (pr) => <><Link className="font-medium text-primary underline-offset-4 hover:underline" href={`${base}/${pr.pr_id}`}>{pr.pr_no}</Link></> },
+    { label: translate("PR"), cell: (pr) => <><Link className="hr-link" href={`${base}/${pr.pr_id}`}>{pr.pr_no}</Link></> },
     { label: translate("Department"), cell: (pr) => pr.department_name },
     { label: translate("Purpose"), cell: (pr) => pr.purpose },
     { label: translate("Estimate"), numeric: true, cell: (pr) => money(pr.estimated_total) },

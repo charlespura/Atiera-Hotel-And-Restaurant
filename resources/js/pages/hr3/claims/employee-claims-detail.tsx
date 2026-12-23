@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable } from '@/components/erp';
+import { DataTable, Stat, Stats } from '@/components/erp';
 import { ClaimAmounts, ClaimsVerifyCard } from '@/components/claims-verify';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -75,7 +75,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                 <header className="space-y-3">
                     <h2 className="hr-card-title" style={{ margin: 0 }}>{title}</h2>
                     <Link
-                        className="text-sm underline"
+                        className="hr-link text-sm"
                         href="/hr3/claims/view-assign-claim"
                     >
                         {translate("Back to claims")}</Link>
@@ -101,23 +101,16 @@ export default function EmployeeClaimsDetail(props: Props) {
                                 </dl>
                             </CardContent>
                         </Card>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <Stats>
                             {stats.map(([label, value, description]) => (
-                                <Card key={label}>
-                                    <CardHeader>
-                                        <CardTitle>{label}</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="text-2xl font-semibold">
-                                            {value}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {description}
-                                        </p>
-                                    </CardContent>
-                                </Card>
+                                <Stat
+                                    key={label}
+                                    label={translate(String(label))}
+                                    value={value}
+                                    detail={description}
+                                />
                             ))}
-                        </div>
+                        </Stats>
                         <Card>
                             <CardHeader>
                                 <CardTitle>{translate("Claim history")}</CardTitle>
@@ -142,7 +135,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                                                         ) },
     { label: translate("Remarks"), cell: (claim) => claim.remarks ?? '' },
     { label: translate("Actions"), cell: (claim) => <><Link
-                                                            className="underline"
+                                                            className="hr-link"
                                                             href={`/hr3/claims/claims?claim_id=${encodeURIComponent(claim.claim_id)}`}
                                                         >
                                                             {translate("Open")}</Link></> },

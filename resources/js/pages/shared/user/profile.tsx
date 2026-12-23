@@ -188,7 +188,7 @@ export default function Profile(props: Props) {
         if (props.pending[field] !== undefined) {
             return (
                 <span
-                    className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
+                    className={`${chip} border-amber-200 bg-amber-50 text-warning dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
                     title={translate("Waiting for approval: :value1", { value1: props.pending[field] })}
                 >
                     <Clock className="size-3.5" aria-hidden />
@@ -208,7 +208,7 @@ export default function Profile(props: Props) {
     };
     const pendingNote = (field: RequestField) =>
         props.pending[field] !== undefined ? (
-            <small className="text-amber-700 dark:text-amber-400">
+            <small className="text-warning">
                 {translate("Requested:")} {props.pending[field]}
             </small>
         ) : null;
@@ -275,18 +275,18 @@ export default function Profile(props: Props) {
                             )}
                             {account.verified ? (
                                 <span
-                                    className={`${chip} border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}
+                                    className={`${chip} border-emerald-200 bg-emerald-50 text-success dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}
                                 >
                                     {translate("Verified")}</span>
                             ) : (
                                 <span
-                                    className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
+                                    className={`${chip} border-amber-200 bg-amber-50 text-warning dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
                                 >
                                     {translate("Email not verified")}</span>
                             )}
                             {pendingCount > 0 && (
                                 <span
-                                    className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
+                                    className={`${chip} border-amber-200 bg-amber-50 text-warning dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
                                 >
                                     <Clock className="size-3.5" aria-hidden />
                                     {pendingCount}  {translate("waiting for approval")}</span>

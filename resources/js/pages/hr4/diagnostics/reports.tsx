@@ -164,7 +164,7 @@ export default function DiagnosticReports(props: Props) {
                         detail={
                             totals.unbilled > 0 && (
                                 <Link
-                                    className="underline"
+                                    className="hr-link"
                                     href={
                                         '/hr4/diagnostics/requests' +
                                         query({ status: 'Completed' })
@@ -295,7 +295,7 @@ export default function DiagnosticReports(props: Props) {
                                 label: translate("Ref #"),
                                 cell: (r) => (
                                     <Link
-                                        className="underline"
+                                        className="hr-link"
                                         href={
                                             '/hr4/diagnostics/requests' +
                                             query({ id: r.request_id })

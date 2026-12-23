@@ -39,13 +39,13 @@ function AssessmentForm({ props }: { props: Props }) {
         <label className="block space-y-1 text-sm"><span>{translate("Notes")}</span><Input maxLength={500} placeholder={translate("Evidence or examples (optional)")} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} /></label>
         {Object.values(form.errors).map((message, i) => <p role="alert" key={i} className="text-sm text-destructive">{message}</p>)}
         <Button disabled={form.processing}>{translate("Save")}</Button>
-        <p className="text-sm text-muted-foreground">{translate("Gaps use the latest manager/HR rating, or the self-rating if no one else has rated yet. Close gaps with")} <a className="underline" href="/hr2/learning/courses.php">{translate("courses")}</a>  {translate("and")} <a className="underline" href="/hr2/training/sessions.php">{translate("training sessions")}</a>.</p>
+        <p className="text-sm text-muted-foreground">{translate("Gaps use the latest manager/HR rating, or the self-rating if no one else has rated yet. Close gaps with")} <a className="hr-link" href="/hr2/learning/courses.php">{translate("courses")}</a>  {translate("and")} <a className="hr-link" href="/hr2/training/sessions.php">{translate("training sessions")}</a>.</p>
     </form>;
 }
 
 export default function Assessments(props: Props) {
     return <><Head title={translate("Competency assessments")} /><div className="space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3"><PageTitle title={translate("Competency assessments")} fallback /><Link className="text-sm underline" href="/hr2/competency/library">{translate("Competency library")}</Link></header>
+        <header className="flex flex-wrap items-center justify-between gap-3"><PageTitle title={translate("Competency assessments")} fallback /><Link className="hr-link text-sm" href="/hr2/competency/library">{translate("Competency library")}</Link></header>
         <FlashMessage />
         <div className={'grid items-start gap-6 ' + (props.showGapReport ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : '')}>
             <Card><CardHeader><CardTitle>{props.employee.full_name}</CardTitle><p className="text-sm text-muted-foreground">{props.employee.position_title || translate("No position")}  {translate("·")} {props.employee.department_name || translate("No department")}</p>

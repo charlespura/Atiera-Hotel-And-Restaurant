@@ -29,7 +29,7 @@ export default function MyLearning(props: Props) {
     if (props.certificate) {
         const certificate = props.certificate;
         return <><Head title={translate("Certificate of completion")} /><div className="space-y-6 print:p-0">
-            <p className="print:hidden"><Link className="underline" href={base}>{translate("← My learning")}</Link>  {translate("·")} <button className="underline" type="button" onClick={() => window.print()}>{translate("Print")}</button></p>
+            <p className="print:hidden"><Link className="hr-link" href={base}>{translate("← My learning")}</Link>  {translate("·")} <button className="hr-link" type="button" onClick={() => window.print()}>{translate("Print")}</button></p>
             <article className="mx-auto max-w-3xl border-4 border-double p-10 text-center print:border-black">
                 <p className="text-sm uppercase tracking-[0.2em] text-blue-800">{translate("Certificate of completion")}</p>
                 <h1 className="mt-8 text-3xl font-semibold">{certificate.name}</h1><p className="mt-4">{translate("has successfully completed")}</p>
@@ -40,14 +40,14 @@ export default function MyLearning(props: Props) {
         </div></>;
     }
     return <><Head title={translate("My learning")} /><div className="space-y-6">
-        <header><PageTitle title={translate("My learning")} fallback /><p className="text-sm text-muted-foreground">{translate("Your courses, certificates and training sessions")}</p><Link className="text-sm underline" href="/hr2/learning/courses">{translate("Browse courses")}</Link></header>
+        <header><PageTitle title={translate("My learning")} fallback /><p className="text-sm text-muted-foreground">{translate("Your courses, certificates and training sessions")}</p><Link className="hr-link text-sm" href="/hr2/learning/courses">{translate("Browse courses")}</Link></header>
         <FlashMessage />
         <div className="hr-split">
             <Card><CardHeader><CardTitle>{translate("My courses")}</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("My courses")} rows={props.enrollments} rowKey={(enrollment) => String(enrollment.enrollment_id)} empty={translate("Nothing to show.")} columns={[
-    { label: translate("Course"), cell: (enrollment) => <><Link className="underline" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">{translate("Required")}</span>}</> },
+    { label: translate("Course"), cell: (enrollment) => <><Link className="hr-link" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">{translate("Required")}</span>}</> },
     { label: translate("Status"), cell: (enrollment) => enrollment.status },
     { label: translate("Score"), cell: (enrollment) => enrollment.score === null ? '—' : enrollment.score + '%' },
-    { label: translate("Certificate"), cell: (enrollment) => enrollment.certificate_no ? <Link className="underline" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—' },
+    { label: translate("Certificate"), cell: (enrollment) => enrollment.certificate_no ? <Link className="hr-link" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—' },
 ]} />{props.enrollments.length === 0 && <EmptyState>{translate("You are not enrolled in any course. Browse Courses to start.")}</EmptyState>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>{translate("My training sessions")}</CardTitle></CardHeader><CardContent className="space-y-4">
                 {props.sessions.map((session) => <article key={session.session_id} className="border-b pb-4 text-sm last:border-0"><strong>{session.title}</strong><p className="text-muted-foreground">{new Date(session.starts_at.replace(' ', 'T')).toLocaleString()}  {translate("·")} {session.location || translate("Location not set")}</p><p>{session.attendance}  {translate("·")} {session.status}</p>

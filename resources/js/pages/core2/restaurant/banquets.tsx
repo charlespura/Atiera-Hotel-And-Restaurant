@@ -1,8 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable, ManageTypesLink } from '@/components/erp';
+import { DataTable, ManageTypesLink, selectClass, muted, linkClass, Field } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
+import type { FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -56,21 +55,8 @@ type Props = {
 };
 
 const base = '/core2/restaurant/banquets';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const muted = 'text-sm text-muted-foreground';
-const linkClass = 'font-medium underline underline-offset-4';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return (
-        <label className="grid gap-1 text-sm font-medium">
-            {label}
-            {children}
-            <InputError message={error} />
-        </label>
-    );
-}
 
 function EventDetail({
     evt,
@@ -705,7 +691,7 @@ export default function Banquets({ tabs, tab, today, halls, customers, eventType
                                                     </Link>
                                                     <div className={muted}>{evt.event_type}</div></> },
     { label: translate("Customer"), cell: (evt) => evt.customer },
-    { label: translate("Date &amp; Hall"), cell: (evt) => <>{evt.event_date}  {translate("·")} {evt.hall}
+    { label: translate("Date and hall"), cell: (evt) => <>{evt.event_date}  {translate("·")} {evt.hall}
                                                     <div className={muted}>{evt.pax}  {translate("guests")}</div></> },
     { label: translate("Total"), numeric: true, cell: (evt) => <>{money(evt.total)}
                                                     <div className={muted}>{translate("Dep.")} {money(evt.deposit_paid)}</div></> },

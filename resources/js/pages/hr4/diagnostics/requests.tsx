@@ -176,13 +176,13 @@ function Steps({
                     state = 'done';
                 }
                 const tone = {
-                    done: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+                    done: 'border-emerald-300 bg-emerald-50 text-success dark:bg-emerald-950 dark:text-emerald-200',
                     current:
-                        'border-sky-300 bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
+                        'border-sky-300 bg-sky-50 text-info dark:bg-sky-950 dark:text-sky-200',
                     returned:
-                        'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
+                        'border-amber-300 bg-amber-50 text-warning dark:bg-amber-950 dark:text-amber-200',
                     cancelled:
-                        'border-red-300 bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200',
+                        'border-red-300 bg-red-50 text-destructive dark:bg-red-950 dark:text-red-200',
                     '': 'text-muted-foreground',
                 }[state];
                 return (
@@ -219,7 +219,7 @@ function ReceiptCard({
     return (
         <section
             role="status"
-            className="hr-card flex flex-wrap items-start gap-4 border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+            className="hr-card flex flex-wrap items-start gap-4 border-emerald-300 bg-emerald-50 text-success dark:bg-emerald-950 dark:text-emerald-100"
         >
             <CircleCheckBig className="size-8 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1 text-sm">
@@ -292,7 +292,7 @@ function Detail(props: DetailProps) {
                 <Notice key={notice.url + notice.text} tone="warning">
                     {notice.text}{' '}
                     <a
-                        className="underline"
+                        className="hr-link"
                         href={notice.url}
                         target="_blank"
                         rel="noopener"
@@ -353,7 +353,7 @@ function Detail(props: DetailProps) {
                             <>
                                 {props.files.referral ? (
                                     <a
-                                        className="inline-flex items-center gap-1 underline"
+                                        className="hr-link inline-flex items-center gap-1"
                                         href={props.files.referral}
                                         target="_blank"
                                         rel="noopener"
@@ -787,7 +787,7 @@ function Detail(props: DetailProps) {
                         <Fact label={translate("Routing slip")}>
                             {props.files.routing ? (
                                 <a
-                                    className="underline"
+                                    className="hr-link"
                                     href={props.files.routing}
                                     target="_blank"
                                     rel="noopener"
@@ -916,7 +916,7 @@ function List(props: ListProps) {
                             label: translate("Ref #"),
                             cell: (row) => (
                                 <Link
-                                    className="underline"
+                                    className="hr-link"
                                     href={BASE + query({ id: row.request_id })}
                                 >
                                     {row.ref_no}

@@ -122,7 +122,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                     <div className="flex items-center gap-4">
                         <Button disabled={form.processing}>
                             {translate("Save")}</Button>
-                        <Link className="text-sm underline" href={base}>
+                        <Link className="hr-link text-sm" href={base}>
                             {translate("Cancel")}</Link>
                     </div>
                 </form>
@@ -200,7 +200,7 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                             <DataTable label={translate("Expense types")} rows={expenses} rowKey={(type) => String(type.expense_type_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Expense"), cell: (type) => canEdit ? (
                                                     <Link
-                                                        className="underline"
+                                                        className="hr-link"
                                                         href={`${base}?edit=${type.expense_type_id}`}
                                                     >
                                                         {type.expense_name}

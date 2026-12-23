@@ -1,12 +1,10 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, FormModal, EmptyState } from '@/components/erp';
+import { FlashMessage, FormModal, EmptyState, selectClass, linkClass, Panel, Field } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 
@@ -48,23 +46,6 @@ type Props = {
 };
 
 const base = '/adm/administrative/facilities';
-const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
-const linkClass = 'font-medium underline underline-offset-4';
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-    return <Card>
-        <CardHeader><CardTitle className="text-lg">{title}</CardTitle></CardHeader>
-        <CardContent className="space-y-4">{children}</CardContent>
-    </Card>;
-}
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm font-medium">
-        <span>{label}</span>
-        {children}
-        <InputError message={error} />
-    </label>;
-}
 
 function BookingForm({ canManage, facilities, today, tomorrow }: Pick<Props, 'canManage' | 'facilities' | 'today' | 'tomorrow'>) {
     const form = useForm({ facility_id: '', date: tomorrow, start_time: '', end_time: '', attendees: '', purpose: '' });

@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { EmptyState } from '@/components/erp';
+import { EmptyState, Stat } from '@/components/erp';
 import { Head, Link } from '@inertiajs/react';
 import { CalendarDays, FileText, MapPin, RefreshCw, Timer, User, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -23,10 +23,6 @@ type Props = {
 const day = (value: string | null, options?: Intl.DateTimeFormatOptions) => value ? new Date(value + (value.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(undefined, options ?? { month: 'short', day: 'numeric' }) : '—';
 const dateTime = (value: string) => new Date(value.replace(' ', 'T')).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-function Stat({ label, value, note }: { label: string; value: string | number; note: ReactNode }) {
-    return <div className="hr-stat"><div className="hr-stat-label">{label}</div><div className="hr-stat-value">{value}</div><div className="hr-stat-note">{note}</div></div>;
-}
-
 /** main's icon for each self-service shortcut. */
 function quickIcon(label: string): LucideIcon {
     const text = label.toLowerCase();
@@ -46,13 +42,13 @@ export default function Home(props: Props) {
         <Card><CardHeader><CardTitle>{translate("Hello,")} {first}</CardTitle><p>{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? translate(" · Since :value1", { value1: day(props.employee.hire_date) }) : ''}</p></CardHeader><CardContent>
             <nav className="flex flex-wrap gap-2" aria-label={translate("Quick actions")}>{props.quick.map(([path, label]) => { const Icon = quickIcon(label); return <a key={path} className="ui-button ui-button-secondary" href={path}><Icon aria-hidden="true" />{label}</a>; })}</nav>
         </CardContent></Card>
-        {props.toAcknowledge > 0 && <p role="status" className="hr-alert hr-alert-info">{props.toAcknowledge}  {translate("announcement(s) or policies need your “I have read this”.")} <a className="underline" href="/shared/announcements/board.php">{translate("Read them now")}</a></p>}
-        {props.separation && <p role="status" className="rounded border border-amber-600 p-3 text-sm">{translate("Your separation is")} {props.separation.status}{translate(". Last day:")} {day(props.separation.last_day)}.</p>}
+        {props.toAcknowledge > 0 && <p role="status" className="hr-alert hr-alert-info">{props.toAcknowledge}  {translate("announcement(s) or policies need your “I have read this”.")} <a className="hr-link" href="/shared/announcements/board.php">{translate("Read them now")}</a></p>}
+        {props.separation && <p role="status" className="hr-alert hr-alert-warning">{translate("Your separation is")} {props.separation.status}{translate(". Last day:")} {day(props.separation.last_day)}.</p>}
         <section className="hr-grid hr-grid-4">
-            <Stat label={translate("Latest net pay")} value={props.payslip ? `₱${Number(props.payslip.net_pay).toLocaleString()}` : '—'} note={props.payslip ? <>{props.payslip.name}  {translate("·")} <a className="underline" href={'/hr2/ess/payslips.php?id=' + encodeURIComponent(props.payslip.payslip_id)}>{translate("View payslip")}</a></> : translate("No released payslip yet")} />
-            <Stat label={translate("Next shift")} value={nextShift ? day(nextShift.work_date, { weekday: 'short', month: 'short', day: 'numeric' }) : '—'} note={nextShift ? `${nextShift.name} · ${nextShift.start_time.slice(0, 5)}–${nextShift.end_time.slice(0, 5)}` : translate("No shift in the next 7 days")} />
-            <Stat label={translate("Open onboarding tasks")} value={props.tasks.length} note={props.probation ? translate("Probation review month :value1 due :value2", { value1: props.probation.review_month, value2: day(props.probation.due_date) }) : translate("No probation review pending")} />
-            <Stat label={translate("Recognitions received")} value={props.kudos} note={<a className="underline" href="/hr1/recognition/wall.php">{translate("Recognition wall")}</a>} />
+            <Stat label={translate("Latest net pay")} value={props.payslip ? `₱${Number(props.payslip.net_pay).toLocaleString()}` : '—'} detail={props.payslip ? <>{props.payslip.name}  {translate("·")} <a className="hr-link" href={'/hr2/ess/payslips.php?id=' + encodeURIComponent(props.payslip.payslip_id)}>{translate("View payslip")}</a></> : translate("No released payslip yet")} />
+            <Stat label={translate("Next shift")} value={nextShift ? day(nextShift.work_date, { weekday: 'short', month: 'short', day: 'numeric' }) : '—'} detail={nextShift ? `${nextShift.name} · ${nextShift.start_time.slice(0, 5)}–${nextShift.end_time.slice(0, 5)}` : translate("No shift in the next 7 days")} />
+            <Stat label={translate("Open onboarding tasks")} value={props.tasks.length} detail={props.probation ? translate("Probation review month :value1 due :value2", { value1: props.probation.review_month, value2: day(props.probation.due_date) }) : translate("No probation review pending")} />
+            <Stat label={translate("Recognitions received")} value={props.kudos} detail={<a className="hr-link" href="/hr1/recognition/wall.php">{translate("Recognition wall")}</a>} />
         </section>
         <section className="grid items-start gap-4 xl:grid-cols-3">
             <Card><CardHeader><CardTitle>{translate("Leave balances")} <span className="text-sm font-normal text-muted-foreground">HR3</span></CardTitle></CardHeader><CardContent className="space-y-4">

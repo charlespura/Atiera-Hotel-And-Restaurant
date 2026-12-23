@@ -84,8 +84,8 @@ function EntryView({ view, today }: { view: View; today: string }) {
                 { label: translate("Debit"), numeric: true, cell: (l) => amount(l.debit) },
                 { label: translate("Credit"), numeric: true, cell: (l) => amount(l.credit) },
             ]} footer={<tr><th colSpan={3} className="text-left">{translate("Total")}</th>
-                <td className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.debit), 0))}</td>
-                <td className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.credit), 0))}</td></tr>} />
+                <td data-label={translate("Debit")} className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.debit), 0))}</td>
+                <td data-label={translate("Credit")} className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.credit), 0))}</td></tr>} />
             <div className="flex flex-wrap items-center gap-2">
                 {view.canPost && <Button onClick={() => act('post')}>{translate("Post entry")}</Button>}
                 {view.canDelete && <RowAction kind="delete" label={translate("Delete draft")} onClick={() => confirm(translate("Delete this draft?")) && act('delete')} />}
