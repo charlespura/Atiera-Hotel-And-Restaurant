@@ -22,6 +22,19 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        // One file for the icons. On its own each icon is a
+                        // file, and a first visit waited for over 100 of them.
+                        { name: 'icons', test: /node_modules[\\/]lucide-react/ },
+                    ],
+                },
+            },
+        },
+    },
     server: {
         watch: {
             ignored: [
