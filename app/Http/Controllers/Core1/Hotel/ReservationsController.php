@@ -8,6 +8,7 @@ use App\Core1\Hotel\HotelOperations;
 use App\Core1\Hotel\HotelQueries;
 use App\Core1\Hotel\ReservationService;
 use App\Exceptions\RuleViolation;
+use App\Shared\Navigation\ModuleTabs;
 use App\Support\Format;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -52,12 +53,22 @@ final class ReservationsController
 
         $id = $request->string('id')->toString();
         $view = $id !== '' ? $this->detailData($id, $today) : null;
+        if ($view !== null) {
+            $tab = match ($view['reservation']['status']) {
+                'Request' => 'requests',
+                'Confirmed' => 'upcoming',
+                default => 'all',
+            };
+            $request->attributes->set(ModuleTabs::SHOWN_TAB, $tab);
+        }
 
         $data = [];
         if ($view === null) {
             if ($tab === 'new') {
+                $stay = $this->stayAsked($request, $today);
                 $data = [
-                    'types' => $this->reservations->activeTypes(),
+                    'stay' => $stay,
+                    'quotes' => $this->reservations->quotes($stay['arrival'], $stay['departure'], $stay['adults'] + $stay['children']),
                     'customers' => $this->guests->customers(),
                     'sources' => HotelOperations::SOURCES,
                     'depositNights' => (int) $this->settings->get('hotel_deposit_nights', '1'),
@@ -75,8 +86,7 @@ final class ReservationsController
                 $query = mb_substr(trim($request->string('q')->toString()), 0, 80);
                 $data = [
                     'q' => $query,
-                    'reservations' => $this->reservations->list($tab, $query),
-                ];
+                ] + $this->reservations->list($tab, $query, $request->integer('page') ?: 1);
             }
         }
 
@@ -87,6 +97,23 @@ final class ReservationsController
             'view' => $view,
             'data' => $data,
         ]);
+    }
+
+    /** @return array{arrival: string, departure: string, adults: int, children: int} the stay a new booking asks for: tonight for two, until the desk says otherwise */
+    private function stayAsked(Request $request, string $today): array
+    {
+        $date = static fn (string $value): string => preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 && strtotime($value) !== false ? $value : '';
+        $arrival = max($today, $date($request->string('arrival')->toString()));
+        $departure = $date($request->string('departure')->toString());
+        $next = date('Y-m-d', (int) strtotime("$arrival +1 day"));
+        $last = date('Y-m-d', (int) strtotime("$arrival +90 days"));
+
+        return [
+            'arrival' => $arrival,
+            'departure' => $departure > $arrival ? min($departure, $last) : $next,
+            'adults' => max(1, min(12, $request->integer('adults') ?: 2)),
+            'children' => max(0, min(10, $request->integer('children'))),
+        ];
     }
 
     public function store(Request $request): RedirectResponse
@@ -139,7 +166,7 @@ final class ReservationsController
     {
         $res = $this->requireReservation($reservation);
         $input = $request->validate(['room_id' => ['required', 'string', 'max:36']]);
-        $room = $this->reservations->assign($res, (string) $input['room_id'], date('Y-m-d'));
+        $room = $this->reservations->assign($res, (string) $input['room_id']);
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
             ->with('success', __('Room :value1 assigned.', ['value1' => $room['room_no']]));
