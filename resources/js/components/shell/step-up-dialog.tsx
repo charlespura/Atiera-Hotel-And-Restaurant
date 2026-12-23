@@ -18,6 +18,18 @@ type Challenge = { purpose: string; resume: () => void };
 type Visit = { id: string; url: string; method: Method; data: RequestPayload };
 let last: Visit | null = null;
 
+/**
+ * Send the refused action again. It stands outside the component on purpose: inside, the React compiler reads `last`
+ * again when the password is confirmed, and by then it is empty.
+ */
+const again = (visit: Visit) => () =>
+    router.visit(visit.url, {
+        method: visit.method,
+        data: visit.data,
+        preserveState: true,
+        preserveScroll: true,
+    });
+
 export async function confirmBefore(
     purpose: string,
     resume: () => void,
@@ -288,18 +300,8 @@ export function StepUpHost() {
 
     useEffect(() => {
         if (!stepUp || !last || stepUp.visit !== last.id) return;
-        const visit = last;
+        setAsk({ purpose: stepUp.purpose, resume: again(last) });
         last = null;
-        setAsk({
-            purpose: stepUp.purpose,
-            resume: () =>
-                router.visit(visit.url, {
-                    method: visit.method,
-                    data: visit.data,
-                    preserveState: true,
-                    preserveScroll: true,
-                }),
-        });
     }, [stepUp?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
