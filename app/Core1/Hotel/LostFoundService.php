@@ -272,28 +272,28 @@ final class LostFoundService
         $finder = $canManage && ! empty($in['found_by_employee_id']) ? (string) $in['found_by_employee_id'] : ($me['employee_id'] ?? null);
 
         if (! Lookups::typeIsActive('lost_item_category', $category)) {
-            throw new RuleViolation(__('Choose what kind of item it is.'));
+            throw new RuleViolation(__('Choose what kind of item it is.'), field: 'category');
         }
         if ($description === '') {
-            throw new RuleViolation(__('Describe the item: colour, brand, what is inside.'));
+            throw new RuleViolation(__('Describe the item: colour, brand, what is inside.'), field: 'description');
         }
         if (! $foundAt || strtotime($foundAt) > time() + 300) {
-            throw new RuleViolation(__('Enter when the item was found (not in the future).'));
+            throw new RuleViolation(__('Enter when the item was found (not in the future).'), field: 'found_at');
         }
         if (strtotime($foundAt) < strtotime('-60 days')) {
-            throw new RuleViolation(__('Items found more than 60 days ago: ask the Lost & Found desk to log them.'));
+            throw new RuleViolation(__('Items found more than 60 days ago: ask the Lost & Found desk to log them.'), field: 'found_at');
         }
         if ($area === 'Room' && ! $room) {
-            throw new RuleViolation(__('Choose the room where the item was found.'));
+            throw new RuleViolation(__('Choose the room where the item was found.'), field: 'room_id');
         }
         if ($area === 'Restaurant' && ! $outlet) {
-            throw new RuleViolation(__('Choose the restaurant or bar where the item was found.'));
+            throw new RuleViolation(__('Choose the restaurant or bar where the item was found.'), field: 'outlet_id');
         }
         if ($area === 'Other' && trim((string) ($in['found_place'] ?? '')) === '') {
-            throw new RuleViolation(__('Say where the item was found (lobby, pool, parking…).'));
+            throw new RuleViolation(__('Say where the item was found (lobby, pool, parking…).'), field: 'found_place');
         }
         if ($finder && $finder !== ($me['employee_id'] ?? null) && ! Db::val('SELECT 1 FROM employees WHERE employee_id = ?', [$finder])) {
-            throw new RuleViolation(__('Choose the employee who found the item.'));
+            throw new RuleViolation(__('Choose the employee who found the item.'), field: 'found_by_employee_id');
         }
 
         $photoPath = $photo ? $this->uploads->store($photo, 'lostfound', ['jpg', 'jpeg', 'png'], 8 * 1048576) : null;
@@ -615,18 +615,18 @@ final class LostFoundService
         if ($method === 'Pickup') {
             $claimant = mb_substr(trim((string) ($in['claimant_name'] ?? '')), 0, 128);
             if (empty($item['claim_code_hash']) || ! hash_equals((string) $item['claim_code_hash'], self::claimCodeHash((string) $item['item_id'], (string) ($in['claim_code'] ?? '')))) {
-                throw new RuleViolation(__('The claim code does not match. Ask the guest for the code from their email, or send a new code.'));
+                throw new RuleViolation(__('The claim code does not match. Ask the guest for the code from their email, or send a new code.'), field: 'claim_code');
             }
             if ($claimant === '') {
-                throw new RuleViolation(__('Enter the name of the person picking up the item.'));
+                throw new RuleViolation(__('Enter the name of the person picking up the item.'), field: 'claimant_name');
             }
             if (! Lookups::typeIsActive('visitor_id_type', (string) ($in['claimant_id_type'] ?? ''))) {
-                throw new RuleViolation(__('Choose the type of ID they showed.'));
+                throw new RuleViolation(__('Choose the type of ID they showed.'), field: 'claimant_id_type');
             }
             $isOwner = $inquiry && mb_strtolower((string) preg_replace('/\s+/', ' ', $claimant)) === mb_strtolower((string) preg_replace('/\s+/', ' ', (string) $inquiry['guest_name']));
             if (! $isOwner) {
                 if (! $letter) {
-                    throw new RuleViolation(__(':value1 is not the owner (:value2): upload the signed authorization letter.', ['value1' => $claimant, 'value2' => $inquiry['guest_name'] ?? '']));
+                    throw new RuleViolation(__(':value1 is not the owner (:value2): upload the signed authorization letter.', ['value1' => $claimant, 'value2' => $inquiry['guest_name'] ?? '']), field: 'authorization');
                 }
                 $letterPath = $this->uploads->store($letter, 'lostfound', ['pdf', 'jpg', 'jpeg', 'png'], 8 * 1048576);
             }
@@ -636,7 +636,7 @@ final class LostFoundService
             $courier = in_array($in['courier'] ?? '', self::COURIERS, true) ? (string) $in['courier'] : '';
             $tracking = mb_substr(trim((string) ($in['tracking_no'] ?? '')), 0, 60);
             if ($item['behavior'] === 'cash' || $item['behavior'] === 'perishable') {
-                throw new RuleViolation(__('Cash and perishables are not sent by courier: the guest picks them up.'));
+                throw new RuleViolation(__('Cash and perishables are not sent by courier: the guest picks them up.'), field: 'method');
             }
             if ($address === '' || $courier === '' || $tracking === '') {
                 throw new RuleViolation(__('Enter the address, the courier and the tracking number.'));

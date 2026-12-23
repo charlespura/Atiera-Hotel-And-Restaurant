@@ -73,3 +73,9 @@ are closed as **Not found** and the guest is told.
 - Export (PDF/Excel): *Lost & Found items and guest inquiries* (one-time password by default).
 - *Settings → Monitoring & maintenance → Scheduled jobs*: *Lost & Found hold dates*.
 - ATIERAbot knowledge: *Lost and found* in the hotel guide.
+
+## The screens
+
+`pages/core1/hotel/lost-found.tsx` only chooses the view; the views are in `components/lost-found/`: the list with a filter
+for each status, one item, the guest inquiries, the history and the forms. An item shows where it stands (reported, in
+storage, matched, returned) and what to do next. Reporting an item takes three steps, and a release or an inquiry two.
