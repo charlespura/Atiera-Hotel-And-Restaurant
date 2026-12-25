@@ -64,4 +64,15 @@ final class Hr2EssPayslipsTest extends TestCase
         $outsider = (new User)->forceFill(['user_id' => 'hr2-payslip-no-permission', 'username' => 'No payslip permission', 'is_active' => true]);
         $this->actingAs($outsider)->get('/hr2/ess/payslips')->assertForbidden();
     }
+
+    public function test_an_unknown_payslip_opens_the_list_for_someone_who_may_see_every_payslip(): void
+    {
+        $payroll = User::whereIn('user_id', DB::table('user_roles as ur')->join('role_permissions as rp', 'rp.role_id', '=', 'ur.role_id')
+            ->join('permissions as p', 'p.permission_id', '=', 'rp.permission_id')->where('p.name', 'payslip.view')->where('rp.scope', 'all')->select('ur.user_id'))
+            ->where('is_active', 1)->firstOrFail();
+
+        $this->assertNull(app(PayslipService::class)->find('no-such-payslip'));
+        $this->actingAs($payroll)->get('/hr2/ess/payslips?id=no-such-payslip')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr2/ess/payslips')->where('payslip', null));
+    }
 }

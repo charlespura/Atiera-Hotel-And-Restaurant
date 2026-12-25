@@ -3,6 +3,7 @@
 namespace App\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Notifications\Notifier;
@@ -14,6 +15,7 @@ final class LeaveBalanceService
 {
     public function __construct(private AuditTrail $audit, private Notifier $notifier) {}
 
+    /** @return array<int, array<mixed>> */
     public function forEmployee(string $employeeId, int $year): array
     {
         return DB::table('employee_leave_balance as b')->join('leave_types as t', 't.leave_type_id', '=', 'b.leave_type_id')
@@ -24,12 +26,14 @@ final class LeaveBalanceService
             ->map(fn ($row) => (array) $row)->all();
     }
 
+    /** @return array<int, array<mixed>> */
     public function leaveTypes(): array
     {
         return DB::table('leave_types')->orderBy('leave_name')->get(['leave_type_id', 'leave_name', 'gender', 'balance_rule'])->map(fn ($row) => (array) $row)->all();
     }
 
-    public function people($user, Access $access): array
+    /** @return array<int, array<mixed>> */
+    public function people(User $user, Access $access): array
     {
         [$where, $params] = $access->scopeWhere($user, 'leave.balance.manage', 'e');
 
@@ -38,8 +42,11 @@ final class LeaveBalanceService
             ->get(['e.employee_id', DB::raw("CONCAT(e.first_name, ' ', e.last_name) AS name")])->map(fn ($row) => (array) $row)->all();
     }
 
-    /** @return array{processed: int, skipped: list<string>} */
-    public function assign(string $employeeId, int $year, float $total, array $typeIds, $actor): array
+    /**
+     * @param array<mixed> $typeIds
+     * @return array{processed: int, skipped: list<string>}
+     */
+    public function assign(string $employeeId, int $year, float $total, array $typeIds, User $actor): array
     {
         $processed = 0;
         $skipped = [];
@@ -132,7 +139,7 @@ final class LeaveBalanceService
                 DB::table('employee_leave_balance')->where('id', $balance->id)->update(['converted_days' => $convert, 'closed_at' => now()]);
                 if ($carry > 0) {
                     DB::table('employee_leave_balance')->where('employee_id', $balance->employee_id)->where('leave_type_id', $balance->leave_type_id)->where('year', $year + 1)
-                        ->update(['total_days' => DB::raw('total_days + '.(float) $carry), 'carried_over' => DB::raw('carried_over + '.(float) $carry)]);
+                        ->incrementEach(['total_days' => (float) $carry, 'carried_over' => (float) $carry]);
                 }
                 $out['closed']++;
                 $out['carried'] += $carry;

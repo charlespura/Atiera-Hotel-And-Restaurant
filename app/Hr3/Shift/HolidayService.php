@@ -43,6 +43,7 @@ final class HolidayService
         return $copied;
     }
 
+    /** @return array<string, mixed>|null */
     public function findHoliday(string $holidayId): ?array
     {
         return Db::one('SELECT * FROM holidays WHERE holiday_id = ?', [$holidayId]);
@@ -52,6 +53,9 @@ final class HolidayService
      * Add a holiday ($before null) or change $before. $row holds holiday_type_id, holiday_name, holiday_date,
      * description, is_recurring_yearly and status. Returns the success message; throws RuleViolation when the
      * name, date or type is missing.
+     *
+     * @param array<string, int|string> $row
+     * @param array<string, mixed>|null $before
      */
     public function saveHoliday(?array $before, array $row, string $userId): string
     {
@@ -71,12 +75,14 @@ final class HolidayService
         return 'Holiday added.';
     }
 
+    /** @param array<string, mixed> $holiday */
     public function deleteHoliday(array $holiday): void
     {
         Db::exec('DELETE FROM holidays WHERE holiday_id = ?', [$holiday['holiday_id']]);
         $this->record('schedule.holiday.delete', ['description' => 'Deleted the holiday '.$holiday['holiday_name'].' on '.$holiday['holiday_date']]);
     }
 
+    /** @return array<string, mixed>|null */
     public function findType(string $typeId): ?array
     {
         return Db::one('SELECT * FROM holiday_types WHERE holiday_type_id = ?', [$typeId]);
@@ -85,6 +91,9 @@ final class HolidayService
     /**
      * Add a holiday type ($before null) or change $before. $row holds type_name, description, color_code, is_paid and
      * pay_rule. Returns the success message; throws RuleViolation when the name is missing.
+     *
+     * @param array<string, int|string> $row
+     * @param array<string, mixed>|null $before
      */
     public function saveType(?array $before, array $row): string
     {
@@ -104,7 +113,11 @@ final class HolidayService
         return 'Holiday type added.';
     }
 
-    /** Delete a holiday type no holiday uses. Throws RuleViolation when it is missing or used. */
+    /**
+     * Delete a holiday type no holiday uses. Throws RuleViolation when it is missing or used.
+     *
+     * @param array<string, mixed>|null $type
+     */
     public function deleteType(?array $type): void
     {
         if (! $type) {
@@ -117,34 +130,54 @@ final class HolidayService
         $this->record('schedule.holiday_type.delete', ['description' => 'Deleted the holiday type '.$type['type_name']]);
     }
 
-    /** Every holiday type by name, with how many holidays use it ('used'). */
+    /**
+     * Every holiday type by name, with how many holidays use it ('used').
+     *
+     * @return list<array<string, mixed>>
+     */
     public function types(): array
     {
         return Db::all('SELECT t.*, (SELECT COUNT(*) FROM holidays h WHERE h.holiday_type_id = t.holiday_type_id) AS used FROM holiday_types t ORDER BY t.type_name');
     }
 
-    /** The holidays of $year (and of $month when it is 1 to 12) with their type, by date. */
+    /**
+     * The holidays of $year (and of $month when it is 1 to 12) with their type, by date.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function holidays(int $year, int $month): array
     {
         return Db::all('SELECT h.*, t.type_name, t.color_code, t.is_paid AS type_is_paid, t.pay_rule FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
                      WHERE YEAR(h.holiday_date) = ?'.($month >= 1 && $month <= 12 ? ' AND MONTH(h.holiday_date) = '.$month : '').' ORDER BY h.holiday_date', [$year]);
     }
 
-    /** This year's holidays: total, this month, and active ones still to come. */
+    /**
+     * This year's holidays: total, this month, and active ones still to come.
+     *
+     * @return array<string, int>
+     */
     public function stats(): array
     {
-        return Db::one("SELECT COUNT(*) AS total, COALESCE(SUM(MONTH(holiday_date) = MONTH(CURDATE())), 0) AS this_month,
+        return array_map('intval', Db::one("SELECT COUNT(*) AS total, COALESCE(SUM(MONTH(holiday_date) = MONTH(CURDATE())), 0) AS this_month,
                         COALESCE(SUM(holiday_date >= CURDATE() AND status = 'Active'), 0) AS upcoming
-                   FROM holidays WHERE YEAR(holiday_date) = YEAR(CURDATE())") ?: [];
+                   FROM holidays WHERE YEAR(holiday_date) = YEAR(CURDATE())") ?? []);
     }
 
-    /** The next active holiday from today, with the days to go ('days'). */
+    /**
+     * The next active holiday from today, with the days to go ('days').
+     *
+     * @return array<string, mixed>|null
+     */
     public function next(): ?array
     {
         return Db::one("SELECT h.holiday_name, h.holiday_date, DATEDIFF(h.holiday_date, CURDATE()) AS days FROM holidays h WHERE h.holiday_date >= CURDATE() AND h.status = 'Active' ORDER BY h.holiday_date LIMIT 1");
     }
 
-    /** Translate the legacy audit options without changing action names or details. */
+    /**
+     * Translate the legacy audit options without changing action names or details.
+     *
+     * @param array<string, mixed> $options
+     */
     private function record(string $action, array $options): void
     {
         $details = $options['details'] ?? [];

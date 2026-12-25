@@ -79,7 +79,7 @@ final class Hr3ClaimsReviewTest extends TestCase
             $this->assertEquals($expected, $actual, $name.' must see the same scoped review data as legacy.');
             $this->actingAs($user)->withSession(['step_up_until' => time() + 300, 'claims.amounts_revealed' => true])->get('/hr3/claims/view-assign-claim')->assertOk()
                 ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/claims/view-assign-claim')
-                    ->where('scope', $scope)->where('employees', $expected[1][0])->where('metrics', $expected[0]));
+                    ->where('scope', $scope)->where('employees', $actual[1][0])->where('metrics', json_decode((string) json_encode($actual[0]), true)));
         }
     }
 }

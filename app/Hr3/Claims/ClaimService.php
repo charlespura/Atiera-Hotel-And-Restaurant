@@ -12,22 +12,29 @@ final class ClaimService
     public const AMOUNT_RANGES = ['0-1000' => 'Below 1,000', '1000-5000' => '1,000 - 5,000', '5000-10000' => '5,000 - 10,000', '10000-50000' => '10,000 - 50,000', '50000+' => 'Above 50,000'];
     public const CLAIM_AGES = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'quarter' => 'This quarter', 'year' => 'This year'];
 
+    /** @return array<string, mixed>|null */
     public function find(string $claimId): ?array
     {
         return Db::one('SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id = e.event_type_id WHERE c.claim_id = ?', [$claimId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function expenses(string $claimId): array
     {
         return Db::all('SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id = t.expense_type_id
                         WHERE ex.claim_id = ? ORDER BY ex.expense_date, ex.created_at', [$claimId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function attachments(string $claimId): array
     {
         return Db::all('SELECT * FROM claim_attachments WHERE claim_id = ? ORDER BY date_added', [$claimId]);
     }
 
+    /**
+     * @param array<string, mixed> $claim
+     * @return array<mixed>
+     */
     public function deciderNames(array $claim): array
     {
         $people = Db::all(
@@ -37,11 +44,13 @@ final class ClaimService
         return array_column($people, 'name', 'employee_id');
     }
 
+    /** @return list<array<string, mixed>> */
     public function activeExpenseTypes(): array
     {
         return Db::all('SELECT expense_type_id, expense_name, max_amount, receipt_required FROM claim_expense_types WHERE is_active = 1 ORDER BY expense_name');
     }
 
+    /** @return list<array<string, mixed>> */
     public function claimsOf(string $employeeId): array
     {
         return Db::all('SELECT c.claim_id, c.reference_id, c.status, c.currency_code, c.total_amount, c.created_at, e.event_name
@@ -49,11 +58,13 @@ final class ClaimService
                         WHERE c.employee_id = ? ORDER BY c.created_at DESC LIMIT 100', [$employeeId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function activeEvents(): array
     {
         return Db::all('SELECT event_type_id, event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name');
     }
 
+    /** @return list<array<string, mixed>> */
     public function activeCurrencies(): array
     {
         return Db::all('SELECT currency_code, currency_name FROM currencies WHERE is_active = 1 ORDER BY currency_code');
@@ -63,6 +74,7 @@ final class ClaimService
         return Db::val('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1', [$employeeId]);
     }
 
+    /** @return array{string, list<string>} */
     public static function scopeSql(string $scope, ?string $departmentId, string $employeeId): array
     {
         if ($scope === 'department') {
@@ -74,6 +86,10 @@ final class ClaimService
         return ['', []];
     }
 
+    /**
+     * @param list<string> $scopeArgs
+     * @return array<string, mixed>
+     */
     public function metrics(string $scopeSql, array $scopeArgs): array
     {
         $metrics = Db::one("SELECT COUNT(DISTINCT c.employee_id) AS employees, COUNT(*) AS total,
@@ -82,12 +98,18 @@ final class ClaimService
                                   IFNULL(SUM(c.total_amount), 0) AS amount,
                                   SUM(c.created_at >= CURDATE() AND c.status IN ('Submitted', 'Approved')) AS today
                              FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE 1 = 1 $scopeSql", $scopeArgs) ?: [];
-        $decided = (int) $metrics['pending'] + (int) $metrics['approved'];
-        $metrics['rate'] = $decided > 0 ? round((int) $metrics['approved'] / $decided * 100, 1) : 0;
+        $metrics = self::wholeNumbers($metrics, ['pending', 'approved', 'paid', 'cancelled', 'today']);
+        $decided = $metrics['pending'] + $metrics['approved'];
+        $metrics['rate'] = $decided > 0 ? round($metrics['approved'] / $decided * 100, 1) : 0;
         $metrics['average'] = (int) $metrics['total'] > 0 ? (float) $metrics['amount'] / (int) $metrics['total'] : 0;
         return $metrics;
     }
 
+    /**
+     * @param array<string, bool|string> $filters
+     * @param list<string> $scopeArgs
+     * @return list<array<string, mixed>>
+     */
     public function byEmployee(string $scopeSql, array $scopeArgs, array $filters): array
     {
         $sql = "SELECT c.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department_name,
@@ -138,7 +160,7 @@ final class ClaimService
         ][$filters['amount_range']] ?? '';
         $ageStart = [
             'today' => date('Y-m-d'), 'week' => date('Y-m-d', strtotime('monday this week')), 'month' => date('Y-m-01'),
-            'quarter' => date('Y-m-d', mktime(0, 0, 0, intdiv((int) date('n') - 1, 3) * 3 + 1, 1)), 'year' => date('Y-01-01'),
+            'quarter' => date('Y-m-d', (int) mktime(0, 0, 0, intdiv((int) date('n') - 1, 3) * 3 + 1, 1)), 'year' => date('Y-01-01'),
         ][$filters['claim_age']] ?? null;
         if ($ageStart) {
             $sql .= ' AND DATE(c.created_at) >= ?';
@@ -147,24 +169,47 @@ final class ClaimService
         if ($filters['current_only']) {
             $sql .= ' AND e.status IN (1, 2)'; // 1 Active, 2 On leave
         }
-        return Db::all($sql . ' GROUP BY c.employee_id, e.first_name, e.last_name, d.name ORDER BY employee_name', $args);
+        $rows = Db::all($sql . ' GROUP BY c.employee_id, e.first_name, e.last_name, d.name ORDER BY employee_name', $args);
+
+        return array_map(static fn (array $row): array => self::wholeNumbers($row,
+            ['initiated_claims', 'pending_claims', 'approved_claims', 'paid_claims', 'rejected_claims', 'cancelled_claims']), $rows);
     }
 
+    /**
+     * MariaDB returns SUM() as text ("2"), and the pages expect a number.
+     *
+     * @param array<string, mixed> $row
+     * @param list<string> $columns
+     * @return array<string, mixed>
+     */
+    private static function wholeNumbers(array $row, array $columns): array
+    {
+        foreach ($columns as $column) {
+            $row[$column] = (int) ($row[$column] ?? 0);
+        }
+
+        return $row;
+    }
+
+    /** @return list<array<string, mixed>> */
     public function departments(): array
     {
         return Db::all('SELECT department_id, name FROM departments ORDER BY name');
     }
 
+    /** @return list<array<string, mixed>> */
     public function activeEventNames(): array
     {
         return Db::all('SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name');
     }
 
+    /** @return list<array<string, mixed>> */
     public function activeCurrencyCodes(): array
     {
         return Db::all('SELECT currency_code FROM currencies WHERE is_active = 1 ORDER BY currency_code');
     }
 
+    /** @return array<string, mixed>|null */
     public function employee(string $employeeId): ?array
     {
         return Db::one('SELECT e.*, d.name AS department_name, p.title AS position_title FROM employees e
@@ -172,6 +217,7 @@ final class ClaimService
                         WHERE e.employee_id = ?', [$employeeId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function allClaimsOf(string $employeeId): array
     {
         return Db::all('SELECT c.claim_id, c.reference_id, et.event_name, c.currency_code, DATE(c.created_at) AS submitted_date, c.status, c.total_amount, c.remarks
@@ -179,6 +225,7 @@ final class ClaimService
                         WHERE c.employee_id = ? ORDER BY c.created_at DESC', [$employeeId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function employeesWithClaims(string $scope, ?string $employeeId): array
     {
         $query = "
@@ -213,14 +260,17 @@ final class ClaimService
             $params[] = (string) $employeeId;
         }
         $query .= ' GROUP BY e.employee_id, e.first_name, e.last_name, e.department_id, d.name ORDER BY employee_name';
-        return Db::all($query, $params);
+
+        return array_map(static fn (array $row): array => self::wholeNumbers($row, ['pending_claims', 'approved_claims', 'paid_claims', 'rejected_claims']), Db::all($query, $params));
     }
 
+    /** @return list<array<string, mixed>> */
     public function budgets(): array
     {
         return Db::all('SELECT id, department_code, period, currency, total_budget, allocated, spent, updated_at FROM department_budget_summary ORDER BY department_code, period');
     }
 
+    /** @return list<array<string, mixed>> */
     public function budgetPeriods(string $departmentCode): array
     {
         return Db::all("SELECT period, currency, total_budget, allocated, spent, updated_at FROM department_budget_summary WHERE department_code = ? ORDER BY FIELD(period,'monthly','quarterly','semi-annually','annually','yearly')", [$departmentCode]);
@@ -234,6 +284,7 @@ final class ClaimService
         ], ['department_code', 'period'], ['currency', 'total_budget', 'allocated', 'spent']);
     }
 
+    /** @param array<string, float> $values */
     public function updateBudget(string $department, string $period, array $values): void
     {
         LaravelDB::table('department_budget_summary')->where('department_code', $department)->where('period', $period)

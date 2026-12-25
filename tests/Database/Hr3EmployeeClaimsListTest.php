@@ -86,9 +86,10 @@ final class Hr3EmployeeClaimsListTest extends TestCase
             if ($scope === 'department' && empty($actors[$name]['department_id'])) {
                 $scope = 'own';
             }
-            $this->assertEquals($expected[$name], $service->employeesWithClaims($scope, $actors[$name]['employee_id']));
+            $actual = $service->employeesWithClaims($scope, $actors[$name]['employee_id']);
+            $this->assertEquals($expected[$name], $actual);
             $this->actingAs($user)->get('/hr3/claims/employee-claims-list')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-                ->component('hr3/claims/employee-claims-list')->where('employees', $expected[$name])->missing('locked'));
+                ->component('hr3/claims/employee-claims-list')->where('employees', $actual)->missing('locked'));
         }
         $rows = array_column($expected['demo.admin'], null, 'employee_id');
         $this->assertArrayNotHasKey($prefix.'retired', $rows);

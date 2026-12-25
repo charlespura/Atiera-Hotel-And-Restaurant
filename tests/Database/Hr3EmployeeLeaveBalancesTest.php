@@ -2,6 +2,7 @@
 
 namespace Tests\Database;
 
+use App\Hr3\Leave\LeaveBalanceService;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -61,5 +62,24 @@ final class Hr3EmployeeLeaveBalancesTest extends TestCase
         $admin = User::where('username', 'demo.admin')->firstOrFail();
         $this->actingAs($admin)->get('/hr3/leave/employee-leave-balance?year=1900')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('hr3/leave/employee-leave-balance')->where('year', (int) now()->format('Y')));
+    }
+
+    public function test_closing_a_leave_year_carries_the_unused_days_over(): void
+    {
+        $year = (int) now()->format('Y') - 1;
+        $employee = (string) DB::table('employees')->where('status', 1)->whereNull('end_date')->value('employee_id');
+        $type = DB::table('leave_types')->insertGetId(['leave_name' => 'Carry-over test leave', 'max_days_per_year' => 10, 'gender' => 'Both',
+            'balance_rule' => 'yearly', 'convertible' => 0, 'carry_over_max' => 2.5], 'leave_type_id');
+        DB::table('employee_leave_balance')->insert([
+            ['employee_id' => $employee, 'leave_type_id' => $type, 'year' => $year, 'total_days' => 10, 'used_days' => 6],
+            ['employee_id' => $employee, 'leave_type_id' => $type, 'year' => $year + 1, 'total_days' => 10, 'used_days' => 1],
+        ]);
+
+        app(LeaveBalanceService::class)->closeYear($year);
+
+        $balance = fn (int $of): object => DB::table('employee_leave_balance')->where(['employee_id' => $employee, 'leave_type_id' => $type, 'year' => $of])->first();
+        $this->assertNotNull($balance($year)->closed_at);
+        $this->assertSame(12.5, (float) $balance($year + 1)->total_days); // 10 for the year and 2.5 of the 4 unused days
+        $this->assertSame(2.5, (float) $balance($year + 1)->carried_over);
     }
 }

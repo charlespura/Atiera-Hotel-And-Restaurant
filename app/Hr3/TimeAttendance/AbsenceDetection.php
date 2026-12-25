@@ -35,7 +35,7 @@ final class AbsenceDetection
         }
         // A browser run covers at most 92 days (a quarter), so a typo cannot scan years.
         if ($browser && (strtotime($to) - strtotime($from)) / 86400 > 92) {
-            $from = date('Y-m-d', strtotime("$to -92 days"));
+            $from = date('Y-m-d', (int) strtotime("$to -92 days"));
         }
 
         return [$from, $to];
@@ -44,9 +44,14 @@ final class AbsenceDetection
     /** @return array<string, mixed> */
     public function stats(string $from, string $to): array
     {
-        return Db::one("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'Recorded' THEN 1 ELSE 0 END) AS unexcused,
+        $stats = Db::one("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'Recorded' THEN 1 ELSE 0 END) AS unexcused,
                                SUM(CASE WHEN status = 'Excused' THEN 1 ELSE 0 END) AS excused, COALESCE(SUM(deducted_amount), 0) AS total_deductions
                           FROM absences WHERE absence_date BETWEEN ? AND ?", [$from, $to]) ?? [];
+        foreach (['total', 'unexcused', 'excused'] as $count) {
+            $stats[$count] = (int) ($stats[$count] ?? 0); // MariaDB returns SUM() as text
+        }
+
+        return $stats;
     }
 
     /** Absences written from $from to $to, scanned in windows of 92 days. */
