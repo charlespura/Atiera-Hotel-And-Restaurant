@@ -3,7 +3,7 @@
 namespace Tests;
 
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Notes every SQL statement the app runs during the feature tests, so
@@ -22,7 +22,8 @@ final class SqlRecorder
         if (! $folder) {
             return;
         }
-        DB::listen(static function (QueryExecuted $query) use ($folder): void {
+        // Not DB::listen(): that opens the connection before a tests/Database test has set atiera_db_test.
+        Event::listen(static function (QueryExecuted $query) use ($folder): void {
             if (isset(self::$seen[$query->sql])) {
                 return;
             }
