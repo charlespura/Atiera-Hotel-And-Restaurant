@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Hr1\Recruitment\Careers\ApplicantSessionService;
 use Closure;
+use Illuminate\Auth\RequestGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,7 @@ final class ApplicantSession
     {
         $applicant = $this->sessions->touch($request);
         $request->attributes->set('applicant', $applicant);
+        /** @var RequestGuard $guard */
         $guard = Auth::guard('applicant');
         $guard->setRequest($request);
         $guard->forgetUser();

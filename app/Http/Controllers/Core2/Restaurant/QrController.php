@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core2\Restaurant\QrService;
 use App\Core2\Restaurant\RestaurantQueries;
+use App\Models\User;
 use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Settings;
@@ -24,7 +25,7 @@ final class QrController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core2.qr.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -87,7 +88,7 @@ final class QrController
             'covers' => ['nullable', 'integer', 'min:1', 'max:60'],
             'open' => ['nullable', 'boolean'],
         ]);
-        $orderId = $this->qr->accept((string) $q['qr_order_id'], Me::of($request->user()), (int) ($input['covers'] ?? 1));
+        $orderId = $this->qr->accept((string) $q['qr_order_id'], Me::of(User::signedIn($request)), (int) ($input['covers'] ?? 1));
 
         if (! empty($input['open'])) {
             return redirect()->route('core2.pos.index', ['outlet' => $q['outlet_id'], 'order' => $orderId])
@@ -103,7 +104,7 @@ final class QrController
         Gate::authorize('pos.use');
         $q = $this->qr->find($qrOrder);
         $input = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        $this->qr->reject((string) $q['qr_order_id'], Me::of($request->user()), $input['reason']);
+        $this->qr->reject((string) $q['qr_order_id'], Me::of(User::signedIn($request)), $input['reason']);
 
         return redirect()->route('core2.qr.index', ['tab' => 'incoming'])
             ->with('info', __(':value1 rejected. The guest sees your reason on their phone.', ['value1' => $q['ref_no']]));
@@ -147,7 +148,7 @@ final class QrController
         $outletId = (string) ($input['outlet_id'] ?? '');
         $this->qr->checkOutlet($outletId);
         $isNew = $kioskId === '';
-        $name = $this->qr->saveKiosk($kioskId, $isNew, $input['name'], $outletId, (bool) ($input['takes_rooms'] ?? false), (string) $request->user()->user_id);
+        $name = $this->qr->saveKiosk($kioskId, $isNew, $input['name'], $outletId, (bool) ($input['takes_rooms'] ?? false), (string) User::signedIn($request)->user_id);
 
         return redirect()->route('core2.qr.index', ['tab' => 'kiosks'])
             ->with('success', ($isNew ? __(':value1 added. Open its link on the kiosk screen.', ['value1' => $name]) : __(':value1 saved.', ['value1' => $name])));

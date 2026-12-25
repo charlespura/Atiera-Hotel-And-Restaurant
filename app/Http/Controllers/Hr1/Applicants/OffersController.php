@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr1\Applicants;
 
 use App\Hr1\Recruitment\PipelineService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,8 +19,7 @@ final class OffersController
 
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $requestedStatus = $request->string('status')->trim()->toString();
         $status = in_array($requestedStatus, self::FILTERS, true) ? $requestedStatus : '';
         $offers = $this->pipeline->offers($user, $status);

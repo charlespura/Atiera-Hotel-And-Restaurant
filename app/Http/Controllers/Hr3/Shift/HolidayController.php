@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Shift;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Shift\HolidayService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class HolidayController
 
     public function index(Request $request, HolidayService $service, Access $access): Response|RedirectResponse
     {
-        $scope = $access->scope($request->user(), 'schedule.manage');
+        $scope = $access->scope(User::signedIn($request), 'schedule.manage');
         abort_unless(in_array($scope, ['department', 'all'], true), 403);
         $canEdit = $scope === 'all';
         if ($request->isMethod('post')) {
@@ -53,7 +54,7 @@ final class HolidayController
             'holiday_id' => ['nullable', 'string', 'max:36'], 'type_id' => ['nullable', 'string', 'max:36'],
         ]);
         $action = $request->string('action')->toString();
-        $userId = (string) $request->user()->user_id;
+        $userId = (string) User::signedIn($request)->user_id;
         $destination = self::BASE;
         $failure = $destination;
         try {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Shared\Executive\Presence;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ final class RecordPresence
     {
         $response = $next($request);
         $user = $request->user();
-        if ($user === null || ! $request->isMethod('GET') || $response->getStatusCode() !== 200 || $request->hasHeader('X-Inertia-Partial-Data')) {
+        if (! $user instanceof User || ! $request->isMethod('GET') || $response->getStatusCode() !== 200 || $request->hasHeader('X-Inertia-Partial-Data')) {
             return $response;
         }
         $isPage = $response->headers->has('X-Inertia') || str_starts_with((string) $response->headers->get('Content-Type'), 'text/html');

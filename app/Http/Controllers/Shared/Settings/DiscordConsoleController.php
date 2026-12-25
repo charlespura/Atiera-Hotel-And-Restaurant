@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Notifications\DiscordConsoleQueries;
 use App\Shared\Notifications\DiscordDelivery;
 use App\Support\Access;
@@ -29,7 +30,7 @@ final class DiscordConsoleController
 
     private function allow(Request $request, Access $access): void
     {
-        abort_unless($access->scope($request->user(), 'user.manage') === 'all', 403, 'Access denied - Admin only');
+        abort_unless($access->scope(User::signedIn($request), 'user.manage') === 'all', 403, 'Access denied - Admin only');
     }
 
     public function index(Request $request, Access $access): Response
@@ -76,7 +77,7 @@ final class DiscordConsoleController
             if (! $row) {
                 continue;
             }
-            $message = "📢 **Notification for {$row['first_name']} {$row['last_name']}**\n**{$row['title']}**\n{$row['message']}\n🕒 Created: ".date('Y-m-d H:i', strtotime((string) $row['created_at']));
+            $message = "📢 **Notification for {$row['first_name']} {$row['last_name']}**\n**{$row['title']}**\n{$row['message']}\n🕒 Created: ".date('Y-m-d H:i', (int) strtotime((string) $row['created_at']));
             $ok = DiscordDelivery::dm($token, (string) $row['discord_id'], $message);
             $discord->log($id, (string) $row['discord_id'], (string) $row['recipient_id'], (string) $row['recipient_role'], $ok ? 'sent' : 'failed', $ok ? null : 'Unknown',
                 (string) ($row['title'] ?? 'Notification'), $row['message'] ?? null);

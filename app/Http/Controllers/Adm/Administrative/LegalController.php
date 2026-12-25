@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Adm\Administrative;
 
 use App\Adm\Administrative\LegalService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ final class LegalController
 
     public function index(Request $request, Access $access): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canManage = Gate::allows('legal.manage');
         $requestedType = $request->string('type')->toString();
         $types = $this->legal->types($requestedType);
@@ -68,7 +69,7 @@ final class LegalController
         $note = $input['note'] ?? null;
         unset($input['note']);
 
-        [$id, $message] = $this->legal->save($existing, $input, $note, Me::of($request->user()));
+        [$id, $message] = $this->legal->save($existing, $input, $note, Me::of(User::signedIn($request)));
 
         return to_route('adm.legal.index', ['id' => $id])->with('success', $message);
     }
@@ -78,7 +79,7 @@ final class LegalController
         Gate::authorize('legal.manage');
         $this->find($request, $matter);
         $note = $request->validate(['note' => ['required', 'string', 'max:5000']])['note'];
-        $this->legal->addNote($matter, $note, $request->user()->displayName());
+        $this->legal->addNote($matter, $note, User::signedIn($request)->displayName());
 
         return back()->with('success', __('Note added.'));
     }
@@ -88,14 +89,15 @@ final class LegalController
         Gate::authorize('legal.manage');
         $this->find($request, $matter);
         $status = $request->validate(['status' => ['required', 'in:Open,Closed']])['status'];
-        $message = $this->legal->setClosed($matter, $status === 'Closed', $request->user()->displayName());
+        $message = $this->legal->setClosed($matter, $status === 'Closed', User::signedIn($request)->displayName());
 
         return back()->with('info', $message);
     }
 
+    /** @return array<mixed> */
     private function find(Request $request, string $id): array
     {
-        $matter = $this->legal->find($request->user(), $id);
+        $matter = $this->legal->find(User::signedIn($request), $id);
         abort_if($matter === null, 403, 'Not found or not in your department.');
 
         return $matter;

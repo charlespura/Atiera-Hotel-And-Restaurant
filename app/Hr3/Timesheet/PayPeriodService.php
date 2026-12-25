@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * never their own, never on a date whose payroll is approved).
  *
  * The legacy SQL grouped with MariaDB's IF/DATE_FORMAT/LAST_DAY; here the rows are read once and grouped by
- * TimeRules::halfMonth() in PHP, which gives the same periods on MariaDB and on the SQLite test database.
+ * TimeRules::halfMonth() in PHP, which gives the same periods.
  */
 final class PayPeriodService
 {
@@ -150,8 +150,7 @@ final class PayPeriodService
         $people = [];
         foreach ($query->get(['t.user_id', 't.period_start', 't.status', 't.total_hours', 't.overtime_hours', 't.undertime_hours', 'e.first_name', 'e.last_name', 'd.name as department_name', 'p.title as position_title']) as $row) {
             $name = trim(implode(' ', array_filter([(string) $row->first_name, (string) $row->last_name], static fn (string $part): bool => $part !== '')));
-            $person = &$people[(string) $row->user_id];
-            $person ??= [
+            $person = $people[(string) $row->user_id] ?? [
                 'employee_name' => $name !== '' ? $name : 'N/A',
                 'last_name' => (string) $row->last_name,
                 'department_name' => $row->department_name !== null ? (string) $row->department_name : null,
@@ -167,7 +166,7 @@ final class PayPeriodService
             $person['undertime'] += (float) $row->undertime_hours;
             $person['days'][substr((string) $row->period_start, 0, 10)] = true;
             $person['statuses'][] = (string) $row->status;
-            unset($person);
+            $people[(string) $row->user_id] = $person;
         }
         uasort($people, static fn (array $a, array $b): int => strcmp($a['last_name'], $b['last_name']));
 
@@ -193,9 +192,9 @@ final class PayPeriodService
     public function decidePeriod(User $user, string $action, string $periodStart, string $periodEnd): array
     {
         [$sql, $args] = $this->access->scopeWhere($user, 'timesheet.approve', 'e');
-        $ids = DB::table('timesheet as t')->join('employees as e', 'e.user_id', '=', 't.user_id')
+        $ids = array_values(DB::table('timesheet as t')->join('employees as e', 'e.user_id', '=', 't.user_id')
             ->where('t.status', 'Pending')->whereBetween('t.period_start', [$periodStart, $periodEnd])->whereRaw($sql, $args)
-            ->pluck('t.timesheet_id')->map(static fn ($id): string => (string) $id)->all();
+            ->pluck('t.timesheet_id')->map(static fn ($id): string => (string) $id)->all());
         $changing = $this->notices->changing($ids, $action, true);
         $decided = $this->timesheets->apply($user, $ids, $action);
         $this->notices->decided(array_values(array_intersect($changing, $decided['changed']))); // one message per employee
@@ -214,7 +213,11 @@ final class PayPeriodService
             : 'No pending timesheets you can decide in that period.'];
     }
 
-    /** The period totals as the HTML of the PDF report, with the cumulative hours at the bottom. */
+    /**
+     * The period totals as the HTML of the PDF report, with the cumulative hours at the bottom.
+     *
+     * @param list<array<string, mixed>> $rows
+     */
     public static function reportHtml(array $rows): string
     {
         $totalWorkedHours = 0;
@@ -264,7 +267,11 @@ final class PayPeriodService
               </p>';
     }
 
-    /** "Rejected" if any is rejected, else "Pending" if any is pending, else "Approved". */
+    /**
+     * "Rejected" if any is rejected, else "Pending" if any is pending, else "Approved".
+     *
+     * @param array<mixed> $statuses
+     */
     public static function rollUp(array $statuses): string
     {
         return in_array('Rejected', $statuses, true) ? 'Rejected' : (in_array('Pending', $statuses, true) ? 'Pending' : 'Approved');

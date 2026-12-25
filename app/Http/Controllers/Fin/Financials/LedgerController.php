@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Fin\Financials;
 use App\Fin\Financials\LedgerQueries;
 use App\Fin\Financials\LedgerService;
 use App\Http\Requests\Fin\Financials\LedgerRequest;
+use App\Models\User;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ final class LedgerController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('fin.ledger.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
@@ -46,7 +47,7 @@ final class LedgerController
         $tab = isset($tabs[$tab]) ? $tab : (string) array_key_first($tabs);
         $from = $this->date($request->string('from')->toString()) ?? date('Y-m-01');
         $to = $this->date($request->string('to')->toString()) ?? date('Y-m-d');
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
 
         $view = null;
         $id = $request->string('id')->toString();
@@ -91,7 +92,7 @@ final class LedgerController
     {
         Gate::authorize('ledger.post');
         $rows = array_values(array_filter((array) $request->validated('lines', []), 'is_array'));
-        $id = $this->ledger->draft($this->date((string) $request->validated('entry_date')), trim((string) $request->validated('description')), $rows, Me::of($request->user()));
+        $id = $this->ledger->draft($this->date((string) $request->validated('entry_date')), trim((string) $request->validated('description')), $rows, Me::of(User::signedIn($request)));
 
         return to_route('fin.ledger.index', ['id' => $id])->with('success', __('Journal entry saved as Draft. Another person with posting rights must post it.'));
     }
@@ -100,7 +101,7 @@ final class LedgerController
     {
         Gate::authorize('ledger.approve');
         $row = $this->ledger->find($entry);
-        $this->ledger->post($row, $request->user()->user_id);
+        $this->ledger->post($row, User::signedIn($request)->user_id);
 
         return to_route('fin.ledger.index', ['id' => $row['entry_id']])->with('success', __(':value1 posted.', ['value1' => $row['entry_no']]));
     }
@@ -108,7 +109,7 @@ final class LedgerController
     public function destroy(Request $request, string $entry): RedirectResponse
     {
         $row = $this->ledger->find($entry);
-        $this->ledger->deleteDraft($row, $request->user()->user_id, Gate::allows('ledger.approve'));
+        $this->ledger->deleteDraft($row, User::signedIn($request)->user_id, Gate::allows('ledger.approve'));
 
         return to_route('fin.ledger.index', ['tab' => 'journal'])->with('info', __('Draft deleted.'));
     }
@@ -129,6 +130,7 @@ final class LedgerController
         return to_route('fin.ledger.index', ['tab' => 'accounts'])->with('success', __('Account :value1 saved.', ['value1' => $code]));
     }
 
+    /** @return array<string, mixed> */
     private function journal(Request $request, string $from, string $to): array
     {
         $source = $request->string('source')->toString();
@@ -141,6 +143,7 @@ final class LedgerController
         ] + $this->queries->journal($from, $to, $source, $q, $request->integer('page') ?: 1, self::PER_PAGE);
     }
 
+    /** @return array<string, array<mixed>|null> */
     private function chart(Request $request, bool $canApprove): array
     {
         $balances = $this->queries->postedBalances();
@@ -158,9 +161,10 @@ final class LedgerController
         return ['accounts' => $accounts, 'types' => LedgerService::ACCOUNT_TYPES, 'editing' => $editing];
     }
 
+    /** @return array<string, mixed> */
     private function accountLedger(string $account, string $from, string $to): array
     {
-        $opening = $this->ledger->balance($account, date('Y-m-d', strtotime("$from -1 day")));
+        $opening = $this->ledger->balance($account, date('Y-m-d', (int) strtotime("$from -1 day")));
         $running = $opening;
         $rows = array_map(static function (array $row) use (&$running): array {
             $running = round($running + (float) $row['debit'] - (float) $row['credit'], 2);
@@ -171,6 +175,7 @@ final class LedgerController
         return ['account' => $account, 'accounts' => $this->accountOptions(), 'opening' => $opening, 'rows' => $rows];
     }
 
+    /** @return array<array-key, array<string, mixed>> */
     private function accountOptions(): array
     {
         return array_map(static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'].' · '.$a['name']], LedgerService::accounts());

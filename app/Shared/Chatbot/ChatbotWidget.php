@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Chatbot;
 
 use App\Http\Controllers\Shared\DashboardController;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -12,7 +13,11 @@ use Throwable;
 /** What the ATIERAbot panel shows: the same RBAC as the sidebar and pages (resources/js/components/chatbot/chatbot-widget.tsx). */
 final class ChatbotWidget
 {
-    /** Null for guests and accounts without an employee record (the chatbot needs one). Never breaks the page. */
+    /**
+     * Null for guests and accounts without an employee record (the chatbot needs one). Never breaks the page.
+     *
+     * @return array<string, mixed>|null
+     */
     public static function data(Request $request): ?array
     {
         try {
@@ -24,10 +29,11 @@ final class ChatbotWidget
         }
     }
 
+    /** @return array<string, mixed>|null */
     private static function build(Request $request): ?array
     {
         $user = $request->user();
-        $identity = $user ? ChatbotIdentity::for($user) : null;
+        $identity = $user instanceof User ? ChatbotIdentity::for($user) : null;
         if (! $identity) {
             return null;
         }

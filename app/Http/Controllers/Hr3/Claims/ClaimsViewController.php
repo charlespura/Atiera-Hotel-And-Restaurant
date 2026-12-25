@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimsLock;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ final class ClaimsViewController
 
     public function index(Request $request, ClaimService $claims, Access $access, ClaimsLock $lock): Response|RedirectResponse
     {
-        abort_unless(in_array($access->scope($request->user(), 'claims.approve'), ['department', 'all'], true), 403);
+        abort_unless(in_array($access->scope(User::signedIn($request), 'claims.approve'), ['department', 'all'], true), 403);
         if ($request->isMethod('post')) {
             $request->validate(['user_password' => ['nullable', 'string', 'max:1024'], 'money_password' => ['nullable', 'string', 'max:1024']]);
             if ($request->has('verify_password')) {

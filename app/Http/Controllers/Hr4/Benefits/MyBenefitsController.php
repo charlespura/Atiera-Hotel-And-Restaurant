@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr4\Benefits;
 
 use App\Hr4\Benefits\EnrollmentService;
+use App\Models\User;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class MyBenefitsController
 
     public function index(Request $request, EnrollmentService $enrollments): Response|RedirectResponse
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         if ($request->isMethod('post')) {
             $planId = $request->string('plan_id')->trim()->toString();
             $action = $request->string('action')->toString();

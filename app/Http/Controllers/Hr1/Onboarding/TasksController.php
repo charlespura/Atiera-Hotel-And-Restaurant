@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr1\Onboarding;
 
 use App\Exceptions\RuleViolation;
 use App\Hr1\Onboarding\TaskService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,8 +25,7 @@ final class TasksController
 
     public function index(Request $request): Response|RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $viewScope = $this->access->scope($user, 'onboarding.task.view');
         abort_unless($viewScope !== null, 403);
 
@@ -63,8 +63,7 @@ final class TasksController
 
     public function act(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $input = $request->validate([
             'employee_id' => ['required', 'string', 'max:36'],
             'action' => ['required', 'string', 'in:complete,reopen,add'],

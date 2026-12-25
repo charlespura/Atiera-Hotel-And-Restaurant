@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Core1\Hotel;
 use App\Core1\Hotel\RoomTypePhotos;
 use App\Core1\Hotel\WebsiteService;
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +22,7 @@ final class WebsiteController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core1.website.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -68,7 +69,7 @@ final class WebsiteController
             'photo' => ['required', 'file'],
             'caption' => ['nullable', 'string', 'max:160'],
         ]);
-        $this->photos->uploadFor('site', $slot, $input['photo'], $input['caption'] ?? null, (string) $request->user()->user_id);
+        $this->photos->uploadFor('site', $slot, $input['photo'], $input['caption'] ?? null, (string) User::signedIn($request)->user_id);
 
         return redirect()->route('core1.website.index')
             ->with('success', __('Photo added. It shows on the website now.'));

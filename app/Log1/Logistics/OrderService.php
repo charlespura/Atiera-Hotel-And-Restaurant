@@ -41,6 +41,7 @@ final class OrderService
         return $this->payables->amountSetting('three_quotes_from', 50000);
     }
 
+    /** @return array<string, mixed>|null */
     public function find(?string $id): ?array
     {
         if (! $id) {
@@ -53,18 +54,24 @@ final class OrderService
                          WHERE po.po_id = ?', [$id]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function lines(string $id): array
     {
         return Db::all('SELECT l.*, i.sku, i.category, a.name AS account_name FROM purchase_order_lines l LEFT JOIN inventory_items i ON i.item_id = l.item_id
                           LEFT JOIN fin_accounts a ON a.account_code = l.account_code WHERE l.po_id = ? ORDER BY l.line_id', [$id]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function quotes(string $prId): array
     {
         return Db::all('SELECT q.*, s.name AS supplier, s.status AS supplier_status FROM supplier_quotes q JOIN suppliers s ON s.supplier_id = q.supplier_id WHERE q.pr_id = ? ORDER BY q.amount', [$prId]);
     }
 
-    /** The purchase request, which must be approved and not yet ordered. */
+    /**
+     * The purchase request, which must be approved and not yet ordered.
+     *
+     * @return array<string, mixed>
+     */
     public function approvedRequest(string $prId): array
     {
         $pr = Db::one('SELECT * FROM purchase_requests WHERE pr_id = ?', [$prId]);
@@ -75,7 +82,11 @@ final class OrderService
         return $pr;
     }
 
-    /** Records (or updates) a supplier's quoted total for the request; returns the supplier's name. */
+    /**
+     * Records (or updates) a supplier's quoted total for the request; returns the supplier's name.
+     *
+     * @param array<string, mixed> $pr
+     */
     public function saveQuote(array $pr, string $supplierId, string $amount, string $deliveryDays, string $notes, string $userId): string
     {
         $supplier = Db::one("SELECT * FROM suppliers WHERE supplier_id = ? AND status IN ('Accredited', 'Pending')", [$supplierId]);
@@ -93,6 +104,7 @@ final class OrderService
         return $supplier['name'];
     }
 
+    /** @param array<string, mixed> $pr */
     public function deleteQuote(array $pr, string $quoteId): void
     {
         Db::exec('DELETE FROM supplier_quotes WHERE quote_id = ? AND pr_id = ?', [$quoteId, $pr['pr_id']]);
@@ -102,6 +114,10 @@ final class OrderService
      * Turns the approved request into a purchase order to a quoted, accredited supplier, at the supplier's
      * unit prices ($prices and $quantities keyed by request line; a quantity left out keeps the requested one).
      * Returns [po id, po number, status, net total, supplier name]; tells the approver or the storekeeper.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $pr
+     * @return array{string, mixed, string, float, mixed}
      */
     public function createOrder(array $pr, string $supplierId, string $notes, ?string $expected, mixed $prices, mixed $quantities, array $me): array
     {
@@ -182,7 +198,12 @@ final class OrderService
         return [$poId, $poNo, $status, $net, $supplier['name']];
     }
 
-    /** The Finance Manager approves (issues) or rejects (with a reason) a PO waiting for approval. */
+    /**
+     * The Finance Manager approves (issues) or rejects (with a reason) a PO waiting for approval.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $po
+     */
     public function review(array $po, bool $approve, string $note, array $me): void
     {
         if ($po['status'] !== 'Pending approval') {
@@ -212,7 +233,11 @@ final class OrderService
         }
     }
 
-    /** Cancels a PO with nothing received yet, with a reason. */
+    /**
+     * Cancels a PO with nothing received yet, with a reason.
+     *
+     * @param array<string, mixed> $po
+     */
     public function cancel(array $po, string $note): void
     {
         if (! in_array($po['status'], ['Pending approval', 'Issued'], true) || (int) Db::val('SELECT COUNT(*) FROM receiving_reports WHERE po_id = ?', [$po['po_id']]) > 0) {
@@ -229,7 +254,11 @@ final class OrderService
         $this->audit->log('log1.po.cancel', ['po_no' => $po['po_no'], 'note' => $note]);
     }
 
-    /** Put a PR back to Approved (PO rejected or cancelled) and commit its budget again. */
+    /**
+     * Put a PR back to Approved (PO rejected or cancelled) and commit its budget again.
+     *
+     * @param array<string, mixed> $po
+     */
     private function returnRequest(array $po): void
     {
         if (! $po['pr_id']) {
@@ -244,6 +273,10 @@ final class OrderService
     /**
      * Receives a delivery on an issued PO into a storeroom ($quantities keyed by PO line): a receiving report,
      * stock in, and the FIN journal; tells Payables. Returns [receiving report number, number of equipment lines].
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $po
+     * @return array{mixed, int}
      */
     public function receive(array $po, string $storeroomId, ?string $date, mixed $quantities, string $receiptNo, string $quality, string $notes, array $me): array
     {
@@ -333,7 +366,11 @@ final class OrderService
         return $id ? (string) $id : null;
     }
 
-    /** A purchase request with its department, for the quotation page. */
+    /**
+     * A purchase request with its department, for the quotation page.
+     *
+     * @return array<string, mixed>|null
+     */
     public function request(string $prId): ?array
     {
         return Db::one('SELECT pr.*, d.name AS department_name FROM purchase_requests pr LEFT JOIN departments d ON d.department_id = pr.department_id WHERE pr.pr_id = ?', [$prId]);
@@ -350,7 +387,11 @@ final class OrderService
         return (int) Db::val("SELECT COUNT(*) FROM purchase_requests WHERE status = 'Approved'");
     }
 
-    /** Purchase orders for a tab, newest first, limited to $departmentId when given. */
+    /**
+     * Purchase orders for a tab, newest first, limited to $departmentId when given.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(string $tab, ?string $departmentId = null): array
     {
         return Db::all('SELECT po.*, s.name AS supplier, d.name AS department_name FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id
@@ -362,7 +403,11 @@ final class OrderService
         }.($departmentId !== null ? ' AND po.department_id = ?' : '').' ORDER BY po.created_at DESC', $departmentId !== null ? [$departmentId] : []);
     }
 
-    /** Approved purchase requests waiting for a PO, with their number of quotations. */
+    /**
+     * Approved purchase requests waiting for a PO, with their number of quotations.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function ready(): array
     {
         return Db::all("SELECT pr.*, d.name AS department_name, (SELECT COUNT(*) FROM supplier_quotes q WHERE q.pr_id = pr.pr_id) AS quotes

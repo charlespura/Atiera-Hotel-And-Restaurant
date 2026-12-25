@@ -10,6 +10,7 @@ final class LeaveCalendarService
 {
     public function __construct(private Settings $settings) {}
 
+    /** @return array<int, array<mixed>> */
     public function departments(bool $all, string $ownDepartmentId): array
     {
         $query = DB::table('departments')->orderBy('name');
@@ -51,6 +52,7 @@ final class LeaveCalendarService
         return DB::table('employees')->whereIn('status', [1, 2])->when($departmentId !== '', fn ($query) => $query->where('department_id', $departmentId))->count();
     }
 
+    /** @return array<int, array<mixed>> */
     public function blackouts(string $departmentId, string $first, string $last): array
     {
         return DB::table('leave_blackouts')->where('start_date', '<=', $last)->where('end_date', '>=', $first)
@@ -58,7 +60,11 @@ final class LeaveCalendarService
             ->orderBy('start_date')->get()->map(fn ($row) => (array) $row)->all();
     }
 
-    /** One active holiday per date; regular holidays take precedence over special holidays. */
+    /**
+     * One active holiday per date; regular holidays take precedence over special holidays.
+     *
+     * @return array<array-key, array<mixed>>
+     */
     public function holidays(string $first, string $last): array
     {
         $rows = DB::table('holidays as h')->join('holiday_types as t', 't.holiday_type_id', '=', 'h.holiday_type_id')
@@ -78,6 +84,7 @@ final class LeaveCalendarService
         return (float) $this->settings->get('leave_max_off_percent', 30);
     }
 
+    /** @return list<string> */
     private function dates(string $start, string $end): array
     {
         $dates = [];

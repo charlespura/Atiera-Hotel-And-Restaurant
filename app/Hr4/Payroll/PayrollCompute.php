@@ -30,7 +30,11 @@ class PayrollCompute
         private LoanAccounts $loans,
     ) {}
 
-    /** hr4_unscheduled(): names of the employees of a computed period flagged by the HR3 check. */
+    /**
+     * hr4_unscheduled(): names of the employees of a computed period flagged by the HR3 check.
+     *
+     * @return list<mixed>
+     */
     public function unscheduled(string $periodId): array
     {
         return array_column(Db::all("SELECT CONCAT(e.first_name, ' ', e.last_name) AS name FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id
@@ -40,6 +44,8 @@ class PayrollCompute
     /**
      * hr4_compute_period(): compute (or recompute) every payslip of an Open/Computed period. $userId is who
      * computed it. Returns count, gross, net, unapproved_ot_hours, unscheduled (employee IDs) and service_charge.
+     *
+     * @return array<mixed>
      */
     public function compute(string $periodId, ?string $userId): array
     {
@@ -267,6 +273,9 @@ class PayrollCompute
      * absence deductions) + the monthly salary for every half-month no released regular payroll covers, minus
      * approved unpaid leave. Not subject to SSS, PhilHealth or Pag-IBIG; the excess over the tax-exempt ceiling is
      * noted for the year-end tax adjustment. Employees already separated get theirs in their final pay.
+     *
+     * @param array<string, mixed> $period
+     * @return array<mixed>
      */
     public function thirteenthMonth(array $period, ?string $userId): array
     {
@@ -285,7 +294,7 @@ class PayrollCompute
         $halves = [];
         for ($m = 1; $m <= 12; $m++) {
             $first = sprintf('%04d-%02d-01', $year, $m);
-            foreach ([[$first, sprintf('%04d-%02d-15', $year, $m)], [sprintf('%04d-%02d-16', $year, $m), date('Y-m-t', strtotime($first))]] as [$a, $b]) {
+            foreach ([[$first, sprintf('%04d-%02d-15', $year, $m)], [sprintf('%04d-%02d-16', $year, $m), date('Y-m-t', (int) strtotime($first))]] as [$a, $b]) {
                 $covered = false;
                 foreach ($released as $r) {
                     $covered = $covered || ($r['start_date'] <= $b && $r['end_date'] >= $a);
@@ -365,6 +374,9 @@ class PayrollCompute
     /**
      * hr4_year_end_adjustment(): in the last regular payroll of December, the tax due on the whole year's taxable
      * compensation minus what was withheld. Positive: withhold more now; negative: refund. Returns [adjustment, note].
+     *
+     * @param array<string, mixed> $period
+     * @return array{float, string}
      */
     public function yearEndAdjustment(string $employeeId, array $period, float $taxableNow, float $taxNow): array
     {
@@ -434,7 +446,11 @@ class PayrollCompute
         return round($total, 2);
     }
 
-    /** hr4_insert_payslip(): one payslip row from [column => value] (fixed column names in this class, never input). */
+    /**
+     * hr4_insert_payslip(): one payslip row from [column => value] (fixed column names in this class, never input).
+     *
+     * @param array<string, mixed> $row
+     */
     private static function insertPayslip(array $row): void
     {
         Db::exec('INSERT INTO payslips ('.implode(', ', array_keys($row)).') VALUES ('.implode(', ', array_fill(0, count($row), '?')).')', array_values($row));

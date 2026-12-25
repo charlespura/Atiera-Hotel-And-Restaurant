@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Log1\Logistics;
 
 use App\Fin\Financials\LedgerService;
 use App\Log1\Logistics\DocumentService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ final class DocumentsController
         if (is_string($download) && $download !== '') {
             return redirect()->route('log1.logistics.documents.download', ['attachment' => $download], 308);
         }
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log1.logistics.documents.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
@@ -49,7 +50,7 @@ final class DocumentsController
             'types' => DocumentService::TYPES,
             'type' => $type,
             'q' => $q,
-            'allDepartments' => $this->access->scope($request->user(), 'logistics.documents.view') === 'all',
+            'allDepartments' => $this->access->scope(User::signedIn($request), 'logistics.documents.view') === 'all',
             'view' => $view ? [
                 'doc' => $view,
                 'url' => LedgerService::docUrl($view['doc_type'], $view['doc_id']),
@@ -68,7 +69,7 @@ final class DocumentsController
         $doc = $documents->find((string) $request->input('doc_type'), (string) $request->input('doc_id'));
         abort_if($doc === null, 404, 'Document not found.');
         $file = $request->file('file');
-        $filed = $documents->attach($doc, trim((string) $request->input('title')), $file instanceof UploadedFile ? $file : null, $request->boolean('file_in_records'), Me::of($request->user()));
+        $filed = $documents->attach($doc, trim((string) $request->input('title')), $file instanceof UploadedFile ? $file : null, $request->boolean('file_in_records'), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.documents.index', ['type' => $doc['doc_type'], 'id' => $doc['doc_id']])
             ->with('success', __('File attached to :value1:value2', ['value1' => $doc['doc_no'], 'value2' => $filed ? ' and filed in ADM Documents and records (kept 10 years).' : '.']));
@@ -79,7 +80,7 @@ final class DocumentsController
         $file = $this->scoped($request)->download($attachment);
         abort_if($file === null, 403, 'You cannot open this file.');
         $extension = pathinfo($file['path'], PATHINFO_EXTENSION);
-        $name = (preg_replace('/[^A-Za-z0-9._-]/', '_', preg_replace('/\s+/', '-', $file['title'])) ?: 'document').'.'.$extension;
+        $name = ((string) preg_replace('/[^A-Za-z0-9._-]/', '_', (string) preg_replace('/\s+/', '-', (string) $file['title'])) ?: 'document').'.'.$extension;
         $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$extension] ?? null;
         $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
         if ($mime !== null) {
@@ -91,7 +92,7 @@ final class DocumentsController
 
     private function scoped(Request $request): DocumentService
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
 
         return $this->documents->forDepartment($this->access->scope($user, 'logistics.documents.view') === 'all'
             ? null : (string) ($this->access->for($user)['department_id'] ?? ''));

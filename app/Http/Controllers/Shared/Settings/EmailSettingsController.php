@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Notifications\EmailDelivery;
 use App\Shared\Settings\EmailLogReport;
 use App\Support\Access;
@@ -31,7 +32,7 @@ final class EmailSettingsController
 
     public function index(Request $request, Access $access, SystemStatus $status): Response|JsonResponse
     {
-        abort_unless($access->scope($request->user(), 'user.manage') === 'all', 403, 'Only HR administrators can manage email notifications.');
+        abort_unless($access->scope(User::signedIn($request), 'user.manage') === 'all', 403, 'Only HR administrators can manage email notifications.');
         if ($request->has('stats')) {
             return response()->json(['success' => true, 'stats' => $this->report->stats(max(1, (int) $request->query('days', '7'))), 'timestamp' => date('Y-m-d H:i:s')], 200, [], JSON_PRETTY_PRINT);
         }
@@ -49,7 +50,7 @@ final class EmailSettingsController
 
     public function send(Request $request, Access $access, EmailDelivery $email): RedirectResponse
     {
-        abort_unless($access->scope($request->user(), 'user.manage') === 'all', 403, 'Only HR administrators can manage email notifications.');
+        abort_unless($access->scope(User::signedIn($request), 'user.manage') === 'all', 403, 'Only HR administrators can manage email notifications.');
         if (! StepUp::fresh($request)) {
             return StepUp::redirect('send pending notification emails', self::BASE);
         }

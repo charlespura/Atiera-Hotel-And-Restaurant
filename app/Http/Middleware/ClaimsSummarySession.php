@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Keep the existing JSON endpoint's session checks and JSON authentication failures. */
@@ -17,7 +18,10 @@ final class ClaimsSummarySession
         }
         $response = app(EnsureSessionIsValid::class)->handle($request, $next);
         if ($response->isRedirect()) {
-            return response()->json(['error' => $request->user() ? 'Complete the required sign-in checks first.' : 'Please sign in.'], $request->user() ? 403 : 401);
+            // The checks may have just signed the person out.
+            $signedIn = Auth::check();
+
+            return response()->json(['error' => $signedIn ? 'Complete the required sign-in checks first.' : 'Please sign in.'], $signedIn ? 403 : 401);
         }
 
         return $response;

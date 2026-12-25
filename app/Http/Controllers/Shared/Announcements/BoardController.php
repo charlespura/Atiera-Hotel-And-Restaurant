@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Announcements;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Announcements\AnnouncementService;
 use App\Support\Access;
 use App\Support\Lookups;
@@ -31,7 +32,7 @@ final class BoardController
 
     public function index(Request $request, AnnouncementService $service, Access $access): Response|RedirectResponse|BinaryFileResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $manageScope = $access->scope($user, 'announcement.manage');
         $announcements = $service->for((string) ($me['department_id'] ?? ''), $manageScope);
@@ -41,7 +42,7 @@ final class BoardController
             $back = redirect(self::BASE);
             $action = $text('action');
             if ($action === 'post') {
-                abort_unless($manageScope, 403);
+                abort_unless($manageScope !== null, 403);
                 $expires = DateTimeImmutable::createFromFormat('!Y-m-d', $text('expires_on'));
                 $file = $request->file('attachment');
                 try {

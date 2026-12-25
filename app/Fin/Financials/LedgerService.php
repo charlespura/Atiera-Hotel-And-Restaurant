@@ -47,7 +47,11 @@ final class LedgerService
         return $path === null ? '#' : $path.rawurlencode($id);
     }
 
-    /** Where the event behind a system entry can be seen (null when there is no page for it). */
+    /**
+     * Where the event behind a system entry can be seen (null when there is no page for it).
+     *
+     * @param array<string, mixed> $entry
+     */
     public static function sourceUrl(array $entry): ?string
     {
         $id = (string) $entry['source_id'];
@@ -72,6 +76,9 @@ final class LedgerService
     /**
      * Saves a manual entry as Draft from up to 20 rows (account, department_id, debit, credit, memo; blank rows are
      * skipped) and tells those who can post it. Returns the entry id.
+     *
+     * @param array<string, string|null> $me
+     * @param list<array<mixed>> $rows
      */
     public function draft(?string $date, string $description, array $rows, array $me): string
     {
@@ -108,12 +115,17 @@ final class LedgerService
         return $id;
     }
 
+    /** @return array<string, mixed> */
     public function find(string $entryId): array
     {
         return Db::one('SELECT * FROM fin_journal WHERE entry_id = ?', [$entryId]) ?? throw new RuleViolation(__('Journal entry not found.'));
     }
 
-    /** Posts a Draft prepared by someone else. */
+    /**
+     * Posts a Draft prepared by someone else.
+     *
+     * @param array<string, mixed> $entry
+     */
     public function post(array $entry, string $userId): void
     {
         if ($entry['status'] !== 'Draft') {
@@ -132,7 +144,11 @@ final class LedgerService
         $this->audit->log('fin.journal.post', ['entry_no' => $entry['entry_no']]);
     }
 
-    /** Deletes a Draft: its preparer, or someone who can post ($canPost). */
+    /**
+     * Deletes a Draft: its preparer, or someone who can post ($canPost).
+     *
+     * @param array<string, mixed> $entry
+     */
     public function deleteDraft(array $entry, string $userId, bool $canPost): void
     {
         if ($entry['status'] !== 'Draft' || ($entry['created_by'] !== $userId && ! $canPost)) {
@@ -145,7 +161,11 @@ final class LedgerService
         $this->audit->log('fin.journal.delete_draft', ['entry_no' => $entry['entry_no']]);
     }
 
-    /** Reverses a posted manual entry once (dated today); returns the reversing entry's id. */
+    /**
+     * Reverses a posted manual entry once (dated today); returns the reversing entry's id.
+     *
+     * @param array<string, mixed> $entry
+     */
     public function reverse(array $entry, string $reason): string
     {
         if ($entry['status'] !== 'Posted' || ! in_array($entry['source'], ['Manual', 'Bank line'], true)) {
@@ -160,7 +180,11 @@ final class LedgerService
         return $reversal;
     }
 
-    /** Adds or updates an account. System accounts stay active, and an account with entries keeps its type. Returns the code. */
+    /**
+     * Adds or updates an account. System accounts stay active, and an account with entries keeps its type. Returns the code.
+     *
+     * @param array<mixed> $in
+     */
     public function saveAccount(array $in): string
     {
         $in = array_map(static fn ($value): string => trim((string) $value), array_replace(['account_code' => '', 'name' => '', 'type' => '', 'is_cash' => '', 'is_active' => '', 'description' => ''], $in));
@@ -194,7 +218,11 @@ final class LedgerService
         return (int) Db::val("SELECT COUNT(*) FROM fin_journal WHERE status = 'Draft'");
     }
 
-    /** An entry with who prepared and who posted it. */
+    /**
+     * An entry with who prepared and who posted it.
+     *
+     * @return array<string, mixed>|null
+     */
     public function entry(string $entryId): ?array
     {
         return Db::one('SELECT j.*, c.username AS preparer, a.username AS poster FROM fin_journal j LEFT JOIN users c ON c.user_id = j.created_by
@@ -214,6 +242,7 @@ final class LedgerService
         return round((float) Db::val($sql, $params), 2);
     }
 
+    /** @return list<array<string, mixed>> */
     public static function accounts(bool $activeOnly = true): array
     {
         return Db::all('SELECT * FROM fin_accounts'.($activeOnly ? ' WHERE is_active = 1' : '').' ORDER BY account_code');

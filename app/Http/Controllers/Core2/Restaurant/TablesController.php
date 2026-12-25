@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core2\Restaurant\TableService;
+use App\Models\User;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ final class TablesController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core2.tables.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -69,17 +70,17 @@ final class TablesController
             'phone' => ['nullable', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
-        $at = $this->tables->book($input['outlet_id'], $input['day'], $input, (string) $request->user()->user_id);
+        $at = $this->tables->book($input['outlet_id'], $input['day'], $input, (string) User::signedIn($request)->user_id);
 
         return redirect()->route('core2.tables.index', ['outlet' => $input['outlet_id'], 'day' => $input['day'], 'tab' => 'bookings'])
-            ->with('success', __('Table booked for :value1 at :value2.', ['value1' => $input['guest_name'], 'value2' => date('g:i A', strtotime($at))]));
+            ->with('success', __('Table booked for :value1 at :value2.', ['value1' => $input['guest_name'], 'value2' => date('g:i A', (int) strtotime($at))]));
     }
 
     public function confirm(Request $request, string $booking): RedirectResponse
     {
         $b = $this->tables->request($booking);
         $input = $request->validate(['table_id' => ['nullable', 'string', 'max:36']]);
-        $table = $this->tables->confirm($b, (string) ($input['table_id'] ?? ''), (string) $request->user()->user_id);
+        $table = $this->tables->confirm($b, (string) ($input['table_id'] ?? ''), (string) User::signedIn($request)->user_id);
 
         return redirect()->route('core2.tables.index', ['outlet' => $b['outlet_id'], 'tab' => 'requests'])
             ->with('success', __(':value1 confirmed:value2. The guest is emailed.', ['value1' => $b['booking_no'], 'value2' => $table ? ' on table '.$table['name'] : '']));
@@ -89,7 +90,7 @@ final class TablesController
     {
         $b = $this->tables->request($booking);
         $input = $request->validate(['note' => ['required', 'string', 'max:255']]);
-        $this->tables->decline($b, $input['note'], (string) $request->user()->user_id);
+        $this->tables->decline($b, $input['note'], (string) User::signedIn($request)->user_id);
 
         return redirect()->route('core2.tables.index', ['outlet' => $b['outlet_id'], 'tab' => 'requests'])
             ->with('info', __(':value1 declined. The guest is emailed with your note.', ['value1' => $b['booking_no']]));
@@ -99,7 +100,7 @@ final class TablesController
     {
         $b = $this->tables->booked($booking);
         $input = $request->validate(['table_id' => ['nullable', 'string', 'max:36']]);
-        $orderId = $this->tables->seat($b, (string) ($input['table_id'] ?? ''), Me::of($request->user()));
+        $orderId = $this->tables->seat($b, (string) ($input['table_id'] ?? ''), Me::of(User::signedIn($request)));
 
         return redirect('/core2/restaurant/pos.php?outlet='.rawurlencode((string) $b['outlet_id']).'&order='.rawurlencode($orderId));
     }

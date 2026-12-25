@@ -46,7 +46,7 @@ final class FrontDeskService
         // it again posts only what is missing.
         $nights = 0;
         $value = 0.0;
-        $nextDay = date('Y-m-d', strtotime("$date +1 day"));
+        $nextDay = date('Y-m-d', (int) strtotime("$date +1 day"));
         foreach (Db::all("SELECT reservation_id FROM hotel_reservations WHERE status = 'Checked in' AND arrival <= ?", [$date]) as $row) {
             [$res, $posted] = $this->postNights((string) $row['reservation_id'], $nextDay);
             if ($res === null) {
@@ -82,7 +82,11 @@ final class FrontDeskService
         });
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $res
+     * @param array<mixed> $guestId
+     * @return array<string, mixed>
+     */
     public function checkIn(array $res, string $roomId, array $guestId, string $today): array
     {
         if ($res['status'] !== 'Confirmed' || (string) $res['arrival'] > $today) {
@@ -138,6 +142,10 @@ final class FrontDeskService
         return $room;
     }
 
+    /**
+     * @param array<string, mixed> $managerAuth
+     * @param array<string, mixed> $res
+     */
     public function postCharge(
         array $res,
         bool $discount,
@@ -197,6 +205,7 @@ final class FrontDeskService
         return $amount;
     }
 
+    /** @param array<string, mixed> $res */
     public function payment(array $res, float $amount, string $method, string $reference, string $cashAccount, ?string $formKey = null): float
     {
         $amount = JournalPoster::round($amount);
@@ -316,7 +325,10 @@ final class FrontDeskService
         return $this->loyalty->memberOfStay($res) ?? throw new RuleViolation(__('Loyalty member not found.'));
     }
 
-    /** @return array{0: float, 1: array<string, mixed>, 2: string} */
+    /**
+     * @param array<string, mixed> $res
+     * @return array{0: float, 1: array<string, mixed>, 2: string}
+     */
     public function moveToCityLedger(array $res, string $customerId, string $userId): array
     {
         $customer = Db::one('SELECT * FROM fin_customers WHERE customer_id = ? AND is_active = 1', [$customerId !== '' ? $customerId : (string) $res['customer_id']]);
@@ -420,7 +432,10 @@ final class FrontDeskService
         return ['paid' => max(0.0, $expected)] + $this->checkOut($res, $today);
     }
 
-    /** @return array{posted?: int, balance?: float, link?: string, points?: int} points: loyalty points the stay earned */
+    /**
+     * @param array<string, mixed> $res
+     * @return array{posted?: int, balance?: float, link?: string, points?: int} points: loyalty points the stay earned
+     */
     public function checkOut(array $res, string $today): array
     {
         if ($res['status'] !== 'Checked in') {
@@ -490,6 +505,10 @@ final class FrontDeskService
         return ['link' => $link, 'points' => $points];
     }
 
+    /**
+     * @param array<string, mixed> $managerAuth
+     * @param array<string, mixed> $res
+     */
     public function refundBalance(array $res, string $cashAccount, array $managerAuth, string $userId): float
     {
         if ($this->folio->balance((string) $res['reservation_id']) >= 0) {

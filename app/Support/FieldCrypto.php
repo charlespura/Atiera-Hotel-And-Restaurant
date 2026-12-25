@@ -51,6 +51,11 @@ final class FieldCrypto
         return $plain === false ? null : $plain;
     }
 
+    /**
+     * @param list<string> $columns
+     * @param array<string, mixed>|null $row
+     * @return array<string, mixed>|null
+     */
     public function decryptRow(?array $row, array $columns): ?array
     {
         if ($row === null) {

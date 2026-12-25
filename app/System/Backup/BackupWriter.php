@@ -32,7 +32,11 @@ final class BackupWriter
         }
         $this->file = $file;
         $this->keyId = Backup::keyId($key);
-        $this->deflate = deflate_init(ZLIB_ENCODING_GZIP, ['level' => 6]);
+        $deflate = deflate_init(ZLIB_ENCODING_GZIP, ['level' => 6]);
+        if ($deflate === false) {
+            throw new RuntimeException('The backup could not be compressed.');
+        }
+        $this->deflate = $deflate;
         $this->put(Backup::MAGIC.$this->keyId);
     }
 

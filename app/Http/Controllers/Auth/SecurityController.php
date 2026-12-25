@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Auth\AccountRecords;
@@ -29,9 +30,9 @@ final class SecurityController
 
     public function index(Request $request): Response
     {
-        $me = (string) $request->user()->user_id;
+        $me = (string) User::signedIn($request)->user_id;
         $ready = $this->auth->ready();
-        $permissions = app(Access::class)->for($request->user())['permissions'];
+        $permissions = app(Access::class)->for(User::signedIn($request))['permissions'];
         $user = $this->records->securitySettings($me) ?? [];
         $isDemo = LoginSecurity::isDemoAccount((string) ($user['username'] ?? ''));
         $secret = ! empty($user['two_factor_secret']) ? $this->auth->secretRead((string) $user['two_factor_secret']) : '';
@@ -67,7 +68,7 @@ final class SecurityController
 
     public function act(Request $request): RedirectResponse
     {
-        $me = (string) $request->user()->user_id;
+        $me = (string) User::signedIn($request)->user_id;
         if (! $this->auth->ready()) {
             return back();
         }
@@ -172,7 +173,7 @@ final class SecurityController
                     return back();
                 case 'manager_pin_set':
                     $access = app(Access::class);
-                    if (! $access->can($request->user(), 'pos.supervise') && ! $access->can($request->user(), 'frontdesk.supervise')) {
+                    if (! $access->can(User::signedIn($request), 'pos.supervise') && ! $access->can(User::signedIn($request), 'frontdesk.supervise')) {
                         throw new RuntimeException('Only a restaurant or hotel manager can set a manager override PIN.');
                     }
                     $this->setPin($me, (string) $request->input('manager_pin', ''));

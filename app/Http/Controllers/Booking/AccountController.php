@@ -73,7 +73,7 @@ final class AccountController
             'view' => $view,
             'title' => self::TITLES[$view],
             'customer' => $customer ? ['first_name' => $customer['first_name'], 'email' => $customer['email']] : null,
-            'rows' => $view === 'dashboard' && $customer ? array_map($this->row(...), $this->bookings((string) $customer['email'])) : [],
+            'rows' => $view === 'dashboard' ? array_map($this->row(...), $this->bookings((string) $customer['email'])) : [],
             'loyalty' => $customer ? $this->loyalty->panel($customer) : null,
             'verifyToken' => $verifyToken,
             'resetToken' => $resetToken,

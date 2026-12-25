@@ -47,7 +47,7 @@ final class ApplicantRetentionCommand extends TrackedCommand
         $this->say(sprintf('%s%d application(s), %d file(s), %d empty applicant account(s) removed.', $dryRun ? '[dry-run] ' : '', $dryRun ? 0 : count($old), $files, $accounts));
     }
 
-    /** @param list<string|null> $paths */
+    /** @param array<int, string|null> $paths */
     private function deleteFiles(array $paths): int
     {
         $deleted = 0;

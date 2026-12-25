@@ -19,6 +19,8 @@ final class PlanService
      * Saves a plan ($in: name, provider, type, coverage, employee_share, employer_share): updates $planId, or adds
      * one when it is empty. The type must be active, unless an edit keeps its current one. A duplicate name throws
      * the database's unique-key error, as in the old page.
+     *
+     * @param array<string, float|string> $in
      */
     public function save(string $planId, array $in, bool $active): void
     {
@@ -39,29 +41,43 @@ final class PlanService
         }
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $planId): ?array
     {
         return Db::one('SELECT * FROM benefit_plans WHERE plan_id = ?', [$planId]);
     }
 
-    /** Every plan with its number of active members, active plans first. */
+    /**
+     * Every plan with its number of active members, active plans first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all("SELECT p.*, (SELECT COUNT(*) FROM benefit_enrollments b WHERE b.plan_id = p.plan_id AND b.status = 'Active') AS members FROM benefit_plans p ORDER BY p.is_active DESC, p.name");
     }
 
-    /** Names of the active benefit types. */
+    /**
+     * Names of the active benefit types.
+     *
+     * @return list<mixed>
+     */
     public function activeTypes(): array
     {
         return array_column(Db::all('SELECT name FROM hr_benefit_types WHERE is_active = 1 ORDER BY name'), 'name');
     }
 
-    /** Every benefit type with the number of plans that use it. */
+    /**
+     * Every benefit type with the number of plans that use it.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function types(): array
     {
         return Db::all('SELECT t.*, (SELECT COUNT(*) FROM benefit_plans p WHERE p.type = t.name) AS used FROM hr_benefit_types t ORDER BY t.name');
     }
 
+    /** @return array<string, mixed>|null */
     public function findType(string $id): ?array
     {
         return Db::one('SELECT * FROM hr_benefit_types WHERE benefit_type_id = ?', [$id]);
@@ -105,7 +121,11 @@ final class PlanService
         return 'Benefit type added.';
     }
 
-    /** Deletes an unused type, or deactivates one that plans use. Returns [flash type, message]. */
+    /**
+     * Deletes an unused type, or deactivates one that plans use. Returns [flash type, message].
+     *
+     * @return array{string, string}
+     */
     public function deleteType(string $id): array
     {
         $type = $this->findType($id);

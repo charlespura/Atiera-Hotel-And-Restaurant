@@ -13,6 +13,7 @@ final class GuestService
 {
     public function __construct(private FieldCrypto $crypto, private AuditTrail $audit) {}
 
+    /** @return list<array<string, mixed>> */
     public function listing(string $search): array
     {
         $where = $search === '' ? '' : 'WHERE g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ? OR g.phone LIKE ?';
@@ -26,6 +27,7 @@ final class GuestService
         );
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one(
@@ -35,6 +37,10 @@ final class GuestService
         );
     }
 
+    /**
+     * @param array<string, mixed> $guest
+     * @return array<string, mixed>
+     */
     public function profile(array $guest): array
     {
         $guest['masked_id'] = $guest['id_type'] ? $this->crypto->mask($this->crypto->decrypt($guest['id_number'])) : null;
@@ -43,6 +49,7 @@ final class GuestService
         return $guest;
     }
 
+    /** @return list<array<string, mixed>> */
     public function stays(string $guest): array
     {
         return Db::all(
@@ -58,6 +65,10 @@ final class GuestService
         );
     }
 
+    /**
+     * @param list<array<string, mixed>> $stays
+     * @return array<string, mixed>
+     */
     public function statistics(array $stays): array
     {
         $nights = $finished = $sum = $count = 0;
@@ -78,6 +89,7 @@ final class GuestService
         ];
     }
 
+    /** @return list<array<string, mixed>> */
     public function feedback(): array
     {
         return Db::all(
@@ -88,11 +100,16 @@ final class GuestService
         );
     }
 
+    /** @return list<array<string, mixed>> */
     public function customers(): array
     {
         return Db::all('SELECT customer_id, name FROM fin_customers WHERE is_active = 1 ORDER BY name');
     }
 
+    /**
+     * @param array<string, mixed> $guest
+     * @param array<mixed> $data
+     */
     public function save(array $guest, array $data): void
     {
         $blacklisted = (bool) ($data['blacklisted'] ?? false);

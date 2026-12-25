@@ -62,7 +62,11 @@ final class SessionTimeoutService
         return $before;
     }
 
-    /** Roles with security.2fa.required, which never get more than 15 minutes. */
+    /**
+     * Roles with security.2fa.required, which never get more than 15 minutes.
+     *
+     * @return list<mixed>
+     */
     public function strictRoles(): array
     {
         try {

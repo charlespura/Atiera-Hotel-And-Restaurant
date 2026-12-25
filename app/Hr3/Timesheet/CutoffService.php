@@ -278,7 +278,7 @@ final class CutoffService
         return ['warning', 'HR3 has not closed the cut-off for '.implode(' and ', $open).' yet: attendance, leave and overtime may still change. Compute again after HR closes it.'];
     }
 
-    /** @return list<array{department_id: string, name: string}> */
+    /** @return array<int, array{department_id: string, name: string}> */
     public function departments(): array
     {
         return DB::table('departments')->orderBy('name')->get(['department_id', 'name'])

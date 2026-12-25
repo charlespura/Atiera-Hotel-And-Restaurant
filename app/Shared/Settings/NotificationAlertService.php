@@ -70,7 +70,11 @@ final class NotificationAlertService
         Db::exec('UPDATE notifications SET is_enabled = ? WHERE notification_id = ?', [$on ? 1 : 0, $notificationId]);
     }
 
-    /** app_notification_department_alerts(): department code => alerts on (on when the table is missing). */
+    /**
+     * app_notification_department_alerts(): department code => alerts on (on when the table is missing).
+     *
+     * @return array<string, bool>
+     */
     public function departmentAlerts(): array
     {
         $on = array_fill_keys(array_keys(NotificationPreferenceService::DEPARTMENTS), true);
@@ -87,7 +91,11 @@ final class NotificationAlertService
         return $on;
     }
 
-    /** How many notifications each source has, sorted by the readable name. */
+    /**
+     * How many notifications each source has, sorted by the readable name.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function typeCounts(): array
     {
         $counts = Db::all('SELECT source_table, COUNT(*) AS n FROM notifications GROUP BY source_table');
@@ -100,6 +108,8 @@ final class NotificationAlertService
      * The filters (type, department, alerts, read, days, q) as SQL: [conditions, parameters]. Unknown values are
      * ignored; q matches the title or the message (the legacy table search).
      *
+     * @param array<string, string> $filters
+     * @param list<array<string, mixed>> $typeCounts
      * @return array{0: list<string>, 1: list<mixed>}
      */
     public function where(array $filters, array $typeCounts, ?CarbonImmutable $now = null): array
@@ -133,12 +143,22 @@ final class NotificationAlertService
         return [$where, $params];
     }
 
+    /**
+     * @param list<mixed> $params
+     * @param list<string> $where
+     */
     public function count(array $where, array $params): int
     {
         return (int) Db::val('SELECT COUNT(*) FROM notifications'.($where ? ' WHERE '.implode(' AND ', $where) : ''), $params);
     }
 
-    /** One page of notifications, newest first, with type, department, who it is about and who received it. */
+    /**
+     * One page of notifications, newest first, with type, department, who it is about and who received it.
+     *
+     * @param list<mixed> $params
+     * @param list<string> $where
+     * @return list<array<string, mixed>>
+     */
     public function page(array $where, array $params, int $limit, int $offset): array
     {
         $rows = Db::all('SELECT notification_id, source_table, source_id, recipient_id, title, message, is_read, is_enabled, created_at FROM notifications'
@@ -167,6 +187,9 @@ final class NotificationAlertService
     /**
      * Who each notification of a page is about, and who received it (one query per table): [about(n): ?[name, department],
      * sentTo(n): string].
+     *
+     * @param list<array<string, mixed>> $notifications
+     * @return array{\Closure, \Closure}
      */
     public function recipients(array $notifications): array
     {
@@ -198,7 +221,7 @@ final class NotificationAlertService
         // CONCAT_WS is not portable: the name is joined in PHP.
         $employeeSql = 'SELECT e.employee_id, e.user_id, e.first_name, e.last_name, d.name AS department
                           FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE %s IN (%%s)';
-        $name = static fn (array $r): string => trim(implode(' ', array_filter([(string) ($r['first_name'] ?? ''), (string) ($r['last_name'] ?? '')], 'strlen')));
+        $name = static fn (array $r): string => trim(implode(' ', array_filter([(string) ($r['first_name'] ?? ''), (string) ($r['last_name'] ?? '')], static fn (string $value): bool => $value !== '')));
         foreach (self::lookup(sprintf($employeeSql, 'e.employee_id'), array_values($employeeOf)) as $row) {
             $people[$row['employee_id']] = [$name($row), $row['department']];
         }
@@ -219,10 +242,15 @@ final class NotificationAlertService
         return [$about, $sentTo];
     }
 
-    /** Rows of "SELECT … WHERE column IN (…)" for a list of ids (none when the list is empty). */
+    /**
+     * Rows of "SELECT … WHERE column IN (…)" for a list of ids (none when the list is empty).
+     *
+     * @param list<mixed> $ids
+     * @return list<array<string, mixed>>
+     */
     private static function lookup(string $sql, array $ids): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('strval', $ids), 'strlen')));
+        $ids = array_values(array_unique(array_filter(array_map('strval', $ids), static fn (string $value): bool => $value !== '')));
 
         return $ids ? Db::all(sprintf($sql, implode(',', array_fill(0, count($ids), '?'))), $ids) : [];
     }

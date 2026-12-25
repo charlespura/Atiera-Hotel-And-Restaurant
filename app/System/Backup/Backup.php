@@ -4,6 +4,7 @@ namespace App\System\Backup;
 
 use Generator;
 use mysqli;
+use mysqli_result;
 use mysqli_sql_exception;
 use RuntimeException;
 use Throwable;
@@ -45,7 +46,11 @@ final class Backup
         return rtrim((string) config('atiera.data_root'), '/').'/backups'.($sub === '' ? '' : '/'.$sub);
     }
 
-    /** host, port, socket, user, pass, db of the main connection. */
+    /**
+     * host, port, socket, user, pass, db of the main connection.
+     *
+     * @return array{host: string, port: int, socket: string, user: string, pass: string, db: string}
+     */
     public static function config(): array
     {
         $c = config('database.connections.'.config('database.default'));
@@ -70,6 +75,25 @@ final class Backup
         $db->query("SET time_zone = '+00:00'");
 
         return $db;
+    }
+
+    /** The rows of a query that reads. */
+    private static function rows(mysqli $db, string $sql, int $mode = MYSQLI_STORE_RESULT): mysqli_result
+    {
+        $result = $db->query($sql, $mode);
+
+        return $result instanceof mysqli_result ? $result : throw new RuntimeException('The database gave no rows for: '.mb_strimwidth($sql, 0, 120, '…'));
+    }
+
+    /** One column of the first row of a query. */
+    private static function value(mysqli $db, string $sql, int|string $column = 0): string
+    {
+        $row = self::rows($db, $sql)->fetch_array();
+        if (! is_array($row) || ! array_key_exists($column, $row)) {
+            throw new RuntimeException('The database gave no answer for: '.mb_strimwidth($sql, 0, 120, '…'));
+        }
+
+        return (string) $row[$column];
     }
 
     /** The 32-byte encryption key: BACKUP_KEY, else HR_DATA_KEY. */
@@ -130,11 +154,12 @@ final class Backup
 
     /* ----- reader ----- */
 
+    /** @param resource $file */
     private static function readExact($file, int $length): string
     {
         $data = '';
         while (strlen($data) < $length && ! feof($file)) {
-            $part = fread($file, $length - strlen($data));
+            $part = fread($file, max(1, $length - strlen($data)));
             if ($part === false || $part === '') {
                 break;
             }
@@ -161,12 +186,15 @@ final class Backup
                 throw new RuntimeException('This backup was encrypted with a different key. Put the BACKUP_KEY (or HR_DATA_KEY) that was in .env when it was made back into .env.');
             }
             $inflate = inflate_init(ZLIB_ENCODING_GZIP);
+            if ($inflate === false) {
+                throw new RuntimeException('The backup could not be decompressed.');
+            }
             for ($index = 0, $last = false; ! $last; $index++) {
                 $head = self::readExact($file, 33);
                 if (strlen($head) !== 33) {
                     throw new RuntimeException('The backup file is cut off: it ends before its last part.');
                 }
-                $length = unpack('N', substr($head, 0, 4))[1];
+                $length = (int) hexdec(bin2hex(substr($head, 0, 4))); // 4 bytes, highest first
                 $last = $head[4] === "\1";
                 if ($length > self::CHUNK_BYTES + 16) {
                     throw new RuntimeException('The backup file is damaged (part '.($index + 1).' has an impossible size).');
@@ -195,7 +223,11 @@ final class Backup
         }
     }
 
-    /** The SQL statements of a decrypted backup, one at a time; the generator's return value is the manifest. */
+    /**
+     * The SQL statements of a decrypted backup, one at a time; the generator's return value is the manifest.
+     *
+     * @param array<mixed> $pieces
+     */
     public static function statements(iterable $pieces): Generator
     {
         $buffer = '';
@@ -234,7 +266,11 @@ final class Backup
 
     /* ----- dump ----- */
 
-    /** Writes the whole database to $out. Returns the manifest (row count per table, views, triggers, warnings). */
+    /**
+     * Writes the whole database to $out. Returns the manifest (row count per table, views, triggers, warnings).
+     *
+     * @return array<string, mixed>
+     */
     public static function dump(mysqli $db, BackupWriter $out, string $database): array
     {
         $manifest = ['format' => 1, 'database' => $database, 'created_at' => date('c'), 'server' => $db->server_info,
@@ -251,7 +287,7 @@ final class Backup
         }
         $tables = [];
         $views = [];
-        $result = $db->query('SHOW FULL TABLES');
+        $result = self::rows($db, 'SHOW FULL TABLES');
         while ($row = $result->fetch_row()) {
             if (strtoupper((string) $row[1]) === 'VIEW') {
                 $views[] = (string) $row[0];
@@ -261,7 +297,7 @@ final class Backup
         }
         $result->free();
         foreach ($tables as $table) {
-            $create = (string) $db->query('SHOW CREATE TABLE '.self::ident($table))->fetch_row()[1];
+            $create = self::value($db, 'SHOW CREATE TABLE '.self::ident($table), 1);
             $out->write('-- Table '.$table."\n");
             $statement('DROP TABLE IF EXISTS '.self::ident($table));
             $statement($create);
@@ -273,18 +309,18 @@ final class Backup
             $statement(self::stripDefiner($create));
             $manifest['views'][] = $view;
         }
-        $result = $db->query('SHOW TRIGGERS');
+        $result = self::rows($db, 'SHOW TRIGGERS');
         $triggers = $result->fetch_all(MYSQLI_ASSOC);
         $result->free();
         foreach ($triggers as $trigger) {
-            $row = $db->query('SHOW CREATE TRIGGER '.self::ident($trigger['Trigger']))->fetch_assoc();
-            $statement("SET SESSION SQL_MODE = '".$db->real_escape_string((string) $row['sql_mode'])."'");
-            $out->write("DELIMITER ;;\n".self::stripDefiner((string) $row['SQL Original Statement']).";;\nDELIMITER ;\n".self::STATEMENT_END."\n");
+            $create = 'SHOW CREATE TRIGGER '.self::ident((string) $trigger['Trigger']);
+            $statement("SET SESSION SQL_MODE = '".$db->real_escape_string(self::value($db, $create, 'sql_mode'))."'");
+            $out->write("DELIMITER ;;\n".self::stripDefiner(self::value($db, $create, 'SQL Original Statement')).";;\nDELIMITER ;\n".self::STATEMENT_END."\n");
             $manifest['triggers'][] = (string) $trigger['Trigger'];
         }
         $statement("SET SESSION SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'");
         try {
-            $routines = (int) $db->query('SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE()')->fetch_row()[0];
+            $routines = (int) self::value($db, 'SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE()');
             if ($routines > 0) {
                 $manifest['warnings'][] = "$routines stored procedure(s) or function(s) are not included.";
             }
@@ -302,21 +338,20 @@ final class Backup
     /** INSERT statements for every row of $table, in batches. Returns the number of rows. */
     private static function dumpRows(mysqli $db, callable $statement, string $table): int
     {
-        $lookup = $db->prepare('SELECT COLUMN_NAME, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION');
-        $lookup->bind_param('s', $table);
-        $lookup->execute();
+        $lookup = self::rows($db, "SELECT COLUMN_NAME, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '"
+            .$db->real_escape_string($table)."' ORDER BY ORDINAL_POSITION");
         $columns = [];
-        foreach ($lookup->get_result()->fetch_all(MYSQLI_ASSOC) as $column) {
+        foreach ($lookup->fetch_all(MYSQLI_ASSOC) as $column) {
             if (! preg_match('/GENERATED|VIRTUAL|PERSISTENT|STORED/i', (string) $column['EXTRA'])) {
-                $columns[] = self::ident($column['COLUMN_NAME']);
+                $columns[] = self::ident((string) $column['COLUMN_NAME']);
             }
         }
-        $lookup->close();
+        $lookup->free();
         if (! $columns) {
             return 0;
         }
         $list = implode(', ', $columns);
-        $result = $db->query('SELECT '.$list.' FROM '.self::ident($table), MYSQLI_USE_RESULT);
+        $result = self::rows($db, 'SELECT '.$list.' FROM '.self::ident($table), MYSQLI_USE_RESULT);
         $binaryTypes = [MYSQLI_TYPE_TINY_BLOB, MYSQLI_TYPE_MEDIUM_BLOB, MYSQLI_TYPE_LONG_BLOB, MYSQLI_TYPE_BLOB,
             MYSQLI_TYPE_STRING, MYSQLI_TYPE_VAR_STRING, MYSQLI_TYPE_BIT, MYSQLI_TYPE_GEOMETRY];
         $binary = array_map(static fn ($field): bool => (int) $field->charsetnr === 63 && in_array($field->type, $binaryTypes, true), $result->fetch_fields());
@@ -350,12 +385,17 @@ final class Backup
         return $rows;
     }
 
-    /** View definitions, with views that other views use first. */
+    /**
+     * View definitions, with views that other views use first.
+     *
+     * @param list<string> $views
+     * @return array<array-key, string>
+     */
     private static function viewOrder(mysqli $db, array $views): array
     {
         $creates = [];
         foreach ($views as $view) {
-            $creates[$view] = (string) $db->query('SHOW CREATE VIEW '.self::ident($view))->fetch_row()[1];
+            $creates[$view] = self::value($db, 'SHOW CREATE VIEW '.self::ident($view), 1);
         }
         $ordered = [];
         while ($creates) {
@@ -388,7 +428,11 @@ final class Backup
 
     /* ----- jobs ----- */
 
-    /** Only one backup or restore test at a time. */
+    /**
+     * Only one backup or restore test at a time.
+     *
+     * @return resource
+     */
     private static function lock()
     {
         self::prepareFolders();
@@ -404,6 +448,7 @@ final class Backup
         return $lock;
     }
 
+    /** @param resource|null $lock */
     private static function unlock($lock): void
     {
         if (is_resource($lock)) {
@@ -412,7 +457,11 @@ final class Backup
         }
     }
 
-    /** Make a backup now; returns the status entry (also saved in status.json under "backup"). */
+    /**
+     * Make a backup now; returns the status entry (also saved in status.json under "backup").
+     *
+     * @return array<string, mixed>
+     */
     public static function run(string $by = 'cron'): array
     {
         $started = microtime(true);
@@ -497,7 +546,11 @@ final class Backup
             ? (int) strtotime("{$m[1]} {$m[2]}:{$m[3]}:{$m[4]}") : 0;
     }
 
-    /** Backup files in one folder, newest first: [name, folder, path, bytes, time]. */
+    /**
+     * Backup files in one folder, newest first: [name, folder, path, bytes, time].
+     *
+     * @return list<array{name: string, folder: string, path: string, bytes: int, time: int}>
+     */
     public static function files(string $folder): array
     {
         $files = [];
@@ -512,7 +565,11 @@ final class Backup
         return $files;
     }
 
-    /** Every backup (daily and weekly), newest first. */
+    /**
+     * Every backup (daily and weekly), newest first.
+     *
+     * @return list<array{name: string, folder: string, path: string, bytes: int, time: int}>
+     */
     public static function all(): array
     {
         $files = array_merge(self::files('daily'), self::files('weekly'));
@@ -544,12 +601,12 @@ final class Backup
     /** Drop every table and view in the connection's database. Refuses the live database unless $allowLive. */
     public static function emptyDatabase(mysqli $db, bool $allowLive = false): void
     {
-        $current = (string) $db->query('SELECT DATABASE()')->fetch_row()[0];
+        $current = self::value($db, 'SELECT DATABASE()');
         if (! $allowLive && $current === self::config()['db']) {
             throw new RuntimeException("Refusing to empty the live database $current.");
         }
         $db->query('SET FOREIGN_KEY_CHECKS = 0');
-        $result = $db->query('SHOW FULL TABLES');
+        $result = self::rows($db, 'SHOW FULL TABLES');
         $objects = $result->fetch_all(MYSQLI_NUM);
         $result->free();
         foreach ($objects as [$name, $type]) {
@@ -558,7 +615,11 @@ final class Backup
         $db->query('SET FOREIGN_KEY_CHECKS = 1');
     }
 
-    /** Restore a backup into $database (it must exist); an existing database is refused unless $overwrite. */
+    /**
+     * Restore a backup into $database (it must exist); an existing database is refused unless $overwrite.
+     *
+     * @return array<string, mixed>
+     */
     public static function restore(string $path, string $database, bool $overwrite = false): array
     {
         if (! preg_match('/^[A-Za-z0-9_$-]{1,64}$/', $database)) {
@@ -567,7 +628,7 @@ final class Backup
         $key = self::key();
         $db = self::connect($database);
         try {
-            $existing = (int) $db->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')->fetch_row()[0];
+            $existing = (int) self::value($db, 'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()');
             if ($existing > 0) {
                 if (! $overwrite) {
                     throw new RuntimeException("$database already has $existing tables. Use --overwrite to replace them (every table in it is dropped first).");
@@ -595,13 +656,18 @@ final class Backup
         }
     }
 
-    /** Compare a restored database with the manifest. */
+    /**
+     * Compare a restored database with the manifest.
+     *
+     * @param array<mixed> $manifest
+     * @return list<string>
+     */
     private static function verify(mysqli $db, array $manifest): array
     {
         $problems = [];
         foreach ((array) ($manifest['tables'] ?? []) as $table => $rows) {
             try {
-                $found = (int) $db->query('SELECT COUNT(*) FROM '.self::ident((string) $table))->fetch_row()[0];
+                $found = (int) self::value($db, 'SELECT COUNT(*) FROM '.self::ident((string) $table));
             } catch (mysqli_sql_exception) {
                 $problems[] = "Table $table is missing.";
 
@@ -613,12 +679,12 @@ final class Backup
         }
         foreach ((array) ($manifest['views'] ?? []) as $view) {
             try {
-                $db->query('SELECT 1 FROM '.self::ident((string) $view).' LIMIT 1')->free();
+                self::rows($db, 'SELECT 1 FROM '.self::ident((string) $view).' LIMIT 1')->free();
             } catch (mysqli_sql_exception $error) {
                 $problems[] = "View $view does not work: ".$error->getMessage();
             }
         }
-        $triggers = (int) $db->query('SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()')->fetch_row()[0];
+        $triggers = (int) self::value($db, 'SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()');
         if ($triggers !== count((array) ($manifest['triggers'] ?? []))) {
             $problems[] = "$triggers triggers were restored; the backup has ".count((array) ($manifest['triggers'] ?? [])).'.';
         }
@@ -634,7 +700,11 @@ final class Backup
         return $name !== '' ? $name : self::config()['db'].'_restore_test';
     }
 
-    /** Prove a backup can be restored into the scratch database, then empty it. Never touches the live database. */
+    /**
+     * Prove a backup can be restored into the scratch database, then empty it. Never touches the live database.
+     *
+     * @return array<string, mixed>
+     */
     public static function restoreTest(?string $path = null, string $by = 'cron'): array
     {
         $started = microtime(true);
@@ -704,6 +774,7 @@ final class Backup
 
     /* ----- status.json ----- */
 
+    /** @return array<mixed> */
     public static function status(): array
     {
         $path = self::dir('status.json');
@@ -712,6 +783,7 @@ final class Backup
         return is_array($data) ? $data : [];
     }
 
+    /** @param array<string, mixed> $entry */
     public static function saveStatus(string $key, array $entry): void
     {
         try {
@@ -730,6 +802,10 @@ final class Backup
     /**
      * For the status pages: state ok | warning | off and messages. ok = the last backup worked and is under 36 hours old,
      * and the last restore test (under 8 days old) passed.
+     *
+     * @param list<mixed> $files
+     * @param array<mixed> $status
+     * @return array<string, mixed>
      */
     public static function health(?array $status = null, ?int $now = null, ?array $files = null): array
     {

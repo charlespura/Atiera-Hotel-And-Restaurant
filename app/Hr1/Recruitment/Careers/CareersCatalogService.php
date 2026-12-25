@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 final class CareersCatalogService
 {
+    /** @return array<int, array<mixed>> */
     public function openPostings(): array
     {
         return DB::table('job_postings as jp')
@@ -29,6 +30,7 @@ final class CareersCatalogService
             ->all();
     }
 
+    /** @return array<string, mixed> */
     public function companyFacts(): array
     {
         $facts = ['benefits' => ['SSS, PhilHealth and Pag-IBIG contributions'], 'courses' => 0, 'departments' => 0];
@@ -51,7 +53,10 @@ final class CareersCatalogService
         return $facts;
     }
 
-    /** @return list<array{q:string,type?:string,knockout?:string|null}> */
+    /**
+     * @param array<mixed> $posting
+     * @return list<array{q:string,type?:string,knockout?:string|null}>
+     */
     public function questions(array $posting): array
     {
         $questions = json_decode((string) ($posting['screening_questions'] ?? ''), true);
@@ -61,6 +66,10 @@ final class CareersCatalogService
             : [];
     }
 
+    /**
+     * @param array<string, mixed> $applicant
+     * @return array<string, array<string, string>>
+     */
     public function savedAnswers(array $applicant): array
     {
         $rows = json_decode((string) ($applicant['saved_answers'] ?? ''), true);
@@ -79,6 +88,11 @@ final class CareersCatalogService
         return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $question)));
     }
 
+    /**
+     * @param array<string, mixed> $existing
+     * @param array<string, string> $new
+     * @return array<string, string>
+     */
     public function mergeAnswers(array $existing, array $new): array
     {
         $merged = $this->savedAnswers($existing);

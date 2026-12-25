@@ -48,7 +48,11 @@ final class DashboardService
         return [$month, $from, $to, $prevFirst->format('Y-m-d'), $prevTo];
     }
 
-    /** Every figure on the dashboard, keyed by the name the page uses. */
+    /**
+     * Every figure on the dashboard, keyed by the name the page uses.
+     *
+     * @return array<string, mixed>
+     */
     public function figures(string $from, string $to, string $prevFrom, string $prevTo, bool $seesSecurityAlerts, ?CarbonImmutable $today = null): array
     {
         $today = ($today ?? CarbonImmutable::today())->startOfDay();
@@ -75,7 +79,11 @@ final class DashboardService
         ];
     }
 
-    /** exec_revenue(): revenue by stream from the ledger (rooms, fnb, banquets, other, total), without VAT. */
+    /**
+     * exec_revenue(): revenue by stream from the ledger (rooms, fnb, banquets, other, total), without VAT.
+     *
+     * @return array<string, float>
+     */
     public function revenue(string $from, string $to): array
     {
         $out = ['rooms' => 0.0, 'fnb' => 0.0, 'banquets' => 0.0, 'other' => 0.0, 'total' => 0.0];
@@ -113,7 +121,11 @@ final class DashboardService
                                        WHERE pp.status IN ('Computed', 'Approved', 'Released') AND pp.end_date BETWEEN ? AND ?", [$from, $to]), 2);
     }
 
-    /** exec_rooms(): active rooms, room nights available and sold, occupancy, ADR and RevPAR. */
+    /**
+     * exec_rooms(): active rooms, room nights available and sold, occupancy, ADR and RevPAR.
+     *
+     * @return array<string, float|int>
+     */
     public function rooms(string $from, string $to): array
     {
         $rooms = (int) Db::val('SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1');
@@ -134,7 +146,11 @@ final class DashboardService
         ];
     }
 
-    /** exec_restaurant(): closed bills, covers and average check (VAT included, without service charge). */
+    /**
+     * exec_restaurant(): closed bills, covers and average check (VAT included, without service charge).
+     *
+     * @return array<string, float|int>
+     */
     public function restaurant(string $from, string $to): array
     {
         $row = Db::one("SELECT COUNT(*) AS bills, COALESCE(SUM(covers), 0) AS covers, COALESCE(SUM(total - service_charge), 0) AS sales, COALESCE(SUM(service_charge), 0) AS service_charge
@@ -145,7 +161,11 @@ final class DashboardService
             'service_charge' => round((float) ($row['service_charge'] ?? 0), 2), 'average_check' => $covers > 0 ? round((float) $row['sales'] / $covers, 2) : 0.0];
     }
 
-    /** exec_today(): hotel, people, restaurant and fleet today. */
+    /**
+     * exec_today(): hotel, people, restaurant and fleet today.
+     *
+     * @return array<string, mixed>
+     */
     public function today(CarbonImmutable $today): array
     {
         $day = $today->format('Y-m-d');
@@ -169,7 +189,11 @@ final class DashboardService
         ];
     }
 
-    /** exec_money(): cash, receivables, payables, service charge owed to staff, budget used this year. */
+    /**
+     * exec_money(): cash, receivables, payables, service charge owed to staff, budget used this year.
+     *
+     * @return array<string, float|int|null>
+     */
     public function money(CarbonImmutable $today): array
     {
         $cash = 0.0;
@@ -190,7 +214,11 @@ final class DashboardService
         ];
     }
 
-    /** exec_logistics(): low stock, open purchase orders, open work orders, vehicles. */
+    /**
+     * exec_logistics(): low stock, open purchase orders, open work orders, vehicles.
+     *
+     * @return array<string, float|int>
+     */
     public function logistics(): array
     {
         $po = Db::one("SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS value FROM purchase_orders WHERE status IN ('Pending approval', 'Issued', 'Partially received')") ?? [];
@@ -206,6 +234,8 @@ final class DashboardService
     /**
      * exec_waiting(): everything waiting for a decision anywhere, by department: [department => [[label, count, oldest days]]].
      * A source whose query cannot run (its tables are not installed) is skipped, as before.
+     *
+     * @return array<array-key, list<array{mixed, int, int}>>
      */
     public function waiting(?CarbonImmutable $now = null): array
     {
@@ -225,7 +255,11 @@ final class DashboardService
         return $out;
     }
 
-    /** exec_trend(): daily revenue by stream and occupancy for the $days days up to $to. */
+    /**
+     * exec_trend(): daily revenue by stream and occupancy for the $days days up to $to.
+     *
+     * @return array<string, list<float|string>>
+     */
     public function trend(string $to, int $days = 30): array
     {
         $end = CarbonImmutable::parse($to);
@@ -258,7 +292,11 @@ final class DashboardService
         return $out;
     }
 
-    /** fin_vat_split(): [net, VAT] of a VAT-inclusive amount. */
+    /**
+     * fin_vat_split(): [net, VAT] of a VAT-inclusive amount.
+     *
+     * @return array{float, float}
+     */
     private function vatSplit(float $inclusive): array
     {
         $rate = $this->settings->get('vat_rate', 0.12);

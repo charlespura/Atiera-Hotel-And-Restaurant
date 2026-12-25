@@ -26,7 +26,7 @@ final class TimesheetReportController
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(Request $request, TimesheetReportService $report, TimesheetService $timesheets, TimesheetExportService $exports, Access $access): ?Response
+    public function index(Request $request, TimesheetReportService $report, TimesheetService $timesheets, TimesheetExportService $exports, Access $access): Response
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -65,8 +65,6 @@ final class TimesheetReportController
                 ['rows' => count($rows), 'filters' => ['Employee' => $employeeName, 'From' => $startDate, 'To' => $endDate]],
                 [15, 15, 20, 20],
             );
-
-            return null;
         }
 
         $selectedName = $nameOf($selectedUserId);

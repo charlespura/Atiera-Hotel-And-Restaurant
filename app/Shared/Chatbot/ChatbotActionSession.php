@@ -7,6 +7,12 @@ use InvalidArgumentException;
 /** Browser tokens reference immutable previews held in the authenticated session. */
 final class ChatbotActionSession
 {
+    /**
+     * @param array<string, mixed> $session
+     * @param array<string, mixed> $identity
+     * @param array<mixed> $proposal
+     * @return array<string, mixed>
+     */
     public static function issue(array &$session, array $identity, array $proposal, ?int $now = null): array
     {
         $now = $now ?? time();
@@ -19,6 +25,11 @@ final class ChatbotActionSession
         return ['token' => $token, 'summary' => $proposal['summary'], 'expires_at' => $now + 600];
     }
 
+    /**
+     * @param array<string, mixed> $session
+     * @param array<string, mixed> $identity
+     * @return array<mixed>
+     */
     public static function proposal(array $session, array $identity, string $token, ?int $now = null): array
     {
         $entry = $session['chatbot_actions'][$token] ?? null;

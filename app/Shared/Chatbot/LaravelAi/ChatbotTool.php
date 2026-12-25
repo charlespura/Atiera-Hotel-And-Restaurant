@@ -21,7 +21,10 @@ final class ChatbotTool implements Tool
     /** @param  array{name: string, description?: string, parameters?: array<string, mixed>}  $function */
     public function __construct(private readonly array $function) {}
 
-    /** @param  array<int, array<string, mixed>>  $definitions  OpenAI-style [{type: function, function: {...}}] */
+    /**
+     * @param  array<int, array<string, mixed>>  $definitions  OpenAI-style [{type: function, function: {...}}]
+     * @return list<\App\Shared\Chatbot\LaravelAi\ChatbotTool>
+     */
     public static function fromDefinitions(array $definitions): array
     {
         $tools = [];

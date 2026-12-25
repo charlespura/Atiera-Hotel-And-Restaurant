@@ -40,7 +40,11 @@ final class NotificationPreferenceService
         return Db::val('SELECT employee_id FROM employees WHERE user_id = ?', [$userId]) ?: null;
     }
 
-    /** [connected, Discord username] for the employee's linked Discord account. */
+    /**
+     * [connected, Discord username] for the employee's linked Discord account.
+     *
+     * @return array{bool, string}
+     */
     public function discord(?string $employeeId): array
     {
         try {
@@ -57,7 +61,11 @@ final class NotificationPreferenceService
         return (string) Db::val('SELECT email FROM users WHERE user_id = ?', [$userId]);
     }
 
-    /** The saved switches: bell / email / discord, and the same per department code. */
+    /**
+     * The saved switches: bell / email / discord, and the same per department code.
+     *
+     * @return array<string, mixed>
+     */
     public function preferences(string $userId): array
     {
         $prefs = ['bell' => true, 'email' => true, 'discord' => true, 'departments' => []];
@@ -92,6 +100,9 @@ final class NotificationPreferenceService
      * Saves the form's switches ($all: channel => on, $byDepartment: code => channel => on). Discord switches only
      * count when Discord is connected; otherwise what was saved stays. Returns false when only the "everything"
      * switches could be saved (the per-department table is missing).
+     *
+     * @param array<mixed> $all
+     * @param array<mixed> $byDepartment
      */
     public function save(string $userId, array $all, array $byDepartment): bool
     {

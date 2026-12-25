@@ -70,7 +70,7 @@ final class LoginSecurity
 
     public const IDLE_STRICT_MAX_MINUTES = 15;
 
-    /** Cookies set during this request, so later reads see them (legacy wrote $_COOKIE). */
+    /** @var array<string, string|null> Cookies set during this request, so later reads see them (legacy wrote $_COOKIE). */
     private array $cookies = [];
 
     private ?bool $ready = null;
@@ -151,7 +151,11 @@ final class LoginSecurity
         }
     }
 
-    /** "<32 hex>.<64 hex>" → [id, secret], or [null, null]. */
+    /**
+     * "<32 hex>.<64 hex>" → [id, secret], or [null, null].
+     *
+     * @return array{string|null, string|null}
+     */
     public static function splitCookie(mixed $value): array
     {
         if (! is_string($value) || ! preg_match('/^([a-f0-9]{32})\.([a-f0-9]{64})$/', $value, $m)) {
@@ -183,7 +187,11 @@ final class LoginSecurity
         return $this->ready;
     }
 
-    /** The Super Admin's idle timeout in minutes (5–60; at most 15 for accounts that must use 2FA). */
+    /**
+     * The Super Admin's idle timeout in minutes (5–60; at most 15 for accounts that must use 2FA).
+     *
+     * @param array<mixed> $permissions
+     */
     public function idleMinutes(array $permissions = []): int
     {
         $minutes = self::IDLE_DEFAULT_MINUTES;
@@ -303,6 +311,7 @@ final class LoginSecurity
 
     /* ---------- accounts ---------- */
 
+    /** @return array<string, mixed>|null */
     public function findUser(string $login): ?array
     {
         return Db::one('SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified, u.consent_accepted_at,
@@ -330,6 +339,7 @@ final class LoginSecurity
         return $row && (int) $row['must_change_password'] && $row['temp_password_expires'] !== null && strtotime((string) $row['temp_password_expires']) < time();
     }
 
+    /** @return array<string, mixed>|null */
     public function loadUser(string $userId): ?array
     {
         return Db::one('SELECT u.user_id, u.username, u.email, u.is_active, u.two_factor_enabled,
@@ -347,7 +357,11 @@ final class LoginSecurity
         return str_starts_with(strtolower(trim((string) $username)), 'demo.');
     }
 
-    /** The roles of this person that make 2FA required (empty: not required, including for demo accounts). */
+    /**
+     * The roles of this person that make 2FA required (empty: not required, including for demo accounts).
+     *
+     * @return list<mixed>
+     */
     public function twoFactorRequiredRoles(string $userId): array
     {
         $username = Db::val('SELECT username FROM users WHERE user_id = ?', [$userId]);
@@ -358,6 +372,7 @@ final class LoginSecurity
         return $this->twoFactorRoleNames($userId);
     }
 
+    /** @return list<mixed> */
     public function twoFactorRoleNames(?string $userId = null): array
     {
         $sql = 'SELECT DISTINCT r.name FROM roles r
@@ -456,7 +471,11 @@ final class LoginSecurity
         return null;
     }
 
-    /** Ten new one-time recovery codes (the old ones stop working), in plain text to show once. */
+    /**
+     * Ten new one-time recovery codes (the old ones stop working), in plain text to show once.
+     *
+     * @return list<string>
+     */
     public function newRecoveryCodes(string $userId): array
     {
         Db::exec('DELETE FROM user_recovery_codes WHERE user_id = ?', [$userId]);
@@ -473,7 +492,11 @@ final class LoginSecurity
 
     /* ---------- email codes for a browser this account has not trusted yet ---------- */
 
-    /** Sends a new 6-digit code (the old one stops working). 'dev_code' is returned in local mode for tests. */
+    /**
+     * Sends a new 6-digit code (the old one stops working). 'dev_code' is returned in local mode for tests.
+     *
+     * @return array<string, bool|string|null>
+     */
     public function sendEmailCode(string $userId): array
     {
         $email = Db::val('SELECT email FROM users WHERE user_id = ?', [$userId]);
@@ -523,6 +546,7 @@ final class LoginSecurity
 
     /* ---------- the second step of a password sign-in, kept in the session ---------- */
 
+    /** @return array<mixed>|null */
     public function pending(): ?array
     {
         $pending = $this->request()->session()->get('auth_pending');
@@ -548,6 +572,7 @@ final class LoginSecurity
 
     /* ---------- trusted browsers and Remember me ---------- */
 
+    /** @return array<string, mixed>|null */
     public function currentDevice(string $userId): ?array
     {
         [$browserId, $secret] = self::splitCookie($this->cookie(self::DEVICE_COOKIE));
@@ -564,6 +589,7 @@ final class LoginSecurity
         return null;
     }
 
+    /** @return array<string, mixed> */
     public function trustDevice(string $userId): array
     {
         [$browserId, $secret] = self::splitCookie($this->cookie(self::DEVICE_COOKIE));
@@ -588,6 +614,7 @@ final class LoginSecurity
         return Db::one('SELECT * FROM user_devices WHERE device_id = ?', [$deviceId]);
     }
 
+    /** @param array<string, mixed> $device */
     public function issueRemember(array $device, ?string $previousHash = null): void
     {
         $secret = bin2hex(random_bytes(32));
@@ -607,6 +634,8 @@ final class LoginSecurity
     /**
      * The account a valid remember-me cookie signs in, or null. It works only on the browser it was given to. An old
      * secret coming back after it changed means someone copied the cookie: that browser is removed and signed out.
+     *
+     * @return array<string, mixed>|null
      */
     public function rememberedUser(): ?array
     {
@@ -731,6 +760,8 @@ final class LoginSecurity
      * Sign this browser in as $userId; returns where to go next. Every sign-in method calls this after its own checks.
      * $method: "password", "authenticator app", "email code", "passkey", "remember me", "QR code", …
      * Options: remember, accept_terms, trust_device (the method proved this browser belongs to the person).
+     *
+     * @param array<string, mixed> $options
      */
     public function completeLogin(string $userId, string $method, array $options = []): string
     {
@@ -825,7 +856,11 @@ final class LoginSecurity
         $this->notifier->user('employee', $userId, null, 'account_security', $sourceId, $title, $message, false);
     }
 
-    /** "New sign-in to your account": bell, plus an email with a one-time "Wasn't me" link (not in local mode). */
+    /**
+     * "New sign-in to your account": bell, plus an email with a one-time "Wasn't me" link (not in local mode).
+     *
+     * @param array<string, mixed> $user
+     */
     public function newSignInAlert(array $user, string $method): void
     {
         try {
@@ -851,7 +886,12 @@ final class LoginSecurity
 
     /* ---------- lists for Sign-in & security ---------- */
 
-    /** Sessions active within the idle timeout (older ones have timed out and are closed here). */
+    /**
+     * Sessions active within the idle timeout (older ones have timed out and are closed here).
+     *
+     * @param array<mixed> $permissions
+     * @return list<array<string, mixed>>
+     */
     public function activeSessions(string $userId, array $permissions = []): array
     {
         $minutes = $this->idleMinutes($permissions);
@@ -863,6 +903,7 @@ final class LoginSecurity
                           FROM user_sessions WHERE user_id = ? AND ended_at IS NULL ORDER BY last_seen_at DESC', [$userId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function trustedDevices(string $userId): array
     {
         return Db::all('SELECT device_id, browser_id, label, ip_address, created_at, last_used_at, trusted_until,

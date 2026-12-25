@@ -12,6 +12,10 @@ final class VisitorService
 {
     public function __construct(private Notifier $notifier) {}
 
+    /**
+     * @param array<string, string|null> $actor
+     * @param array<mixed> $input
+     */
     public function register(array $actor, bool $canManage, array $input): string
     {
         $walkIn = $canManage && ! empty($input['walk_in']);
@@ -94,6 +98,7 @@ final class VisitorService
         return $name.' checked out.';
     }
 
+    /** @return array<int, \stdClass> */
     public function board(string $day): array
     {
         $start = CarbonImmutable::parse($day)->startOfDay();
@@ -106,6 +111,7 @@ final class VisitorService
             ->orderBy('expected_at')->get($this->columns())->all();
     }
 
+    /** @return array<int, \stdClass> */
     public function mine(?string $employeeId): array
     {
         return DB::table('visitors')->where('host_employee_id', $employeeId ?? '')
@@ -113,6 +119,7 @@ final class VisitorService
             ->orderByDesc('expected_at')->get($this->columns())->all();
     }
 
+    /** @return array<int, \stdClass> */
     public function search(string $search): array
     {
         $pattern = '%'.$search.'%';
@@ -122,6 +129,7 @@ final class VisitorService
             ->orderByDesc('expected_at')->get($this->columns())->all();
     }
 
+    /** @return array<int, array<string, mixed>> */
     public function hosts(): array
     {
         return DB::table('employees as e')->leftJoin('departments as d', 'd.department_id', '=', 'e.department_id')
@@ -133,12 +141,14 @@ final class VisitorService
             ])->all();
     }
 
+    /** @return array<mixed> */
     public function idTypes(): array
     {
         return DB::table('hr_configurable_types')->where('group_key', 'visitor_id_type')->where('is_active', 1)
             ->orderBy('sort_order')->orderBy('name')->pluck('name')->all();
     }
 
+    /** @return list<string> */
     private function columns(): array
     {
         return ['visit_id', 'visitor_name', 'company', 'purpose', 'host_name', 'expected_at', 'checked_in_at', 'checked_out_at',
@@ -152,7 +162,7 @@ final class VisitorService
         }
     }
 
-    private function notifyArrival(object $visit, ?string $host): void
+    private function notifyArrival(\stdClass $visit, ?string $host): void
     {
         if ($host) {
             $this->notifier->user(

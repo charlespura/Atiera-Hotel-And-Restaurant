@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Leave\EmployeeLeaveBalanceService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class EmployeeLeaveBalanceController
 
     public function index(Request $request, EmployeeLeaveBalanceService $balances, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         abort_unless(in_array($access->scope($user, 'leave.view'), ['department', 'all'], true), 403);
         Gate::authorize('leave.view');
         $manageScope = $access->scope($user, 'leave.balance.manage');

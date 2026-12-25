@@ -37,7 +37,7 @@ final class TimesheetController
         TimesheetNotices $notices,
         TimesheetExportService $exports,
         Access $access,
-    ): Response|RedirectResponse|null {
+    ): Response|RedirectResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
         $scope = $timesheets->scope($user);
@@ -111,8 +111,6 @@ final class TimesheetController
                 'from' => $startDate !== '' ? date('M d, Y', (int) strtotime($startDate)) : '',
                 'to' => $endDate !== '' ? date('M d, Y', (int) strtotime($endDate)) : '',
             ], $scope, $user->displayName());
-
-            return null;
         }
 
         $departments = [];

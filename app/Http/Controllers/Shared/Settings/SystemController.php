@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Settings;
 
 use App\Hr3\TimeCheck\FaceService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\StepUp;
@@ -35,7 +36,7 @@ final class SystemController
 
     private function allow(Request $request): void
     {
-        abort_unless($this->access->scope($request->user(), 'user.manage') === 'all', 403, 'Only administrators can open this page.');
+        abort_unless($this->access->scope(User::signedIn($request), 'user.manage') === 'all', 403, 'Only administrators can open this page.');
     }
 
     public function status(Request $request): Response
@@ -102,7 +103,7 @@ final class SystemController
             'alerts' => array_merge($alerts, $backups['messages']),
             'jobs' => $jobs,
             'face' => $faceState,
-            'canManage' => $this->access->can($request->user(), 'system.settings.manage'),
+            'canManage' => $this->access->can(User::signedIn($request), 'system.settings.manage'),
             'departments' => array_map(static fn (array $d): array => $d + ['ago' => SystemStatus::ago($d['last_change'])], $this->status->departments()),
             'checkedAt' => date('l, d M Y | H:i:s'),
             'csrfToken' => csrf_token(),
@@ -113,7 +114,7 @@ final class SystemController
     public function act(Request $request, FaceService $face): RedirectResponse|BinaryFileResponse
     {
         $this->allow($request);
-        $user = $request->user();
+        $user = User::signedIn($request);
         $who = $user->displayName();
         $back = '/shared/settings/system-health';
         $action = (string) $request->input('action');
@@ -183,7 +184,11 @@ final class SystemController
         return redirect($back);
     }
 
-    /** Backup summary for both pages. */
+    /**
+     * Backup summary for both pages.
+     *
+     * @return array<string, mixed>
+     */
     private function backups(): array
     {
         $files = Backup::all();

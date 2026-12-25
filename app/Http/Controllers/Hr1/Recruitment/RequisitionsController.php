@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr1\Recruitment;
 
 use App\Hr1\Recruitment\RequisitionService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,7 @@ final class RequisitionsController
 
     public function index(Request $request, Access $access): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $canCreate = Gate::allows('recruitment.requisition.create');
         $canApprove = Gate::allows('recruitment.requisition.approve');
@@ -73,7 +74,7 @@ final class RequisitionsController
             'needed_by' => ['nullable', 'date_format:Y-m-d'],
             'justification' => ['nullable', 'string', 'max:2000'],
         ]);
-        $message = $this->requisitions->create($request->user(), $input + [
+        $message = $this->requisitions->create(User::signedIn($request), $input + [
             'salary_min' => null, 'salary_max' => null, 'contract_type_id' => '',
             'reason' => 'New', 'needed_by' => null, 'justification' => '',
         ]);
@@ -95,7 +96,7 @@ final class RequisitionsController
     {
         $row = $this->requisitions->find($requisition);
         abort_if($row === null, 404);
-        $this->requisitions->cancel($row, $request->user());
+        $this->requisitions->cancel($row, User::signedIn($request));
 
         return back()->with('info', __('Request cancelled.'));
     }
@@ -113,7 +114,7 @@ final class RequisitionsController
         $stepUpUntil = (int) $request->session()->get('step_up_until', 0);
         $stepUpConfirmed = $overBudgetRoute && $stepUpUntil >= time();
         $message = $this->requisitions->decide(
-            $request->user(),
+            User::signedIn($request),
             $row,
             $input['decision'],
             $input['note'] ?? '',

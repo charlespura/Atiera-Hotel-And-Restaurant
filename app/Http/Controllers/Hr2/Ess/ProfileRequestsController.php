@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr2\Ess;
 use App\Exceptions\RuleViolation;
 use App\Hr2\Ess\HomeService;
 use App\Hr2\Ess\ProfileRequestService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,7 @@ final class ProfileRequestsController
 {
     public function index(Request $request, ProfileRequestService $profiles, HomeService $home, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         if ($request->isMethod('post')) {
             $action = $request->string('action')->toString();

@@ -114,7 +114,7 @@ final class NavAccess
     {
         if (self::$routes === null) {
             self::$routes = [];
-            foreach ($this->router->getRoutes() as $route) {
+            foreach ($this->router->getRoutes()->getRoutes() as $route) {
                 if (in_array('GET', $route->methods(), true)) {
                     self::$routes[trim($route->uri(), '/')] = true;
                 }

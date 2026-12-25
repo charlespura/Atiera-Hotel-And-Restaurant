@@ -32,15 +32,22 @@ final class KioskAssistant
 
     private GroqClient $client;
 
+    /** @var array<string, mixed> */
     private array $kiosk;
 
+    /** @var list<array<string, mixed>> */
     private array $menu;
 
-    /** @var array<string, array> menu by code */
+    /** @var array<string, array<string, mixed>> menu by code */
     private array $byCode = [];
 
+    /** @var array<string, mixed> */
     private array $events = ['cart' => false, 'rooms' => null, 'room_draft' => null, 'screen' => null, 'order_type' => null];
 
+    /**
+     * @param list<array<string, mixed>> $menu
+     * @param array<string, mixed> $kiosk
+     */
     public function __construct(GroqClient $client, array $kiosk, array $menu, private GuestKiosk $guestKiosk)
     {
         $this->client = $client;
@@ -54,6 +61,9 @@ final class KioskAssistant
     /**
      * Answer one guest message. $history is the earlier turns ([['role' => 'user'|'assistant', 'content' => …]]).
      * Returns ['reply' => text, 'history' => new history, 'events' => what changed on screen].
+     *
+     * @param array<mixed> $history
+     * @return array<string, mixed>
      */
     public function answer(string $message, array $history, string $orderType): array
     {
@@ -153,6 +163,7 @@ final class KioskAssistant
         return implode("\n", $lines);
     }
 
+    /** @return list<array<string, mixed>> */
     public static function tools(): array
     {
         $fn = static fn (string $name, string $description, array $properties = [], array $required = []): array => ['type' => 'function', 'function' => [
@@ -188,6 +199,10 @@ final class KioskAssistant
         ];
     }
 
+    /**
+     * @param array<mixed> $args
+     * @return array<string, mixed>
+     */
     private function run(string $name, array $args, string &$orderType): array
     {
         $foodTools = ['add_to_cart', 'set_quantity', 'clear_cart', 'set_order_type', 'show_cart'];
@@ -266,6 +281,7 @@ final class KioskAssistant
         return ['ok' => false, 'error' => 'Unknown tool.'];
     }
 
+    /** @return array<string, mixed> */
     private function cartSummary(string $orderType): array
     {
         $cart = $this->guestKiosk->cartView($orderType);

@@ -47,8 +47,8 @@ class PayrollRules
     public static function nightHours(int $in, int $out): float
     {
         $hours = 0.0;
-        for ($day = strtotime(date('Y-m-d', $in).' -1 day'); $day <= $out; $day += 86400) {
-            $windowStart = strtotime(date('Y-m-d', $day).' 22:00:00');
+        for ($day = (int) strtotime(date('Y-m-d', $in).' -1 day'); $day <= $out; $day += 86400) {
+            $windowStart = (int) strtotime(date('Y-m-d', $day).' 22:00:00');
             $windowEnd = $windowStart + 8 * 3600;
             $hours += max(0, min($out, $windowEnd) - max($in, $windowStart)) / 3600;
         }
@@ -56,7 +56,11 @@ class PayrollRules
         return round($hours, 2);
     }
 
-    /** hr4_statutory(): employee share of SSS, PhilHealth and Pag-IBIG for one semi-monthly payslip. */
+    /**
+     * hr4_statutory(): employee share of SSS, PhilHealth and Pag-IBIG for one semi-monthly payslip.
+     *
+     * @return array<string, float>
+     */
     public function statutory(float $monthly): array
     {
         [$msc, $philhealthBase, $pagibigBase] = $this->bases($monthly);
@@ -71,6 +75,8 @@ class PayrollRules
     /**
      * hr4_employer_shares(): employer share of SSS (with EC), PhilHealth and Pag-IBIG for one semi-monthly
      * payslip, and the SSS monthly salary credit (msc). Paid by ATIERA on top of the salary, never deducted.
+     *
+     * @return array<string, float>
      */
     public function employerShares(float $monthly): array
     {

@@ -67,7 +67,7 @@ final class CareersController extends Controller
         usort($jobs, static fn (array $a, array $b): int => $sort === 'closing'
             ? strcmp($a['closes_at'] ?? '9999-12-31', $b['closes_at'] ?? '9999-12-31')
             : strcmp((string) $b['opens_at'], (string) $a['opens_at']));
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         $applied = $app ? $this->applications->appliedPostingIds((string) $app->applicant_id) : [];
         $quickApplyIds = [];
         if ($app && $app->resume_path) {
@@ -112,7 +112,7 @@ final class CareersController extends Controller
 
             return redirect('/careers')->with('success', __('Email verified. You can now apply for jobs.'));
         }
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         if ($app && $app->email_verified_at && ! in_array($action, ['verify-pending', 'reset'], true)) {
             return redirect($this->safeNext((string) $request->query('next', '/careers')));
         }
@@ -122,7 +122,7 @@ final class CareersController extends Controller
         return Inertia::render('careers/account', ['action' => $action, 'tab' => $request->query('tab') === 'register' ? 'register' : 'login',
             'next' => $this->safeNext((string) $request->query('next', '/careers')), 'resetToken' => $valid ? $token : null,
             'devMailLink' => app()->isLocal() ? $request->session()->get('careers.dev_mail_link') : null,
-            'applicant' => $this->publicApplicant(auth('applicant')->user())]);
+            'applicant' => $this->publicApplicant(Applicant::current())]);
     }
 
     public function accountAction(Request $request, ApplicantSessionService $sessions): RedirectResponse|JsonResponse
@@ -157,7 +157,7 @@ final class CareersController extends Controller
         }
         if ($action === 'resend') {
             $this->limit($request, 'resend', 3);
-            $app = auth('applicant')->user();
+            $app = Applicant::current();
             if ($app && ! $app->email_verified_at) {
                 $this->sendVerification($app);
 
@@ -207,7 +207,7 @@ final class CareersController extends Controller
         if (! $posting) {
             return redirect('/careers')->with('warning', __('That job is no longer open.'));
         }
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         if (! $app) {
             return redirect('/careers/account?next='.rawurlencode('/careers/apply?posting='.$postingId));
         }
@@ -341,7 +341,7 @@ final class CareersController extends Controller
 
     public function myApplications(Request $request, FieldCrypto $crypto): Response|RedirectResponse
     {
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         if (! $app || ! $app->email_verified_at) {
             return redirect('/careers/account?action=verify-pending');
         }
@@ -367,7 +367,7 @@ final class CareersController extends Controller
 
     public function applicationAction(Request $request, ApplicantFiles $files, FieldCrypto $crypto, Notifier $notifier): RedirectResponse
     {
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         $id = (string) $request->input('application_id', '');
         $row = $this->applications->findOwned($id, (string) $app->applicant_id);
         if (! $row) {
@@ -420,7 +420,7 @@ final class CareersController extends Controller
 
     public function profile(Request $request, CareersCatalogService $catalog, ApplicantFiles $files): Response|RedirectResponse
     {
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         if (! $app || ! $app->email_verified_at) {
             return redirect('/careers/account?action=verify-pending');
         }
@@ -483,7 +483,7 @@ final class CareersController extends Controller
 
     public function file(Request $request, ApplicantFiles $files): BinaryFileResponse
     {
-        $app = auth('applicant')->user();
+        $app = Applicant::current();
         $path = null;
         $name = 'document';
         $saved = (string) $request->query('saved', '');
@@ -515,6 +515,7 @@ final class CareersController extends Controller
             'Content-Disposition' => 'inline; filename="'.str_replace('"', '', basename((string) $name)).'.'.pathinfo($path, PATHINFO_EXTENSION).'"', 'Cache-Control' => 'private, no-store']);
     }
 
+    /** @return array<string, mixed>|null */
     private function publicApplicant(?Applicant $app): ?array
     {
         if (! $app) {

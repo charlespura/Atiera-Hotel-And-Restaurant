@@ -170,16 +170,16 @@ final class TimesheetService
         }
         $where = $filters ? 'WHERE '.implode(' AND ', $filters) : '';
 
-        return array_map(static fn (object $row): array => (array) $row, DB::select("SELECT t.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department_name, p.title AS position_title
+        return array_values(array_map(static fn (\stdClass $row): array => (array) $row, DB::select("SELECT t.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department_name, p.title AS position_title
           FROM timesheet t
           INNER JOIN employees e ON t.user_id = e.user_id
           LEFT JOIN departments d ON e.department_id = d.department_id
           LEFT JOIN positions p ON e.position_id = p.position_id
           $where
-         ORDER BY t.period_start DESC", $params));
+         ORDER BY t.period_start DESC", $params)));
     }
 
-    /** @return list<array{department_id: string, name: string}> */
+    /** @return array<int, array{department_id: string, name: string}> */
     public function departments(): array
     {
         return DB::table('departments')->get(['department_id', 'name'])
@@ -197,7 +197,7 @@ final class TimesheetService
             ? DB::select('SELECT position_id, title, department_id FROM positions ORDER BY title')
             : DB::select('SELECT DISTINCT p.position_id, p.title, p.department_id FROM positions p WHERE p.department_id = ? ORDER BY p.title', [$departmentId]);
 
-        return array_map(static fn (object $row): array => [
+        return array_map(static fn (\stdClass $row): array => [
             'position_id' => (string) $row->position_id,
             'title' => (string) $row->title,
             'department_id' => (string) ($row->department_id ?? ''),

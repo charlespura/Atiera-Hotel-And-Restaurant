@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Employee;
 
+use App\Models\User;
 use App\Shared\Employee\EmployeeService;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
@@ -30,7 +31,7 @@ final class EmployeeController
 
     public function index(Request $request, EmployeeService $staff, Access $access): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $scope = (string) $access->scope($user, 'employee.view');
         $me = Me::of($user);
         $departmentId = $scope === 'department' && ! empty($me['employee_id']) ? $staff->departmentOf((string) $me['employee_id']) : null;
@@ -55,7 +56,7 @@ final class EmployeeController
     /** POST delete: one id or a comma-separated list (company-wide employee.edit). */
     public function delete(Request $request, Access $access, AuditTrail $audit, EmployeeService $staff): RedirectResponse
     {
-        if ($access->scope($request->user(), 'employee.edit') !== 'all') {
+        if ($access->scope(User::signedIn($request), 'employee.edit') !== 'all') {
             return redirect(self::BASE)->with('danger', __('You do not have permission to delete employees'));
         }
         $raw = $request->input('ids', $request->input('id'));

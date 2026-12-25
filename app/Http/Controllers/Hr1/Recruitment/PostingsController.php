@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr1\Recruitment;
 
 use App\Hr1\Recruitment\PostingService;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -54,7 +55,7 @@ final class PostingsController
             'publish' => ['required', 'in:0,1'],
         ]);
         $result = $this->postings->save(
-            ['user_id' => $request->user()->user_id],
+            ['user_id' => User::signedIn($request)->user_id],
             $input['posting_id'] ?? '',
             $input + [
                 'screening_questions' => '', 'location' => '', 'show_salary' => false, 'closes_at' => null,

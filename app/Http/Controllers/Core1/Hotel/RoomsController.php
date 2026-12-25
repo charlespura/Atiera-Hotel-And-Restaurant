@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\RoomService;
 use App\Core1\Hotel\RoomTypePhotos;
+use App\Models\User;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ final class RoomsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core1.rooms.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -114,7 +115,7 @@ final class RoomsController
     {
         Gate::authorize('room.manage');
         $input = $request->validate(['photo' => ['required', 'file'], 'caption' => ['nullable', 'string', 'max:160']]);
-        $this->photos->upload($type, $input['photo'], $input['caption'] ?? null, $request->user()->user_id);
+        $this->photos->upload($type, $input['photo'], $input['caption'] ?? null, User::signedIn($request)->user_id);
 
         return $this->backTo('types', $type)->with('success', __('Photo added. It shows on the website now.'));
     }
@@ -135,6 +136,7 @@ final class RoomsController
         return $this->backTo('types', $type)->with('info', __('Photo removed from the website.'));
     }
 
+    /** @return array<string, mixed> */
     private function typeData(Request $request): array
     {
         $types = $this->rooms->types();

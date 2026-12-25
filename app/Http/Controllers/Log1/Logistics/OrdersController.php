@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Log1\Logistics;
 use App\Http\Requests\Log1\Logistics\OrderRequest;
 use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\OrderService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use App\Support\Me;
@@ -27,14 +28,14 @@ final class OrdersController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log1.logistics.orders.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $department = $this->departmentLimit($request);
         $fromRr = $request->filled('rr') ? $this->orders->poOfReceivingReport($request->string('rr')->toString()) : null;
@@ -103,7 +104,7 @@ final class OrdersController
     public function saveQuote(OrderRequest $request, string $pr): RedirectResponse
     {
         $row = $this->orders->approvedRequest($pr);
-        $supplier = $this->orders->saveQuote($row, (string) $request->validated('supplier_id'), (string) $request->validated('amount'), (string) $request->validated('delivery_days'), (string) $request->validated('notes'), $request->user()->user_id);
+        $supplier = $this->orders->saveQuote($row, (string) $request->validated('supplier_id'), (string) $request->validated('amount'), (string) $request->validated('delivery_days'), (string) $request->validated('notes'), User::signedIn($request)->user_id);
 
         return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('success', __('Quotation from :value1 saved.', ['value1' => $supplier]));
     }
@@ -119,7 +120,7 @@ final class OrdersController
     {
         $row = $this->orders->approvedRequest($pr);
         [$poId, $poNo, $status, $net, $supplier] = $this->orders->createOrder($row, (string) $request->validated('supplier_id'), trim((string) $request->validated('notes')),
-            $request->validated('expected_date'), $request->validated('price'), $request->validated('qty'), Me::of($request->user()));
+            $request->validated('expected_date'), $request->validated('price'), $request->validated('qty'), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.orders.index', ['id' => $poId])->with('success', ($status === 'Pending approval' ? __(':value1 created. It is :value2 before VAT, so the Finance Manager approves it before it is sent.', ['value1' => $poNo, 'value2' => Format::money($net)]) : __(':value1 issued to :value2. Send it to the supplier.', ['value1' => $poNo, 'value2' => $supplier])));
     }
@@ -128,7 +129,7 @@ final class OrdersController
     {
         $row = $this->order($request, $po);
         $approve = $request->validated('decision') === 'approve';
-        $this->orders->review($row, $approve, mb_substr(trim((string) $request->validated('note')), 0, 500), Me::of($request->user()));
+        $this->orders->review($row, $approve, mb_substr(trim((string) $request->validated('note')), 0, 500), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.orders.index', ['id' => $po])->with('success', $row['po_no'].($approve ? ' approved and issued.' : ' rejected. The PR is back in Ready to order.'));
     }
@@ -145,7 +146,7 @@ final class OrdersController
     {
         $row = $this->order($request, $po);
         [$rrNo, $assetLines] = $this->orders->receive($row, (string) $request->validated('storeroom_id'), $request->validated('received_date'), $request->validated('receive'),
-            trim((string) $request->validated('delivery_receipt_no')), (string) $request->validated('quality_rating', '5'), trim((string) $request->validated('notes')), Me::of($request->user()));
+            trim((string) $request->validated('delivery_receipt_no')), (string) $request->validated('quality_rating', '5'), trim((string) $request->validated('notes')), Me::of(User::signedIn($request)));
         $redirect = to_route('log1.logistics.orders.index', ['id' => $po])->with('success', __(':value1 saved. Stock is updated and Finance was told to record the supplier\'s invoice.', ['value1' => $rrNo]));
         if ($assetLines) {
             $redirect->with('info', __('This delivery has equipment. Register it in LOG1 → Assets (Register asset) so it can be tracked and maintained.'));
@@ -157,13 +158,14 @@ final class OrdersController
     /** Null when the user sees every PO; otherwise the one department whose POs they may see. */
     private function departmentLimit(Request $request): ?string
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $seesAll = Gate::any(['purchase.order', 'purchase.po.approve', 'inventory.manage', 'payables.manage'])
             || $this->access->scope($user, 'logistics.documents.view') === 'all';
 
         return $seesAll ? null : (string) ($this->access->for($user)['department_id'] ?? '');
     }
 
+    /** @return array<string, mixed> */
     private function order(Request $request, string $po): array
     {
         $row = $this->orders->find($po);

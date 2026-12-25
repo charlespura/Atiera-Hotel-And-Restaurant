@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr4\Diagnostics;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Diagnostics\Diagnostics;
 use App\Hr4\Diagnostics\RequestService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Target;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ final class RequestsController
 
     public function index(Request $request, RequestService $requests, Diagnostics $diagnostics, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
 
         if ($request->isMethod('post')) {
             return $this->act($request, $requests, $diagnostics, $access);
@@ -98,7 +99,7 @@ final class RequestsController
 
     private function act(Request $request, RequestService $requests, Diagnostics $diagnostics, Access $access): RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $action = $this->text($request, 'action');
         $row = $diagnostics->request($this->text($request, 'request_id'));
         if (! $row || ! $diagnostics->canView($user, $row)) {

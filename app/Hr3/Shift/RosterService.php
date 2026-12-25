@@ -31,6 +31,7 @@ final class RosterService
         return ($day && $day->format('Y-m-d') === $date ? $day : CarbonImmutable::today())->startOfWeek()->toDateString();
     }
 
+    /** @return array<string, array<mixed>> */
     public function week(string $department, string $position, string $monday): array
     {
         $days = array_map(static fn (int $offset): string => CarbonImmutable::parse($monday)->addDays($offset)->toDateString(), range(0, 6));
@@ -79,6 +80,7 @@ final class RosterService
         return $out;
     }
 
+    /** @param array<mixed> $week */
     public static function locked(array $week, string $employeeId, string $date): bool
     {
         $holiday = $week['holidays'][$date] ?? null;
@@ -86,6 +88,7 @@ final class RosterService
         return ! empty($week['leave'][$employeeId][$date]) || ($holiday && ! (int) $holiday['is_paid']);
     }
 
+    /** @return array<string, mixed>|null */
     public function scheduleFor(string $id): ?array
     {
         return Db::one(
@@ -102,16 +105,19 @@ final class RosterService
         return (bool) Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$department]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function activeShifts(): array
     {
         return Db::all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
     }
 
+    /** @return array<array-key, array<string, mixed>> */
     public function allShifts(): array
     {
         return array_column(Db::all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts'), null, 'shift_id');
     }
 
+    /** @return list<array<string, mixed>> */
     public function departments(bool $ownDepartment, string $userDepartment): array
     {
         return $ownDepartment
@@ -119,6 +125,7 @@ final class RosterService
             : Db::all('SELECT department_id, name FROM departments ORDER BY name');
     }
 
+    /** @return list<array<string, mixed>> */
     public function positionsIn(string $department): array
     {
         return $department === '' ? [] : Db::all(
@@ -128,6 +135,7 @@ final class RosterService
         );
     }
 
+    /** @return array<string, int> */
     public function stats(User $user): array
     {
         [$scopeSql, $params] = $this->access->scopeWhere($user, 'schedule.manage', 'e');
@@ -146,11 +154,17 @@ final class RosterService
         return array_map('intval', $stats);
     }
 
+    /** @return array<string, mixed>|null */
     public function discordOf(string $employeeId): ?array
     {
         return $employeeId !== '' ? Db::one('SELECT discord_id FROM employee_discord WHERE employee_id = ?', [$employeeId]) : null;
     }
 
+    /**
+     * @param array<mixed> $wanted
+     * @param array<mixed> $week
+     * @return array<string, mixed>
+     */
     public function saveCells(User $user, array $week, array $wanted, string $monday): array
     {
         $people = array_column($week['employees'], null, 'employee_id');
@@ -279,6 +293,10 @@ final class RosterService
         ];
     }
 
+    /**
+     * @param array<mixed> $notes
+     * @param array<mixed> $week
+     */
     public function saveNotes(User $user, array $week, array $notes): int
     {
         $people = array_column($week['employees'], null, 'employee_id');
@@ -561,6 +579,7 @@ final class RosterService
         return $result;
     }
 
+    /** @return array<array-key, array<string, mixed>> */
     public function mySchedule(string $employeeId, string $monthStart, string $monthEnd): array
     {
         if ($employeeId === '') {
@@ -583,6 +602,7 @@ final class RosterService
         return $mine;
     }
 
+    /** @return array<array-key, bool> */
     public function myLeave(string $employeeId, string $monthStart, string $monthEnd): array
     {
         $leave = [];
@@ -602,6 +622,7 @@ final class RosterService
         return $leave;
     }
 
+    /** @return array<array-key, array<string, mixed>> */
     public function holidaysBetween(string $from, string $to): array
     {
         return array_column(Db::all(
@@ -612,6 +633,7 @@ final class RosterService
         ), null, 'holiday_date');
     }
 
+    /** @return list<string> */
     public function draftWeeks(string $employeeId, string $from, string $to): array
     {
         $department = (string) (Db::val('SELECT department_id FROM employees WHERE employee_id = ?', [$employeeId]) ?? '');
@@ -921,7 +943,10 @@ final class RosterService
         return url('/hr3/shift/calendar-feed.php?t='.rawurlencode((string) $token));
     }
 
-    /** @param array<string, array<string, mixed>> $planned Planned shifts keyed by work date. */
+    /**
+     * @param array<string, array<string, mixed>> $planned Planned shifts keyed by work date.
+     * @return array<string, mixed>
+     */
     private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId, bool $skipRestHours = false, array $planned = []): array
     {
         $out = ['errors' => [], 'warnings' => [], 'rest_day_work' => 0];
@@ -1013,6 +1038,7 @@ final class RosterService
         return $out;
     }
 
+    /** @return array<array-key, array<string, mixed>> */
     private function scheduleRows(string $employeeId, string $from, string $to): array
     {
         return array_column(Db::all(
@@ -1024,6 +1050,7 @@ final class RosterService
         ), null, 'work_date');
     }
 
+    /** @return array<string, mixed>|null */
     private function leaveOn(string $employeeId, string $date): ?array
     {
         $found = null;
@@ -1063,6 +1090,7 @@ final class RosterService
         return (float) (Db::val("SELECT value FROM payroll_settings WHERE setting_key = 'min_rest_hours'") ?? 8);
     }
 
+    /** @return array{int, int} */
     private function shiftWindow(string $date, string $start, string $end, bool $overnight): array
     {
         $from = CarbonImmutable::parse($date.' '.$start)->getTimestamp();
@@ -1074,6 +1102,7 @@ final class RosterService
         return [$from, $to];
     }
 
+    /** @param array<string, mixed>|null $row */
     private function dayKind(?array $row): string
     {
         if ($row && $row['status'] === 'scheduled' && ! empty($row['shift_id'])) {
@@ -1105,6 +1134,7 @@ final class RosterService
         ]);
     }
 
+    /** @param array<string, int|string|null> $values */
     private function upsertSchedule(string $employeeId, string $date, array $values): void
     {
         $query = LaravelDB::table('employee_schedules')->where('employee_id', $employeeId)->where('work_date', $date);
@@ -1242,6 +1272,7 @@ final class RosterService
         }
     }
 
+    /** @param array<array-key, string> $byDate */
     private function weekSummary(string $monday, array $byDate): string
     {
         $parts = [];

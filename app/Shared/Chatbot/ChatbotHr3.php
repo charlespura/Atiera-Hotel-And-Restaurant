@@ -53,6 +53,7 @@ final class ChatbotHr3
              OR EXISTS (SELECT 1 FROM employees rp_n WHERE rp_n.employee_id = {$a}employee_id AND (rp_n.department_id IS NULL OR rp_n.department_id = '')))";
     }
 
+    /** @param array<string, mixed> $options */
     public static function audit(string $action, array $options): void
     {
         $details = (array) ($options['details'] ?? []);
@@ -85,16 +86,20 @@ final class ChatbotHr3
     {
         $parts = [];
         if ($clockIn) {
-            $parts[] = 'clock-in '.date('M j g:i A', strtotime($clockIn));
+            $parts[] = 'clock-in '.date('M j g:i A', (int) strtotime($clockIn));
         }
         if ($clockOut) {
-            $parts[] = 'clock-out '.date('M j g:i A', strtotime($clockOut));
+            $parts[] = 'clock-out '.date('M j g:i A', (int) strtotime($clockOut));
         }
 
         return implode(', ', $parts);
     }
 
-    /** Why these clock times cannot be right for the shift, or null. */
+    /**
+     * Why these clock times cannot be right for the shift, or null.
+     *
+     * @param array<mixed> $schedule
+     */
     public static function attendanceCheck(array $schedule, string $clockIn, ?string $clockOut): ?string
     {
         [$from] = TimeRules::window((string) $schedule['work_date'], (string) $schedule['start_time'], (string) $schedule['end_time'], ! empty($schedule['is_overnight']));
@@ -121,7 +126,11 @@ final class ChatbotHr3
         return null;
     }
 
-    /** Approve or reject a correction with the same rules and side effects as the Corrections page. */
+    /**
+     * Approve or reject a correction with the same rules and side effects as the Corrections page.
+     *
+     * @return array<string, mixed>
+     */
     public static function correctionDecide(string $correctionId, string $decision, string $note, ?string $actor): array
     {
         $user = $actor ? User::query()->find($actor) : null;
@@ -137,7 +146,11 @@ final class ChatbotHr3
         return ['ok' => true, 'message' => $message];
     }
 
-    /** Tell the approvers about work waiting for them; the actor is skipped. */
+    /**
+     * Tell the approvers about work waiting for them; the actor is skipped.
+     *
+     * @param array<string, mixed> $options
+     */
     public static function notifyApprovers(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): void
     {
         self::later(static fn () => app(Notifier::class)->permission($permission, $departmentId, $source, $sourceId, $title, $message, ['action' => true] + $options));
@@ -179,7 +192,7 @@ final class ChatbotHr3
         if (! $employeeId || ! $workDate || ! strtotime($workDate)) {
             return;
         }
-        $monday = date('Y-m-d', strtotime('monday this week', strtotime($workDate)));
+        $monday = date('Y-m-d', (int) strtotime('monday this week', (int) strtotime($workDate)));
         self::later(static function () use ($employeeId, $monday, $actor): void {
             $roster = app(RosterService::class);
             $department = Db::val('SELECT department_id FROM employees WHERE employee_id = ?', [$employeeId]);
@@ -189,6 +202,7 @@ final class ChatbotHr3
         }, 'week:'.$employeeId.':'.$monday);
     }
 
+    /** @param array<string, mixed> $leave */
     private static function sendLeaveDecided(array $leave, ?string $actor): void
     {
         if (! in_array($leave['status'], ['Approved', 'Rejected', 'Cancelled'], true)) {
@@ -207,6 +221,7 @@ final class ChatbotHr3
         app(Notifier::class)->user('employee', $info['user_id'], $info['department_id'], 'leave_requests', (string) $leave['leave_request_id'], $title, $message);
     }
 
+    /** @return array<string, mixed>|null */
     private static function leave(int|string|null $id): ?array
     {
         if (! $id) {
@@ -222,6 +237,7 @@ final class ChatbotHr3
                          WHERE lr.leave_request_id = ? LIMIT 1', [(string) $id]);
     }
 
+    /** @return array<string, mixed>|null */
     private static function employee(?string $employeeId): ?array
     {
         $row = $employeeId ? Db::one("SELECT user_id, department_id, TRIM(CONCAT_WS(' ', first_name, last_name)) AS name FROM employees WHERE employee_id = ? LIMIT 1", [$employeeId]) : null;
@@ -248,8 +264,8 @@ final class ChatbotHr3
 
     private static function dates(string $start, ?string $end = null): string
     {
-        $start = strtotime($start);
-        $end = strtotime($end ?: date('Y-m-d', $start));
+        $start = (int) strtotime($start);
+        $end = (int) strtotime($end ?: date('Y-m-d', $start));
         if (date('Y-m-d', $start) === date('Y-m-d', $end)) {
             return date('M j', $start);
         }
@@ -257,11 +273,13 @@ final class ChatbotHr3
         return date('Y-m', $start) === date('Y-m', $end) ? date('M j', $start).'–'.date('j', $end) : date('M j', $start).' – '.date('M j', $end);
     }
 
+    /** @param array<string, mixed> $leave */
     private static function leaveText(array $leave): string
     {
         return self::leaveType($leave['leave_name']).' for '.self::dates((string) $leave['start_date'], $leave['end_date']).' ('.self::days($leave['total_days']).')';
     }
 
+    /** @param array<string, mixed> $leave */
     private static function daysLeft(array $leave): string
     {
         if ($leave['days_left'] === null) {

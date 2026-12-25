@@ -17,12 +17,17 @@ final class ShiftService
 
     private const TIME = '/^\d{2}:\d{2}(:\d{2})?$/';
 
+    /** @return array<string, mixed>|null */
     public function find(string $shiftId): ?array
     {
         return $shiftId !== '' ? Db::one('SELECT * FROM shifts WHERE shift_id = ?', [$shiftId]) : null;
     }
 
-    /** Every shift, earliest first, with how many schedules use it ('used'). */
+    /**
+     * Every shift, earliest first, with how many schedules use it ('used').
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all('SELECT s.*, (SELECT COUNT(*) FROM employee_schedules es WHERE es.shift_id = s.shift_id) AS used FROM shifts s ORDER BY s.start_time');
@@ -32,6 +37,9 @@ final class ShiftService
      * Add a shift ($current null) or change $current. $row holds shift_code, name, start_time, end_time,
      * break_minutes and is_overnight. Returns the success message. Throws RuleViolation with code 1 when the
      * times of a shift already worked would change (a warning), code 0 for other refusals.
+     *
+     * @param array{shift_code: string, name: string, start_time: string, end_time: string, break_minutes: int, is_overnight: int} $row
+     * @param array<string, mixed>|null $current
      */
     public function save(?array $current, array $row): string
     {
@@ -62,7 +70,11 @@ final class ShiftService
         return 'Shift added.';
     }
 
-    /** Switch a shift on or off; returns true when it is now on. A switched-off shift is not offered for new schedules. */
+    /**
+     * Switch a shift on or off; returns true when it is now on. A switched-off shift is not offered for new schedules.
+     *
+     * @param array<string, mixed> $shift
+     */
     public function toggleActive(array $shift): bool
     {
         $on = (int) $shift['is_active'] ? 0 : 1;
@@ -72,7 +84,11 @@ final class ShiftService
         return (bool) $on;
     }
 
-    /** Delete a shift no schedule uses. Throws RuleViolation (code 1, a warning) when it is assigned. */
+    /**
+     * Delete a shift no schedule uses. Throws RuleViolation (code 1, a warning) when it is assigned.
+     *
+     * @param array<string, mixed> $shift
+     */
     public function delete(array $shift): void
     {
         if ((int) Db::val('SELECT COUNT(*) FROM employee_schedules WHERE shift_id = ?', [$shift['shift_id']]) > 0) {

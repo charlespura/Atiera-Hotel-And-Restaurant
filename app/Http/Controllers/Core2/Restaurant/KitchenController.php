@@ -21,7 +21,7 @@ final class KitchenController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core2.kitchen.index', absolute: false);
 
         return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);

@@ -51,13 +51,21 @@ final class DocumentService
                 UNION ALL SELECT 'maintenance_orders', w.wo_id, w.wo_no, w.created_at, w.department_id, w.issue, w.parts_cost, w.status FROM maintenance_orders w";
     }
 
-    /** The WHERE condition and parameters for the documents this user may see. */
+    /**
+     * The WHERE condition and parameters for the documents this user may see.
+     *
+     * @return array{string, list<string>}
+     */
     private function scope(): array
     {
         return $this->departmentId === null ? ['1 = 1', []] : ['d.department_id = ?', [$this->departmentId]];
     }
 
-    /** One document, if the user's scope allows it. */
+    /**
+     * One document, if the user's scope allows it.
+     *
+     * @return array<string, mixed>|null
+     */
     public function find(string $type, string $id): ?array
     {
         if (! isset(self::TYPES[$type])) {
@@ -68,7 +76,11 @@ final class DocumentService
         return Db::one('SELECT * FROM ('.self::union().") d WHERE d.doc_type = ? AND d.doc_id = ? AND $where", [$type, $id, ...$params]);
     }
 
-    /** A document by its exact number (links from PR and PO pages). */
+    /**
+     * A document by its exact number (links from PR and PO pages).
+     *
+     * @return array<string, mixed>|null
+     */
     public function findByNo(string $no): ?array
     {
         [$where, $params] = $this->scope();
@@ -76,7 +88,12 @@ final class DocumentService
         return Db::one('SELECT * FROM ('.self::union().") d WHERE d.doc_no = ? AND $where", [$no, ...$params]);
     }
 
-    /** The purchasing chain around a document: PR, PO(s), receiving reports, bills, vouchers. */
+    /**
+     * The purchasing chain around a document: PR, PO(s), receiving reports, bills, vouchers.
+     *
+     * @param array<string, mixed> $doc
+     * @return list<array<string, mixed>>
+     */
     public function chain(array $doc): array
     {
         $poIds = [];
@@ -128,13 +145,21 @@ final class DocumentService
         return $chain;
     }
 
-    /** log_attachments(): the files on one document. */
+    /**
+     * log_attachments(): the files on one document.
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function attachments(string $refType, string $refId): array
     {
         return Db::all('SELECT * FROM log_attachments WHERE ref_type = ? AND ref_id = ? ORDER BY created_at', [$refType, $refId]);
     }
 
-    /** An attachment the user may open with its absolute path, or null. Logs the download. */
+    /**
+     * An attachment the user may open with its absolute path, or null. Logs the download.
+     *
+     * @return array<string, mixed>|null
+     */
     public function download(string $attachmentId): ?array
     {
         $file = Db::one('SELECT * FROM log_attachments WHERE attachment_id = ?', [$attachmentId]);
@@ -147,7 +172,12 @@ final class DocumentService
         return $file + ['path' => $path];
     }
 
-    /** Stores an uploaded file on the document, optionally filing it in ADM records; returns true when filed there. */
+    /**
+     * Stores an uploaded file on the document, optionally filing it in ADM records; returns true when filed there.
+     *
+     * @param array<string, mixed> $doc
+     * @param array<string, string|null> $me
+     */
     public function attach(array $doc, string $title, ?UploadedFile $upload, bool $fileInRecords, array $me): bool
     {
         if (! $upload) {
@@ -188,7 +218,11 @@ final class DocumentService
         return (bool) $recordId;
     }
 
-    /** The register, filtered by type ('' all) and search text, newest first. */
+    /**
+     * The register, filtered by type ('' all) and search text, newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(string $type, string $q): array
     {
         [$where, $params] = $this->scope();

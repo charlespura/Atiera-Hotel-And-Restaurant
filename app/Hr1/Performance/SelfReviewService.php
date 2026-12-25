@@ -10,6 +10,7 @@ final class SelfReviewService
 {
     public function __construct(private Notifier $notifier) {}
 
+    /** @return array<int, array<mixed>> */
     public function mine(string $employeeId): array
     {
         return DB::table('appraisals as a')->join('appraisal_cycles as c', 'c.cycle_id', '=', 'a.cycle_id')
@@ -21,6 +22,10 @@ final class SelfReviewService
             ])->map(static fn (object $row): array => (array) $row)->all();
     }
 
+    /**
+     * @param array<mixed> $appraisal
+     * @param array<mixed> $scores
+     */
     public function submit(array $appraisal, array $scores, string $comments, string $employeeName): void
     {
         $valid = [];

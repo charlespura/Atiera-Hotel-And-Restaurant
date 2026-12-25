@@ -74,7 +74,11 @@ final class FaceService
         return is_numeric($seen) ? max(0, time() - (int) $seen) : null;
     }
 
-    /** hr3_face_service_state(): running / starting / stopping / off / no_helper / not_set_up, in words, for System Health. */
+    /**
+     * hr3_face_service_state(): running / starting / stopping / off / no_helper / not_set_up, in words, for System Health.
+     *
+     * @return array<string, mixed>
+     */
     public function state(): array
     {
         $this->settings->forget('face_service_enabled');

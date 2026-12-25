@@ -25,12 +25,17 @@ final class SessionService
         private Notifier $notifier,
     ) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $sessionId): ?array
     {
         return Db::one('SELECT * FROM training_sessions WHERE session_id = ?', [$sessionId]);
     }
 
-    /** @return array{0: string, 1: string} */
+    /**
+     * @param array<string, string|null> $me
+     * @param array<mixed> $input
+     * @return array{0: string, 1: string}
+     */
     public function create(array $me, array $input, bool $canOverride, bool $stepUpConfirmed, bool $canBookFacilities): array
     {
         try {
@@ -39,7 +44,7 @@ final class SessionService
         } catch (\Throwable) {
             throw new RuleViolation(__('Enter a title and an end time after the start time.'));
         }
-        if (trim((string) $input['title']) === '' || $start === false || $end === false || $end <= $start) {
+        if (trim((string) $input['title']) === '' || ! $start || ! $end || $end <= $start) {
             throw new RuleViolation(__('Enter a title and an end time after the start time.'));
         }
         $startsAt = $start->format('Y-m-d H:i:00');
@@ -116,7 +121,11 @@ final class SessionService
             .($cost > 0 ? ' '.Format::money($cost).' is committed against the training budget.' : '').' Add participants next.'];
     }
 
-    /** @return list<array{0: string, 1: string}> */
+    /**
+     * @param array<string, mixed> $session
+     * @param array<mixed> $ids
+     * @return list<array{0: string, 1: string}>
+     */
     public function addParticipants(array $session, array $ids): array
     {
         $flashes = [];
@@ -168,6 +177,7 @@ final class SessionService
         Db::exec('DELETE FROM training_participants WHERE session_id = ? AND employee_id = ?', [$sessionId, $employeeId]);
     }
 
+    /** @param array<mixed> $attendance */
     public function markAttendance(string $sessionId, array $attendance): void
     {
         foreach ($attendance as $employeeId => $value) {
@@ -177,6 +187,7 @@ final class SessionService
         }
     }
 
+    /** @param array<string, mixed> $session */
     public function close(array $session, string $action): void
     {
         Db::tx(function () use ($session, $action): void {
@@ -192,6 +203,7 @@ final class SessionService
         });
     }
 
+    /** @return list<array<string, mixed>> */
     public function participants(string $sessionId): array
     {
         return Db::all("SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name FROM training_participants p
@@ -199,6 +211,7 @@ final class SessionService
             WHERE p.session_id = ? ORDER BY name", [$sessionId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function all(): array
     {
         return Db::all("SELECT s.*, (SELECT COUNT(*) FROM training_participants p WHERE p.session_id = s.session_id) AS participants,
@@ -207,7 +220,11 @@ final class SessionService
             FROM training_sessions s ORDER BY s.starts_at < NOW(), ABS(TIMESTAMPDIFF(MINUTE, s.starts_at, NOW()))");
     }
 
-    /** @param list<string> $employeeIds @return array<string, string> */
+    /**
+     * @param list<string> $employeeIds @return array<string, string>
+     * @param array<string, mixed> $session
+     * @return array<array-key, string>
+     */
     public static function shiftConflicts(array $session, array $employeeIds): array
     {
         if ($employeeIds === []) {

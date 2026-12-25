@@ -41,7 +41,7 @@ final class HomeController
         $self = static fn (array $query = []): string => url(self::BASE).($query ? '?'.http_build_query($query) : '');
         $today = date('Y-m-d');
         $arrival = $date($in('arrival')) ?: date('Y-m-d', strtotime('+1 day'));
-        $departure = $date($in('departure')) ?: date('Y-m-d', strtotime($arrival.' +1 day'));
+        $departure = $date($in('departure')) ?: date('Y-m-d', (int) strtotime($arrival.' +1 day'));
         $guests = max(1, min(12, (int) $in('guests', '2')));
         $info = $site->info();
         $customer = $site->customer();
@@ -189,6 +189,7 @@ final class HomeController
         ]);
     }
 
+    /** @param array<string, mixed>|null $customer */
     private function requestRoom(Request $request, BookingSite $site, HotelOperations $hotel, GuestRoomRequest $roomRequests, callable $in, callable $self,
         ?array $customer, string $arrival, string $departure, int $guests, string $today): RedirectResponse
     {
@@ -217,7 +218,7 @@ final class HomeController
         if ($error) {
             $site->flash('danger', $error);
 
-            return redirect($self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests] + ($type ? ['type' => $type['type_id']] : [])));
+            return redirect()->to($self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests] + ($type ? ['type' => $type['type_id']] : [])));
         }
         $requests = mb_substr($in('special_requests'), 0, 500);
         try {
@@ -235,9 +236,13 @@ final class HomeController
         }
         $request->session()->put('booking_done', ['no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'total' => $saved['total'], 'email' => $email]);
 
-        return redirect($self(['done' => 1]));
+        return redirect()->to($self(['done' => 1]));
     }
 
+    /**
+     * @param array<string, mixed>|null $customer
+     * @param array<string, mixed> $info
+     */
     private function requestTable(Request $request, BookingSite $site, BudgetGuard $numbers, Notifier $notifier, callable $in, callable $date, callable $self,
         ?array $customer, array $info): RedirectResponse
     {
@@ -285,14 +290,14 @@ final class HomeController
         $no = $numbers->nextNumber('TBL');
         $this->queries->saveTableRequest($id, $no, (string) $outlet['outlet_id'], $name, $phone, $email, $party, $at, $notes !== '' ? $notes : null);
         $notifier->permission('table.manage', null, 'rest_table_bookings', $id, 'Online table request '.$no,
-            "$name, $party guest(s), ".date('D M j, g:i A', strtotime($at)).' at '.$outlet['name'].'.');
+            "$name, $party guest(s), ".date('D M j, g:i A', (int) strtotime($at)).' at '.$outlet['name'].'.');
         if (! app()->environment('local')) {
             BookingSite::mail($email, "We received your table request $no",
                 '<p>Dear '.e($name).',</p><p>Thank you. We received your request for a table for '.$party.' at '.e($outlet['name']).' on '
-                .date('l, F j \a\t g:i A', strtotime($at)).'. We will confirm it by email.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                .date('l, F j \a\t g:i A', (int) strtotime($at)).'. We will confirm it by email.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
         }
         $request->session()->put('table_done', ['no' => $no, 'outlet' => $outlet['name'], 'at' => $at, 'party' => $party, 'email' => $email]);
 
-        return redirect($self(['table_done' => 1]));
+        return redirect()->to($self(['table_done' => 1]));
     }
 }

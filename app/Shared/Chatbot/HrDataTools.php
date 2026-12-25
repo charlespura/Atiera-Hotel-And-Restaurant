@@ -20,6 +20,7 @@ class HrDataTools
 
     private mixed $empConn;
 
+    /** @var array<string, mixed> */
     private array $identity;
 
     private string $basePath;
@@ -41,6 +42,7 @@ class HrDataTools
         'get_user_statistics' => 'employee.view', 'get_login_activity' => 'employee.view',
     ];
 
+    /** @param array<string, mixed> $identity */
     public function __construct(mixed $mainConn, mixed $empConn, array $identity, string $basePath)
     {
         if (empty($identity['user_id']) || empty($identity['employee_id'])) {
@@ -53,9 +55,10 @@ class HrDataTools
         $this->access = ChatbotAccess::fromIdentity($identity);
         $this->scope = $this->access->overall();
 
-        $this->modules = new HrModuleDataTools($empConn, $identity, $this->access);
+        $this->modules = new HrModuleDataTools($identity, $this->access);
     }
 
+    /** @return list<array<string, mixed>> */
     public function definitions(): array
     {
         $employee = [
@@ -99,6 +102,8 @@ class HrDataTools
             'mode' => ['type' => 'string', 'enum' => ['recent', 'top'], 'description' => 'recent returns last-login times; top ranks employees by successful login events. Defaults to recent.'],
         ]));
         $add('get_navigation_link', 'Get a verified internal page link. Links do not submit forms, modify records, or bypass the page access checks.', [
+            // ChatbotEvaluation builds this class without its constructor, so $access may be missing.
+            // @phpstan-ignore isset.initializedProperty
             'page' => ['type' => 'string', 'enum' => array_keys((new ChatbotNavigation($this->basePath))->links(isset($this->access) ? $this->access->overall() : $this->scope))],
         ]);
         // HR1, HR2, HR4 and Administrative records, limited to the datasets this user's roles allow.
@@ -109,6 +114,10 @@ class HrDataTools
         return $tools;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     public function execute(string $name, array $arguments): array
     {
         try {
@@ -155,6 +164,7 @@ class HrDataTools
         }
     }
 
+    /** @param array<mixed> $arguments */
     private function validateArguments(array $arguments): void
     {
         foreach (['employee_name', 'department', 'status', 'page', 'start_date', 'end_date', 'mode'] as $key) {
@@ -180,7 +190,7 @@ class HrDataTools
         }
     }
 
-    private function date($value): string
+    private function date(mixed $value): string
     {
         if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) {
             throw new InvalidArgumentException('Dates must use YYYY-MM-DD.');
@@ -193,6 +203,10 @@ class HrDataTools
         return $value;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>|null
+     */
     private function dateRange(array $arguments, bool $defaultToday): ?array
     {
         $start = $arguments['start_date'] ?? $arguments['end_date'] ?? null;
@@ -204,7 +218,12 @@ class HrDataTools
         return $start === null ? null : ['start_date' => $start, 'end_date' => $end];
     }
 
-    /** Both sides of every HR join share this same server-selected scope. */
+    /**
+     * Both sides of every HR join share this same server-selected scope.
+     *
+     * @param array<mixed> $arguments
+     * @return array{list<string>, list<string>}
+     */
     private function access(array $arguments): array
     {
         $conditions = [];
@@ -233,6 +252,7 @@ class HrDataTools
         return [$conditions ?: ['1 = 1'], $params];
     }
 
+    /** @return array<string, mixed> */
     private function profile(): array
     {
         $rows = $this->rows(
@@ -247,11 +267,19 @@ class HrDataTools
         return ['success' => true, 'scope' => 'self', 'profile' => $rows ? array_merge($rows[0], ['role' => (string) ($this->identity['role'] ?? 'Employee')]) : null];
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, bool|string>
+     */
     private function navigation(array $arguments): array
     {
         return (new ChatbotNavigation($this->basePath))->resolve($arguments['page'] ?? '', $this->scope);
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function directory(array $arguments): array
     {
         [$conditions, $params] = $this->access($arguments);
@@ -260,6 +288,10 @@ class HrDataTools
         return $this->listing($this->empConn, "CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department, p.title AS position", $from, $conditions, $params, 'e.first_name, e.last_name, e.employee_id', $arguments);
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function directoryGroups(string $kind, array $arguments): array
     {
         [$conditions, $params] = $this->access([]);
@@ -275,6 +307,10 @@ class HrDataTools
         return $result;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function holidays(array $arguments): array
     {
         $range = $this->dateRange($arguments, false);
@@ -304,6 +340,10 @@ class HrDataTools
         return $result;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function userStatistics(array $arguments): array
     {
         [$conditions, $params] = $this->access($arguments);
@@ -329,6 +369,10 @@ class HrDataTools
         return $result;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function loginActivity(array $arguments): array
     {
         $mode = $arguments['mode'] ?? 'recent';
@@ -381,6 +425,10 @@ class HrDataTools
         return $result;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function withoutShifts(array $arguments): array
     {
         [$conditions, $params] = $this->access($arguments);
@@ -405,6 +453,10 @@ class HrDataTools
         return $result;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function records(string $name, array $arguments): array
     {
         [$conditions, $params] = $this->access($arguments);
@@ -551,6 +603,12 @@ class HrDataTools
         return $result;
     }
 
+    /**
+     * @param list<string> $conditions
+     * @param list<mixed> $params
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function listing(mixed $connection, string $fields, string $from, array $conditions, array $params, string $order, array $arguments): array
     {
         $where = ' WHERE '.implode(' AND ', $conditions);
@@ -565,6 +623,10 @@ class HrDataTools
             'truncated' => $total > $offset + count($records), 'records' => $records];
     }
 
+    /**
+     * @param list<mixed> $params
+     * @return list<array<string, mixed>>
+     */
     private function rows(mixed $connection, string $sql, array $params = []): array
     {
         try {

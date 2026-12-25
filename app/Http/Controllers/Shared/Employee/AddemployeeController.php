@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Employee;
 
+use App\Models\User;
 use App\Shared\Employee\EmployeeService;
 use App\Shared\Employee\NewEmployeeService;
 use App\Shared\User\UserAccounts;
@@ -27,7 +28,7 @@ final class AddemployeeController
 
     public function index(Request $request, NewEmployeeService $service, EmployeeService $staff, UserAccounts $accounts, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         abort_unless($access->scope($user, 'employee.edit') === 'all', 403);
         if ($request->isMethod('post')) {
             $text = static fn (string $key, string $default = ''): string => is_scalar($v = $request->input($key, $default)) ? trim((string) $v) : '';

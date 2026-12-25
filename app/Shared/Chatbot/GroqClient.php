@@ -26,9 +26,10 @@ final class GroqClient
 
     private ?ChatbotProviderBudget $budget;
 
-    /** @var array<string, array> Prompt token samples per model. */
+    /** @var array<string, array<mixed>> Prompt token samples per model. */
     private array $promptSamples = [];
 
+    /** @var array<string, int> */
     private array $metrics = ['api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'fallback_calls' => 0, 'cached_tokens' => 0];
 
     private string $fallbackModel = '';
@@ -80,16 +81,20 @@ final class GroqClient
         return $this;
     }
 
-    /** The primary model's provider cooldown, so later requests can skip straight to the fallback. */
+    /**
+     * The primary model's provider cooldown, so later requests can skip straight to the fallback.
+     *
+     * @return array<string, int|string>
+     */
     public function primaryCooldown(): array
     {
         return ['retry_at' => $this->retryAt, 'source' => $this->retrySource];
     }
 
     /**
-     * @param  array  $messages  OpenAI-compatible conversation messages.
-     * @param  array  $tools  Explicitly allowed function definitions.
-     * @return array The assistant message, including any validated tool calls.
+     * @param list<array<mixed>> $messages  OpenAI-compatible conversation messages.
+     * @param array<mixed> $tools  Explicitly allowed function definitions.
+     * @return array<string, mixed> The assistant message, including any validated tool calls.
      */
     public function complete(array $messages, array $tools = [], string $toolChoice = 'auto'): array
     {
@@ -105,6 +110,11 @@ final class GroqClient
         }
     }
 
+    /**
+     * @param array<mixed> $tools
+     * @param array<mixed> $messages
+     * @return array<string, mixed>
+     */
     private function completeOnce(array $messages, array $tools, string $toolChoice): array
     {
         if ($messages === []) {
@@ -148,6 +158,11 @@ final class GroqClient
         }
     }
 
+    /**
+     * @param array<mixed> $tools
+     * @param array<mixed> $messages
+     * @return array<string, mixed>
+     */
     private function completeWith(string $model, ?ChatbotProviderBudget $budget, array $messages, array $tools, string $toolChoice): array
     {
         $this->lastFailureRetryable = false;
@@ -313,6 +328,10 @@ final class GroqClient
         return $result;
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
     private function request(array $payload): array
     {
         if (! function_exists('curl_init')) {
@@ -382,6 +401,7 @@ final class GroqClient
         return new RuntimeException('The AI service returned an invalid response. Please try again.', 502);
     }
 
+    /** @return array<mixed> */
     public function metrics(): array
     {
         return $this->metrics;

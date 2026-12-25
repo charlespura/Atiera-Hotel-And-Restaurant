@@ -32,6 +32,7 @@ final class TripService
         private Folio $folio,
     ) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one(
@@ -44,6 +45,7 @@ final class TripService
         );
     }
 
+    /** @return array<string, mixed>|null */
     public static function reservation(string $id): ?array
     {
         return Db::one(
@@ -66,6 +68,8 @@ final class TripService
     /**
      * A trip request; the dispatchers are told.
      *
+     * @param array<string, mixed> $in
+     * @param array<string, string|null> $me
      * @return array{0: string, 1: string} trip id and number
      */
     public function request(array $me, ?string $departmentId, array $in, ?float $chargeAmount): array
@@ -107,12 +111,16 @@ final class TripService
 
             return $no;
         });
-        $this->notifier->permission('trip.dispatch', null, 'fleet_trips', $id, 'Trip request '.$no, $me['name'].': '.$purpose.' on '.date('M j', strtotime($from)).' '.date('g:i A', strtotime($from)).'.');
+        $this->notifier->permission('trip.dispatch', null, 'fleet_trips', $id, 'Trip request '.$no, $me['name'].': '.$purpose.' on '.date('M j', (int) strtotime($from)).' '.date('g:i A', (int) strtotime($from)).'.');
 
         return [$id, $no];
     }
 
-    /** An approved or dispatched trip of this vehicle (or driver) overlapping the time. */
+    /**
+     * An approved or dispatched trip of this vehicle (or driver) overlapping the time.
+     *
+     * @return array<string, mixed>|null
+     */
     public function clash(string $column, string $id, string $from, string $to, ?string $exceptTrip = null): ?array
     {
         $column = $column === 'driver_id' ? 'driver_id' : 'vehicle_id';
@@ -123,7 +131,11 @@ final class TripService
         );
     }
 
-    /** Why a vehicle cannot be dispatched on $date, or null. */
+    /**
+     * Why a vehicle cannot be dispatched on $date, or null.
+     *
+     * @param array<string, mixed> $vehicle
+     */
     public static function vehicleProblem(array $vehicle, string $date): ?string
     {
         if (in_array($vehicle['status'], ['Under maintenance', 'Out of service'], true)) {
@@ -156,6 +168,7 @@ final class TripService
     /**
      * Approves a requested trip with a vehicle and a driver. The requester and the driver are told.
      *
+     * @param array<string, mixed> $trip
      * @return list<array{0: string, 1: string}> flash type and message
      */
     public function approve(array $trip, string $vehicleId, string $driverId, string $note, string $userId): array
@@ -202,7 +215,11 @@ final class TripService
         return $flashes;
     }
 
-    /** Rejects a requested trip with a note; the requester is told. */
+    /**
+     * Rejects a requested trip with a note; the requester is told.
+     *
+     * @param array<string, mixed> $trip
+     */
     public function reject(array $trip, string $note, string $userId): void
     {
         if ($trip['status'] !== 'Requested' || $note === '') {
@@ -214,7 +231,11 @@ final class TripService
         }
     }
 
-    /** Starts an approved trip at an odometer reading (null: the vehicle's last reading). */
+    /**
+     * Starts an approved trip at an odometer reading (null: the vehicle's last reading).
+     *
+     * @param array<string, mixed> $trip
+     */
     public function start(array $trip, ?string $odometer): void
     {
         if ($trip['status'] !== 'Approved') {
@@ -234,6 +255,9 @@ final class TripService
     /**
      * Finishes a started trip at the final odometer, with the fuel bought on the way ($fuel: liters, amount,
      * station, receipt_no, paid_from); a guest transfer's fee goes on the guest folio. Returns the message.
+     *
+     * @param array<string, float|string> $fuel
+     * @param array<string, mixed> $trip
      */
     public function finish(array $trip, int $odoEnd, array $fuel, string $actor): string
     {
@@ -249,7 +273,7 @@ final class TripService
             $vehicle = Db::one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$trip['vehicle_id']]);
             if ($fuel['liters'] > 0) {
                 $this->fuel->post($vehicle, $trip['trip_id'], date('Y-m-d'), (float) $fuel['liters'], (float) $fuel['amount'], $odoEnd,
-                    (string) $fuel['station'], (string) $fuel['receipt_no'], ($fuel['paid_from'] ?? '') ?: '1020', $trip['department_id'], $actor);
+                    (string) $fuel['station'], (string) $fuel['receipt_no'], (string) (($fuel['paid_from'] ?? '') ?: '1020'), $trip['department_id'], $actor);
             }
             if (Lookups::typeBehavior('fleet_trip_type', $trip['trip_type']) === 'guest_transfer' && $trip['reservation_id'] && (float) $trip['charge_amount'] > 0) {
                 $res = self::reservation($trip['reservation_id']);
@@ -269,7 +293,11 @@ final class TripService
             .($charged ? ' The transfer fee of '.Format::money($trip['charge_amount']).' is on the guest folio.' : '');
     }
 
-    /** Cancels a trip that has not started. */
+    /**
+     * Cancels a trip that has not started.
+     *
+     * @param array<string, mixed> $trip
+     */
     public function cancel(array $trip, string $note): void
     {
         if (! in_array($trip['status'], ['Requested', 'Approved'], true)) {

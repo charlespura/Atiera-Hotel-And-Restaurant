@@ -124,7 +124,7 @@ final class HireService
                 return [
                     'employee_id' => (string) $application['employee_id'],
                     'user_id' => $existing?->user_id ? (string) $existing->user_id : null,
-                    'employee_code' => (string) ($existing?->employee_code ?? ''),
+                    'employee_code' => (string) ($existing->employee_code ?? ''),
                     'reset_url' => null,
                     'already' => true,
                     'email' => (string) ($application['email'] ?? ''),

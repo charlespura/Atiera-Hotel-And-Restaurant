@@ -34,7 +34,11 @@ final class AnnouncementService
         return $copy;
     }
 
-    /** Can the signed-in user read this announcement? */
+    /**
+     * Can the signed-in user read this announcement?
+     *
+     * @param array<string, mixed> $a
+     */
     public function visible(array $a): bool
     {
         if ($this->manageScope === 'all') {
@@ -45,14 +49,22 @@ final class AnnouncementService
         return $forMe && ($a['status'] === 'Published' || $this->manageScope === 'department');
     }
 
-    /** Can the signed-in user manage (archive, see the report of) this announcement? */
+    /**
+     * Can the signed-in user manage (archive, see the report of) this announcement?
+     *
+     * @param array<string, mixed> $a
+     */
     public function manageable(array $a): bool
     {
         return $this->manageScope === 'all'
             || ($this->manageScope === 'department' && $a['department_id'] !== null && $a['department_id'] === $this->myDepartment);
     }
 
-    /** Active employees the announcement is addressed to (null: everyone). */
+    /**
+     * Active employees the announcement is addressed to (null: everyone).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function audience(?string $departmentId): array
     {
         return Db::all(
@@ -63,6 +75,7 @@ final class AnnouncementService
         );
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return $id === '' ? null : Db::one('SELECT * FROM announcements WHERE announcement_id = ?', [$id]);
@@ -73,6 +86,7 @@ final class AnnouncementService
      * audience; returns how many people were notified.
      *
      * @param  array{title: string, body: string, category: string, department_id: string, requires_ack: bool, expires_on: ?string}  $in
+     * @param array<string, string|null> $me
      */
     public function post(array $in, ?UploadedFile $upload, array $me): int
     {
@@ -131,18 +145,28 @@ final class AnnouncementService
         return true;
     }
 
+    /** @param array<string, mixed> $a */
     public function archive(array $a): void
     {
         Db::exec("UPDATE announcements SET status = 'Archived' WHERE announcement_id = ?", [$a['announcement_id']]);
     }
 
-    /** employee id => when they acknowledged. */
+    /**
+     * employee id => when they acknowledged.
+     *
+     * @param array<string, mixed> $a
+     * @return array<mixed>
+     */
     public function acknowledgments(array $a): array
     {
         return array_column(Db::all('SELECT employee_id, acknowledged_at FROM announcement_acknowledgments WHERE announcement_id = ?', [$a['announcement_id']]), 'acknowledged_at', 'employee_id');
     }
 
-    /** Published, unexpired announcements addressed to the user; unread ones needing acknowledgment first. */
+    /**
+     * Published, unexpired announcements addressed to the user; unread ones needing acknowledgment first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function feed(?string $employeeId, string $today): array
     {
         return Db::all(
@@ -155,7 +179,11 @@ final class AnnouncementService
         );
     }
 
-    /** The announcements the user manages, with acknowledgment and audience counts. */
+    /**
+     * The announcements the user manages, with acknowledgment and audience counts.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function managed(): array
     {
         if (! $this->manageScope) {
@@ -172,7 +200,11 @@ final class AnnouncementService
         );
     }
 
-    /** Departments HR can post to ([] for department managers). */
+    /**
+     * Departments HR can post to ([] for department managers).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function departments(): array
     {
         return $this->manageScope === 'all' ? Db::all('SELECT department_id, name FROM departments ORDER BY name') : [];

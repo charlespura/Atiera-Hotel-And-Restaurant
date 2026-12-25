@@ -46,7 +46,11 @@ final class RemittanceService
 
     public function __construct(private PayrollRules $rules, private FieldCrypto $crypto, private AuditTrail $audit) {}
 
-    /** rem_month_bounds(): first and last day of a "YYYY-MM" month (the current month when invalid). */
+    /**
+     * rem_month_bounds(): first and last day of a "YYYY-MM" month (the current month when invalid).
+     *
+     * @return array{string, string}
+     */
     public static function monthBounds(string $month): array
     {
         if (! preg_match('/^(\d{4})-(\d{2})$/', $month, $m) || (int) $m[2] < 1 || (int) $m[2] > 12) {
@@ -54,12 +58,14 @@ final class RemittanceService
         }
         $start = $month.'-01';
 
-        return [$start, date('Y-m-t', strtotime($start))];
+        return [$start, date('Y-m-t', (int) strtotime($start))];
     }
 
     /**
      * The report of one tab: 'rows' (one per employee or loan) and, for BIR 1601-C, 'bir' (the whole form).
      * Monthly reports cover $from to $to; the alphalist covers $year.
+     *
+     * @return array<string, mixed>
      */
     public function report(string $tab, string $from, string $to, int $year, bool $fullIds): array
     {
@@ -79,13 +85,21 @@ final class RemittanceService
         };
     }
 
-    /** Payroll periods in the dates that are not released yet, so the report leaves them out. */
+    /**
+     * Payroll periods in the dates that are not released yet, so the report leaves them out.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function unreleased(string $from, string $to): array
     {
         return Db::all("SELECT name, status, run_type FROM payroll_periods WHERE end_date BETWEEN ? AND ? AND status <> 'Released' ORDER BY end_date", [$from, $to]);
     }
 
-    /** The employer's name, address and registration numbers, by setting key (erp_setting, '' when unset). */
+    /**
+     * The employer's name, address and registration numbers, by setting key (erp_setting, '' when unset).
+     *
+     * @return array<string, string>
+     */
     public function employer(): array
     {
         $values = array_column(Db::all('SELECT setting_key, value FROM erp_settings'), 'value', 'setting_key');
@@ -93,7 +107,11 @@ final class RemittanceService
         return array_map(static fn (string $key): string => (string) ($values[$key] ?? ''), array_combine(array_keys(self::EMPLOYER_FIELDS), array_keys(self::EMPLOYER_FIELDS)));
     }
 
-    /** Save the employer details ($values by setting key; each at most 255 characters). */
+    /**
+     * Save the employer details ($values by setting key; each at most 255 characters).
+     *
+     * @param array<string, string> $values
+     */
     public function saveEmployer(array $values): void
     {
         $before = $this->employer();
@@ -105,7 +123,11 @@ final class RemittanceService
         $this->audit->log('hr4.remittance.employer', [], ['before' => $before, 'after' => $after]);
     }
 
-    /** SSS contribution list (R3 layout): SS and MPF parts of the employee and employer shares, and EC. */
+    /**
+     * SSS contribution list (R3 layout): SS and MPF parts of the employee and employer shares, and EC.
+     *
+     * @return list<mixed>
+     */
     public function sss(string $from, string $to, bool $fullIds): array
     {
         $totals = $this->payslipTotals($from, $to);
@@ -128,6 +150,7 @@ final class RemittanceService
         return self::sort($rows);
     }
 
+    /** @return list<mixed> */
     public function philhealth(string $from, string $to, bool $fullIds): array
     {
         $totals = $this->payslipTotals($from, $to);
@@ -141,6 +164,7 @@ final class RemittanceService
         return self::sort($rows);
     }
 
+    /** @return list<mixed> */
     public function pagibig(string $from, string $to, bool $fullIds): array
     {
         $totals = $this->payslipTotals($from, $to);
@@ -154,7 +178,11 @@ final class RemittanceService
         return self::sort($rows);
     }
 
-    /** Agency loan amortizations deducted in released payrolls of the month ($agency SSS, Pag-IBIG or Other). */
+    /**
+     * Agency loan amortizations deducted in released payrolls of the month ($agency SSS, Pag-IBIG or Other).
+     *
+     * @return list<mixed>
+     */
     public function loans(string $agency, string $from, string $to, bool $fullIds): array
     {
         $agencySql = LoanAccounts::AGENCY_SQL;
@@ -176,6 +204,8 @@ final class RemittanceService
     /**
      * BIR 1601-C for a month: the return's lines and a per-employee schedule.
      * Non-taxable: 13th-month pay up to the ceiling and the employee's SSS, PhilHealth and Pag-IBIG.
+     *
+     * @return array<string, list<mixed>>
      */
     public function bir1601c(string $from, string $to, bool $fullIds): array
     {
@@ -218,6 +248,8 @@ final class RemittanceService
     /**
      * Alphalist of employees for a year (BIR 1604-C schedule): compensation, non-taxable parts, taxable compensation,
      * tax due by the annual table, tax withheld during the year and the year-end adjustment.
+     *
+     * @return list<mixed>
      */
     public function alphalist(int $year, bool $fullIds): array
     {
@@ -247,7 +279,12 @@ final class RemittanceService
         return self::sort($rows);
     }
 
-    /** Employee name parts and government numbers (decrypted, masked unless $fullIds), by employee. */
+    /**
+     * Employee name parts and government numbers (decrypted, masked unless $fullIds), by employee.
+     *
+     * @param array<array-key, mixed> $employeeIds
+     * @return array<array-key, array<string, mixed>>
+     */
     private function people(array $employeeIds, bool $fullIds): array
     {
         if (! $employeeIds) {
@@ -271,7 +308,11 @@ final class RemittanceService
         return $people;
     }
 
-    /** Released payslips of one month (by period end date), summed per employee. $runType 'Regular' or '13th Month'. */
+    /**
+     * Released payslips of one month (by period end date), summed per employee. $runType 'Regular' or '13th Month'.
+     *
+     * @return array<array-key, array<string, mixed>>
+     */
     private function payslipTotals(string $from, string $to, string $runType = 'Regular'): array
     {
         return array_column(Db::all("SELECT ps.employee_id, MAX(ps.monthly_salary) AS monthly_salary, MAX(ps.sss_msc) AS sss_msc,
@@ -283,7 +324,12 @@ final class RemittanceService
                                       GROUP BY ps.employee_id", [$runType, $from, $to]), null, 'employee_id');
     }
 
-    /** Sort report rows by last name, then first name. */
+    /**
+     * Sort report rows by last name, then first name.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<mixed>
+     */
     private static function sort(array $rows): array
     {
         usort($rows, static fn (array $a, array $b): int => [$a['last_name'], $a['first_name']] <=> [$b['last_name'], $b['first_name']]);

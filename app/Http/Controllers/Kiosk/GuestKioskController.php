@@ -98,7 +98,7 @@ final class GuestKioskController
                 $photos = QrGuestService::menuPhotoUrls(array_column($menu, 'id'));
                 $menu = array_map(static fn ($m) => array_diff_key($m, ['code' => 1]) + ['photo' => $photos[$m['id']] ?? null], $menu);
             }
-            $rate = static fn (string $orderType): float => $serviceCharge->rate() > 0 && in_array($orderType, $serviceCharge->orderTypes(), true) ? $serviceCharge->rate() : 0;
+            $rate = static fn (string $orderType): float => $serviceCharge->rate() > 0 && in_array($orderType, $serviceCharge->orderTypes(), true) ? $serviceCharge->rate() : 0.0;
 
             return $this->json(['ok' => true, 'token' => csrf_token(),
                 'kiosk' => ['name' => $kiosk['name'], 'takes_food' => $kiosk['takes_food'], 'takes_rooms' => $kiosk['takes_rooms'],
@@ -176,7 +176,11 @@ final class GuestKioskController
         }
     }
 
-    /** The AI helper's answer, with what changed on the screen. Uses ATIERAbot's Groq key and shared limits. */
+    /**
+     * The AI helper's answer, with what changed on the screen. Uses ATIERAbot's Groq key and shared limits.
+     *
+     * @param array<string, mixed> $kiosk
+     */
     private function ai(Request $request, GuestKiosk $kiosks, BookingSite $site, array $kiosk, string $type, string $message): JsonResponse
     {
         $session = $request->session();

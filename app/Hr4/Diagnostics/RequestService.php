@@ -29,7 +29,11 @@ final class RequestService
         private UploadStore $uploads,
     ) {}
 
-    /** The employee's request still in progress (the form allows one at a time), or null. */
+    /**
+     * The employee's request still in progress (the form allows one at a time), or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function openRequest(string $employeeId): ?array
     {
         return Db::one(
@@ -38,12 +42,17 @@ final class RequestService
         );
     }
 
-    /** Active clinics for the scheduling form. */
+    /**
+     * Active clinics for the scheduling form.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function activeBranches(): array
     {
         return Db::all('SELECT branch_id, code, name, region, email, address FROM diag_branches WHERE is_active = 1 ORDER BY name');
     }
 
+    /** @return array<string, mixed>|null */
     public function branchName(string $branchId): ?array
     {
         return Db::one('SELECT code, name FROM diag_branches WHERE branch_id = ?', [$branchId]);
@@ -52,6 +61,11 @@ final class RequestService
     /**
      * Files a new request, or resubmits the employee's returned one ($editing). The branch box accepts
      * "Name (CODE)" from the list, the code alone, or the exact name. Returns [request id, ref no].
+     *
+     * @param array<string, mixed>|null $editing
+     * @param array<string, mixed>|null $open
+     * @param array<string, mixed>|null $profile
+     * @return array{mixed, mixed}
      */
     public function submit(?array $profile, ?array $editing, ?array $open, string $typed, ?string $date, string $mobile, string $email, User $me): array
     {
@@ -129,7 +143,12 @@ final class RequestService
         return [$id, $ref];
     }
 
-    /** HR approves under a package (the chosen one, or the one for the employee's tier); returns the receipt to show. */
+    /**
+     * HR approves under a package (the chosen one, or the one for the employee's tier); returns the receipt to show.
+     *
+     * @param array<string, mixed> $request
+     * @return array<string, mixed>
+     */
     public function approve(array $request, string $remarks, string $packageId, User $me): array
     {
         $id = $request['request_id'];
@@ -175,7 +194,11 @@ final class RequestService
             'to' => $to, 'cc' => $cc, 'sent' => $sent];
     }
 
-    /** HR returns the request to the employee with remarks; returns the message to show. */
+    /**
+     * HR returns the request to the employee with remarks; returns the message to show.
+     *
+     * @param array<string, mixed> $request
+     */
     public function returnToEmployee(array $request, string $remarks): string
     {
         $id = $request['request_id'];
@@ -201,7 +224,11 @@ final class RequestService
         return 'Request '.$request['ref_no'].' returned to '.$request['patient_name'].' with your remarks.';
     }
 
-    /** HR records that the clinic confirmed the schedule; returns the message to show. */
+    /**
+     * HR records that the clinic confirmed the schedule; returns the message to show.
+     *
+     * @param array<string, mixed> $request
+     */
     public function confirm(array $request, string $remarks, User $me): string
     {
         $id = $request['request_id'];
@@ -230,6 +257,8 @@ final class RequestService
     /**
      * Moves the date before the clinic confirms: "direct" moves and confirms it, "return" asks the employee to
      * confirm the clinic's proposed date. Returns the message to show.
+     *
+     * @param array<string, mixed> $request
      */
     public function reschedule(array $request, ?string $newDate, string $mode, string $reason, User $me): string
     {
@@ -286,7 +315,12 @@ final class RequestService
         return $message;
     }
 
-    /** Moves the request to another clinic (and the date given) before it confirms; returns the receipt to show. */
+    /**
+     * Moves the request to another clinic (and the date given) before it confirms; returns the receipt to show.
+     *
+     * @param array<string, mixed> $request
+     * @return array<string, mixed>
+     */
     public function changeBranch(array $request, string $branchId, ?string $newDate, string $reason): array
     {
         $id = $request['request_id'];
@@ -334,7 +368,11 @@ final class RequestService
             'line' => 'Referral slip regenerated automatically', 'to' => $to, 'cc' => $cc, 'sent' => $sent];
     }
 
-    /** The employee cancels their own returned request; returns the message to show. */
+    /**
+     * The employee cancels their own returned request; returns the message to show.
+     *
+     * @param array<string, mixed> $request
+     */
     public function cancel(array $request, User $me): string
     {
         $id = $request['request_id'];
@@ -350,7 +388,11 @@ final class RequestService
         return 'Request '.$request['ref_no'].' cancelled.';
     }
 
-    /** The employee records the check-up as done and uploads the signed routing slip. */
+    /**
+     * The employee records the check-up as done and uploads the signed routing slip.
+     *
+     * @param array<string, mixed> $request
+     */
     public function complete(array $request, ?string $actual, ?UploadedFile $upload, User $me): void
     {
         $id = $request['request_id'];
@@ -387,7 +429,11 @@ final class RequestService
         $this->audit->log('diagnostics.request.complete', ['ref_no' => $request['ref_no'], 'actual_checkup_date' => $actual]);
     }
 
-    /** HR encodes the clinic's statement of account, which closes the request; returns the message to show. */
+    /**
+     * HR encodes the clinic's statement of account, which closes the request; returns the message to show.
+     *
+     * @param array<string, mixed> $request
+     */
     public function bill(array $request, string $soaRef, ?string $soaDate, float $amount, ?string $due, User $me): string
     {
         $id = $request['request_id'];
@@ -418,7 +464,11 @@ final class RequestService
         return 'SOA saved. Request '.$request['ref_no'].' is now Billed / Closed.';
     }
 
-    /** Clinics a pending request can move to (active, not its own). */
+    /**
+     * Clinics a pending request can move to (active, not its own).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function otherBranches(string $branchId): array
     {
         return Db::all('SELECT branch_id, code, name FROM diag_branches WHERE is_active = 1 AND branch_id <> ? ORDER BY name', [$branchId]);
@@ -427,6 +477,8 @@ final class RequestService
     /**
      * The requests list the user may see: [counts by status, rows]. Approvers see "For Approval" first,
      * everyone else their "Returned" ones.
+     *
+     * @return array{array<array-key, int>, list<array<string, mixed>>}
      */
     public function list(User $user, string $status, string $search, bool $approver): array
     {

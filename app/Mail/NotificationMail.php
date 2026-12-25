@@ -41,7 +41,11 @@ final class NotificationMail extends Mailable
      */
     public function __construct(public array $recipient, public array $notification) {}
 
-    /** "Action needed: Ana Cruz filed a leave request" for work waiting on the person, else the notification title. */
+    /**
+     * "Action needed: Ana Cruz filed a leave request" for work waiting on the person, else the notification title.
+     *
+     * @param array<string, mixed> $notification
+     */
     public static function subjectFor(array $notification): string
     {
         $title = trim((string) ($notification['title'] ?? '')) ?: 'Notification';

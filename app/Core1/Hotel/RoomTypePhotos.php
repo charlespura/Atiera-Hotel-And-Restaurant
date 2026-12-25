@@ -5,7 +5,6 @@ namespace App\Core1\Hotel;
 use App\Exceptions\RuleViolation;
 use App\Support\Audit\AuditTrail;
 use App\Support\Files\UploadStore;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -18,13 +17,20 @@ final class RoomTypePhotos
 
     public function __construct(private UploadStore $uploads, private AuditTrail $audit) {}
 
+    /**
+     * @param list<array<string, mixed>> $types
+     * @return array<array-key, array<string, mixed>>
+     */
     public function forTypes(array $types): array
     {
-        $rows = DB::table('site_photos')->where('owner_type', 'room_type')->whereIn('owner_id', array_column($types, 'type_id'))
-            ->orderBy('sort_order')->orderBy('created_at')->orderBy('photo_id')->get(['owner_id', 'photo_id', 'file', 'caption'])->groupBy('owner_id');
+        $rows = [];
+        foreach (DB::table('site_photos')->where('owner_type', 'room_type')->whereIn('owner_id', array_column($types, 'type_id'))
+            ->orderBy('sort_order')->orderBy('created_at')->orderBy('photo_id')->get(['owner_id', 'photo_id', 'file', 'caption']) as $row) {
+            $rows[$row->owner_id][] = $row;
+        }
         $result = [];
         foreach ($types as $type) {
-            $list = $rows->get($type['type_id'], collect())->map(static function (object $row): array {
+            $list = array_map(static function (\stdClass $row): array {
                 $sample = str_starts_with($row->file, 'asset:');
 
                 return [
@@ -34,7 +40,7 @@ final class RoomTypePhotos
                     'url' => $sample ? '/assets/site/photos/'.rawurlencode(substr($row->file, 6))
                         : '/booking/photo.php?f='.rawurlencode($row->file),
                 ];
-            })->all();
+            }, $rows[$type['type_id']] ?? []);
             $name = mb_strtolower($type['name'].' '.$type['code']);
             $sample = match (true) {
                 str_contains($name, 'suite') => 'suite',
@@ -50,7 +56,7 @@ final class RoomTypePhotos
         return $result;
     }
 
-    /** @return list<array{id: string, caption: ?string, sample: bool, url: string}> */
+    /** @return array<int, array{id: string, caption: ?string, sample: bool, url: string}> */
     public function forOwner(string $ownerType, string $ownerId): array
     {
         return DB::table('site_photos')
@@ -163,6 +169,7 @@ final class RoomTypePhotos
         $this->audit->log('site.photo.delete', ['owner' => $ownerType.':'.$ownerId]);
     }
 
+    /** @param array<int, mixed> $files */
     private function deleteFiles(array $files): void
     {
         try {
@@ -170,11 +177,6 @@ final class RoomTypePhotos
         } catch (Throwable $error) {
             report($error);
         }
-    }
-
-    private function photos(string $type): Builder
-    {
-        return DB::table('site_photos')->where('owner_type', 'room_type')->where('owner_id', $type);
     }
 
     private function lockType(string $type): void

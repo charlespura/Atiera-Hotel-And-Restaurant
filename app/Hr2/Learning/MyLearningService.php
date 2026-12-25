@@ -22,7 +22,11 @@ final class MyLearningService
         return true;
     }
 
-    /** A completed enrolment with the course and employee details for its printable certificate. */
+    /**
+     * A completed enrolment with the course and employee details for its printable certificate.
+     *
+     * @return array<string, mixed>|null
+     */
     public function certificate(string $enrollmentId): ?array
     {
         return Db::one("SELECT x.*, c.title, CONCAT(e.first_name, ' ', e.last_name) AS name, e.department_id
@@ -30,12 +34,14 @@ final class MyLearningService
             WHERE x.enrollment_id = ? AND x.status = 'Completed'", [$enrollmentId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function enrollments(string $employeeId): array
     {
         return Db::all("SELECT x.*, c.title, c.is_mandatory, c.passing_score FROM course_enrollments x JOIN courses c ON c.course_id = x.course_id
             WHERE x.employee_id = ? ORDER BY x.status = 'Completed', c.is_mandatory DESC, x.enrolled_at DESC", [$employeeId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function sessions(string $employeeId): array
     {
         return Db::all("SELECT s.*, p.attendance, p.rating FROM training_participants p JOIN training_sessions s ON s.session_id = p.session_id

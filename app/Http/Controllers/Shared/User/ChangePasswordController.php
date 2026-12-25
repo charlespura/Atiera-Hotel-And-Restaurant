@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Models\User;
 use App\Shared\User\PasswordService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ final class ChangePasswordController
         $mustChange = (bool) $request->session()->get('must_change_password');
         if ($request->isMethod('post')) {
             [$message, $type] = $passwords->change(
-                (string) $request->user()->user_id,
+                (string) User::signedIn($request)->user_id,
                 is_string($v = $request->input('current_password')) ? $v : '',
                 is_string($v = $request->input('new_password')) ? $v : '',
                 is_string($v = $request->input('confirm_password')) ? $v : '',

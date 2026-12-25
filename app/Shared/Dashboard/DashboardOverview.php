@@ -77,6 +77,8 @@ final class DashboardOverview
      * ['cards' => figures for the department snapshot, 'todos' => things waiting for this person,
      *  'approvals' => items in My approvals, 'covering' => approvers this person covers for].
      * Card: dept, group, label, value, note, href, icon, tone, alert. To-do: dept, label, count, note, href, icon, tone, overdue, approval.
+     *
+     * @return array<string, mixed>
      */
     public function overview(User $user): array
     {
@@ -330,10 +332,14 @@ final class DashboardOverview
             if ($this->can('schedule.manage') && Db::val('SELECT 1 FROM hotel_rooms LIMIT 1')) {
                 // CORE1/CORE2 → HR3: plan staff for the busiest nights and the banquets coming up.
                 $forecast = $this->hotelForecast(7);
-                $peakDay = array_search(max(array_column($forecast, 'pct')), array_column($forecast, 'pct'), true);
-                $peak = array_values($forecast)[$peakDay];
+                $peakDate = date('Y-m-d');
+                foreach ($forecast as $date => $night) {
+                    if ($night['pct'] > $forecast[$peakDate]['pct']) {
+                        $peakDate = $date;
+                    }
+                }
                 $events = Db::one("SELECT COUNT(*) n, COALESCE(SUM(pax), 0) pax FROM rest_events WHERE status = 'Confirmed' AND event_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)");
-                $card('HR3', __('Staffing outlook (7 days)'), $peak['pct'].'%', __('Busiest night :value1 · :value2 banquet(s), :value3 guests', ['value1' => Format::date(array_keys($forecast)[$peakDay], 'D M j'), 'value2' => (int) $events['n'], 'value3' => (int) $events['pax']]), '/hr3/staffing/planner.php', 'trending-up', 'purple');
+                $card('HR3', __('Staffing outlook (7 days)'), $forecast[$peakDate]['pct'].'%', __('Busiest night :value1 · :value2 banquet(s), :value3 guests', ['value1' => Format::date($peakDate, 'D M j'), 'value2' => (int) $events['n'], 'value3' => (int) $events['pax']]), '/hr3/staffing/planner.php', 'trending-up', 'purple');
             }
             if ($this->can('pos.supervise')) {
                 $row = Db::one("SELECT COUNT(*) n, COALESCE(SUM(total), 0) total FROM rest_orders WHERE status IN ('Paid', 'Charged to room') AND DATE(closed_at) = CURDATE()");
@@ -393,7 +399,11 @@ final class DashboardOverview
         return $todos;
     }
 
-    /** dash_quick_actions(): buttons under the greeting, the person's most used actions, by permission. */
+    /**
+     * dash_quick_actions(): buttons under the greeting, the person's most used actions, by permission.
+     *
+     * @return list<array<string, int|string>>
+     */
     public function quickActions(User $user, int $approvals): array
     {
         $this->user = $user;
@@ -430,16 +440,20 @@ final class DashboardOverview
         return array_slice($actions, 0, 7);
     }
 
-    /** hotel_forecast(): rooms sold, the share of rooms and arrivals for each of the next $days nights. */
+    /**
+     * hotel_forecast(): rooms sold, the share of rooms and arrivals for each of the next $days nights.
+     *
+     * @return array<string, array<string, int>>
+     */
     private function hotelForecast(int $days): array
     {
         $rooms = max(1, (int) Db::val('SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1'));
         $start = date('Y-m-d');
-        $end = date('Y-m-d', strtotime("+$days day"));
+        $end = date('Y-m-d', (int) strtotime("+$days day"));
         $stays = Db::all("SELECT arrival, departure FROM hotel_reservations WHERE status IN ('Confirmed', 'Checked in') AND arrival < ? AND departure > ?", [$end, $start]);
         $out = [];
         for ($i = 0; $i < $days; $i++) {
-            $d = date('Y-m-d', strtotime("$start +$i day"));
+            $d = date('Y-m-d', (int) strtotime("$start +$i day"));
             $sold = count(array_filter($stays, static fn ($s) => $s['arrival'] <= $d && $s['departure'] > $d));
             $out[$d] = ['sold' => $sold, 'rooms' => $rooms, 'pct' => (int) round($sold / $rooms * 100),
                 'arrivals' => (int) Db::val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Confirmed' AND arrival = ?", [$d])];
@@ -448,7 +462,11 @@ final class DashboardOverview
         return $out;
     }
 
-    /** hr1_application_scope(): applications this person may see (recruitment.application.view). */
+    /**
+     * hr1_application_scope(): applications this person may see (recruitment.application.view).
+     *
+     * @return array{string, list<string>}
+     */
     private function applicationScope(): array
     {
         $me = (string) ($this->me['employee_id'] ?? '');

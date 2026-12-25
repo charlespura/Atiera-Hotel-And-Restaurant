@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Employee;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Employee\EmployeeRecords;
 use App\Shared\Employee\JobHistoryService;
 use App\Support\Access;
@@ -30,7 +31,7 @@ final class JobHistoryController
 
     public function index(Request $request, JobHistoryService $jobs, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $text = static fn (string $key): string => is_string($v = $request->input($key)) ? trim($v) : '';
         $employeeId = $text('employee') ?: ($access->scope($user, 'employee.view') === 'own' ? (string) Me::of($user)['employee_id'] : '');
         $employee = $employeeId !== '' ? EmployeeRecords::find($employeeId) : null;

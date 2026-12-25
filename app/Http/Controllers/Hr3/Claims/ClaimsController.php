@@ -6,28 +6,32 @@ use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimsLock;
 use App\Hr3\Claims\ClaimWorkflow;
 use App\Http\Requests\Hr3\Claims\ClaimFilingRequest;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Lookups;
 use App\Support\PrivateFile;
 use App\Support\Settings;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class ClaimsController
 {
     private const BASE = '/hr3/claims/claims';
 
-    public function legacy(Request $request)
+    public function legacy(Request $request): RedirectResponse
     {
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(ClaimFilingRequest $request, Access $access, ClaimsLock $lock, ClaimWorkflow $workflow, ClaimService $data)
+    public function index(ClaimFilingRequest $request, Access $access, ClaimsLock $lock, ClaimWorkflow $workflow, ClaimService $data): Response|RedirectResponse
     {
-        abort_unless($access->can($request->user(), 'claims.view'), 403);
-        $employeeId = (string) ($access->for($request->user())['employee_id'] ?? '');
-        $canManage = $access->scope($request->user(), 'claims.approve') === 'all';
+        abort_unless($access->can(User::signedIn($request), 'claims.view'), 403);
+        $employeeId = (string) ($access->for(User::signedIn($request))['employee_id'] ?? '');
+        $canManage = $access->scope(User::signedIn($request), 'claims.approve') === 'all';
         if ($request->boolean('reset')) {
             $lock->resetDraft($request);
 
@@ -77,7 +81,7 @@ final class ClaimsController
             'deciderNames' => $claim ? $data->deciderNames($claim) : [], 'myClaims' => ! $claim ? $data->claimsOf($employeeId) : [],
             'events' => ! $claim ? $data->activeEvents() : [], 'currencies' => ! $claim ? $data->activeCurrencies() : [],
             'expenseTypes' => $claim ? $data->activeExpenseTypes() : [], 'filingDays' => $days,
-            'today' => date('Y-m-d'), 'earliestExpenseDate' => date('Y-m-d', strtotime('-'.$days.' days')),
+            'today' => date('Y-m-d'), 'earliestExpenseDate' => date('Y-m-d', (int) strtotime('-'.$days.' days')),
             'people' => ! $claim && $canManage ? Lookups::employeeNames() : [],
             'selfEmployeeId' => $employeeId,
         ];
@@ -85,7 +89,7 @@ final class ClaimsController
         return Inertia::render('hr3/claims/claims', $lock->mask($props, $request));
     }
 
-    private function action(ClaimFilingRequest $request, ClaimWorkflow $workflow, string $employeeId)
+    private function action(ClaimFilingRequest $request, ClaimWorkflow $workflow, string $employeeId): RedirectResponse
     {
         $data = $request->validated();
         $id = $data['claim_id'] ?? '';
@@ -107,7 +111,7 @@ final class ClaimsController
         return isset($result['errors']) ? $redirect->withErrors($result['errors']) : $redirect->with($result['ok'] ? 'success' : 'danger', $result['message']);
     }
 
-    public function attachment(Request $request, string $id, ClaimWorkflow $workflow, ClaimsLock $lock)
+    public function attachment(Request $request, string $id, ClaimWorkflow $workflow, ClaimsLock $lock): BinaryFileResponse
     {
         $file = $workflow->attachment($id);
         $claim = $file ? $workflow->hr3c_claim($file['claim_id']) : null;

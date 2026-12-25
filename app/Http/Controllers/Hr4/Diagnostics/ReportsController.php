@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr4\Diagnostics;
 
 use App\Hr4\Diagnostics\Diagnostics;
 use App\Hr4\Diagnostics\ReportService;
+use App\Models\User;
 use App\Support\Exports\ProtectedExport;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
@@ -27,9 +28,9 @@ final class ReportsController
         return $this->legacyRedirect($request, self::BASE);
     }
 
-    public function index(Request $request, ReportService $reports): ?Response
+    public function index(Request $request, ReportService $reports): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $from = $this->date($request, 'from');
         $to = $this->date($request, 'to');
         $dateError = $from && $to && $to < $from;
@@ -52,8 +53,6 @@ final class ReportsController
         $export = strtolower($this->text($request, 'export'));
         if (in_array($export, ['csv', 'xlsx'], true)) {
             $this->export($export, $ledger, $totals, $filterLabels);
-
-            return null;
         }
 
         return Inertia::render('hr4/diagnostics/reports', [
@@ -71,7 +70,13 @@ final class ReportsController
         ]);
     }
 
-    /** Sends the ledger as a protected export (registered, and password-protected per Settings → Export protection). */
+    /**
+     * Sends the ledger as a protected export (registered, and password-protected per Settings → Export protection).
+     *
+     * @param array<string, mixed> $filterLabels
+     * @param array<mixed> $ledger
+     * @param array<mixed> $totals
+     */
     private function export(string $format, array $ledger, array $totals, array $filterLabels): never
     {
         $exports = app(ProtectedExport::class);

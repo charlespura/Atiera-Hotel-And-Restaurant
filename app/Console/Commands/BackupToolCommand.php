@@ -80,6 +80,9 @@ final class BackupToolCommand extends Command
                         return $this->failWith($output.' already exists.');
                     }
                     $out = fopen($output, 'xb');
+                    if ($out === false) {
+                        throw new \RuntimeException('Cannot create '.$output.'.');
+                    }
                     foreach (Backup::read(Backup::resolve($file, true), Backup::key()) as $piece) {
                         fwrite($out, $piece);
                     }

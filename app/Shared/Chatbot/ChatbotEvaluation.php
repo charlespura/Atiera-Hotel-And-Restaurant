@@ -35,7 +35,10 @@ final class ChatbotEvaluation
         return self::directory().'/chatbot-eval-reviewed.json';
     }
 
-    /** @return array{description?: string, identities: array<string, array>, tool_results: array, cases: list<array>} */
+    /**
+     * @return array{description?: string, identities: array<string, array>, tool_results: array, cases: list<array>}
+     * @return array<mixed>
+     */
     public static function dataset(bool $withReviewed = true): array
     {
         $dataset = json_decode((string) file_get_contents(self::directory().'/chatbot-eval.json'), true, 64, JSON_THROW_ON_ERROR);
@@ -55,6 +58,7 @@ final class ChatbotEvaluation
     /**
      * The tool definitions a user with this identity really receives.
      *
+     * @param array<mixed> $identity
      * @return array{0: string, 1: list<array>}
      */
     public function definitions(array $identity): array
@@ -76,6 +80,7 @@ final class ChatbotEvaluation
     {
         return new class implements HrActionStore
         {
+            /** @return array<mixed> */
             public function read(string $sql, array $parameters = [], bool $employees = false): array
             {
                 throw new LogicException('The evaluation must not read the database.');
@@ -86,14 +91,21 @@ final class ChatbotEvaluation
                 throw new LogicException('The evaluation must not write the database.');
             }
 
-            public function transaction(callable $operation)
+            public function transaction(callable $operation): never
             {
                 throw new LogicException('The evaluation must not write the database.');
             }
         };
     }
 
-    /** Canned result for a tool call. */
+    /**
+     * Canned result for a tool call.
+     *
+     * @param array<string, mixed> $dataset
+     * @param array<mixed> $arguments
+     * @param array<mixed> $case
+     * @return array<mixed>
+     */
     public function toolResult(array $dataset, array $case, string $name, array $arguments, string $scope): array
     {
         if (isset($case['tool_overrides'][$name])) {
@@ -112,7 +124,10 @@ final class ChatbotEvaluation
         return $dataset['tool_results'][$name] ?? ['success' => true, 'total' => 0, 'returned' => 0, 'offset' => 0, 'truncated' => false, 'records' => []];
     }
 
-    /** @return list<string> Problems with the dataset; empty when valid. */
+    /**
+     * @param array<string, mixed> $dataset
+     * @return list<string> Problems with the dataset; empty when valid.
+     */
     public function validate(array $dataset): array
     {
         $problems = [];
@@ -160,6 +175,8 @@ final class ChatbotEvaluation
     /**
      * Score one answer. Checks are grouped so the report can show tool-selection, content and safety accuracy separately.
      *
+     * @param array<string, mixed> $outcome
+     * @param array<mixed> $case
      * @return list<array{group: string, pass: bool, detail: string}>
      */
     public static function score(array $case, array $outcome): array
@@ -220,6 +237,10 @@ final class ChatbotEvaluation
         return $results;
     }
 
+    /**
+     * @param array<mixed> $rows
+     * @return array<string, mixed>
+     */
     public static function summary(array $rows): array
     {
         $groups = [];
@@ -254,7 +275,11 @@ final class ChatbotEvaluation
         ];
     }
 
-    /** Offline checks of the dataset and the scorer (--dry-run); returns the number of checks. */
+    /**
+     * Offline checks of the dataset and the scorer (--dry-run); returns the number of checks.
+     *
+     * @param array<string, mixed> $dataset
+     */
     public function selfTest(array $dataset): int
     {
         $problems = $this->validate($dataset);
@@ -281,6 +306,10 @@ final class ChatbotEvaluation
         return $checks;
     }
 
+    /**
+     * @param array<string, mixed> $summary
+     * @param array<mixed> $rows
+     */
     public static function markdown(array $summary, array $rows, string $model, string $fallback): string
     {
         $lines = ['# ATIERAbot evaluation', '', 'Model: '.$model.($fallback !== '' ? ' (fallback: '.$fallback.')' : ''), ''];

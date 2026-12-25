@@ -42,7 +42,10 @@ final class BanquetService
         );
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $in
+     * @return array<string, mixed>
+     */
     public function fields(array $in): array
     {
         $hall = Db::one("SELECT * FROM facilities WHERE facility_id = ? AND type = 'Hall' AND is_active = 1", [$in['facility_id'] ?? '']);
@@ -94,7 +97,12 @@ final class BanquetService
         ];
     }
 
-    /** @return array{0: string, 1: string, 2: ?array<string, mixed>} */
+    /**
+     * @param array<string, mixed> $f
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
+     * @return array{0: string, 1: string, 2: ?array<string, mixed>}
+     */
     public function create(array $f, array $in, array $me): array
     {
         if ($f['event_date'] < date('Y-m-d')) {
@@ -153,6 +161,10 @@ final class BanquetService
         return [$id, $no, $clash];
     }
 
+    /**
+     * @param array<string, mixed> $evt
+     * @param array<string, mixed> $f
+     */
     public function update(array $evt, array $f): void
     {
         $fStart = $f['event_date'].' '.$f['start_time'];
@@ -183,6 +195,7 @@ final class BanquetService
         });
     }
 
+    /** @param array<string, mixed> $evt */
     public function checkOpen(array $evt): void
     {
         if (! in_array($evt['status'], ['Inquiry', 'Confirmed'], true)) {
@@ -190,6 +203,10 @@ final class BanquetService
         }
     }
 
+    /**
+     * @param array<string, mixed> $evt
+     * @param array<string, string|null> $me
+     */
     public function confirm(array $evt, array $me): void
     {
         $start = $evt['event_date'].' '.$evt['start_time'];
@@ -198,7 +215,7 @@ final class BanquetService
             throw new RuleViolation(__('Only an inquiry can be confirmed.'));
         }
         if ($clash = FacilityService::clash((string) $evt['facility_id'], $start, $end)) {
-            throw new RuleViolation(__(':value1 is booked then: :value2 (:value3–:value4).', ['value1' => $evt['hall'], 'value2' => $clash['purpose'], 'value3' => date('g:i A', strtotime((string) $clash['start_at'])), 'value4' => date('g:i A', strtotime((string) $clash['end_at']))]));
+            throw new RuleViolation(__(':value1 is booked then: :value2 (:value3–:value4).', ['value1' => $evt['hall'], 'value2' => $clash['purpose'], 'value3' => date('g:i A', (int) strtotime((string) $clash['start_at'])), 'value4' => date('g:i A', (int) strtotime((string) $clash['end_at']))]));
         }
         if (empty($me['employee_id'])) {
             throw new RuleViolation(__('Your account needs an employee record to book the hall.'));
@@ -229,7 +246,11 @@ final class BanquetService
         $this->audit->log('core2.event.confirm', ['event_no' => $evt['event_no'], 'hall' => $evt['hall']]);
     }
 
-    /** @return array{0: string, 1: float} */
+    /**
+     * @param array<string, mixed> $evt
+     * @param array<string, string|null> $me
+     * @return array{0: string, 1: float}
+     */
     public function deposit(array $evt, float $amount, string $method, string $cashAccount, string $reference, array $me): array
     {
         $amount = JournalPoster::round($amount);
@@ -280,7 +301,11 @@ final class BanquetService
         return [$receipt, $amount];
     }
 
-    /** @return array{0: string, 1: float} */
+    /**
+     * @param array<string, mixed> $evt
+     * @param array<string, string|null> $me
+     * @return array{0: string, 1: float}
+     */
     public function complete(array $evt, int $finalPax, ?float $finalOther, array $me): array
     {
         $today = date('Y-m-d');
@@ -379,6 +404,10 @@ final class BanquetService
         return [$invoiceNo, $total];
     }
 
+    /**
+     * @param array<string, mixed> $evt
+     * @param array<string, string|null> $me
+     */
     public function cancel(array $evt, string $reason, bool $refund, string $cashAccount, array $me): bool
     {
         $reason = mb_substr(trim($reason), 0, 255);

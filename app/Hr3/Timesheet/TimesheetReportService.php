@@ -33,10 +33,10 @@ final class TimesheetReportService
             return [];
         }
 
-        return array_map(static fn (object $row): array => [
+        return array_map(static fn (\stdClass $row): array => [
             'user_id' => $row->user_id !== null ? (string) $row->user_id : null,
             'full_name' => (string) $row->full_name,
-        ], $rows);
+        ], array_values($rows));
     }
 
     /**
@@ -71,10 +71,10 @@ final class TimesheetReportService
         }
         $whereSql = $where ? 'WHERE '.implode(' AND ', $where) : '';
 
-        return array_map(static fn (object $row): array => (array) $row, DB::select("SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
+        return array_values(array_map(static fn (\stdClass $row): array => (array) $row, DB::select("SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
                   FROM timesheet t INNER JOIN employees e ON t.user_id = e.user_id
                   $whereSql
-                 ORDER BY t.period_start DESC", $params));
+                 ORDER BY t.period_start DESC", $params)));
     }
 
     /**

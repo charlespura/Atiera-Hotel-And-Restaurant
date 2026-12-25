@@ -36,7 +36,7 @@ final class JournalPoster
      * A date in a closed month is refused. With $late (events that already happened, such as a supplier's invoice or a
      * room night) the entry goes to the first open day instead, and its description keeps the real date.
      *
-     * @param  list<array{account: string, debit?: int|float|string, credit?: int|float|string, department_id?: ?string, memo?: ?string}>  $lines
+     * @param  list<array{account?: string, debit?: int|float|string, credit?: int|float|string, department_id?: ?string, memo?: ?string}>  $lines
      */
     public function post(
         string $source,
@@ -45,7 +45,7 @@ final class JournalPoster
         string $description,
         array $lines,
         string $status = 'Posted',
-        ?string $createdBy = null,
+        int|string|null $createdBy = null,
         bool $late = false,
     ): string {
         if ($sourceId !== null && ($existing = Db::val('SELECT entry_id FROM fin_journal WHERE source = ? AND source_id = ?', [$source, $sourceId]))) {
@@ -65,7 +65,7 @@ final class JournalPoster
                 'debit' => $amount > 0 ? $amount : 0.0,
                 'credit' => $amount < 0 ? -$amount : 0.0,
                 'department_id' => ($line['department_id'] ?? null) ?: null,
-                'memo' => isset($line['memo']) && $line['memo'] !== null ? mb_substr((string) $line['memo'], 0, 255) : null,
+                'memo' => isset($line['memo']) ? mb_substr((string) $line['memo'], 0, 255) : null,
             ];
             $debits += $row['debit'];
             $credits += $row['credit'];

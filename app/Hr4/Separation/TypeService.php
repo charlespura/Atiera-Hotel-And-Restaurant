@@ -15,6 +15,7 @@ final class TypeService
 {
     public function __construct(private AuditTrail $audit) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM hr_separation_types WHERE separation_type_id = ?', [$id]);
@@ -58,7 +59,11 @@ final class TypeService
         return 'Separation type added.';
     }
 
-    /** Deletes an unused type, or deactivates one that separations use. Returns [flash type, message]. */
+    /**
+     * Deletes an unused type, or deactivates one that separations use. Returns [flash type, message].
+     *
+     * @return array{string, string}
+     */
     public function delete(string $id): array
     {
         $type = $this->find($id);
@@ -80,7 +85,11 @@ final class TypeService
         return ['success', 'Separation type deleted.'];
     }
 
-    /** Every type with how many separations use it; workflow types first. */
+    /**
+     * Every type with how many separations use it; workflow types first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all('SELECT t.*, (SELECT COUNT(*) FROM separations s WHERE s.type = t.name) AS used FROM hr_separation_types t ORDER BY t.system_key IS NULL, t.name');

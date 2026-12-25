@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Notifications\NotificationFeed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ final class NotificationsController
     public function feed(Request $request, NotificationFeed $feed): JsonResponse
     {
         try {
-            return response()->json($feed->feed($request->user(), [
+            return response()->json($feed->feed(User::signedIn($request), [
                 'limit' => $request->query('limit'), 'before' => $request->query('before'), 'department' => is_string($d = $request->query('department')) ? $d : '',
                 'unread' => $request->boolean('unread'), 'summary' => $request->boolean('summary'),
             ]));
@@ -50,19 +51,19 @@ final class NotificationsController
             return response()->json(['status' => 'error', 'message' => __('No ID provided')]);
         }
 
-        return response()->json($feed->markRead($request->user(), (int) $id) ? ['status' => 'success'] : ['status' => 'error', 'message' => __('Notification not found')]);
+        return response()->json($feed->markRead(User::signedIn($request), (int) $id) ? ['status' => 'success'] : ['status' => 'error', 'message' => __('Notification not found')]);
     }
 
     public function readAll(Request $request, NotificationFeed $feed): JsonResponse
     {
-        return response()->json(['status' => 'success', 'count' => $feed->markAllRead($request->user())]);
+        return response()->json(['status' => 'success', 'count' => $feed->markAllRead(User::signedIn($request))]);
     }
 
     public function open(Request $request, NotificationFeed $feed): RedirectResponse
     {
         $id = filter_var($request->query('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         try {
-            return redirect($id ? $feed->open($request->user(), (int) $id) : NotificationFeed::PAGE);
+            return redirect($id ? $feed->open(User::signedIn($request), (int) $id) : NotificationFeed::PAGE);
         } catch (Throwable $error) {
             Log::error('openNotification failed: '.$error->getMessage());
 

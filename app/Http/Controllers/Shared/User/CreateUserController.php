@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Models\User;
 use App\Http\Requests\Shared\User\CreateUserRequest;
 use App\Exceptions\RuleViolation;
 use App\Shared\User\AccountCreationService;
@@ -31,7 +32,7 @@ final class CreateUserController
 
     public function index(Request $request, UserAccounts $accounts, AccountCreationService $creation): Response
     {
-        $creator = $request->user();
+        $creator = User::signedIn($request);
         $scope = $accounts->creatorScope($creator);
         abort_if($scope === null, 403, 'You do not have permission to create accounts.');
         $mode = $request->query('mode') === 'bulk' ? 'bulk' : 'single';
@@ -59,7 +60,7 @@ final class CreateUserController
 
     public function store(CreateUserRequest $request, UserAccounts $accounts, AccountCreationService $creation): RedirectResponse
     {
-        $creator = $request->user();
+        $creator = User::signedIn($request);
         $data = $request->validated();
         $bulk = ($data['action'] ?? null) === 'bulk';
         $back = self::BASE.($bulk ? '?mode=bulk' : '');

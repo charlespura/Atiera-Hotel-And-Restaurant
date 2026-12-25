@@ -57,11 +57,11 @@ final class BookingSite
     {
         $messages = (array) $this->request->session()->pull('booking_flash', []);
 
-        return array_map(static fn (array $flash): array => [
+        return array_values(array_map(static fn (array $flash): array => [
             'type' => in_array($flash['type'] ?? '', ['success', 'info', 'warning', 'danger', 'dev'], true) ? $flash['type'] : 'info',
             'message' => (string) ($flash['message'] ?? ''),
-            'link' => $flash['link'] ?? null,
-        ], $messages);
+            'link' => isset($flash['link']) ? (string) $flash['link'] : null,
+        ], $messages));
     }
 
     /**
@@ -77,7 +77,7 @@ final class BookingSite
         $hits[] = $now;
         $session->put('booking_rate.'.$key, $hits);
 
-        return count($hits) > $max || RateLimit::hit('booking_'.$key, $max * 4, $seconds, (string) $this->request->server('REMOTE_ADDR', ''));
+        return count($hits) > $max || RateLimit::hit('booking_'.$key, $max * 4, $seconds, $this->request->server->getString('REMOTE_ADDR'));
     }
 
     /** booking_mobile_normalize(): +639XXXXXXXXX for Philippine mobiles, + and 8 to 15 digits abroad, or null. */
@@ -227,7 +227,10 @@ final class BookingSite
         return asset(ltrim($path, '/')).'?v='.(is_file($file) ? filemtime($file) : 1);
     }
 
-    /** @param array<string, mixed> $outlet site_table_slots(): half-hour times from opening to one hour before closing */
+    /**
+     * @param array<string, mixed> $outlet site_table_slots(): half-hour times from opening to one hour before closing
+     * @return list<string>
+     */
     public static function tableSlots(array $outlet): array
     {
         if (! $outlet['opens_at'] || ! $outlet['closes_at']) {
@@ -252,8 +255,8 @@ final class BookingSite
         if ($outlet['opens_at'] === '00:00:00' && $outlet['closes_at'] >= '23:59:00') {
             return 'Open 24 hours';
         }
-        $close = $outlet['closes_at'] >= '23:59:00' ? 'midnight' : date('g:i A', strtotime((string) $outlet['closes_at']));
+        $close = $outlet['closes_at'] >= '23:59:00' ? 'midnight' : date('g:i A', (int) strtotime((string) $outlet['closes_at']));
 
-        return date('g:i A', strtotime((string) $outlet['opens_at'])).' – '.$close;
+        return date('g:i A', (int) strtotime((string) $outlet['opens_at'])).' – '.$close;
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Requests\Log2\Fleet\TripRequest;
 use App\Log2\Fleet\FleetQueries;
 use App\Log2\Fleet\FuelService;
 use App\Log2\Fleet\TripService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -24,14 +25,14 @@ final class TripsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log2.trips.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Availability $availability, FuelService $fuel): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $canDispatch = Gate::allows('trip.dispatch');
         $canRequest = Gate::allows('trip.request');
@@ -123,7 +124,7 @@ final class TripsController
     public function store(TripRequest $request): RedirectResponse
     {
         Gate::authorize('trip.request');
-        $user = $request->user();
+        $user = User::signedIn($request);
         $in = array_intersect_key($request->validated(), array_flip(['trip_type', 'purpose', 'reservation_id', 'po_id', 'depart_date', 'depart_time', 'return_date', 'return_time', 'pickup', 'destination', 'passengers']));
         $charge = $request->validated('charge_amount');
         try {
@@ -143,7 +144,7 @@ final class TripsController
         Gate::authorize('trip.dispatch');
         $row = $this->trip($trip);
         $redirect = to_route('log2.trips.index', ['id' => $row['trip_id']]);
-        foreach ($this->trips->approve($row, (string) $request->validated('vehicle_id'), (string) $request->validated('driver_id'), trim((string) $request->validated('note')), $request->user()->user_id) as [$type, $message]) {
+        foreach ($this->trips->approve($row, (string) $request->validated('vehicle_id'), (string) $request->validated('driver_id'), trim((string) $request->validated('note')), User::signedIn($request)->user_id) as [$type, $message]) {
             $redirect->with($type, $message);
         }
 
@@ -154,7 +155,7 @@ final class TripsController
     {
         Gate::authorize('trip.dispatch');
         $row = $this->trip($trip);
-        $this->trips->reject($row, trim((string) $request->validated('note')), $request->user()->user_id);
+        $this->trips->reject($row, trim((string) $request->validated('note')), User::signedIn($request)->user_id);
 
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('info', __(':value1 rejected.', ['value1' => $row['trip_no']]));
     }
@@ -180,7 +181,7 @@ final class TripsController
             'station' => trim((string) $request->validated('station')),
             'receipt_no' => trim((string) $request->validated('receipt_no')),
             'paid_from' => (string) $request->validated('paid_from'),
-        ], $request->user()->user_id);
+        ], User::signedIn($request)->user_id);
 
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('success', $message);
     }
@@ -188,7 +189,7 @@ final class TripsController
     public function cancel(TripRequest $request, string $trip): RedirectResponse
     {
         $row = $this->trip($trip);
-        if ($row['employee_id'] !== Me::of($request->user())['employee_id'] && ! Gate::allows('trip.dispatch')) {
+        if ($row['employee_id'] !== Me::of(User::signedIn($request))['employee_id'] && ! Gate::allows('trip.dispatch')) {
             abort(403);
         }
         $this->trips->cancel($row, trim((string) $request->validated('note')));
@@ -196,21 +197,26 @@ final class TripsController
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('info', __(':value1 cancelled.', ['value1' => $row['trip_no']]));
     }
 
+    /** @return array<string, mixed> */
     private function trip(string $id): array
     {
         return $this->trips->find($id) ?? throw new RuleViolation(__('Trip not found.'));
     }
 
+    /** @param array<string, mixed> $trip */
     private function driverOrDispatcher(Request $request, array $trip, string $message): void
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $driving = $trip['driver_id'] && $trip['driver_id'] === $me['employee_id'];
         if (! $driving && ! Gate::allows('trip.dispatch')) {
             abort(403, $message);
         }
     }
 
-    /** @return array<string, string> tab => label with its count */
+    /**
+     * @param array<string, string|null> $me
+     * @return array<string, string> tab => label with its count
+     */
     private function tabs(Request $request, array $me, bool $canDispatch): array
     {
         $count = static fn (string $label, int $n): string => $n > 0 ? "$label ($n)" : $label;
@@ -223,7 +229,7 @@ final class TripsController
             $tabs['driver'] = $count('My driving', $this->queries->tripsForDriver((string) ($me['employee_id'] ?? '')));
         }
         if (Gate::allows('trip.request')) {
-            $tabs['mine'] = $this->access->scope($request->user(), 'trip.request') === 'own' ? 'My requests' : 'Requests';
+            $tabs['mine'] = $this->access->scope(User::signedIn($request), 'trip.request') === 'own' ? 'My requests' : 'Requests';
         }
         if ($canDispatch) {
             $tabs['all'] = 'All trips';

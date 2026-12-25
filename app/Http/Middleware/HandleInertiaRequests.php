@@ -59,14 +59,16 @@ class HandleInertiaRequests extends Middleware
             && parse_url($response->getTargetUrl(), PHP_URL_PATH) === '/shared/user/step-up') {
             parse_str((string) parse_url($response->getTargetUrl(), PHP_URL_QUERY), $query);
             $request->session()->flash('step_up_prompt', [
-                'purpose' => mb_substr(trim((string) ($query['purpose'] ?? '')), 0, 120) ?: 'complete this sensitive action',
+                'purpose' => mb_substr(trim(is_string($query['purpose'] ?? null) ? $query['purpose'] : ''), 0, 120) ?: 'complete this sensitive action',
                 'id' => bin2hex(random_bytes(6)),
                 'visit' => $request->header('X-Step-Up-Visit'),
             ]);
             $back = (string) $request->headers->get('referer', '');
             $host = parse_url($back, PHP_URL_HOST);
 
-            return redirect($back !== '' && ($host === null || $host === $request->getHost()) ? $back : (string) ($query['intended'] ?? '/'));
+            $intended = is_string($query['intended'] ?? null) ? $query['intended'] : '/';
+
+            return redirect()->to($back !== '' && ($host === null || $host === $request->getHost()) ? $back : $intended);
         }
 
         // A plain link inside the React app is followed as an Inertia visit (resources/js/lib/inertia-links.ts). When
@@ -83,6 +85,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $user = $user instanceof User ? $user : null;
 
         return [
             ...parent::share($request),
@@ -100,10 +103,10 @@ class HandleInertiaRequests extends Middleware
             'shell' => fn (): ?array => $user ? (new Shell($user, $request, app(Access::class), app('router')))->toArray() : null,
             // Seconds without activity before sign-out (EnsureSessionIsValid); the "Still there?" box warns a minute
             // before (resources/js/components/shell/idle-warning.tsx).
-            'idleSeconds' => fn (): ?int => $user instanceof User ? app(LoginSecurity::class)->idleMinutes(app(Access::class)->for($user)['permissions']) * 60 : null,
+            'idleSeconds' => fn (): ?int => $user ? app(LoginSecurity::class)->idleMinutes(app(Access::class)->for($user)['permissions']) * 60 : null,
             // The first-time privacy window (components/shell/privacy-step.tsx). Not over the pages a new account is held on
             // until it has its own password and 2FA: EnsureSessionIsValid refuses every other request there.
-            'privacy' => fn (): ?array => $user instanceof User && ! $request->is('shared/user/change-password', 'shared/user/security', 'shared/user/step-up')
+            'privacy' => fn (): ?array => $user && ! $request->is('shared/user/change-password', 'shared/user/security', 'shared/user/step-up')
                 ? app(PrivacyConsents::class)->pending((string) $user->user_id) : null,
             'stepUp' => fn () => $request->session()->get('step_up_prompt'),
             'flash' => [

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Leave\LeaveBlackoutService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class LeaveBlackoutController
 
     public function index(Request $request, LeaveBlackoutService $blackouts, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         abort_unless($access->scope($user, 'leave.approve') === 'all', 403, 'Only HR sets leave blackout dates.');
         Gate::authorize('leave.approve');
 

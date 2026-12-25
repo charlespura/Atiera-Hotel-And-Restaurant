@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr1\Recognition;
 
 use App\Exceptions\RuleViolation;
 use App\Hr1\Recognition\RecognitionService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,8 +20,7 @@ final class WallController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         abort_unless($this->access->scope($user, 'recognition.post') !== null, 403);
 
         return to_route('hr1.recognition.wall.index', $request->query());
@@ -28,8 +28,7 @@ final class WallController
 
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $employeeId = (string) ($this->access->for($user)['employee_id'] ?? '');
         $canModerate = $this->access->scope($user, 'recognition.moderate') !== null;
         $employees = array_values(array_filter(
@@ -49,8 +48,7 @@ final class WallController
 
     public function act(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $input = $request->validate([
             'action' => ['required', 'string', 'in:post,hide,show'],
             'to_employee_id' => ['nullable', 'string', 'max:36'],

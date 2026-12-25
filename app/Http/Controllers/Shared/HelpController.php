@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared;
 
+use App\Models\User;
 use App\Shared\Navigation\PageAccess;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ final class HelpController
 
     public function index(Request $request, Access $access, PageAccess $pages): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $guides = [];
         foreach (require resource_path('data/help-guides.php') as $group => $list) {
             $shown = array_values(array_filter($list, static fn (array $g): bool => $g[4] === []

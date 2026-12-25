@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Adm\Administrative;
 
 use App\Adm\Administrative\VisitorService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -29,12 +30,12 @@ final class VisitorsController
         $search = $request->query('q');
         $search = is_string($search) ? mb_substr(trim($search), 0, 128) : '';
         $canManage = Gate::allows('visitor.manage');
-        $actor = Me::of($request->user());
+        $actor = Me::of(User::signedIn($request));
 
         return Inertia::render('adm/administrative/visitors', [
             'canManage' => $canManage,
             'canRegister' => Gate::allows('visitor.register'),
-            'canManageTypes' => $access->scope($request->user(), 'visitor.manage') === 'all',
+            'canManageTypes' => $access->scope(User::signedIn($request), 'visitor.manage') === 'all',
             'day' => $day,
             'defaultExpected' => now()->addHour()->format('Y-m-d\TH:i'),
             'search' => $canManage ? $search : '',
@@ -60,14 +61,14 @@ final class VisitorsController
             'badge_no' => ['nullable', 'string', 'max:20'],
             'id_type' => ['nullable', 'string', 'max:40'],
         ]);
-        $message = $this->visitors->register(Me::of($request->user()), Gate::allows('visitor.manage'), $input);
+        $message = $this->visitors->register(Me::of(User::signedIn($request)), Gate::allows('visitor.manage'), $input);
 
         return back()->with('success', $message);
     }
 
     public function cancel(Request $request, string $visit): RedirectResponse
     {
-        $this->visitors->cancel($visit, Me::of($request->user())['employee_id'], Gate::allows('visitor.manage'));
+        $this->visitors->cancel($visit, Me::of(User::signedIn($request))['employee_id'], Gate::allows('visitor.manage'));
 
         return back()->with('info', __('Visit cancelled.'));
     }

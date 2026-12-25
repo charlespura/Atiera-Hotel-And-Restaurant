@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Fin\Financials;
 use App\Fin\Financials\ReceivablesQueries;
 use App\Fin\Financials\ReceivablesService;
 use App\Http\Requests\Fin\Financials\ReceivablesRequest;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use App\Support\Lookups;
@@ -23,7 +24,7 @@ final class ReceivablesController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('fin.receivables.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
@@ -61,7 +62,7 @@ final class ReceivablesController
                 'customers' => $customer ? [] : $this->queries->customersWithBalance(),
                 'editing' => $editing,
                 'customerTypes' => Lookups::types('customer_type', $editing['type'] ?? null),
-                'canManageTypes' => $access->scope($request->user(), 'receivables.manage') === 'all',
+                'canManageTypes' => $access->scope(User::signedIn($request), 'receivables.manage') === 'all',
             ];
         } elseif (! $view) {
             $status = in_array($request->string('status')->toString(), self::STATUSES, true) ? $request->string('status')->toString() : '';
@@ -102,7 +103,7 @@ final class ReceivablesController
             trim((string) $request->validated('description')),
             array_values(array_filter((array) $request->validated('lines', []), 'is_array')),
             (string) $request->validated('vat') !== '0',
-            Me::of($request->user()),
+            Me::of(User::signedIn($request)),
         );
         $redirect = to_route('fin.receivables.index', ['id' => $id])->with('success', __(':value1 recorded: :value2 due :value3.', ['value1' => $no, 'value2' => Format::money($total), 'value3' => Format::date($due)]));
         if ((float) $customer['credit_limit'] > 0 && ReceivablesService::balance($customer['customer_id']) > (float) $customer['credit_limit']) {
@@ -126,7 +127,7 @@ final class ReceivablesController
         $invoice = $invoiceId !== '' ? $this->receivables->invoice($invoiceId) : null;
         $in = $request->safe()->only(['customer_id', 'amount', 'method', 'deposit_account', 'reference_no', 'notes']);
         $in['received_date'] = $this->date($request->validated('received_date'));
-        [$no, $amount, $customer] = $this->receivables->collect($invoice, $in, Me::of($request->user()));
+        [$no, $amount, $customer] = $this->receivables->collect($invoice, $in, Me::of(User::signedIn($request)));
 
         return to_route('fin.receivables.index', $invoice ? ['id' => $invoice['invoice_id']] : ['tab' => 'collections'])
             ->with('success', __('Official receipt :value1: :value2 from :value3.', ['value1' => $no, 'value2' => Format::money($amount), 'value3' => $customer['name']]));

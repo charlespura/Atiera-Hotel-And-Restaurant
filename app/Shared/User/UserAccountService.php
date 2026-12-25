@@ -35,6 +35,8 @@ final class UserAccountService
      * ua_account_block_reason(): why $me may not do $action ('edit', 'invite', 'otp', 'disable', 'enable', 'delete') to
      * the account $targetId, or null. Nobody deletes, resets or turns off their own account here; only a Super Admin acts
      * on an account that holds Admin or Super Admin.
+     *
+     * @param array<mixed> $targetRoles
      */
     public static function blockReason(string $action, string $targetId, array $targetRoles, string $myId, bool $iAmSuperAdmin): ?string
     {
@@ -62,6 +64,7 @@ final class UserAccountService
      * ua_status(): [label, tone, detail] from is_active, last_login, must_change_password, temp_password_expires,
      * invite_expires and locked_until.
      *
+     * @param array<string, mixed> $row
      * @return array{0: string, 1: string, 2: string}
      */
     public static function status(array $row, ?CarbonImmutable $now = null): array
@@ -91,7 +94,11 @@ final class UserAccountService
         return ['Active', 'success', 'Last sign-in '.CarbonImmutable::parse((string) $row['last_login'])->format('M j, Y')];
     }
 
-    /** Every account with its profile, status columns and role names (a second query instead of GROUP_CONCAT). */
+    /**
+     * Every account with its profile, status columns and role names (a second query instead of GROUP_CONCAT).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         $rows = Db::all(
@@ -113,7 +120,11 @@ final class UserAccountService
         return $rows;
     }
 
-    /** The totals at the top of the page (legacy used DATE_SUB(NOW(), INTERVAL 30 DAY)). */
+    /**
+     * The totals at the top of the page (legacy used DATE_SUB(NOW(), INTERVAL 30 DAY)).
+     *
+     * @return array<string, int>
+     */
     public function totals(?CarbonImmutable $now = null): array
     {
         $now ??= CarbonImmutable::now();
@@ -138,6 +149,8 @@ final class UserAccountService
      * one was uploaded, the clock-in face photo (the old private one is removed). The linked employee record takes the
      * phone number. Audited user.profile.update. Throws RuleViolation for a bad photo, or a photo of someone who has not
      * agreed to face recognition, before anything is saved.
+     *
+     * @param array<mixed> $fields
      */
     public function update(string $userId, array $fields, ?UploadedFile $photo): void
     {

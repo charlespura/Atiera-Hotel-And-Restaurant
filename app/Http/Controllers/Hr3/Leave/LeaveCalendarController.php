@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr3\Leave;
 
 use App\Hr3\Leave\LeaveCalendarService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ final class LeaveCalendarController
 
     public function index(Request $request, LeaveCalendarService $calendar, Access $access): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $viewScope = $access->scope($user, 'leave.view');
         $approvalScope = $access->scope($user, 'leave.approve');
         $canView = in_array($viewScope, ['department', 'all'], true) || in_array($approvalScope, ['department', 'all'], true);
@@ -28,11 +29,11 @@ final class LeaveCalendarController
         $departments = $calendar->departments($all, $ownDepartmentId);
 
         $requestedMonth = (string) $request->query('month', now()->format('Y-m'));
-        $validMonth = (bool) preg_match('/^\d{4}-\d{2}$/', $requestedMonth)
-            && \DateTimeImmutable::createFromFormat('!Y-m-d', $requestedMonth.'-01')?->format('Y-m') === $requestedMonth;
+        $validMonth = preg_match('/^(\d{4})-(\d{2})$/D', $requestedMonth, $part) === 1
+            && checkdate((int) $part[2], 1, (int) $part[1]);
         $month = $validMonth ? $requestedMonth : now()->format('Y-m');
         $first = $month.'-01';
-        $last = date('Y-m-t', strtotime($first));
+        $last = date('Y-m-t', (int) strtotime($first));
         $departmentId = $all ? trim((string) $request->query('department', '')) : $ownDepartmentId;
         if ($departmentId !== '' && ! in_array($departmentId, array_column($departments, 'department_id'), true)) {
             $departmentId = '';
@@ -41,11 +42,11 @@ final class LeaveCalendarController
         return Inertia::render('hr3/leave/calendar', [
             'all' => $all, 'departments' => $departments, 'departmentId' => $departmentId,
             'month' => $month, 'first' => $first, 'last' => $last,
-            'firstWeekday' => (int) date('N', strtotime($first)), 'daysInMonth' => (int) date('t', strtotime($first)),
+            'firstWeekday' => (int) date('N', (int) strtotime($first)), 'daysInMonth' => (int) date('t', (int) strtotime($first)),
             'today' => now()->toDateString(), 'byDate' => $calendar->leaveByDate($first, $last, $departmentId),
             'headcount' => $calendar->headcount($departmentId), 'blackouts' => $calendar->blackouts($departmentId, $first, $last),
             'limit' => $calendar->maxOffPercent(), 'holidays' => $calendar->holidays($first, $last),
-            'previous' => date('Y-m', strtotime($first.' -1 month')), 'next' => date('Y-m', strtotime($first.' +1 month')),
+            'previous' => date('Y-m', (int) strtotime($first.' -1 month')), 'next' => date('Y-m', (int) strtotime($first.' +1 month')),
         ]);
     }
 }

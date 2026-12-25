@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Hr3\Claims\ClaimService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,9 @@ final class EmployeeClaimsListController
 
     public function index(Request $request, ClaimService $claims, Access $access): Response
     {
-        abort_unless($access->can($request->user(), 'claims.view'), 403);
-        $me = $access->for($request->user());
-        $scope = $access->scope($request->user(), 'claims.approve') ?? 'own';
+        abort_unless($access->can(User::signedIn($request), 'claims.view'), 403);
+        $me = $access->for(User::signedIn($request));
+        $scope = $access->scope(User::signedIn($request), 'claims.approve') ?? 'own';
         if ($scope === 'department' && empty($me['department_id'])) {
             $scope = 'own';
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Log1\Logistics;
 
 use App\Http\Requests\Log1\Logistics\SupplierRequest;
 use App\Log1\Logistics\SupplierService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ final class SuppliersController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log1.logistics.suppliers.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
@@ -61,13 +62,13 @@ final class SuppliersController
             'statuses' => SupplierService::STATUSES,
             'ewt' => SupplierService::EWT,
             'categories' => $editing !== null ? Lookups::types('supplier_category', (string) ($editing['category'] ?? '')) : [],
-            'canManageTypes' => $access->scope($request->user(), 'supplier.manage') === 'all',
+            'canManageTypes' => $access->scope(User::signedIn($request), 'supplier.manage') === 'all',
         ]);
     }
 
     public function store(SupplierRequest $request): RedirectResponse
     {
-        [$id, $isNew] = $this->suppliers->save(trim((string) $request->validated('supplier_id')), array_intersect_key($request->validated(), array_flip(SupplierService::FIELDS)), $request->user()->user_id);
+        [$id, $isNew] = $this->suppliers->save(trim((string) $request->validated('supplier_id')), array_intersect_key($request->validated(), array_flip(SupplierService::FIELDS)), User::signedIn($request)->user_id);
 
         return to_route('log1.logistics.suppliers.index', ['id' => $id])
             ->with('success', ($isNew ? __('Supplier added. Accredit it before sending purchase orders.') : __('Supplier saved.')));
@@ -76,7 +77,7 @@ final class SuppliersController
     public function review(SupplierRequest $request, string $supplier): RedirectResponse
     {
         $status = (string) $request->validated('status');
-        [$name, $open] = $this->suppliers->review($supplier, $status, trim((string) $request->validated('status_note')), $request->user()->user_id);
+        [$name, $open] = $this->suppliers->review($supplier, $status, trim((string) $request->validated('status_note')), User::signedIn($request)->user_id);
         $redirect = to_route('log1.logistics.suppliers.index', ['id' => $supplier])->with('success', __(':value1 is now :value2.', ['value1' => $name, 'value2' => strtolower($status)]));
         if ($open && $status !== 'Accredited') {
             $redirect->with('warning', __(':value1 open purchase order(s) with this supplier are not affected. Cancel them in Purchase orders if needed.', ['value1' => $open]));

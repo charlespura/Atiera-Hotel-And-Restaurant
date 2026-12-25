@@ -154,6 +154,8 @@ final class ProtectedExport
     /**
      * Starts an export for the signed-in person: the report's level, a new export ID and one-time password. A report
      * that asks to confirm identity sends the person to the step-up page first (coming back to this address).
+     *
+     * @return array<string, string|null>
      */
     public function begin(string $key, string $format, ?string $label = null): array
     {
@@ -201,7 +203,11 @@ final class ProtectedExport
         return $grouped ? implode('-', str_split($text, 4)) : $text;
     }
 
-    /** A new mPDF document with the export watermark (and password, when the report has one). */
+    /**
+     * A new mPDF document with the export watermark (and password, when the report has one).
+     *
+     * @param array<string, string|null> $ctx
+     */
     public function mpdf(array $ctx, bool $landscape = false): Mpdf
     {
         $mpdf = new Mpdf([
@@ -214,7 +220,11 @@ final class ProtectedExport
         return $mpdf;
     }
 
-    /** Watermark and lock an mPDF document. Call it before WriteHTML(), so every page gets the watermark. */
+    /**
+     * Watermark and lock an mPDF document. Call it before WriteHTML(), so every page gets the watermark.
+     *
+     * @param array<string, string|null> $ctx
+     */
     public function protectMpdf(Mpdf $mpdf, array $ctx): void
     {
         $mpdf->SetTitle($ctx['label']);
@@ -233,6 +243,11 @@ final class ProtectedExport
     /**
      * Exports a table as PDF, Excel or CSV and delivers it. $columns: header labels; $rows: row arrays in the same
      * order (cells may contain new lines). $meta: subtitle, filters (label => value), page.
+     *
+     * @param array<array-key, mixed> $columns
+     * @param array<string, mixed> $meta
+     * @param array<array-key, array<int, mixed>> $rows
+     * @param array<string, string|null> $ctx
      */
     public function table(array $ctx, string $title, array $columns, array $rows, array $meta = []): never
     {
@@ -350,7 +365,11 @@ final class ProtectedExport
         $this->finishFile($ctx, $temp, $fileBase.'.xlsx', $meta);
     }
 
-    /** Marks a workbook built by a report page: confidential footer and properties on every sheet. */
+    /**
+     * Marks a workbook built by a report page: confidential footer and properties on every sheet.
+     *
+     * @param array<string, string|null> $ctx
+     */
     public function markSpreadsheet(Spreadsheet $book, array $ctx): void
     {
         $book->getProperties()->setCreator($ctx['by'])->setLastModifiedBy($ctx['by'])->setSubject('Confidential · '.$ctx['id'])->setCompany('ATIERA');
@@ -373,7 +392,12 @@ final class ProtectedExport
         return preg_match('/^[=+\-@\t\r]/', $value) && ! preg_match('/^-?\d/', $value) ? "'".$value : $value;
     }
 
-    /** Delivers an mPDF document (protect it first with protectMpdf()). */
+    /**
+     * Delivers an mPDF document (protect it first with protectMpdf()).
+     *
+     * @param array<string, mixed> $meta
+     * @param array<string, string|null> $ctx
+     */
     public function finishMpdf(Mpdf $mpdf, array $ctx, string $fileName, array $meta = []): never
     {
         $fileName = self::fileName($fileName, 'pdf');
@@ -389,7 +413,12 @@ final class ProtectedExport
         throw new HttpResponseException($this->ready($ctx, $fileName));
     }
 
-    /** Delivers a finished Excel / CSV file ($temp is removed). */
+    /**
+     * Delivers a finished Excel / CSV file ($temp is removed).
+     *
+     * @param array<string, mixed> $meta
+     * @param array<string, string|null> $ctx
+     */
     public function finishFile(array $ctx, string $temp, string $fileName, array $meta = []): never
     {
         $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) ?: $ctx['format'];
@@ -517,7 +546,12 @@ final class ProtectedExport
         ])->deleteFileAfterSend($deleteAfter);
     }
 
-    /** Saves the export register row and the audit trail entry. */
+    /**
+     * Saves the export register row and the audit trail entry.
+     *
+     * @param array<string, mixed> $meta
+     * @param array<string, string|null> $ctx
+     */
     private function record(array $ctx, string $fileName, ?string $path, ?string $sha256, array $meta): void
     {
         $root = self::storageRoot();
@@ -545,11 +579,15 @@ final class ProtectedExport
         ], [
             'module' => 'export',
             'description' => 'Exported '.$ctx['label'].' ('.strtoupper($ctx['format']).(isset($meta['rows']) ? ', '.$meta['rows'].' rows' : '')
-                .', '.strtolower(self::LEVELS[$ctx['level']]).') · '.$ctx['id'],
+                .', '.strtolower(self::LEVELS[$ctx['level'] ?? 'none'] ?? '').') · '.$ctx['id'],
         ]);
     }
 
-    /** The "Export ready" page: the one-time password (shown once) and the download button. */
+    /**
+     * The "Export ready" page: the one-time password (shown once) and the download button.
+     *
+     * @param array<string, string|null> $ctx
+     */
     private function ready(array $ctx, string $fileName, ?string $innerFile = null): Response
     {
         return response()->view('exports.ready', [

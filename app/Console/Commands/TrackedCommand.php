@@ -23,8 +23,8 @@ abstract class TrackedCommand extends Command
 
     public function handle(): int
     {
-        $dryRun = $this->hasOption('dry-run') && $this->option('dry-run');
-        $by = $this->hasOption('by') ? (string) $this->option('by') : 'cron';
+        $dryRun = $this->dryRun();
+        $by = (string) $this->option('by');
         $started = microtime(true);
         if (! $dryRun) {
             CronJobs::save($this->jobKey, ['running' => true, 'started_at' => date('c'), 'by' => $by]);
@@ -60,6 +60,6 @@ abstract class TrackedCommand extends Command
 
     protected function dryRun(): bool
     {
-        return $this->hasOption('dry-run') && (bool) $this->option('dry-run');
+        return $this->input->hasOption('dry-run') && (bool) $this->input->getOption('dry-run');
     }
 }

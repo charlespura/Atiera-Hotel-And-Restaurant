@@ -22,7 +22,7 @@ final class PostingService
         $questions = [];
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $parts = array_map('trim', explode('|', $line));
-            if (($parts[0] ?? '') === '') {
+            if ($parts[0] === '') {
                 continue;
             }
             $type = isset($parts[1]) && stripos($parts[1], 'yes') !== false ? 'yesno' : 'text';
@@ -47,7 +47,11 @@ final class PostingService
         return implode("\n", $lines);
     }
 
-    /** @return array{posting_id: string, message: string} */
+    /**
+     * @param array<string, string> $me
+     * @param array<mixed> $input
+     * @return array{posting_id: string, message: string}
+     */
     public function save(array $me, string $postingId, array $input, bool $publish): array
     {
         $requisition = Db::one(
@@ -107,11 +111,13 @@ final class PostingService
         return $status;
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $postingId): ?array
     {
         return Db::one('SELECT * FROM job_postings WHERE posting_id = ?', [$postingId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function approvedRequests(): array
     {
         return Db::all(
@@ -123,6 +129,7 @@ final class PostingService
         );
     }
 
+    /** @return list<array<string, mixed>> */
     public function all(): array
     {
         return Db::all(

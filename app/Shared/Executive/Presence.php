@@ -180,7 +180,11 @@ final class Presence
         }
     }
 
-    /** lo_presence_rows(): pages seen in the last 15 minutes, with how long each has been open (age, seconds). */
+    /**
+     * lo_presence_rows(): pages seen in the last 15 minutes, with how long each has been open (age, seconds).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function open(?CarbonImmutable $now = null): array
     {
         $now = ($now ?? CarbonImmutable::now('UTC'))->utc();

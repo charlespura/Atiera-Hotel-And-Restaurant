@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr1\Applicants;
 
 use App\Exceptions\RuleViolation;
 use App\Hr1\Recruitment\InterviewService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,7 @@ final class InterviewsController
 
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $canScore = $this->access->scope($user, 'recruitment.interview.feedback') !== null;
         $canSchedule = $this->access->scope($user, 'recruitment.interview.schedule') !== null;
@@ -43,8 +43,8 @@ final class InterviewsController
 
     public function submitScore(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user && $this->access->scope($user, 'recruitment.interview.feedback') !== null, 403);
+        $user = User::signedIn($request);
+        abort_unless($this->access->scope($user, 'recruitment.interview.feedback') !== null, 403);
         $input = $request->validate([
             'interview_id' => ['required', 'string', 'max:36'],
             'score' => ['required', 'integer', 'between:1,5'],

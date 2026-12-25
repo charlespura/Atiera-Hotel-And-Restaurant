@@ -40,7 +40,7 @@ final class Timesheet15dayController
         TimesheetNotices $notices,
         TimesheetExportService $exports,
         Access $access,
-    ): Response|RedirectResponse|null {
+    ): Response|RedirectResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
         // Page access as legacy app/System/page-access.php: timesheet.approve at department scope or wider.
@@ -66,8 +66,6 @@ final class Timesheet15dayController
                 'status' => $text('status'), 'start_date' => $text('start_date'), 'end_date' => $text('end_date'),
             ]);
             $exports->sendPdf('timesheet_report', '15-day timesheet report', PayPeriodService::reportHtml($rows), 'timesheet_report.pdf');
-
-            return null;
         }
 
         // Approve / reject a whole period: every Pending timesheet of the period that this approver may decide.
@@ -77,9 +75,6 @@ final class Timesheet15dayController
             $periodStart = $date((string) $request->input('period_start_15', ''));
             $periodEnd = $date((string) $request->input('period_end_15', ''));
             $back = self::BASE.($request->input('back') === 'detail' && $periodStart !== '' ? '?period='.$periodStart : '');
-            if (! $canEdit) {
-                return redirect($back)->with('danger', __('You are not authorized to review timesheets.'));
-            }
             if (! in_array($action, ['Approved', 'Rejected'], true) || $periodStart === '' || $periodEnd === '') {
                 return redirect($back)->with('danger', __('Invalid action or missing period range.'));
             }
@@ -139,7 +134,10 @@ final class Timesheet15dayController
         };
     }
 
-    /** @param array<string, mixed> $period */
+    /**
+     * @param array<string, mixed> $period
+     * @return array<string, mixed>
+     */
     private function period(array $period): array
     {
         return [

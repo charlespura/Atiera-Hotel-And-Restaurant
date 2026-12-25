@@ -15,6 +15,7 @@ use App\Core1\Hotel\RoomMoves;
 use App\Core1\Hotel\SeniorPwdDiscount;
 use App\Exceptions\RuleViolation;
 use App\Http\Requests\Core1\Hotel\SeniorPwdPeople;
+use App\Models\User;
 use App\Shared\Navigation\ModuleTabs;
 use App\Support\Format;
 use App\Support\Settings;
@@ -44,7 +45,7 @@ final class FrontdeskController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core1.frontdesk.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -165,7 +166,7 @@ final class FrontdeskController
             (string) $input['description'],
             (string) ($input['kind'] ?? 'Other'),
             ['username' => $input['manager_username'] ?? '', 'pin' => $input['manager_pin'] ?? ''],
-            (string) $request->user()->user_id,
+            (string) User::signedIn($request)->user_id,
             isset($input['form_key']) ? (string) $input['form_key'] : null,
             (bool) ($input['own_use'] ?? false),
         );
@@ -204,7 +205,7 @@ final class FrontdeskController
         [$balance, $customer, $invoiceNo] = $this->frontDesk->moveToCityLedger(
             $res,
             (string) ($input['customer_id'] ?? ''),
-            (string) $request->user()->user_id,
+            (string) User::signedIn($request)->user_id,
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
@@ -248,7 +249,7 @@ final class FrontdeskController
         $moved = $this->moves->move($res, [
             'room_id' => (string) $input['room_id'], 'reason' => (string) $input['reason'],
             'new_rate' => (bool) ($input['new_rate'] ?? false), 'needs_repair' => (bool) ($input['needs_repair'] ?? false),
-        ], (string) $request->user()->getAuthIdentifier(), date('Y-m-d'));
+        ], (string) User::signedIn($request)->getAuthIdentifier(), date('Y-m-d'));
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
             ->with('success', __(':guest moved to room :room, at :rate a night. Housekeeping was told about room :old.', [
@@ -261,7 +262,7 @@ final class FrontdeskController
     {
         $res = $this->requireReservation($reservation);
         $input = $request->validate(SeniorPwdPeople::rules());
-        $amount = $this->seniorPwd->saveOnStay($res, $input['people'] ?? [], (int) $input['sharing'], (string) $request->user()->getAuthIdentifier());
+        $amount = $this->seniorPwd->saveOnStay($res, $input['people'] ?? [], (int) $input['sharing'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])->with('success', match (true) {
             ($input['people'] ?? []) === [] => __('The senior citizen / PWD discount is off this stay.'),
@@ -314,7 +315,7 @@ final class FrontdeskController
             $res,
             (string) ($input['cash_account'] ?? '1000'),
             ['username' => $input['manager_username'] ?? '', 'pin' => $input['manager_pin'] ?? ''],
-            (string) $request->user()->user_id,
+            (string) User::signedIn($request)->user_id,
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
@@ -325,7 +326,7 @@ final class FrontdeskController
     {
         $res = $this->requireReservation($reservation);
         $input = $request->validate(['points' => ['required', 'integer', 'min:1', 'max:10000000']]);
-        $code = $this->frontDesk->sendPointsCode($res, (int) $input['points'], (string) $request->user()->getAuthIdentifier());
+        $code = $this->frontDesk->sendPointsCode($res, (int) $input['points'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
             ->with($code === null ? 'success' : 'info', $code === null
@@ -337,7 +338,7 @@ final class FrontdeskController
     {
         $res = $this->requireReservation($reservation);
         $input = $request->validate(['code' => ['required', 'digits:6']]);
-        $used = $this->frontDesk->usePoints($res, $input['code'], (string) $request->user()->getAuthIdentifier());
+        $used = $this->frontDesk->usePoints($res, $input['code'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
             ->with('success', __(':points points used: :amount off the bill.', ['points' => number_format($used['points']), 'amount' => Format::money($used['amount'])]));
@@ -346,7 +347,7 @@ final class FrontdeskController
     public function returnPoints(Request $request, string $reservation): RedirectResponse
     {
         $res = $this->requireReservation($reservation);
-        $points = $this->frontDesk->returnPoints($res, (string) $request->user()->getAuthIdentifier());
+        $points = $this->frontDesk->returnPoints($res, (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
             ->with('success', __('The guest got :points points back.', ['points' => number_format($points)]));

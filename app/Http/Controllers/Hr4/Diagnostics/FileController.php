@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr4\Diagnostics;
 
 use App\Hr4\Diagnostics\Diagnostics;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,7 @@ final class FileController
 
     public function show(Request $request, Diagnostics $diagnostics, Access $access): BinaryFileResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $signature = $this->text($request, 'sig');
         if ($signature !== '') {
             abort_unless($access->can($user, 'diagnostic.setup'), 403);

@@ -30,7 +30,11 @@ final class RbacService
 
     public function __construct(private AuditTrail $audit) {}
 
-    /** Creates a role with no permissions; returns [role id, name]. */
+    /**
+     * Creates a role with no permissions; returns [role id, name].
+     *
+     * @return array{string, string}
+     */
     public function createRole(string $name, string $description): array
     {
         $name = $this->cleanName($name);
@@ -45,7 +49,11 @@ final class RbacService
         return [$id, $name];
     }
 
-    /** Renames a custom role (built-in names are checked by the code, so they stay). Returns [old name, new name]. */
+    /**
+     * Renames a custom role (built-in names are checked by the code, so they stay). Returns [old name, new name].
+     *
+     * @return array{mixed, string}
+     */
     public function renameRole(string $roleId, string $name): array
     {
         $role = Db::one('SELECT name FROM roles WHERE role_id = ?', [$roleId]) ?? throw new RuleViolation(__('Role not found.'));
@@ -93,7 +101,11 @@ final class RbacService
         return $role['name'];
     }
 
-    /** Roles with their number of users and permissions: Employee, Manager, Admin, Super Admin, then the rest (as legacy). */
+    /**
+     * Roles with their number of users and permissions: Employee, Manager, Admin, Super Admin, then the rest (as legacy).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function rolesWithCounts(): array
     {
         return Db::all('SELECT r.role_id, r.name, r.description,
@@ -104,19 +116,31 @@ final class RbacService
                          ORDER BY '.$this->orderBy('r.name', ['Super Admin', 'Admin', 'Manager', 'Employee']).' DESC, r.name');
     }
 
-    /** Roles in the matrix's column order (least to most access). */
+    /**
+     * Roles in the matrix's column order (least to most access).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function matrixRoles(): array
     {
         return Db::all('SELECT role_id, name FROM roles ORDER BY '.$this->orderBy('name', self::MATRIX_ORDER).', name');
     }
 
-    /** Permissions by module. */
+    /**
+     * Permissions by module.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function permissions(): array
     {
         return Db::all("SELECT permission_id, name, module, description FROM permissions WHERE name LIKE '%.%' ORDER BY ".$this->orderBy('module', self::MODULE_ORDER).', name');
     }
 
-    /** role id => permission id => scope. */
+    /**
+     * role id => permission id => scope.
+     *
+     * @return array<array-key, array<mixed>>
+     */
     public function grants(): array
     {
         $grants = [];
@@ -127,7 +151,11 @@ final class RbacService
         return $grants;
     }
 
-    /** The role whose permissions may be changed (any but Super Admin). */
+    /**
+     * The role whose permissions may be changed (any but Super Admin).
+     *
+     * @return array<string, mixed>
+     */
     public function editableRole(string $roleId): array
     {
         $role = $roleId === '' ? null : Db::one('SELECT role_id, name FROM roles WHERE role_id = ?', [$roleId]);
@@ -138,7 +166,12 @@ final class RbacService
         return $role;
     }
 
-    /** Sets the role's scope per permission ($scopes keyed by permission id; anything else removes it); returns the number of changes. */
+    /**
+     * Sets the role's scope per permission ($scopes keyed by permission id; anything else removes it); returns the number of changes.
+     *
+     * @param array<string, mixed> $role
+     * @param array<mixed> $scopes
+     */
     public function savePermissions(array $role, array $scopes): int
     {
         $roleId = $role['role_id'];
@@ -171,6 +204,8 @@ final class RbacService
     /**
      * Adds a role to a user or removes it ($action 'add' or 'remove'); $canManage is rbac.manage (needed for Admin
      * and Super Admin). Returns [role name, username].
+     *
+     * @return array{mixed, mixed}
      */
     public function assign(string $userId, string $roleId, string $action, string $myUserId, bool $canManage): array
     {
@@ -198,12 +233,17 @@ final class RbacService
         return [$roleName, $user['username']];
     }
 
+    /** @return list<array<string, mixed>> */
     public function rolesByName(): array
     {
         return Db::all('SELECT role_id, name FROM roles ORDER BY name');
     }
 
-    /** Users with their role ids (by role name), filtered by search text and a role ('' for any). */
+    /**
+     * Users with their role ids (by role name), filtered by search text and a role ('' for any).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function users(string $search, string $roleFilter): array
     {
         $where = ['1 = 1'];
@@ -240,7 +280,11 @@ final class RbacService
         return $name;
     }
 
-    /** ORDER BY like MySQL FIELD(): listed values in order, everything else first. */
+    /**
+     * ORDER BY like MySQL FIELD(): listed values in order, everything else first.
+     *
+     * @param list<string> $values
+     */
     private function orderBy(string $column, array $values): string
     {
         $cases = '';

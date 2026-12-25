@@ -3,18 +3,21 @@
 namespace App\Hr3\Claims;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Files\UploadStore;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 
 /** Legacy claim workflow, using Laravel's connection and authenticated actor. */
 final class ClaimWorkflow
 {
+    /** @return array<string, mixed>|null */
     public function hr3c_claim(?string $claimId): ?array
     {
         if (! $claimId) {
@@ -25,12 +28,17 @@ final class ClaimWorkflow
                      FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.claim_id = ?", [$claimId]);
     }
 
+    /** @param array<string, mixed> $claim */
     public function hr3c_is_owner(array $claim): bool
     {
         return (string) $claim['employee_id'] === $this->employeeId();
     }
 
-    /** May the signed-in person see this claim? The employee, or an approver / payer whose scope covers them. */
+    /**
+     * May the signed-in person see this claim? The employee, or an approver / payer whose scope covers them.
+     *
+     * @param array<string, mixed> $claim
+     */
     public function hr3c_can_view(array $claim): bool
     {
         $target = ['employee_id' => $claim['employee_id'], 'department_id' => $claim['department_id']];
@@ -38,13 +46,21 @@ final class ClaimWorkflow
         return $this->hr3c_is_owner($claim) || $this->can('claims.approve', $target) || $this->can('claims.pay', $target) || $this->can('claims.view', $target);
     }
 
-    /** May the signed-in person change the draft (expenses, attachments)? The employee, or company-wide claims staff. */
+    /**
+     * May the signed-in person change the draft (expenses, attachments)? The employee, or company-wide claims staff.
+     *
+     * @param array<string, mixed> $claim
+     */
     public function hr3c_can_edit(array $claim): bool
     {
         return in_array($claim['status'], ['Initiated'], true) && ($this->hr3c_is_owner($claim) || $this->scope('claims.approve') === 'all');
     }
 
-    /** Other people who could endorse this employee's claims in their department (department-scope approvers). */
+    /**
+     * Other people who could endorse this employee's claims in their department (department-scope approvers).
+     *
+     * @param array<string, mixed> $claim
+     */
     public function hr3c_department_endorsers(array $claim): int
     {
         return (int) Db::val("SELECT COUNT(DISTINCT u.user_id) FROM users u
@@ -74,7 +90,11 @@ final class ClaimWorkflow
         throw new \RuntimeException('No free claim reference after 50 tries.');
     }
 
-    /** Create a draft. An employee for themselves; company-wide claims staff for anyone. */
+    /**
+     * Create a draft. An employee for themselves; company-wide claims staff for anyone.
+     *
+     * @return array<string, mixed>
+     */
     public function hr3c_create(string $employeeId, ?string $eventTypeId, string $currency, string $remarks): array
     {
         $employee = $this->person($employeeId);
@@ -93,7 +113,12 @@ final class ClaimWorkflow
         return ['ok' => true, 'message' => __('Claim draft created. Add the expenses and receipts, then submit it.'), 'claim_id' => $id];
     }
 
-    /** Errors of one expense line (date window, amount, type limit, duplicate). */
+    /**
+     * Errors of one expense line (date window, amount, type limit, duplicate).
+     *
+     * @param array<string, mixed> $claim
+     * @return array<string, string>
+     */
     public function hr3c_expense_errors(array $claim, ?string $typeId, string $date, float $amount, ?string $ignoreExpenseId = null): array
     {
         $errors = [];
@@ -102,7 +127,7 @@ final class ClaimWorkflow
             $errors['expense_date'] = 'Enter the date of the expense.';
         } elseif ($date > date('Y-m-d')) {
             $errors['expense_date'] = 'An expense cannot be in the future.';
-        } elseif ($date < date('Y-m-d', strtotime("-$days days"))) {
+        } elseif ($date < date('Y-m-d', (int) strtotime("-$days days"))) {
             $errors['expense_date'] = "Expenses older than $days days cannot be claimed.";
         }
         if ($amount <= 0) {
@@ -123,6 +148,7 @@ final class ClaimWorkflow
         return $errors;
     }
 
+    /** @return array<string, mixed> */
     public function hr3c_add_expense(string $claimId, ?string $typeId, string $date, string $note, float $amount): array
     {
         $claim = $this->hr3c_claim($claimId);
@@ -142,7 +168,11 @@ final class ClaimWorkflow
         return ['ok' => true, 'message' => __('Expense added.')];
     }
 
-    /** Add a receipt to a draft: PDF, JPG or PNG up to 5 MB, stored privately (app/Hr3/files.php). */
+    /**
+     * Add a receipt to a draft: PDF, JPG or PNG up to 5 MB, stored privately (app/Hr3/files.php).
+     *
+     * @return array<string, mixed>
+     */
     public function hr3c_add_attachment(string $claimId, UploadedFile $file, string $description): array
     {
         $claim = $this->hr3c_claim($claimId);
@@ -165,7 +195,11 @@ final class ClaimWorkflow
         return ['ok' => true, 'message' => __('Receipt uploaded.')];
     }
 
-    /** Submit a draft: every check in the header, then Submitted (or Endorsed when nobody in the department endorses). */
+    /**
+     * Submit a draft: every check in the header, then Submitted (or Endorsed when nobody in the department endorses).
+     *
+     * @return array<string, mixed>
+     */
     public function hr3c_submit(string $claimId): array
     {
         $claim = $this->hr3c_claim($claimId);
@@ -214,7 +248,11 @@ final class ClaimWorkflow
             : 'Claim submitted to your manager. It is now locked.'];
     }
 
-    /** Tell the company-wide approvers that a claim waits for their approval. */
+    /**
+     * Tell the company-wide approvers that a claim waits for their approval.
+     *
+     * @param array<string, mixed> $claim
+     */
     public function hr3c_notify_final(string $claimId, array $claim, string $how): void
     {
 
@@ -232,6 +270,8 @@ final class ClaimWorkflow
     /**
      * The approver's decision on a claim: endorse (Submitted → Endorsed), approve (Endorsed → Approved), return (to draft)
      * or reject. Returns ['ok', 'message'].
+     *
+     * @return array<string, mixed>
      */
     public function hr3c_decide(string $claimId, string $action, string $note = ''): array
     {
@@ -314,7 +354,11 @@ final class ClaimWorkflow
         return ['ok' => true, 'message' => $message];
     }
 
-    /** Cancel: the employee (draft or submitted), or company-wide claims staff (also endorsed). */
+    /**
+     * Cancel: the employee (draft or submitted), or company-wide claims staff (also endorsed).
+     *
+     * @return array<string, mixed>
+     */
     public function hr3c_cancel(string $claimId, string $reason): array
     {
         $claim = $this->hr3c_claim($claimId);
@@ -346,7 +390,12 @@ final class ClaimWorkflow
         return ['ok' => true, 'message' => __('Claim cancelled.')];
     }
 
-    /** The decision buttons the signed-in person gets for a claim. */
+    /**
+     * The decision buttons the signed-in person gets for a claim.
+     *
+     * @param array<string, mixed> $claim
+     * @return list<string>
+     */
     public function hr3c_actions(array $claim): array
     {
         $actions = [];
@@ -373,37 +422,48 @@ final class ClaimWorkflow
         return $actions;
     }
 
+    private function user(): User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : throw new AuthenticationException;
+    }
+
     public function employeeId(): string
     {
-        return (string) (app(Access::class)->for(Auth::user())['employee_id'] ?? '');
+        return (string) (app(Access::class)->for($this->user())['employee_id'] ?? '');
     }
 
     public function scope(string $permission): ?string
     {
-        return app(Access::class)->scope(Auth::user(), $permission);
+        return app(Access::class)->scope($this->user(), $permission);
     }
 
+    /** @param array<string, mixed> $target */
     private function can(string $permission, array $target): bool
     {
-        return app(Access::class)->can(Auth::user(), $permission, $target);
+        return app(Access::class)->can($this->user(), $permission, $target);
     }
 
+    /** @param array<string, mixed> $target */
     private function canDecide(string $permission, array $target): bool
     {
         return in_array($this->scope($permission), ['department', 'all'], true)
             && ($this->employeeId() === '' || $target['employee_id'] !== $this->employeeId()) && $this->can($permission, $target);
     }
 
+    /** @return array<string, mixed>|null */
     private function person(string $id): ?array
     {
         return Db::one('SELECT * FROM employees WHERE employee_id = ?', [$id]);
     }
 
-    private function money($amount, string $currency = 'PHP'): string
+    private function money(int|float|string|null $amount, string $currency = 'PHP'): string
     {
         return ($currency === 'PHP' ? '₱' : $currency.' ').number_format((float) $amount, 2);
     }
 
+    /** @param array<string, mixed> $options */
     private function record(string $action, array $options): void
     {
         $details = $options['details'] ?? [];
@@ -411,6 +471,7 @@ final class ClaimWorkflow
         app(AuditTrail::class)->log($action, $details, $options);
     }
 
+    /** @param array<string, bool> $options */
     private function notifyEmployee(string $employeeId, string $source, string $id, string $title, string $message, array $options = []): void
     {
         $employee = $this->person($employeeId);
@@ -419,6 +480,7 @@ final class ClaimWorkflow
         }
     }
 
+    /** @param array<string, mixed> $claim */
     private function claimText(array $claim): string
     {
         $type = trim((string) ($claim['event_name'] ?? ''));
@@ -437,13 +499,24 @@ final class ClaimWorkflow
         return " $label: $text".(preg_match('/[.!?…]$/u', $text) ? '' : '.');
     }
 
+    /**
+     * The claim with the name of its event, for the messages.
+     *
+     * @param array<string, mixed> $claim
+     * @return array<string, mixed>
+     */
+    private function withEvent(array $claim): array
+    {
+        return array_merge($claim, (array) (new ClaimService)->find((string) $claim['claim_id']));
+    }
+
     private function notifySubmitted(string $id): void
     {
         $claim = $this->hr3c_claim($id);
         if (! $claim || $claim['status'] !== 'Submitted') {
             return;
         }
-        $claim = array_merge($claim, (new ClaimService)->find($id));
+        $claim = $this->withEvent($claim);
         app(Notifier::class)->permission(
             'claims.approve',
             $claim['department_id'],
@@ -461,7 +534,7 @@ final class ClaimWorkflow
         if (! $claim) {
             return;
         }
-        $claim = array_merge($claim, (array) (new ClaimService)->find($id));
+        $claim = $this->withEvent($claim);
         app(Notifier::class)->cancelled(
             'claims.approve',
             $claim['department_id'],
@@ -478,7 +551,7 @@ final class ClaimWorkflow
         if (! $claim || ! in_array($claim['status'], ['Approved', 'Rejected', 'Paid', 'Cancelled'], true)) {
             return;
         }
-        $claim = array_merge($claim, (new ClaimService)->find($id));
+        $claim = $this->withEvent($claim);
         $text = $this->claimText($claim);
         $reason = $this->note('Reason', $reason ?? $claim['cancelled_reason']);
         $inFin = strtoupper(trim((string) $claim['currency_code']) ?: 'PHP') === 'PHP' && (float) $claim['total_amount'] > 0;

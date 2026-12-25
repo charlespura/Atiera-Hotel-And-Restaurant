@@ -7,6 +7,7 @@ use App\Http\Requests\Log1\Logistics\AssetRequest;
 use App\Log1\Logistics\AssetService;
 use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\StockLedger;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use App\Support\Lookups;
@@ -32,14 +33,14 @@ final class AssetsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log1.logistics.assets.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Availability $availability): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canManage = Gate::allows('asset.manage');
         $canMaintain = Gate::allows('maintenance.manage');
         $canReport = Gate::allows('maintenance.request');
@@ -99,12 +100,14 @@ final class AssetsController
         ]);
     }
 
+    /** @param array<string, mixed> $asset */
     private function visible(Request $request, array $asset): bool
     {
         return Gate::allows('asset.manage') || Gate::allows('maintenance.manage')
-            || $this->access->can($request->user(), 'asset.view', ['employee_id' => $asset['employee_id'], 'department_id' => $asset['department_id']]);
+            || $this->access->can(User::signedIn($request), 'asset.view', ['employee_id' => $asset['employee_id'], 'department_id' => $asset['department_id']]);
     }
 
+    /** @return array<string, mixed> */
     private function register(Request $request, bool $canManage, bool $canMaintain): array
     {
         $view = $request->filled('id') ? $this->assets->find($request->string('id')->toString()) : null;
@@ -121,7 +124,7 @@ final class AssetsController
                 'orders' => $this->queries->assetWorkOrders((string) $view['asset_id']),
             ]];
         }
-        [$where, $params] = $canManage ? ['1 = 1', []] : $this->access->scopeWhere($request->user(), 'asset.view', 'a');
+        [$where, $params] = $canManage ? ['1 = 1', []] : $this->access->scopeWhere(User::signedIn($request), 'asset.view', 'a');
         $q = mb_substr(trim($request->string('q')->toString()), 0, 80);
         if ($q !== '') {
             $where .= ' AND (a.asset_tag LIKE ? OR a.name LIKE ? OR a.serial_no LIKE ? OR a.location LIKE ?)';
@@ -136,9 +139,10 @@ final class AssetsController
         ];
     }
 
+    /** @return array<string, array<mixed>|null> */
     private function maintenance(Request $request, bool $canMaintain, Availability $availability): array
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $view = $request->filled('id') ? $this->assets->workOrder($request->string('id')->toString()) : null;
         if ($view && ! $canMaintain && $view['employee_id'] !== $me['employee_id']
@@ -173,6 +177,7 @@ final class AssetsController
         ];
     }
 
+    /** @return array<string, mixed> */
     private function preventive(): array
     {
         return [
@@ -197,7 +202,7 @@ final class AssetsController
     public function issue(AssetRequest $request, string $asset): RedirectResponse
     {
         $row = $this->assets->active($asset);
-        $name = $this->assets->issue($row, (string) $request->validated('employee_id'), trim((string) $request->validated('note')), Me::of($request->user()));
+        $name = $this->assets->issue($row, (string) $request->validated('employee_id'), trim((string) $request->validated('note')), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset])->with('success', __(':value1 issued to :value2.', ['value1' => $row['asset_tag'], 'value2' => $name]));
     }
@@ -205,7 +210,7 @@ final class AssetsController
     public function takeBack(AssetRequest $request, string $asset): RedirectResponse
     {
         $row = $this->assets->active($asset);
-        $condition = $this->assets->takeBack($row, (string) $request->validated('return_condition'), trim((string) $request->validated('note')), Me::of($request->user()));
+        $condition = $this->assets->takeBack($row, (string) $request->validated('return_condition'), trim((string) $request->validated('note')), Me::of(User::signedIn($request)));
         $back = to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset]);
 
         return $condition === 'Lost'
@@ -215,7 +220,7 @@ final class AssetsController
 
     public function report(AssetRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         [$id, $no] = $this->assets->createWorkOrder((string) $request->validated('asset_id'), trim((string) $request->validated('issue')), trim((string) $request->validated('location')),
             (string) $request->validated('type'), (string) $request->validated('priority'), Gate::allows('maintenance.manage'), $this->access->for($user)['department_id'] ?? null, Me::of($user));
 
@@ -236,7 +241,7 @@ final class AssetsController
         $wo = $this->assets->openWorkOrder($workOrder);
         $qty = is_numeric($request->validated('qty')) ? (float) $request->validated('qty') : 0.0;
         [$item, $value] = $this->assets->useParts($wo, (string) $request->validated('item_id'), (string) $request->validated('storeroom_id'), $qty,
-            $this->access->for($request->user())['department_id'] ?? null);
+            $this->access->for(User::signedIn($request))['department_id'] ?? null);
 
         return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])
             ->with('success', __(':value1 :value2 of :value3 used (:value4, charged to repairs).', ['value1' => StockLedger::quantity($qty), 'value2' => $item['unit'], 'value3' => $item['name'], 'value4' => Format::money($value)]));

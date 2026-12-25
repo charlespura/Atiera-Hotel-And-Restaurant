@@ -24,7 +24,11 @@ final class AccountSettingsService
         return (int) (Db::val('SELECT two_factor_enabled FROM users WHERE user_id = ?', [$userId]) ?? 0) === 1;
     }
 
-    /** The linked Discord account (discord_id, username), or null. */
+    /**
+     * The linked Discord account (discord_id, username), or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function discordAccount(string $employeeId): ?array
     {
         return $employeeId === '' ? null : Db::one('SELECT discord_id, username FROM employee_discord WHERE employee_id = ?', [$employeeId]);
@@ -47,7 +51,11 @@ final class AccountSettingsService
         }
     }
 
-    /** What this person shared, newest first, after removing what is past its 90 days (legacy purge() on every page). */
+    /**
+     * What this person shared, newest first, after removing what is past its 90 days (legacy purge() on every page).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function sharedAnswers(string $userId): array
     {
         Db::exec('DELETE FROM chatbot_review_items WHERE expires_at < ?', [CarbonImmutable::now()->format('Y-m-d H:i:s')]);

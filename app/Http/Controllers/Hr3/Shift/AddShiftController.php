@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Shift;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Shift\ShiftService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ final class AddShiftController
 
     public function index(Request $request, ShiftService $service, Access $access): Response|RedirectResponse
     {
-        $scope = $access->scope($request->user(), 'schedule.manage');
+        $scope = $access->scope(User::signedIn($request), 'schedule.manage');
         abort_unless(in_array($scope, ['department', 'all'], true), 403);
         $canEdit = $scope === 'all';
         $base = '/hr3/shift/add-shift';

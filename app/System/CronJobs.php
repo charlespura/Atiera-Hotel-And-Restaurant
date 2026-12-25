@@ -42,7 +42,11 @@ final class CronJobs
         return rtrim((string) config('atiera.data_root'), '/').'/logs/cron_status.json';
     }
 
-    /** Every job's last saved state: key => [ok, running, started_at, finished_at, seconds, message, by]. */
+    /**
+     * Every job's last saved state: key => [ok, running, started_at, finished_at, seconds, message, by].
+     *
+     * @return array<mixed>
+     */
     public static function all(): array
     {
         $raw = @file_get_contents(self::file());
@@ -51,7 +55,11 @@ final class CronJobs
         return is_array($data) ? $data : [];
     }
 
-    /** Merge $fields into one job's entry, under a file lock (the Discord job writes every minute). */
+    /**
+     * Merge $fields into one job's entry, under a file lock (the Discord job writes every minute).
+     *
+     * @param array<string, mixed> $fields
+     */
     public static function save(string $key, array $fields): void
     {
         $dir = dirname(self::file());
@@ -84,13 +92,17 @@ final class CronJobs
     /** The last non-empty line of a job's output, shortened, without a "[2026-11-30 07:00:00] " prefix. */
     public static function lastLine(string $output): string
     {
-        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', $output) ?: []), 'strlen'));
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', $output) ?: []), static fn (string $value): bool => $value !== ''));
         $line = (string) preg_replace('/^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\s*/', '', (string) ($lines[count($lines) - 1] ?? ''));
 
         return mb_strlen($line) > 300 ? mb_substr($line, 0, 297).'...' : $line;
     }
 
-    /** Run job $key now (System Health, Super Admin) and return [ok, message, seconds]; the command saves its own status. */
+    /**
+     * Run job $key now (System Health, Super Admin) and return [ok, message, seconds]; the command saves its own status.
+     *
+     * @return array<string, mixed>
+     */
     public static function runNow(string $key, string $who): array
     {
         $job = self::JOBS[$key] ?? null;
@@ -110,7 +122,13 @@ final class CronJobs
         return ['ok' => $code === 0, 'message' => $message !== '' ? $message : 'Finished (nothing printed).', 'seconds' => round(microtime(true) - $started, 1)];
     }
 
-    /** never | running | ok | late | failed, with a short text ("late": worked last time but has not run within max_age). */
+    /**
+     * never | running | ok | late | failed, with a short text ("late": worked last time but has not run within max_age).
+     *
+     * @param array<string, mixed> $job
+     * @param array<mixed> $entry
+     * @return array<string, string>
+     */
     public static function health(array $job, ?array $entry, ?int $now = null): array
     {
         $now ??= time();

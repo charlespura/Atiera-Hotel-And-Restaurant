@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared;
 
+use App\Models\User;
 use App\Shared\Navigation\ClockInfo;
 use App\Shared\Navigation\SearchIndex;
 use App\Support\Auth\AccountRecords;
@@ -20,19 +21,19 @@ final class HeaderController
 {
     public function search(Request $request, SearchIndex $index): JsonResponse
     {
-        return response()->json($index->search($request->user(), is_string($q = $request->query('q')) ? $q : ''));
+        return response()->json($index->search(User::signedIn($request), is_string($q = $request->query('q')) ? $q : ''));
     }
 
     public function clock(Request $request, ClockInfo $clock): JsonResponse
     {
-        return response()->json($clock->for((string) $request->user()->user_id, Me::of($request->user())['employee_id'] ?? null), 200, ['Cache-Control' => 'no-store']);
+        return response()->json($clock->for((string) User::signedIn($request)->user_id, Me::of(User::signedIn($request))['employee_id'] ?? null), 200, ['Cache-Control' => 'no-store']);
     }
 
     public function fullscreen(Request $request, AccountRecords $accounts): JsonResponse
     {
         $on = (int) $request->input('fullscreen') === 1 ? 1 : 0;
         try {
-            $accounts->setFullscreen((string) $request->user()->user_id, $on === 1);
+            $accounts->setFullscreen((string) User::signedIn($request)->user_id, $on === 1);
 
             return response()->json(['success' => true, 'fullscreen' => $on]);
         } catch (Throwable) {
@@ -89,7 +90,11 @@ final class HeaderController
         return $path === '' ? '' : (str_ends_with($path, '.php') ? $path : $path.'.php');
     }
 
-    /** hr_export_report_for_page(): [key, definition] of the report a page's tables belong to, or null. */
+    /**
+     * hr_export_report_for_page(): [key, definition] of the report a page's tables belong to, or null.
+     *
+     * @return array{string, array{string, string, string, list<string>}}|null
+     */
     public static function reportFor(string $page): ?array
     {
         foreach (ProtectedExport::REPORTS as $key => $report) {

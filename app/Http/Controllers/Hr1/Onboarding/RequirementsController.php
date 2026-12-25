@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr1\Onboarding;
 
 use App\Exceptions\RuleViolation;
 use App\Hr1\Onboarding\RequirementService;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,8 +35,7 @@ final class RequirementsController
 
     public function review(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $input = $request->validate([
             'document_id' => ['required', 'string', 'max:36'],
             'decision' => ['required', 'string', 'in:verify,reject,waive'],

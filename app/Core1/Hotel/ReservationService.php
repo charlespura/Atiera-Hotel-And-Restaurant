@@ -35,7 +35,10 @@ final class ReservationService
         );
     }
 
-    /** @return array{0: string, 1: string, 2: int, 3: float} */
+    /**
+     * @param array<mixed> $in
+     * @return array{0: string, 1: string, 2: int, 3: float}
+     */
     public function create(array $in, string $userId, string $today): array
     {
         $type = Db::one('SELECT * FROM hotel_room_types WHERE type_id = ? AND is_active = 1', [$in['type_id'] ?? '']);
@@ -100,6 +103,7 @@ final class ReservationService
         return [$id, $no, $quote['nights'], $rate];
     }
 
+    /** @param array<string, mixed> $res */
     public function confirm(array $res, string $userId): void
     {
         Db::tx(function () use ($res, $userId): void {
@@ -129,6 +133,7 @@ final class ReservationService
         $this->audit->log('core1.reservation.confirm', ['res_no' => $res['res_no']]);
     }
 
+    /** @param array<string, mixed> $res */
     public function decline(array $res, string $note): void
     {
         $note = mb_substr(trim($note), 0, 255);
@@ -146,7 +151,10 @@ final class ReservationService
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $res
+     * @return array<string, mixed>
+     */
     public function assign(array $res, string $roomId): array
     {
         $room = Db::one(
@@ -175,7 +183,10 @@ final class ReservationService
         return $room;
     }
 
-    /** @return array{0: int, 1: float, 2: bool} */
+    /**
+     * @param array<string, mixed> $res
+     * @return array{0: int, 1: float, 2: bool}
+     */
     public function modify(array $res, ?string $arrival, ?string $departure, int $adults, ?string $rateInput, string $today): array
     {
         $adults = max(1, $adults);
@@ -215,6 +226,7 @@ final class ReservationService
         return [$quote['nights'], $rate, $unassigned];
     }
 
+    /** @param array<string, mixed> $res */
     public function deposit(array $res, float $amount, string $method, string $reference, string $cashAccount, ?string $formKey = null): float
     {
         $amount = JournalPoster::round($amount);
@@ -243,7 +255,10 @@ final class ReservationService
         return $amount;
     }
 
-    /** @return array{0: float, 1: bool} */
+    /**
+     * @param array<string, mixed> $res
+     * @return array{0: float, 1: bool}
+     */
     public function cancel(array $res, bool $noShow, string $note, bool $keepDeposit, string $cashAccount, string $today): array
     {
         $action = $noShow ? 'no_show' : 'cancel';
@@ -372,13 +387,13 @@ final class ReservationService
         ], $rows)];
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return array{dates: list<string>, rows: list<array<string, mixed>>} */
     public function availabilityMatrix(string $from, int $days = 14): array
     {
         $types = $this->activeTypes();
         $dates = [];
         for ($i = 0; $i < $days; $i++) {
-            $dates[] = date('Y-m-d', strtotime("$from +$i day"));
+            $dates[] = date('Y-m-d', (int) strtotime("$from +$i day"));
         }
 
         return [
@@ -388,7 +403,7 @@ final class ReservationService
                 'code' => $type['code'],
                 'name' => $type['name'],
                 'free' => array_map(
-                    fn (string $date): int => $this->hotel->available((string) $type['type_id'], $date, date('Y-m-d', strtotime("$date +1 day"))),
+                    fn (string $date): int => $this->hotel->available((string) $type['type_id'], $date, date('Y-m-d', (int) strtotime("$date +1 day"))),
                     $dates,
                 ),
             ], $types),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Settings\EmailLogService;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ final class EmailDashboardController
 
     public function index(Request $request, EmailLogService $emails, Access $access): Response
     {
-        abort_unless($access->scope($request->user(), 'user.manage') === 'all', 403);
+        abort_unless($access->scope(User::signedIn($request), 'user.manage') === 'all', 403);
 
         return Inertia::render('shared/settings/email-dashboard', ['stats' => $emails->stats(), 'pending' => $emails->pendingCount()]);
     }

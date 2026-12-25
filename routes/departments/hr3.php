@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Http\Controllers\Hr3\Claims\ClaimsController;
 use App\Http\Controllers\Hr3\Claims\ClaimsSummaryController;
 use App\Http\Controllers\Hr3\Claims\ClaimsViewController;
@@ -162,7 +163,7 @@ Route::get('/include/hr3-file.php', function (Request $request) {
     }
 
     // kind=face (header and profile photos): the person, or user administrators. Anything else: 404.
-    $user = $request->user();
+    $user = User::signedIn($request);
     abort_unless($request->input('kind') === 'face'
         && ($id === (string) $user->user_id || app(Access::class)->scope($user, 'user.manage') === 'all'), 404);
     $file = Hr3Files::abs((string) DB::table('users')->where('user_id', $id)->value('reference_image'), 'faces');

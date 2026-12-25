@@ -11,12 +11,15 @@ final class HrActionTools
 {
     private HrActionStore $store;
 
+    /** @var array<mixed> */
     private array $identity;
 
+    /** @var array<mixed>|null */
     private ?array $pending = null;
 
     private HrWorkflowTools $workflows;
 
+    /** @param array<mixed> $identity */
     public function __construct(HrActionStore $store, array $identity)
     {
         if (empty($identity['user_id']) || empty($identity['employee_id'])) {
@@ -44,6 +47,7 @@ final class HrActionTools
         throw new InvalidArgumentException($global ? 'Only administrators can create holidays or shift types.' : 'Only administrators and department managers can approve leave or assign schedules.');
     }
 
+    /** @return list<array<string, mixed>> */
     public function definitions(): array
     {
         try {
@@ -92,11 +96,16 @@ final class HrActionTools
         return array_merge($definitions, $this->workflows->definitions());
     }
 
+    /** @return array<mixed>|null */
     public function pending(): ?array
     {
         return $this->pending;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     public function execute(string $name, array $arguments): array
     {
         if ($this->workflows->supports($name)) {
@@ -131,6 +140,7 @@ final class HrActionTools
         return ['success' => true, 'requires_confirmation' => true, 'summary' => $this->pending['summary']];
     }
 
+    /** @param array<mixed> $input */
     private static function text(array $input, string $key, int $maximum = 100): string
     {
         $value = $input[$key] ?? null;
@@ -141,7 +151,7 @@ final class HrActionTools
         return trim($value);
     }
 
-    private static function date($value): string
+    private static function date(mixed $value): string
     {
         if (! is_string($value) || ! preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $value)) {
             throw new InvalidArgumentException('Please provide exact dates in YYYY-MM-DD format.');
@@ -154,6 +164,10 @@ final class HrActionTools
         return $value;
     }
 
+    /**
+     * @param array<mixed> $arguments
+     * @return array<mixed>
+     */
     private function employee(array $arguments, bool $locking = false): array
     {
         $name = self::text($arguments, 'employee_name');
@@ -178,6 +192,10 @@ final class HrActionTools
         return $matches[0];
     }
 
+    /**
+     * @param array<mixed> $a
+     * @return array<string, mixed>
+     */
     private function build(string $action, array $a, bool $locking = false): array
     {
         if ($this->workflows->supports($action)) {
@@ -364,6 +382,10 @@ final class HrActionTools
         return ['action' => $action, 'arguments' => $a, 'data' => $data, 'summary' => $summary];
     }
 
+    /**
+     * @param array<mixed> $other
+     * @param array<mixed> $shift
+     */
     private static function overlaps(string $date, array $shift, string $otherDate, array $other): bool
     {
         $zone = new DateTimeZone('Asia/Manila');
@@ -375,7 +397,12 @@ final class HrActionTools
         return $start < $otherEnd && $end > $otherStart;
     }
 
-    /** Called only with a server-stored preview after an authenticated button click. */
+    /**
+     * Called only with a server-stored preview after an authenticated button click.
+     *
+     * @param array<mixed> $proposal
+     * @return array<mixed>
+     */
     public function confirm(array $proposal, string $token): array
     {
         if (! preg_match('/^[a-f0-9]{32}$/D', $token)) {

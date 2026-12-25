@@ -30,7 +30,11 @@ final class ApprovalInbox
         private NotificationRoutes $routes,
     ) {}
 
-    /** approval_sources(): key => [label, permission, notification source, SQL, options]. */
+    /**
+     * approval_sources(): key => [label, permission, notification source, SQL, options].
+     *
+     * @return array<string, list<mixed>>
+     */
     public static function sources(): array
     {
         $name = "CONCAT(e.first_name, ' ', e.last_name)";
@@ -201,6 +205,8 @@ final class ApprovalInbox
     /**
      * approvals_for_me(): items waiting for $user, grouped by source: [key => ['label', 'permission', 'source',
      * 'count', 'department', 'link', 'items' => [...]]]. $limit per source; 'count' holds the full number.
+     *
+     * @return array<array-key, array<string, mixed>>
      */
     public function forMe(User $user, int $limit = 50): array
     {

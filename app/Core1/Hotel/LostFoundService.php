@@ -53,10 +53,13 @@ final class LostFoundService
     {
         $days = $behavior === 'perishable' ? max(0, $perishableDays) : max(1, $holdDays);
 
-        return date('Y-m-d', strtotime(substr($foundAt, 0, 10)." +$days days"));
+        return date('Y-m-d', (int) strtotime(substr($foundAt, 0, 10)." +$days days"));
     }
 
-    /** @return list<string> */
+    /**
+     * @param array<string, mixed> $item
+     * @return list<string>
+     */
     public static function disposalMethods(array $item): array
     {
         if (($item['behavior'] ?? '') === 'cash') {
@@ -81,6 +84,7 @@ final class LostFoundService
         return hash('sha256', $itemId.'|'.strtoupper((string) preg_replace('/\s+/', '', $code)));
     }
 
+    /** @param array<string, mixed> $item */
     public static function placeLabel(array $item): string
     {
         $parts = [];
@@ -170,7 +174,7 @@ final class LostFoundService
         );
     }
 
-    /** @return array{to_receive: int, stored: int, matched: int, disposal: int, expiring: int, inquiries: int} */
+    /** @return array<string, int> to_receive, stored, matched, disposal, expiring, inquiries */
     public function counts(): array
     {
         $expiringDate = date('Y-m-d', strtotime('+14 days'));
@@ -196,7 +200,7 @@ final class LostFoundService
             return [];
         }
         $day = substr($foundAt, 0, 10);
-        $prevDay = date('Y-m-d', strtotime("$day -1 day"));
+        $prevDay = date('Y-m-d', (int) strtotime("$day -1 day"));
 
         return Db::all(
             "SELECT r.reservation_id, r.res_no, r.arrival, r.departure, r.status, g.guest_id,
@@ -209,12 +213,15 @@ final class LostFoundService
         );
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * @param array<string, mixed> $item
+     * @return list<array<string, mixed>>
+     */
     public function inquiriesFor(array $item): array
     {
         $day = substr((string) $item['found_at'], 0, 10);
-        $from = date('Y-m-d', strtotime("$day -14 days"));
-        $to = date('Y-m-d', strtotime("$day +1 day"));
+        $from = date('Y-m-d', (int) strtotime("$day -14 days"));
+        $to = date('Y-m-d', (int) strtotime("$day +1 day"));
         $reservations = array_column($this->roomGuests($item['room_id'] ?? null, (string) $item['found_at']), 'reservation_id');
 
         $rows = Db::all(
@@ -235,12 +242,15 @@ final class LostFoundService
         return array_slice($rows, 0, 10);
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * @param array<string, mixed> $inquiry
+     * @return list<array<string, mixed>>
+     */
     public function itemsFor(array $inquiry): array
     {
         $since = ! empty($inquiry['lost_on'])
-            ? date('Y-m-d', strtotime((string) $inquiry['lost_on'].' -1 day'))
-            : date('Y-m-d', strtotime((string) $inquiry['created_at'].' -60 days'));
+            ? date('Y-m-d', (int) strtotime((string) $inquiry['lost_on'].' -1 day'))
+            : date('Y-m-d', (int) strtotime((string) $inquiry['created_at'].' -60 days'));
         $room = ! empty($inquiry['reservation_id'])
             ? Db::val('SELECT room_id FROM hotel_reservations WHERE reservation_id = ?', [$inquiry['reservation_id']])
             : null;
@@ -258,7 +268,11 @@ final class LostFoundService
         return array_slice($rows, 0, 15);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
+     * @return array<string, mixed>
+     */
     public function report(array $me, bool $canManage, array $in, ?UploadedFile $photo): array
     {
         $category = (string) ($in['category'] ?? '');
@@ -331,6 +345,11 @@ final class LostFoundService
         return $item;
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
+     */
     public function receive(?array $item, array $me, array $in): void
     {
         $this->expect($item, ['Reported']);
@@ -392,6 +411,10 @@ final class LostFoundService
         }
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     */
     public function move(?array $item, array $me, string $location): void
     {
         $this->expect($item, ['In storage', 'Matched']);
@@ -403,7 +426,11 @@ final class LostFoundService
         $this->event((string) $item['item_id'], 'Moved', 'From '.$item['storage_location'].' to '.$location.'.', (string) $me['user_id']);
     }
 
-    /** A guest checks their report on the guest website: reference number and the email it was filed with. */
+    /**
+     * A guest checks their report on the guest website: reference number and the email it was filed with.
+     *
+     * @return array<string, mixed>|null
+     */
     public function guestStatus(string $refNo, string $email): ?array
     {
         $refNo = strtoupper(trim($refNo));
@@ -415,7 +442,11 @@ final class LostFoundService
         return Db::one('SELECT ref_no, guest_name, description, lost_on, status, created_at, closed_at FROM lost_inquiries WHERE ref_no = ? AND LOWER(email) = ?', [$refNo, $email]);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, string|null>|null $me
+     * @param array<mixed> $in
+     * @return array<string, mixed>
+     */
     public function createInquiry(array $in, string $source, ?array $me): array
     {
         $name = mb_substr(trim((string) ($in['guest_name'] ?? '')), 0, 128);
@@ -484,7 +515,11 @@ final class LostFoundService
         return $this->findInquiry($id) ?? [];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     * @return array<string, mixed>
+     */
     public function inquiryFromStay(?array $item, array $me, string $reservationId): array
     {
         $this->expect($item, ['Reported', 'In storage']);
@@ -517,6 +552,11 @@ final class LostFoundService
         ], 'Hotel record', $me);
     }
 
+    /**
+     * @param array<string, mixed>|null $inquiry
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     */
     public function match(?array $item, ?array $inquiry, array $me): ?string
     {
         $this->expect($item, ['In storage']);
@@ -548,6 +588,10 @@ final class LostFoundService
         return $code;
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     */
     public function unmatch(?array $item, array $me, string $reason): void
     {
         $this->expect($item, ['Matched']);
@@ -566,6 +610,10 @@ final class LostFoundService
         }
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     */
     public function resendCode(?array $item, array $me): ?string
     {
         $this->expect($item, ['Matched']);
@@ -585,6 +633,7 @@ final class LostFoundService
         return $code;
     }
 
+    /** @param array<string, mixed>|null $inquiry */
     public function closeInquiry(?array $inquiry, string $note): void
     {
         if (! $inquiry || $inquiry['status'] !== 'Open') {
@@ -605,6 +654,11 @@ final class LostFoundService
         }
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
+     */
     public function release(?array $item, array $me, array $in, ?UploadedFile $letter): string
     {
         $this->expect($item, ['Matched']);
@@ -675,7 +729,11 @@ final class LostFoundService
         return $note;
     }
 
-    /** Items whose hold date has passed (for the daily job, php artisan lostfound:expire). */
+    /**
+     * Items whose hold date has passed (for the daily job, php artisan lostfound:expire).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function expired(): array
     {
         return Db::all("SELECT item_id, tag_no, category, description FROM lost_items WHERE status = 'In storage' AND hold_until < ? ORDER BY hold_until", [date('Y-m-d')]);
@@ -689,7 +747,7 @@ final class LostFoundService
     {
         $rows = Db::all(
             "SELECT item_id, tag_no, category, description, hold_until FROM lost_items WHERE status = 'In storage' AND hold_until >= ? AND hold_until <= ? ORDER BY hold_until",
-            [date('Y-m-d'), date('Y-m-d', strtotime('+'.max(0, $days).' days'))],
+            [date('Y-m-d'), date('Y-m-d', (int) strtotime('+'.max(0, $days).' days'))],
         );
         $warned = 0;
         foreach ($rows as $row) {
@@ -712,6 +770,10 @@ final class LostFoundService
         return $warned;
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null>|null $me
+     */
     public function proposeDisposal(?array $item, ?array $me, string $reason): void
     {
         $this->expect($item, ['In storage']);
@@ -736,6 +798,10 @@ final class LostFoundService
         );
     }
 
+    /**
+     * @param array<string, mixed>|null $item
+     * @param array<string, string|null> $me
+     */
     public function decideDisposal(?array $item, array $me, bool $keep, string $method, string $witness, string $note): string
     {
         $this->expect($item, ['For disposal']);
@@ -775,6 +841,10 @@ final class LostFoundService
         return strtolower($method);
     }
 
+    /**
+     * @param list<string> $statuses
+     * @param array<string, mixed>|null $item
+     */
     private function expect(?array $item, array $statuses): void
     {
         if (! $item) {
@@ -792,6 +862,10 @@ final class LostFoundService
         $this->audit->log('lostfound.'.strtolower(str_replace(' ', '_', $action)), [], ['description' => "Lost & Found $tag: $action".($note ? " · $note" : '')]);
     }
 
+    /**
+     * @param array<string, mixed> $item
+     * @param array<string, string|null> $me
+     */
     private function tellFinder(array $item, array $me, string $title, string $message): void
     {
         $reporter = $item['finder_user_id'] ?: $item['reported_by'];
@@ -800,7 +874,11 @@ final class LostFoundService
         }
     }
 
-    /** The staff member who logged a lost-item report hears what became of it (not when they did it themselves). */
+    /**
+     * The staff member who logged a lost-item report hears what became of it (not when they did it themselves).
+     *
+     * @param array<string, mixed> $inquiry
+     */
     private function tellInquirer(array $inquiry, string $title, string $message): void
     {
         $creator = (string) ($inquiry['created_by'] ?? '');

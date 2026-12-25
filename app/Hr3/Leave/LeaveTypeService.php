@@ -22,10 +22,14 @@ final class LeaveTypeService
 
     public function __construct(private AuditTrail $audit) {}
 
+    /**
+     * @param array<mixed> $input
+     * @return array<string, mixed>
+     */
     public static function clean(array $input): array
     {
         $in = static fn (string $key): string => (string) ($input[$key] ?? '');
-        $number = static fn (string $key): ?float => $in($key) !== '' ? max(0, (float) $in($key)) : null;
+        $number = static fn (string $key): ?float => $in($key) !== '' ? max(0.0, (float) $in($key)) : null;
         $maxEvents = $number('max_events');
 
         return [
@@ -45,7 +49,10 @@ final class LeaveTypeService
         ];
     }
 
-    /** @return array{0: int, 1: bool} */
+    /**
+     * @param array<string, mixed> $type
+     * @return array{0: int, 1: bool}
+     */
     public function save(int $id, array $type): array
     {
         if ($type['leave_name'] === '') {
@@ -86,16 +93,19 @@ final class LeaveTypeService
         $this->audit->log('leave.type.delete', ['leave_type_id' => $id], ['description' => 'Deleted the leave type '.$type['leave_name']]);
     }
 
+    /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {
         return Db::one('SELECT * FROM leave_types WHERE leave_type_id = ?', [$id]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function all(): array
     {
         return Db::all('SELECT * FROM leave_types ORDER BY leave_type_id');
     }
 
+    /** @param array<mixed> $type */
     public static function rulesText(array $type): string
     {
         $parts = [$type['count_rule'] === 'calendar_days' ? 'Calendar days' : 'Work days'];

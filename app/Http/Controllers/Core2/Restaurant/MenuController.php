@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Core2\Restaurant;
 use App\Core1\Hotel\RoomTypePhotos;
 use App\Core2\Restaurant\MenuService;
 use App\Core2\Restaurant\RestaurantQueries;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ final class MenuController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core2.menu.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -65,7 +66,7 @@ final class MenuController
                     ? $this->menu->recipeLines((string) $editing['menu_item_id'])
                     : [],
                 'categories' => Lookups::types('restaurant_category', $editing['category'] ?? null),
-                'canManageCategories' => $access->scope($request->user(), 'menu.manage') === 'all',
+                'canManageCategories' => $access->scope(User::signedIn($request), 'menu.manage') === 'all',
                 'stockItems' => Lookups::stockItems(),
                 'photoLimit' => RoomTypePhotos::LIMIT,
             ];
@@ -146,7 +147,7 @@ final class MenuController
     {
         $id = $ownerType === 'menu_item' ? $this->menu->dishId($ownerId) : $this->menu->outletId($ownerId);
         $input = $request->validate(['photo' => ['required', 'file'], 'caption' => ['nullable', 'string', 'max:160']]);
-        $this->photos->uploadFor($ownerType, $id, $input['photo'], $input['caption'] ?? null, (string) $request->user()->user_id);
+        $this->photos->uploadFor($ownerType, $id, $input['photo'], $input['caption'] ?? null, (string) User::signedIn($request)->user_id);
 
         return $this->redirectAfterPhoto($ownerType, $id)->with('success', __('Photo added. It shows on the website now.'));
     }

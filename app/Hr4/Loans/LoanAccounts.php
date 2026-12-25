@@ -22,11 +22,12 @@ final class LoanAccounts
 
     public const ACCOUNT_SQL = "COALESCE(t.account_code, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN '1120' WHEN l.loan_type LIKE 'SSS %' THEN '2115' ELSE '2135' END)";
 
-    /** @var array<string, ?array> */
+    /** @var array<string, array<string, mixed>|null> */
     private array $types = [];
 
     public function __construct(private Notifier $notifier) {}
 
+    /** @return array<mixed>|null */
     public function typeInfo(string $type): ?array
     {
         if (! array_key_exists($type, $this->types)) {
@@ -53,6 +54,9 @@ final class LoanAccounts
     /**
      * loan_payroll_deductions(): this payroll's installment of each active loan of the employee, company loans
      * last, never more than the pay that is left ($available). Returns [loan_id => amount].
+     *
+     * @param array<string, mixed> $period
+     * @return array<array-key, float>
      */
     public function payrollDeductions(string $employeeId, array $period, float $available): array
     {
@@ -84,12 +88,17 @@ final class LoanAccounts
                                        WHERE d.loan_id = ? AND (d.separation_id IS NOT NULL OR pp.status = 'Released')", [$loanId]), 2);
     }
 
+    /** @param array<string, mixed> $loan */
     public function balance(array $loan): float
     {
         return round(max(0, (float) $loan['principal'] - $this->paid($loan['loan_id'])), 2);
     }
 
-    /** loan_open_company_balances(): company loans a leaving employee still owes, each with its 'balance', oldest first. */
+    /**
+     * loan_open_company_balances(): company loans a leaving employee still owes, each with its 'balance', oldest first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function openCompanyBalances(string $employeeId): array
     {
         $loans = [];
@@ -126,7 +135,6 @@ final class LoanAccounts
                 $loan['loan_id'],
             ]);
         }
-        // An UPDATE with a JOIN is written differently in MariaDB and SQLite, so the government loans are picked first.
         foreach (Db::all('SELECT l.loan_id FROM employee_loans l '.self::TYPE_JOIN."
                            WHERE l.employee_id = ? AND l.status = 'Active' AND ".self::CATEGORY_SQL." = 'Government'", [$employeeId]) as $loan) {
             Db::exec("UPDATE employee_loans SET status = 'Stopped', closed_at = ?, review_note = 'Employee separated: settle the remaining balance with the agency.' WHERE loan_id = ?",
@@ -136,7 +144,11 @@ final class LoanAccounts
                    WHERE employee_id = ? AND status IN ('Pending', 'Approved')", [$employeeId]);
     }
 
-    /** A period's loan deductions by the account they are credited to. */
+    /**
+     * A period's loan deductions by the account they are credited to.
+     *
+     * @return array<string, float>
+     */
     public function periodByAccount(string $periodId): array
     {
         $byAccount = [];
@@ -149,7 +161,11 @@ final class LoanAccounts
         return $byAccount;
     }
 
-    /** Company loan balances taken from final pay, by their receivable account. */
+    /**
+     * Company loan balances taken from final pay, by their receivable account.
+     *
+     * @return array<array-key, float>
+     */
     public function finalPayByAccount(string $separationId): array
     {
         $byAccount = [];

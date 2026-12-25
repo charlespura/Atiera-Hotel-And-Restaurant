@@ -34,6 +34,7 @@ final class ApplicationService
         private Notifier $notifier,
     ) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $applicationId): ?array
     {
         return Db::one(
@@ -95,7 +96,7 @@ final class ApplicationService
         return $grouped;
     }
 
-    /** @return list<array{employee_id: string, name: string, department_id: string|null}> */
+    /** @return list<array<string, mixed>> employee_id, name, department_id */
     public function employees(): array
     {
         return Db::all(
@@ -115,6 +116,7 @@ final class ApplicationService
         );
     }
 
+    /** @param array<string, mixed> $application */
     public function move(array $application, User $user, string $stage, string $note, ?float $score): string
     {
         if (! in_array($stage, self::MOVABLE_STAGES, true)) {
@@ -139,7 +141,10 @@ final class ApplicationService
         return 'Moved to '.$stage.'.';
     }
 
-    /** @param list<string> $panel */
+    /**
+     * @param list<string> $panel
+     * @param array<string, mixed> $application
+     */
     public function scheduleInterview(
         array $application,
         User $user,
@@ -152,7 +157,7 @@ final class ApplicationService
         if (! $when) {
             throw new RuleViolation(__('Choose the interview date and time.'));
         }
-        $panel = array_values(array_unique(array_filter($panel, static fn ($id): bool => is_string($id) && $id !== '')));
+        $panel = array_values(array_unique(array_filter($panel, static fn (string $id): bool => $id !== '')));
         if ($panel === []) {
             throw new RuleViolation(__('Choose at least one interviewer.'));
         }
@@ -265,6 +270,10 @@ final class ApplicationService
         );
     }
 
+    /**
+     * @param list<array<string, mixed>> $offers
+     * @return array<string, mixed>|null
+     */
     public static function activeOffer(array $offers): ?array
     {
         foreach ($offers as $offer) {
@@ -276,13 +285,13 @@ final class ApplicationService
         return null;
     }
 
-    /** @return list<array{contract_type_id: string, name: string}> */
+    /** @return list<array<string, mixed>> contract_type_id, name */
     public function contracts(): array
     {
         return Db::all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
     }
 
-    /** @return list<array{position_id: string, label: string}> */
+    /** @return list<array<string, mixed>> position_id, label */
     public function positions(): array
     {
         return Db::all(
@@ -291,7 +300,12 @@ final class ApplicationService
         );
     }
 
-    /** Prepare an offer and send it for approval by another person. */
+    /**
+     * Prepare an offer and send it for approval by another person.
+     *
+     * @param array<string, mixed> $application
+     * @param array<mixed> $input
+     */
     public function createOffer(array $application, User $user, array $input): string
     {
         $applicationId = (string) $application['application_id'];
@@ -348,7 +362,10 @@ final class ApplicationService
         return 'Offer created. A manager or HR admin (not you) must approve it before the applicant sees it.';
     }
 
-    /** @return array{0: 'success'|'info', 1: string} */
+    /**
+     * @param array<string, mixed> $application
+     * @return array{0: 'success'|'info', 1: string}
+     */
     public function decideOffer(array $application, User $user, string $offerId, bool $approve, string $note): array
     {
         $applicationId = (string) $application['application_id'];
@@ -421,6 +438,7 @@ final class ApplicationService
         $this->audit->log('hr1.offer.withdraw', ['offer_id' => $offerId, 'application_id' => $applicationId]);
     }
 
+    /** @param array<string, mixed> $application */
     private function moveStage(array $application, string $stage, string $note, string $userId): void
     {
         if ($application['stage'] !== $stage) {

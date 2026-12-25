@@ -12,6 +12,7 @@ final class BudgetService
 {
     public function __construct(private BudgetGuard $guard, private AuditTrail $audit) {}
 
+    /** @return list<array<string, mixed>> */
     public function accounts(): array
     {
         return Db::all("SELECT account_code, name FROM fin_accounts WHERE is_active = 1 AND type IN ('Expense', 'Asset') ORDER BY account_code");
@@ -61,6 +62,7 @@ final class BudgetService
         return $copied;
     }
 
+    /** @return list<array<string, mixed>> */
     public function rows(int $year, ?string $department): array
     {
         $where = $department === null ? '1 = 1' : 'x.department_id = ?';
@@ -80,6 +82,7 @@ final class BudgetService
         );
     }
 
+    /** @return list<array<mixed>> */
     public function usage(int $year, string $department, string $account): array
     {
         return array_map($this->withSource(...), Db::all(
@@ -88,6 +91,7 @@ final class BudgetService
         ));
     }
 
+    /** @return list<array<mixed>> */
     public function overrides(int $year, ?string $department): array
     {
         $where = $department === null ? '' : ' AND o.department_id = ?';
@@ -103,6 +107,10 @@ final class BudgetService
         ));
     }
 
+    /**
+     * @param array<mixed> $row
+     * @return array<mixed>
+     */
     private function withSource(array $row): array
     {
         $id = explode(':', $row['source_id'], 2)[0];

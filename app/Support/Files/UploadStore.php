@@ -33,7 +33,7 @@ final class UploadStore
         if (! $file->isValid()) {
             throw new RuleViolation(__('The upload failed. Please try again.'));
         }
-        if (($file->getSize() ?? 0) > $maxBytes) {
+        if ((int) $file->getSize() > $maxBytes) {
             throw new RuleViolation(__('The file is larger than :value1 MB.', ['value1' => round($maxBytes / 1048576)]));
         }
 
@@ -111,7 +111,7 @@ final class UploadStore
                 }
             }
         }
-        $inspection = preg_replace_callback('~#([0-9a-f]{2})~i', static fn (array $match): string => chr(hexdec($match[1])), $inspection) ?? $inspection;
+        $inspection = preg_replace_callback('~#([0-9a-f]{2})~i', static fn (array $match): string => chr((int) hexdec($match[1])), $inspection) ?? $inspection;
         if (preg_match('~/(?:JavaScript|JS|Launch|EmbeddedFiles?)\b~i', $inspection)) {
             throw new RuleViolation(__('This PDF contains scripts or hidden files. Save it again as a plain PDF and upload that.'));
         }
@@ -161,7 +161,7 @@ final class UploadStore
         if (! $file->isValid() || ! is_string($path) || $path === '') {
             throw new RuleViolation(__('The photo upload failed. Please try again.'));
         }
-        if (($file->getSize() ?? 0) > 5 * 1024 * 1024) {
+        if ((int) $file->getSize() > 5 * 1024 * 1024) {
             throw new RuleViolation(__('The photo is larger than 5 MB.'));
         }
         $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];

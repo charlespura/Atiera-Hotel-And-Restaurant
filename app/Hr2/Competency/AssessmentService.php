@@ -20,6 +20,10 @@ final class AssessmentService
      * Saves the ratings in $levels (competency id => 1..5; others are skipped) as one assessment of $employee by
      * $me, and tells the other side: a self-assessment goes to the department head, an official rating to the
      * employee (with the competencies below what their position needs). Returns how many ratings were saved.
+     *
+     * @param array<string, mixed> $employee
+     * @param array<string, string|null> $me
+     * @param array<mixed> $levels
      */
     public function rate(string $employeeId, array $employee, array $me, string $assessorType, array $levels, string $notes): int
     {
@@ -82,7 +86,11 @@ final class AssessmentService
         return $saved;
     }
 
-    /** Latest rating per competency and assessor type: [competency_id => ['self' => row, 'official' => row]]. */
+    /**
+     * Latest rating per competency and assessor type: [competency_id => ['self' => row, 'official' => row]].
+     *
+     * @return array<array-key, array<string, array<string, mixed>>>
+     */
     public function latest(string $employeeId): array
     {
         $latest = [];
@@ -93,7 +101,11 @@ final class AssessmentService
         return $latest;
     }
 
-    /** Every competency with the level the position requires (required ones first). */
+    /**
+     * Every competency with the level the position requires (required ones first).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function competenciesFor(?string $positionId): array
     {
         return Db::all(
@@ -105,7 +117,11 @@ final class AssessmentService
         );
     }
 
-    /** Employees in the viewer's competency.assess scope whose latest official (or self) rating is below the position requirement. */
+    /**
+     * Employees in the viewer's competency.assess scope whose latest official (or self) rating is below the position requirement.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function gapReport(User $user): array
     {
         [$where, $params] = $this->access->scopeWhere($user, 'competency.assess', 'e');

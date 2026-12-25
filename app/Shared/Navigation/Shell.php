@@ -218,7 +218,11 @@ final class Shell
         return [$out, $mobile ?? array_slice($out[0]['links'] ?? [], 0, 5)];
     }
 
-    /** main's $sidebarSections: heading => [label, landing page, icon, active-path prefixes, visible?]. */
+    /**
+     * main's $sidebarSections: heading => [label, landing page, icon, active-path prefixes, visible?].
+     *
+     * @return array<string, list<array{string, string, string, string, bool}>>
+     */
     private function sections(): array
     {
         $a = $this->access;
@@ -335,7 +339,11 @@ final class Shell
         return is_string($text) ? $text : $label;
     }
 
-    /** The account button of main's header: role, department and photo. */
+    /**
+     * The account button of main's header: role, department and photo.
+     *
+     * @return array<string, string>
+     */
     private function account(): array
     {
         $department = 'N/A';

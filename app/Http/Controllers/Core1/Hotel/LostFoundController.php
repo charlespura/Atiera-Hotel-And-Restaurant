@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\LostFoundService;
+use App\Models\User;
 use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Settings;
@@ -24,7 +25,7 @@ final class LostFoundController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core1.lostfound.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -32,7 +33,7 @@ final class LostFoundController
 
     public function file(Request $request, string $item, string $kind): BinaryFileResponse
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $canManage = Gate::allows('lostfound.manage');
         $canDispose = Gate::allows('lostfound.dispose');
         $row = $this->lostFound->find($item);
@@ -51,7 +52,7 @@ final class LostFoundController
 
     public function index(Request $request): Response
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $canManage = Gate::allows('lostfound.manage');
         $canDispose = Gate::allows('lostfound.dispose');
         $canReport = Gate::allows('lostfound.report');
@@ -163,7 +164,7 @@ final class LostFoundController
     public function report(Request $request): RedirectResponse
     {
         Gate::authorize('lostfound.report');
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $canManage = Gate::allows('lostfound.manage');
         $input = $request->validate([
             'category' => ['required', 'string', 'max:80'],
@@ -193,7 +194,7 @@ final class LostFoundController
             'cash_amount' => ['nullable', 'numeric', 'min:0'],
             'fin_receipt_no' => ['nullable', 'string', 'max:40'],
         ]);
-        $this->lostFound->receive($row, Me::of($request->user()), $input);
+        $this->lostFound->receive($row, Me::of(User::signedIn($request)), $input);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with('success', __(':value1 is in storage.', ['value1' => $row['tag_no'] ?? '']));
@@ -203,7 +204,7 @@ final class LostFoundController
     {
         $row = $this->lostFound->find($item);
         $input = $request->validate(['storage_location' => ['required', 'string', 'max:64']]);
-        $this->lostFound->move($row, Me::of($request->user()), $input['storage_location']);
+        $this->lostFound->move($row, Me::of(User::signedIn($request)), $input['storage_location']);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with('success', __(':value1 moved.', ['value1' => $row['tag_no'] ?? '']));
@@ -223,7 +224,7 @@ final class LostFoundController
             'lost_on' => ['nullable', 'string', 'max:10'],
         ]);
         $source = in_array($input['source'] ?? '', LostFoundService::INQUIRY_SOURCES, true) ? (string) $input['source'] : 'Front desk';
-        $inquiry = $this->lostFound->createInquiry($input, $source, Me::of($request->user()));
+        $inquiry = $this->lostFound->createInquiry($input, $source, Me::of(User::signedIn($request)));
 
         return redirect()->route('core1.lostfound.index', ['inquiry' => $inquiry['inquiry_id']])
             ->with('success', __('Inquiry :value1 saved. Possible matches are listed below.', ['value1' => $inquiry['ref_no']]));
@@ -233,7 +234,7 @@ final class LostFoundController
     {
         $row = $this->lostFound->find($item);
         $input = $request->validate(['reservation_id' => ['required', 'string', 'max:36']]);
-        $inquiry = $this->lostFound->inquiryFromStay($row, Me::of($request->user()), $input['reservation_id']);
+        $inquiry = $this->lostFound->inquiryFromStay($row, Me::of(User::signedIn($request)), $input['reservation_id']);
         $note = ($row['status'] ?? '') === 'In storage'
             ? 'Match it to send the guest a claim code.'
             : 'Receive the item first, then match it.';
@@ -247,7 +248,7 @@ final class LostFoundController
         $row = $this->lostFound->find($item);
         $input = $request->validate(['inquiry_id' => ['required', 'string', 'max:36']]);
         $inquiry = $this->lostFound->findInquiry($input['inquiry_id']);
-        $code = $this->lostFound->match($row, $inquiry, Me::of($request->user()));
+        $code = $this->lostFound->match($row, $inquiry, Me::of(User::signedIn($request)));
 
         $redirect = redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with('success', __(':value1 matched to :value2 (:value3).', ['value1' => $row['tag_no'] ?? '', 'value2' => $inquiry['guest_name'] ?? '', 'value3' => $inquiry['ref_no'] ?? '']));
@@ -262,7 +263,7 @@ final class LostFoundController
     {
         $row = $this->lostFound->find($item);
         $input = $request->validate(['reason' => ['required', 'string', 'max:400']]);
-        $this->lostFound->unmatch($row, Me::of($request->user()), $input['reason']);
+        $this->lostFound->unmatch($row, Me::of(User::signedIn($request)), $input['reason']);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with('info', __(':value1 is back in storage; the inquiry is open again.', ['value1' => $row['tag_no'] ?? '']));
@@ -271,7 +272,7 @@ final class LostFoundController
     public function resendCode(Request $request, string $item): RedirectResponse
     {
         $row = $this->lostFound->find($item);
-        $code = $this->lostFound->resendCode($row, Me::of($request->user()));
+        $code = $this->lostFound->resendCode($row, Me::of(User::signedIn($request)));
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with(
@@ -295,7 +296,7 @@ final class LostFoundController
             'tracking_no' => ['nullable', 'string', 'max:60'],
             'authorization' => ['nullable', 'file'],
         ]);
-        $note = $this->lostFound->release($row, Me::of($request->user()), $input, $request->file('authorization'));
+        $note = $this->lostFound->release($row, Me::of(User::signedIn($request)), $input, $request->file('authorization'));
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with('success', ($row['tag_no'] ?? '').': '.$note);
@@ -305,7 +306,7 @@ final class LostFoundController
     {
         $row = $this->lostFound->find($item);
         $input = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        $this->lostFound->proposeDisposal($row, Me::of($request->user()), $input['reason']);
+        $this->lostFound->proposeDisposal($row, Me::of(User::signedIn($request)), $input['reason']);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
             ->with('info', __(':value1 is waiting for disposal approval.', ['value1' => $row['tag_no'] ?? '']));
@@ -322,7 +323,7 @@ final class LostFoundController
         ]);
         $result = $this->lostFound->decideDisposal(
             $row,
-            Me::of($request->user()),
+            Me::of(User::signedIn($request)),
             $input['decision'] === 'keep',
             (string) ($input['method'] ?? ''),
             (string) ($input['witness'] ?? ''),

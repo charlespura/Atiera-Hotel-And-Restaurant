@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr2\Ess;
 
 use App\Hr2\Ess\ResignationService;
+use App\Models\User;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ final class ResignController
     public function index(Request $request, ResignationService $resignations): Response|RedirectResponse
     {
         Gate::authorize('separation.request');
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $employeeId = (string) ($me['employee_id'] ?? '');
         $open = $resignations->open($employeeId);
 

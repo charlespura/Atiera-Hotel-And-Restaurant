@@ -14,7 +14,12 @@ final class ExpenseTypeService
 {
     public function __construct(private AuditTrail $audit) {}
 
-    /** The form's values ($input: field => text as typed), cleaned into the claim_expense_types columns. */
+    /**
+     * The form's values ($input: field => text as typed), cleaned into the claim_expense_types columns.
+     *
+     * @param array<mixed> $input
+     * @return array<string, mixed>
+     */
     public static function clean(array $input): array
     {
         $in = static fn (string $key): string => (string) ($input[$key] ?? '');
@@ -31,6 +36,8 @@ final class ExpenseTypeService
     /**
      * Save a cleaned type (clean()): changes type $id when it exists, otherwise adds it. Returns the message to show.
      * Refused (RuleViolation) without a name or with another type's name.
+     *
+     * @param array<string, mixed> $row
      */
     public function save(string $id, array $row): string
     {
@@ -72,17 +79,23 @@ final class ExpenseTypeService
         return $inUse ? 'This expense type is used in claims, so it was switched off instead of deleted.' : 'Expense type deleted.';
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM claim_expense_types WHERE expense_type_id = ?', [$id]);
     }
 
-    /** Every type, newest first, with how many claim lines use it. */
+    /**
+     * Every type, newest first, with how many claim lines use it.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all('SELECT t.*, (SELECT COUNT(*) FROM claim_expenses x WHERE x.expense_type_id = t.expense_type_id) AS used FROM claim_expense_types t ORDER BY t.created_at DESC');
     }
 
+    /** @param array<string, mixed> $options */
     private function record(string $action, array $options): void
     {
         $details = $options['details'] ?? [];

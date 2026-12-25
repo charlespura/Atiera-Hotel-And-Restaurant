@@ -24,7 +24,12 @@ final class SupplierService
 
     public function __construct(private BudgetGuard $budgets, private AuditTrail $audit, private Notifier $notifier) {}
 
-    /** Adds ($id '') or updates a supplier from the form; returns [supplier id, true when added]. */
+    /**
+     * Adds ($id '') or updates a supplier from the form; returns [supplier id, true when added].
+     *
+     * @param array<string, mixed> $in
+     * @return array{string, bool}
+     */
     public function save(string $id, array $in, string $userId): array
     {
         $in = array_map(static fn ($value): string => trim((string) $value), array_replace(array_fill_keys(self::FIELDS, ''), ['payment_terms_days' => '30'], array_filter($in, static fn ($v) => $v !== null)));
@@ -63,7 +68,11 @@ final class SupplierService
         return [$id, true];
     }
 
-    /** Sets a supplier's status; returns [supplier name, number of its open purchase orders]. */
+    /**
+     * Sets a supplier's status; returns [supplier name, number of its open purchase orders].
+     *
+     * @return array{mixed, int}
+     */
     public function review(string $id, string $status, string $note, string $userId): array
     {
         $supplier = Db::one('SELECT * FROM suppliers WHERE supplier_id = ?', [$id]);
@@ -86,6 +95,7 @@ final class SupplierService
         return [$supplier['name'], $open];
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM suppliers WHERE supplier_id = ?', [$id]);
@@ -94,6 +104,8 @@ final class SupplierService
     /**
      * Who added the supplier hears the review; when it can no longer be used and purchase orders are still open,
      * the people who send purchase orders hear too.
+     *
+     * @param array<string, mixed> $supplier
      */
     private function notifyReviewed(array $supplier, string $status, string $note, int $open, string $userId): void
     {
@@ -110,13 +122,22 @@ final class SupplierService
         }
     }
 
-    /** The supplier with the name of who reviewed it. */
+    /**
+     * The supplier with the name of who reviewed it.
+     *
+     * @return array<string, mixed>|null
+     */
     public function view(string $id): ?array
     {
         return Db::one('SELECT s.*, u.username AS reviewer FROM suppliers s LEFT JOIN users u ON u.user_id = s.reviewed_by WHERE s.supplier_id = ?', [$id]);
     }
 
-    /** The supplier's recent purchase orders, bills, contracts and open bill total. */
+    /**
+     * The supplier's recent purchase orders, bills, contracts and open bill total.
+     *
+     * @param array<string, mixed> $supplier
+     * @return array<string, mixed>
+     */
     public function history(array $supplier): array
     {
         return [
@@ -128,7 +149,11 @@ final class SupplierService
         ];
     }
 
-    /** Suppliers with their purchase order count and amount, filtered by status ('' all) and search text. */
+    /**
+     * Suppliers with their purchase order count and amount, filtered by status ('' all) and search text.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(string $status, string $q): array
     {
         $where = ['1 = 1'];
@@ -147,13 +172,21 @@ final class SupplierService
                        FROM suppliers s WHERE ".implode(' AND ', $where)." ORDER BY FIELD(s.status, 'Accredited', 'Pending', 'Inactive', 'Blacklisted'), s.name", $params);
     }
 
-    /** Number of suppliers per status. */
+    /**
+     * Number of suppliers per status.
+     *
+     * @return array<array-key, int>
+     */
     public function counts(): array
     {
         return array_map('intval', array_column(Db::all('SELECT status, COUNT(*) n FROM suppliers GROUP BY status'), 'n', 'status'));
     }
 
-    /** log_supplier_ratings(): deliveries, % on time and average quality per supplier, from receiving reports. */
+    /**
+     * log_supplier_ratings(): deliveries, % on time and average quality per supplier, from receiving reports.
+     *
+     * @return array<array-key, array<string, mixed>>
+     */
     public static function ratings(): array
     {
         return array_column(Db::all('SELECT po.supplier_id, COUNT(*) AS deliveries, AVG(rr.on_time) * 100 AS on_time, AVG(rr.quality_rating) AS quality

@@ -70,9 +70,9 @@ final class TimesheetNotices
             return [];
         }
 
-        return DB::table('timesheet')->whereIn('timesheet_id', $ids)->where('status', '<>', $status)
+        return array_values(DB::table('timesheet')->whereIn('timesheet_id', $ids)->where('status', '<>', $status)
             ->when($onlyPending, fn ($query) => $query->where('status', 'Pending'))
-            ->pluck('timesheet_id')->map(fn ($id): string => (string) $id)->all();
+            ->pluck('timesheet_id')->map(fn ($id): string => (string) $id)->all());
     }
 
     /**
@@ -129,11 +129,15 @@ final class TimesheetNotices
         }
     }
 
-    /** hr3n_list(): "A, B and C", or "A, B, C, D and 3 more" after $show items. */
+    /**
+     * hr3n_list(): "A, B and C", or "A, B, C, D and 3 more" after $show items.
+     *
+     * @param list<string> $items
+     */
     public static function list(array $items, int $show = 4, string $separator = ', '): string
     {
         $more = count($items) - $show;
-        $items = array_slice(array_values($items), 0, $show);
+        $items = array_slice($items, 0, $show);
         if ($more > 0) {
             return implode($separator, $items)." and $more more";
         }
@@ -182,9 +186,12 @@ final class TimesheetNotices
         return " $label: $text".(preg_match('/[.!?…]$/u', $text) ? '' : '.');
     }
 
-    /** @return list<string> */
+    /**
+     * @param list<string> $ids
+     * @return list<string>
+     */
     private static function ids(array $ids): array
     {
-        return array_values(array_unique(array_filter(array_map('strval', $ids), 'strlen')));
+        return array_values(array_unique(array_filter(array_map('strval', $ids), static fn (string $value): bool => $value !== '')));
     }
 }

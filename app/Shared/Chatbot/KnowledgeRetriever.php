@@ -15,6 +15,7 @@ final class KnowledgeRetriever
 {
     private string $directory;
 
+    /** @var list<array<string, mixed>>|null */
     private ?array $chunks = null;
 
     private const MAX_FILE_BYTES = 524288;
@@ -81,7 +82,7 @@ final class KnowledgeRetriever
         $this->directory = rtrim($directory, DIRECTORY_SEPARATOR);
     }
 
-    /** @return array<int, array{id: string, title: string, content: string, source: string}> */
+    /** @return list<array<string, mixed>> id, title, content, source and status */
     public function search(string $query, int $limit = 4): array
     {
         $query = substr($query, 0, 8000);
@@ -142,6 +143,7 @@ final class KnowledgeRetriever
         return $results;
     }
 
+    /** @return list<array<string, mixed>> */
     private function loadChunks(): array
     {
         if ($this->chunks !== null) {
@@ -235,7 +237,11 @@ final class KnowledgeRetriever
         return $this->chunks;
     }
 
-    /** Split on headings and paragraphs so a citation contains useful context. */
+    /**
+     * Split on headings and paragraphs so a citation contains useful context.
+     *
+     * @return list<array<string, string>>
+     */
     private function splitDocument(string $text): array
     {
         $chunks = [];
@@ -286,6 +292,7 @@ final class KnowledgeRetriever
         return implode(' ', $terms);
     }
 
+    /** @return list<string> */
     private function tokenize(string $text): array
     {
         $text = function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);

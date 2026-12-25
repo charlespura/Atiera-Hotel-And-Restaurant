@@ -35,7 +35,10 @@ final class HousekeepingService
         );
     }
 
-    /** @return array{0: ?array<string, mixed>, 1: ?string} */
+    /**
+     * @param array<string, mixed> $task
+     * @return array{0: ?array<string, mixed>, 1: ?string}
+     */
     public function assign(array $task, string $employeeId): array
     {
         $employee = $employeeId !== '' ? Lookups::employee($employeeId) : null;
@@ -62,6 +65,7 @@ final class HousekeepingService
         return [$employee, $availability['warn'] ?? null];
     }
 
+    /** @param array<string, mixed> $task */
     public function start(array $task, ?string $employeeId): bool
     {
         if ($task['status'] !== 'Pending') {
@@ -75,6 +79,7 @@ final class HousekeepingService
         return true;
     }
 
+    /** @param array<string, mixed> $task */
     public function finish(array $task, string $notes): void
     {
         if (! in_array($task['status'], ['Pending', 'In progress'], true)) {
@@ -100,6 +105,7 @@ final class HousekeepingService
         );
     }
 
+    /** @param array<string, mixed> $task */
     public function inspect(array $task, bool $passed, string $notes, string $userId): void
     {
         if ($task['status'] !== 'Done') {
@@ -239,7 +245,7 @@ final class HousekeepingService
         );
     }
 
-    /** @return list<array{value: string, label: string}> */
+    /** @return list<array{id: string, name: string, label: string, selected: bool, disabled: bool, check: array<string, mixed>}> */
     public function attendantChoices(string $date): array
     {
         $hkDepartment = trim((string) $this->settings->get('staffing_dept_housekeeping', ''));
@@ -254,7 +260,7 @@ final class HousekeepingService
         return $this->availability->options($names, $date.' 07:00:00', $date.' 17:00:00');
     }
 
-    /** @return list<array{room_id: string, room_no: string}> */
+    /** @return list<array<string, mixed>> room_id, room_no */
     public function rooms(): array
     {
         return Db::all('SELECT room_id, room_no FROM hotel_rooms WHERE is_active = 1 ORDER BY room_no');

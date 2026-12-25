@@ -13,6 +13,6 @@ parameters:
 
     level: 7
 
-    # phpstan-baseline.neon lists the type errors that were already there on Dec 15, 2026, so CI fails only on new
-    # ones. Fixing an old one is fine; regenerate the list with: vendor/bin/phpstan analyse --generate-baseline
+    # phpstan-baseline.neon lists six errors, all in starter-kit files that nothing uses (Settings controllers and
+    # DatabaseSeeder). Fix a new error in the code; do not add it to the list.
     reportUnmatchedIgnoredErrors: false

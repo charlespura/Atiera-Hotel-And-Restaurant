@@ -73,10 +73,14 @@ final class DiscordDelivery
         return $prefs['discord'] && ($prefs['departments'][NotificationRoutes::meta($source)['department']]['discord'] ?? true);
     }
 
-    /** formatNotificationMessage(). */
+    /**
+     * formatNotificationMessage().
+     *
+     * @param array<string, mixed> $n
+     */
     public static function format(array $n): string
     {
-        $at = date('Y-m-d H:i', strtotime((string) $n['created_at']));
+        $at = date('Y-m-d H:i', (int) strtotime((string) $n['created_at']));
         $head = ['employee_schedules' => '📅 **Schedule Update**', 'leave_requests' => '✈️ **Leave Request Update**',
             'overtime_requests' => '⏱️ **Overtime Update**', 'employee_shifts' => '🔄 **Shift Update**'][$n['source_table']] ?? '📢 **Notification**';
 

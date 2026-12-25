@@ -90,7 +90,11 @@ final class AccountCreationService
         return array_values(array_unique($suggested));
     }
 
-    /** ua_employees_without_account(): employees without an account that $creator may create one for. */
+    /**
+     * ua_employees_without_account(): employees without an account that $creator may create one for.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function employeesWithoutAccount(User $creator): array
     {
         $scope = $this->accounts->creatorScope($creator);
@@ -158,6 +162,7 @@ final class AccountCreationService
      *
      * @param  list<string>  $employeeIds
      * @param  list<string>  $roleIds
+     * @return array{list<array<string, mixed>>, list<string>}
      */
     public function createMany(User $creator, array $employeeIds, array $roleIds, string $method): array
     {

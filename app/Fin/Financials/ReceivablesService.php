@@ -29,7 +29,11 @@ final class ReceivablesService
         private AuditTrail $audit,
     ) {}
 
-    /** An invoice with its customer. */
+    /**
+     * An invoice with its customer.
+     *
+     * @return array<string, mixed>|null
+     */
     public function invoice(string $invoiceId): ?array
     {
         return Db::one('SELECT i.*, c.name AS customer, c.code AS customer_code, c.tin AS customer_tin, c.address AS customer_address
@@ -48,7 +52,11 @@ final class ReceivablesService
         return is_numeric($value) ? (float) $value : $default;
     }
 
-    /** Adds a customer ($customerId '') or updates one ($in: CUSTOMER_FIELDS); returns its id. */
+    /**
+     * Adds a customer ($customerId '') or updates one ($in: CUSTOMER_FIELDS); returns its id.
+     *
+     * @param array<mixed> $in
+     */
     public function saveCustomer(string $customerId, array $in): string
     {
         $in = array_map(static fn ($value): string => trim((string) $value), array_replace(array_fill_keys(self::CUSTOMER_FIELDS, ''), ['terms_days' => '30'], array_filter($in, static fn ($v) => $v !== null)));
@@ -88,6 +96,10 @@ final class ReceivablesService
     /**
      * Records a sales invoice from up to 10 rows (description, account, department_id, amount before VAT; blank rows
      * are skipped). Returns [invoice id, invoice no, total, due date, the customer].
+     *
+     * @param array<string, string|null> $me
+     * @param list<array<mixed>> $rows
+     * @return array{string, mixed, float, string, array<string, mixed>}
      */
     public function createInvoice(string $customerId, ?string $date, ?string $dueDate, string $description, array $rows, bool $withVat, array $me): array
     {
@@ -96,7 +108,7 @@ final class ReceivablesService
         if (! $customer || ! $date || $description === '') {
             throw new RuleViolation(__('Choose the customer, the invoice date and a description.'));
         }
-        $due = $dueDate ?: date('Y-m-d', strtotime($date.' +'.(int) $customer['terms_days'].' days'));
+        $due = $dueDate ?: date('Y-m-d', (int) strtotime($date.' +'.(int) $customer['terms_days'].' days'));
         $revenue = array_column(Db::all("SELECT account_code FROM fin_accounts WHERE is_active = 1 AND type = 'Revenue'"), 'account_code');
         $lines = [];
         foreach (array_slice($rows, 0, 10) as $row) {
@@ -138,7 +150,11 @@ final class ReceivablesService
         return [$id, $no, $total, $due, $customer];
     }
 
-    /** Voids an unpaid manual invoice with a reason, reversing its entry. */
+    /**
+     * Voids an unpaid manual invoice with a reason, reversing its entry.
+     *
+     * @param array<string, mixed>|null $invoice
+     */
     public function voidInvoice(?array $invoice, string $reason): void
     {
         if (! $invoice || $invoice['status'] !== 'Unpaid' || (float) $invoice['paid_amount'] > 0) {
@@ -165,6 +181,11 @@ final class ReceivablesService
      * Records money received as an official receipt, against an invoice or as an advance payment ($in: customer_id,
      * amount, received_date (a valid date or null), method, deposit_account, reference_no, notes). Returns
      * [receipt no, amount, the customer].
+     *
+     * @param array<string, mixed>|null $invoice
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
+     * @return array{mixed, float, array<string, mixed>}
      */
     public function collect(?array $invoice, array $in, array $me): array
     {
@@ -223,7 +244,7 @@ final class ReceivablesService
             );
             if ($invoice) {
                 // Status first, from the amount paid before this receipt: MariaDB reads paid_amount after it is changed on the
-                // left of a SET and SQLite before, so this order gives the same answer on both.
+                // left of a SET.
                 Db::exec(
                     "UPDATE fin_invoices SET status = CASE WHEN paid_amount + ? + 0.004 >= total THEN 'Paid' ELSE 'Partially paid' END, paid_amount = paid_amount + ? WHERE invoice_id = ?",
                     [$amount, $amount, $invoice['invoice_id']],
@@ -242,13 +263,18 @@ final class ReceivablesService
         return (int) Db::val("SELECT COUNT(*) FROM fin_invoices WHERE status IN ('Unpaid', 'Partially paid')");
     }
 
-    /** Active customers as select options. */
+    /**
+     * Active customers as select options.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function activeCustomers(): array
     {
         return array_map(static fn (array $c): array => ['value' => $c['customer_id'], 'label' => $c['name']],
             Db::all('SELECT customer_id, name FROM fin_customers WHERE is_active = 1 ORDER BY name'));
     }
 
+    /** @return array<string, mixed>|null */
     public function customer(string $customerId): ?array
     {
         return Db::one('SELECT * FROM fin_customers WHERE customer_id = ?', [$customerId]);

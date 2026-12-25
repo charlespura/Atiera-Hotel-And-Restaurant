@@ -203,6 +203,6 @@ final class RosterController
             'week_start' => $monday,
         ], static fn ($value) => $value !== null);
 
-        return self::BASE.($query !== [] ? '?'.http_build_query($query) : '');
+        return self::BASE.'?'.http_build_query($query);
     }
 }

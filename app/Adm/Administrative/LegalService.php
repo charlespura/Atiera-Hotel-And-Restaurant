@@ -16,6 +16,7 @@ final class LegalService
 {
     public function __construct(private Access $access, private AuditTrail $audit) {}
 
+    /** @return array<int, array<mixed>> */
     public function items(User $user, string $type, bool $showClosed): array
     {
         return $this->visible($user)
@@ -27,6 +28,7 @@ final class LegalService
             ->map(fn (object $row): array => $this->withExpiry((array) $row))->all();
     }
 
+    /** @return array<mixed>|null */
     public function find(User $user, string $id): ?array
     {
         $row = $this->visible($user)->leftJoin('records_documents as r', 'r.document_id', '=', 'm.document_id')
@@ -35,6 +37,7 @@ final class LegalService
         return $row === null ? null : $this->withExpiry((array) $row);
     }
 
+    /** @return array<mixed> */
     public function types(?string $preserve = null): array
     {
         return LaravelDB::table('hr_configurable_types')->where('group_key', 'legal_type')
@@ -42,6 +45,10 @@ final class LegalService
             ->orderBy('sort_order')->orderBy('name')->pluck('name')->all();
     }
 
+    /**
+     * @param array<mixed>|null $editing
+     * @return array<string, list<array<string, mixed>>>
+     */
     public function options(?array $editing): array
     {
         return [
@@ -55,11 +62,18 @@ final class LegalService
         ];
     }
 
+    /** @return list<array<string, mixed>> */
     public function notes(string $id): array
     {
         return Db::all('SELECT note_id, note, created_by_name, created_at FROM legal_notes WHERE matter_id = ? ORDER BY created_at DESC, note_id', [$id]);
     }
 
+    /**
+     * @param array<string, string|null> $actor
+     * @param array<mixed>|null $existing
+     * @param array<mixed> $input
+     * @return array<mixed>
+     */
     public function save(?array $existing, array $input, ?string $note, array $actor): array
     {
         $type = LaravelDB::table('hr_configurable_types')->where('group_key', 'legal_type')->where('name', $input['type'])->first();
@@ -138,6 +152,10 @@ final class LegalService
         return $view === 'department' && $department ? $query->where('m.department_id', $department) : $query->whereRaw('1 = 0');
     }
 
+    /**
+     * @param array<mixed> $matter
+     * @return array<mixed>
+     */
     private function withExpiry(array $matter): array
     {
         $isCase = $matter['behavior_key'] === 'case';

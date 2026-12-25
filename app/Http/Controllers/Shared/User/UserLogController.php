@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Models\User;
 use App\Shared\Navigation\PageAccess;
 use App\Shared\User\UserLogService;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ final class UserLogController
 
     public function index(Request $request, UserLogService $log, PageAccess $pages): Response
     {
-        abort_unless($pages->adminMenuScope($request->user()) !== 'own', 403);
+        abort_unless($pages->adminMenuScope(User::signedIn($request)) !== 'own', 403);
         $get = static fn (string $key): string => is_string($v = $request->query($key)) ? trim($v) : '';
         $filters = [
             'q' => mb_substr($get('q'), 0, 100),

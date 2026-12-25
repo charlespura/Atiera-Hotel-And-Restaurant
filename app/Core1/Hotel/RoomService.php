@@ -14,6 +14,7 @@ final class RoomService
 {
     public function __construct(private AuditTrail $audit) {}
 
+    /** @return array<string, array<mixed>> */
     public function board(string $today): array
     {
         $rooms = Db::all(
@@ -78,6 +79,7 @@ final class RoomService
         ];
     }
 
+    /** @return list<array<string, mixed>> */
     public function types(): array
     {
         return Db::all(
@@ -86,11 +88,13 @@ final class RoomService
         );
     }
 
+    /** @return list<array<string, mixed>> */
     public function rooms(): array
     {
         return Db::all('SELECT rm.*, t.name AS type_name FROM hotel_rooms rm JOIN hotel_room_types t ON t.type_id = rm.type_id ORDER BY rm.floor, rm.room_no');
     }
 
+    /** @return list<array<string, mixed>> */
     public function rates(string $today): array
     {
         return Db::all(
@@ -100,6 +104,7 @@ final class RoomService
         );
     }
 
+    /** @param array<mixed> $input */
     public function saveType(?string $id, array $input): string
     {
         $name = $input['name'] ?? '';
@@ -130,6 +135,7 @@ final class RoomService
         return $name;
     }
 
+    /** @param array<mixed> $input */
     public function saveRoom(?string $id, array $input): string
     {
         $number = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $input['room_no'] ?? ''));
@@ -155,6 +161,7 @@ final class RoomService
         return $number;
     }
 
+    /** @param array<mixed> $input */
     public function addRate(array $input): string
     {
         $type = $input['type_id'] ?? '';

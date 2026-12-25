@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Adm\Administrative;
 
 use App\Adm\Administrative\RecordService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Lookups;
@@ -31,7 +32,7 @@ final class RecordsController
 
     public function index(Request $request, Access $access): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canManage = Gate::allows('records.manage');
         $requestedCategory = $this->queryString($request, 'category');
         $categories = $this->records->categories($requestedCategory);
@@ -80,7 +81,7 @@ final class RecordsController
         ]);
         $file = $input['file'];
         unset($input['file']);
-        $id = $this->records->upload($file, $input, Me::of($request->user()));
+        $id = $this->records->upload($file, $input, Me::of(User::signedIn($request)));
 
         return to_route('adm.records.index', ['id' => $id])->with('success', __('Document saved to the records.'));
     }
@@ -93,7 +94,7 @@ final class RecordsController
             'file' => ['required', 'file', 'max:10240'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
-        $next = $this->records->addVersion($document, $input['file'], $input['note'] ?? null, Me::of($request->user()));
+        $next = $this->records->addVersion($document, $input['file'], $input['note'] ?? null, Me::of(User::signedIn($request)));
 
         return back()->with('success', __('Version :value1 saved.', ['value1' => $next]));
     }
@@ -119,11 +120,11 @@ final class RecordsController
 
     public function download(Request $request, string $version, AuditTrail $audit): BinaryFileResponse
     {
-        $download = $this->records->downloadable($request->user(), $version);
+        $download = $this->records->downloadable(User::signedIn($request), $version);
         abort_if($download === null, 403, 'Document not available.');
         [$document, $file, $path] = $download;
         $extension = pathinfo($path, PATHINFO_EXTENSION);
-        $name = preg_replace('/[^A-Za-z0-9._-]/', '_', preg_replace('/\s+/', '-', $document->title)) ?: 'document';
+        $name = (string) preg_replace('/[^A-Za-z0-9._-]/', '_', (string) preg_replace('/\s+/', '-', (string) $document->title)) ?: 'document';
         $name .= '-v'.(int) $file->version_no.'.'.$extension;
         $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$extension] ?? null;
         $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
@@ -135,9 +136,9 @@ final class RecordsController
         return response()->download($path, $name, $headers, $mime !== null ? 'inline' : 'attachment');
     }
 
-    private function find(Request $request, string $id): object
+    private function find(Request $request, string $id): \stdClass
     {
-        $document = $this->records->find($request->user(), $id);
+        $document = $this->records->find(User::signedIn($request), $id);
         abort_if($document === null, 403, 'Document not found or not shared with you.');
 
         return $document;

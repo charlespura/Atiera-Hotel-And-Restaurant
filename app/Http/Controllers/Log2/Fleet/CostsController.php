@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Log2\Fleet;
 
 use App\Log2\Fleet\FuelService;
+use App\Models\User;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ final class CostsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('log2.costs.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -68,7 +69,7 @@ final class CostsController
             'liters.gt' => 'Enter the liters and the amount paid.',
             'amount.gt' => 'Enter the liters and the amount paid.',
         ]);
-        $vehicle = $this->fuel->record($data['vehicle_id'], $data['fuel_date'] ?? date('Y-m-d'), $data, $request->user()->user_id);
+        $vehicle = $this->fuel->record($data['vehicle_id'], $data['fuel_date'] ?? date('Y-m-d'), $data, User::signedIn($request)->user_id);
 
         return to_route('log2.costs.index', ['tab' => 'fuel'])
             ->with('success', __('Fuel for :value1 recorded and posted to FIN.', ['value1' => $vehicle['plate_no']]));

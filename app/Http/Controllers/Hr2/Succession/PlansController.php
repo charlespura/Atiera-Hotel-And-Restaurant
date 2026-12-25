@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr2\Succession;
 
 use App\Exceptions\RuleViolation;
 use App\Hr2\Succession\PlanService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Database\QueryException;
@@ -18,8 +19,8 @@ final class PlansController
     public function index(Request $request, PlanService $succession, Access $access): Response
     {
         Gate::authorize('succession.plan.view');
-        $me = Me::of($request->user());
-        $plans = $succession->plans($access->scope($request->user(), 'succession.plan.view') === 'all', (string) ($me['department_id'] ?? ''));
+        $me = Me::of(User::signedIn($request));
+        $plans = $succession->plans($access->scope(User::signedIn($request), 'succession.plan.view') === 'all', (string) ($me['department_id'] ?? ''));
 
         return Inertia::render('hr2/succession/plans', [
             'plans' => $plans,

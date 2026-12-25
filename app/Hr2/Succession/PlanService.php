@@ -16,12 +16,14 @@ final class PlanService
 
     public function __construct(private Notifier $notifier) {}
 
+    /** @return list<array<string, mixed>> */
     public function positions(): array
     {
         return Db::all('SELECT p.position_id, p.title, d.name AS department_name
             FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.title');
     }
 
+    /** @return list<array<string, mixed>> */
     public function employees(): array
     {
         return Db::all("SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name,
@@ -31,6 +33,7 @@ final class PlanService
             WHERE e.status IN (1, 2) ORDER BY e.first_name, e.last_name");
     }
 
+    /** @return list<array<string, mixed>> */
     public function plans(bool $all, string $departmentId): array
     {
         $where = '1 = 1';
@@ -48,7 +51,10 @@ final class PlanService
             WHERE $where ORDER BY FIELD(sp.risk, 'High', 'Medium', 'Low'), p.title", $params);
     }
 
-    /** @param list<array<string, mixed>> $plans @return array<string, list<array<string, mixed>>> */
+    /**
+     * @param list<array<string, mixed>> $plans @return array<string, list<array<string, mixed>>>
+     * @return array<array-key, list<array<string, mixed>>>
+     */
     public function candidates(array $plans): array
     {
         $candidates = [];

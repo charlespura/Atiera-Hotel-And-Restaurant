@@ -2,6 +2,7 @@
 
 namespace App\Hr3\Claims;
 
+use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ final class ClaimsLock
 
     public function verify(Request $request, string $password, string $purpose): ?string
     {
-        $userId = $request->user()->user_id;
+        $userId = User::signedIn($request)->user_id;
         $user = DB::table('users')->where('user_id', $userId)->first();
         abort_unless($user && $user->is_active, 403);
         if ($user->stepup_locked_until && strtotime($user->stepup_locked_until) > time()) {
@@ -60,7 +61,12 @@ final class ClaimsLock
         $request->session()->forget('claims.created_claim_id');
     }
 
-    /** Hidden amounts never travel in Inertia props or JSON responses. */
+    /**
+     * Hidden amounts never travel in Inertia props or JSON responses.
+     *
+     * @param array<mixed> $rows
+     * @return array<mixed>
+     */
     public function mask(array $rows, Request $request): array
     {
         if ($this->revealed($request)) {

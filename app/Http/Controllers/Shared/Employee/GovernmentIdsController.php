@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Employee;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Employee\EmployeeRecords;
 use App\Shared\Employee\GovernmentIdService;
 use App\Support\Access;
@@ -33,12 +34,12 @@ final class GovernmentIdsController
 
     public function index(Request $request, GovernmentIdService $ids, Access $access, FieldCrypto $crypto): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $text = static fn (string $key): string => is_string($v = $request->input($key)) ? trim($v) : '';
         $employeeId = $text('employee') ?: (string) $me['employee_id'];
         $employee = EmployeeRecords::find($employeeId);
-        abort_unless($employee, 403, 'Employee not found.');
+        abort_unless($employee !== null, 403, 'Employee not found.');
         abort_unless($access->can($user, 'employee.sensitive.view', Target::of($employee)), 403);
         $canEdit = $access->can($user, 'employee.edit', Target::of($employee)) || $access->can($user, 'payroll.run');
         $back = self::BASE.'?'.http_build_query(['employee' => $employeeId]);

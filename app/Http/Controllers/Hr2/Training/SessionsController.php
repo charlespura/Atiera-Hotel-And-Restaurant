@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr2\Training;
 use App\Exceptions\RuleViolation;
 use App\Exceptions\StepUpRequired;
 use App\Hr2\Training\SessionService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -18,7 +19,7 @@ final class SessionsController
 {
     public function show(Request $request, SessionService $training, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $canManage = Gate::allows('training.session.manage');
         $canMark = Gate::allows('training.attendance.mark');
@@ -54,7 +55,7 @@ final class SessionsController
                 return redirect('/hr2/training/sessions?id='.rawurlencode($id))->with('success', $message);
             }
 
-            abort_unless($session, 404);
+            abort_unless($session !== null, 404);
             $destination = '/hr2/training/sessions?id='.rawurlencode($session['session_id']);
             if ($action === 'add_participants') {
                 Gate::authorize('training.session.manage');

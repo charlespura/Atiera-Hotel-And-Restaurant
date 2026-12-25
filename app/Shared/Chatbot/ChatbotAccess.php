@@ -22,18 +22,23 @@ final class ChatbotAccess
     /** HR3 permissions that decide the overall scope label and shortcut buttons. */
     private const HR3_VIEW = ['attendance.view', 'schedule.view', 'leave.view', 'timesheet.view', 'claims.view', 'employee.view'];
 
-    /** permission => 'own'|'department'|'all' (empty when permissions could not be loaded). */
+    /** @var array<string, string> permission => 'own'|'department'|'all' (empty when permissions could not be loaded) */
     private array $permissions;
 
     private bool $loaded;
 
     private bool $hasDepartment;
 
+    /** @var list<string> */
     private array $roles;
 
+    /**
+     * @param array<mixed>|null $permissions
+     * @param array<mixed> $roles
+     */
     private function __construct(?array $permissions, array $roles, bool $hasDepartment)
     {
-        $this->roles = array_values(array_filter(array_map(static fn ($role) => trim((string) $role), $roles), 'strlen'));
+        $this->roles = array_values(array_filter(array_map(static fn ($role) => trim((string) $role), $roles), static fn (string $value): bool => $value !== ''));
         $this->hasDepartment = $hasDepartment;
         $this->loaded = $permissions !== null;
         $this->permissions = array_filter(
@@ -43,7 +48,11 @@ final class ChatbotAccess
         );
     }
 
-    /** From the identity the chatbot endpoint builds (roles + permissions + department). */
+    /**
+     * From the identity the chatbot endpoint builds (roles + permissions + department).
+     *
+     * @param array<mixed> $identity
+     */
     public static function fromIdentity(array $identity): self
     {
         $roles = $identity['roles'] ?? [$identity['role'] ?? 'Employee'];
@@ -52,7 +61,11 @@ final class ChatbotAccess
         return new self($permissions, (array) $roles, ! empty($identity['department_id']));
     }
 
-    /** From the session that bootstrap/app.php refreshes on every page. */
+    /**
+     * From the session that bootstrap/app.php refreshes on every page.
+     *
+     * @param array<mixed> $session
+     */
     public static function fromSession(array $session): self
     {
         $roles = $session['role_list'] ?? [];
@@ -66,6 +79,7 @@ final class ChatbotAccess
         return $this->loaded;
     }
 
+    /** @return array<mixed> */
     public function roles(): array
     {
         return $this->roles;

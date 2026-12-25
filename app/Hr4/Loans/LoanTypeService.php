@@ -18,6 +18,7 @@ final class LoanTypeService
 
     public function __construct(private AuditTrail $audit) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM hr_loan_types WHERE loan_type_id = ?', [$id]);
@@ -29,7 +30,11 @@ final class LoanTypeService
         return (int) Db::val('SELECT COUNT(*) FROM employee_loans WHERE loan_type = ?', [$name]);
     }
 
-    /** Adds ($id empty) or changes a loan type ($in: name, category, agency, account_code). Returns the message; throws when refused. */
+    /**
+     * Adds ($id empty) or changes a loan type ($in: name, category, agency, account_code). Returns the message; throws when refused.
+     *
+     * @param array<string, string> $in
+     */
     public function save(string $id, array $in, bool $active): string
     {
         $before = $id !== '' ? $this->find($id) : null;
@@ -86,7 +91,11 @@ final class LoanTypeService
         return 'Loan type added.';
     }
 
-    /** Deletes an unused type, or deactivates one that loans use. Returns [flash type, message]. */
+    /**
+     * Deletes an unused type, or deactivates one that loans use. Returns [flash type, message].
+     *
+     * @return array{string, string}
+     */
     public function delete(string $id): array
     {
         $type = $this->find($id);
@@ -105,7 +114,11 @@ final class LoanTypeService
         return ['success', 'Loan type deleted.'];
     }
 
-    /** Every loan type with its account name and usage. */
+    /**
+     * Every loan type with its account name and usage.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all('SELECT t.*, a.name AS account_name,
@@ -114,7 +127,11 @@ final class LoanTypeService
                         ORDER BY t.category, t.agency, t.name');
     }
 
-    /** Active accounts a loan type may post to (non-cash assets and liabilities), plus $keepCode's account when it is inactive. */
+    /**
+     * Active accounts a loan type may post to (non-cash assets and liabilities), plus $keepCode's account when it is inactive.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function accounts(?string $keepCode): array
     {
         $accounts = Db::all("SELECT account_code, name, type, is_active FROM fin_accounts WHERE is_active = 1 AND ((type = 'Asset' AND is_cash = 0) OR type = 'Liability') ORDER BY type, account_code");

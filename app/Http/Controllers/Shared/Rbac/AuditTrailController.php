@@ -26,7 +26,7 @@ final class AuditTrailController
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(Request $request, AuditTrailService $audit): Response|RedirectResponse
+    public function index(Request $request, AuditTrailService $audit): Response
     {
         $get = static fn (string $key): string => is_string($v = $request->query($key)) ? trim($v) : '';
         $channels = $audit->channels();
@@ -84,7 +84,12 @@ final class AuditTrailController
         ]);
     }
 
-    /** One entry with its labels, for the list and the detail view. */
+    /**
+     * One entry with its labels, for the list and the detail view.
+     *
+     * @param array<mixed> $r
+     * @return array<string, mixed>
+     */
     private function row(array $r): array
     {
         return [
@@ -96,7 +101,13 @@ final class AuditTrailController
         ];
     }
 
-    /** Sends the filtered list as a protected PDF, Excel or CSV file (asks to confirm identity first; ends the request). */
+    /**
+     * Sends the filtered list as a protected PDF, Excel or CSV file (asks to confirm identity first; ends the request).
+     *
+     * @param array<string, string> $filters
+     * @param array<string, string> $channels
+     * @param list<mixed> $params
+     */
     private function export(AuditTrailService $audit, string $format, array $filters, string $whereSql, array $params, array $channels): never
     {
         $exports = app(ProtectedExport::class);

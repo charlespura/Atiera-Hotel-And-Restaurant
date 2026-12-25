@@ -76,7 +76,11 @@ final class PageAccess
         return $path;
     }
 
-    /** hr_page_rule_allows(). */
+    /**
+     * hr_page_rule_allows().
+     *
+     * @param array<mixed> $rule
+     */
     public function ruleAllows(User $user, array $rule): bool
     {
         if (! empty($rule['admin_menu'])) {

@@ -13,8 +13,10 @@ final class ChatbotAssistant
 
     private KnowledgeRetriever $knowledge;
 
+    /** @var array<mixed> */
     private array $definitions;
 
+    /** @var callable */
     private $executeTool;
 
     private string $basePath;
@@ -79,6 +81,7 @@ final class ChatbotAssistant
         'generate_hr_report' => 'Building your report…',
     ];
 
+    /** @param list<array<mixed>> $definitions */
     public function __construct(GroqClient $client, KnowledgeRetriever $knowledge, array $definitions, callable $executeTool, string $basePath = '', ?ChatbotClock $clock = null, ?ChatbotNavigation $navigation = null)
     {
         $this->client = $client;
@@ -116,6 +119,11 @@ final class ChatbotAssistant
         return self::PROGRESS_LABELS[$tool] ?? 'Checking system records…';
     }
 
+    /**
+     * @param array<mixed> $history
+     * @param array<mixed> $identity
+     * @return array<string, mixed>
+     */
     public function reply(string $message, array $history, array $identity): array
     {
         $this->conversationContext = [];
@@ -131,7 +139,7 @@ final class ChatbotAssistant
             return ['reply' => 'Date & time: '.$current['display'], 'sources' => [], 'links' => [], 'clock' => $current, 'provider' => 'system', 'checked_at' => $current['datetime'], 'intent' => 'clock'];
         }
         $quickReplies = new ChatbotQuickReplies($this->executeTool, $this->definitions, $this->navigation, $access);
-        $quick = $quickReplies->reply($question, $scope, $current, ChatbotModuleTopics::followup($question, $history, $current['date']));
+        $quick = $quickReplies->reply($question, $scope, $current, ChatbotModuleTopics::followup($question, $history, (string) $current['date']));
         if ($quick !== null) {
             $this->conversationContext = $quickReplies->context;
             $filtered = $guard->filter($quick['reply'], $quick['links'], $clockRequested ? $current : null);
@@ -319,7 +327,11 @@ final class ChatbotAssistant
         throw new RuntimeException('The AI could not complete this answer. Please try again.', 502);
     }
 
-    /** Sends only the tools the question can need; unclear questions use a small discovery set. */
+    /**
+     * Sends only the tools the question can need; unclear questions use a small discovery set.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function selectTools(string $question): array
     {
         $names = [];
@@ -369,6 +381,10 @@ final class ChatbotAssistant
         return ChatbotModuleTopics::narrowDefinitions($selected, $question);
     }
 
+    /**
+     * @param array<mixed> $sources
+     * @return list<array<string, string>>
+     */
     private function retrieve(string $query, array &$sources, int $limit = 2): array
     {
         $passages = [];

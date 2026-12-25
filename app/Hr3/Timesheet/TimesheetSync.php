@@ -15,7 +15,7 @@ use Throwable;
  * already recorded on days that approved leave or official business now covers become excused, as in legacy.
  *
  * Legacy wrote with INSERT ... ON DUPLICATE KEY UPDATE; here the row is read first and then inserted or updated with
- * the same values and the same "only while Pending" rule, so it also runs on the SQLite test database.
+ * the same values and the same "only while Pending" rule.
  */
 final class TimesheetSync
 {
@@ -205,8 +205,9 @@ final class TimesheetSync
         }
         // Leave rows whose leave was cancelled, rejected or no longer counts that date.
         $removed = 0;
+        $onlyUser = $filter['user_id'] ?? '';
         $rows = DB::table('timesheet as t')->whereNotNull('t.leave_request_id')
-            ->when(! empty($filter['user_id']), fn ($query) => $query->where('t.user_id', $filter['user_id']))
+            ->when($onlyUser !== '', fn ($query) => $query->where('t.user_id', $onlyUser))
             ->get(['t.timesheet_id', 't.user_id', 't.period_start']);
         foreach ($rows as $row) {
             $date = substr((string) $row->period_start, 0, 10);

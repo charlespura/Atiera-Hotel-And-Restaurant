@@ -25,6 +25,7 @@ final class NoShiftService
         return '';
     }
 
+    /** @return array<string, array<mixed>> */
     public function missing(User $user, string $start, string $end, string $department, string $employee): array
     {
         [$scopeSql, $params] = $this->access->scopeWhere($user, 'schedule.manage', 'e');
@@ -83,11 +84,13 @@ final class NoShiftService
         return ['dates' => $dates, 'people' => $people, 'byDate' => $byDate];
     }
 
+    /** @return array<mixed> */
     public function departments(): array
     {
         return array_column(Db::all('SELECT department_id, name FROM departments ORDER BY name'), 'name', 'department_id');
     }
 
+    /** @return list<array<string, mixed>> */
     public function employeeOptions(User $user): array
     {
         [$scopeSql, $params] = $this->access->scopeWhere($user, 'schedule.manage', 'e');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Settings;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Settings\ChatbotReviewService;
 use App\Support\Audit\AuditTrail;
 use Illuminate\Http\RedirectResponse;
@@ -85,7 +86,7 @@ final class ChatbotReviewController
                 'question' => $text('case_question'), 'category' => $text('case_category'), 'role' => $text('case_role'),
                 'tool' => $text('case_tool'), 'must_include' => $text('case_must_include'), 'must_not_include' => $text('case_must_not_include'),
             ]) : null;
-            $reviews->review($id, $status, trim($text('review_note')), $case, (string) $request->user()->user_id);
+            $reviews->review($id, $status, trim($text('review_note')), $case, (string) User::signedIn($request)->user_id);
             $audit->log('chatbot.review_updated', ['review_id' => $id, 'from' => $item['status'], 'to' => $status], ['description' => 'Marked a shared ATIERAbot answer '.$status]);
         } catch (RuleViolation $error) {
             return redirect(self::BASE.'?id='.rawurlencode($id))->withErrors(['review' => $error->getMessage()])->withInput();
@@ -100,7 +101,12 @@ final class ChatbotReviewController
             ->with('success', ($status === 'Test case' ? __('Saved as test case :value1. Download the test cases to add it to the evaluation.', ['value1' => $case['id']]) : __('Marked :value1.', ['value1' => $status])));
     }
 
-    /** The answer, with the saved test case (or the defaults for a new one) for the form. */
+    /**
+     * The answer, with the saved test case (or the defaults for a new one) for the form.
+     *
+     * @param array<string, mixed> $item
+     * @return array<string, mixed>
+     */
     private function item(array $item): array
     {
         $saved = json_decode((string) $item['test_case'], true) ?: [];

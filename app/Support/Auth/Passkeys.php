@@ -52,12 +52,17 @@ final class Passkeys
         return json_decode((string) json_encode($args));
     }
 
+    /** @return list<array<string, mixed>> */
     public static function list(string $userId): array
     {
         return Db::all('SELECT passkey_id, name, created_at, last_used_at FROM user_passkeys WHERE user_id = ? ORDER BY created_at', [$userId]);
     }
 
-    /** Options for navigator.credentials.create(); the person's existing passkeys are excluded. */
+    /**
+     * Options for navigator.credentials.create(); the person's existing passkeys are excluded.
+     *
+     * @param array<string, mixed> $user
+     */
     public static function registerOptions(array $user): mixed
     {
         $server = self::server();
@@ -69,7 +74,11 @@ final class Passkeys
         return self::json($args);
     }
 
-    /** Checks the new passkey and saves it. Returns its ID. */
+    /**
+     * Checks the new passkey and saves it. Returns its ID.
+     *
+     * @param array<mixed> $input
+     */
     public static function registerFinish(string $userId, array $input, string $name, string $fallbackName): string
     {
         $state = session()->pull('passkey_register');
@@ -104,7 +113,11 @@ final class Passkeys
         return self::json($args);
     }
 
-    /** Checks a passkey sign-in. Returns the account's user ID; throws when it is not valid. */
+    /**
+     * Checks a passkey sign-in. Returns the account's user ID; throws when it is not valid.
+     *
+     * @param array<mixed> $input
+     */
     public static function loginFinish(array $input, string $sessionKey = 'passkey_login'): string
     {
         $state = session()->pull($sessionKey);

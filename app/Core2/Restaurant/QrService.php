@@ -57,6 +57,7 @@ final class QrService
         return $q;
     }
 
+    /** @param array<string, string|null> $me */
     public function accept(string $qrOrderId, array $me, int $covers = 1): string
     {
         return Db::tx(function () use ($qrOrderId, $me, $covers): string {
@@ -140,6 +141,7 @@ final class QrService
         });
     }
 
+    /** @param array<string, string|null> $me */
     public function reject(string $qrOrderId, array $me, string $reason): void
     {
         $reason = mb_substr(trim($reason), 0, 255);

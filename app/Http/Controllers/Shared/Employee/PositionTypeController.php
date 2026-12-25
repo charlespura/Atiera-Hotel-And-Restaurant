@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Employee;
 
+use App\Models\User;
 use App\Shared\Employee\OrganizationService;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ final class PositionTypeController
 
     public function index(Request $request, OrganizationService $organization, Access $access): Response|RedirectResponse
     {
-        abort_unless($access->scope($request->user(), 'employee.edit') === 'all', 403);
+        abort_unless($access->scope(User::signedIn($request), 'employee.edit') === 'all', 403);
         $departments = $organization->departmentNames();
         if ($request->isMethod('post')) {
             $text = static fn (string $key): string => is_string($v = $request->input($key)) ? $v : '';

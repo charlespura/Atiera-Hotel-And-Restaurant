@@ -6,6 +6,7 @@ use App\Models\User;
 
 final class Me
 {
+    /** @return array<string, string|null> */
     public static function of(User $user): array
     {
         $employee = $user->employee;

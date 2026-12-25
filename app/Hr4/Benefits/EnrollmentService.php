@@ -21,6 +21,8 @@ final class EnrollmentService
     /**
      * The employee ($me: employee_id, department_id, name) asks to join an active plan (again, after a rejection or
      * cancellation); HR is told. Returns null when the plan is not active, else whether a row was added or changed.
+     *
+     * @param array<string, string|null> $me
      */
     public function request(array $me, string $planId, int $dependents): ?bool
     {
@@ -43,7 +45,11 @@ final class EnrollmentService
         Db::exec("UPDATE benefit_enrollments SET status = 'Cancelled' WHERE plan_id = ? AND employee_id = ? AND status IN ('Pending','Active')", [$planId, $employeeId]);
     }
 
-    /** Plans the employee can join, or is in, with their own status. */
+    /**
+     * Plans the employee can join, or is in, with their own status.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function plansFor(string $employeeId): array
     {
         return Db::all("SELECT p.*, b.status AS my_status, b.dependents FROM benefit_plans p
@@ -88,7 +94,11 @@ final class EnrollmentService
         );
     }
 
-    /** Every enrolment, pending first. */
+    /**
+     * Every enrolment, pending first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all("SELECT b.*, p.name AS plan_name, p.employee_share, CONCAT(e.first_name, ' ', e.last_name) AS employee FROM benefit_enrollments b

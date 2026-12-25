@@ -15,7 +15,11 @@ final class NotificationRoutes
 {
     public function __construct(private PageAccess $pages) {}
 
-    /** Notification type (source table) => [department tag, Lucide icon, colour tone]. */
+    /**
+     * Notification type (source table) => [department tag, Lucide icon, colour tone].
+     *
+     * @return array<string, array{string, string, string}>
+     */
     public static function metaMap(): array
     {
         return [
@@ -98,7 +102,11 @@ final class NotificationRoutes
         ];
     }
 
-    /** hr_notification_meta(): module tag, department code, icon and tone of a notification type. */
+    /**
+     * hr_notification_meta(): module tag, department code, icon and tone of a notification type.
+     *
+     * @return array<string, mixed>
+     */
     public static function meta(string $source): array
     {
         [$module, $icon, $tone] = self::metaMap()[strtolower($source)] ?? ['ATIERA', 'bell', 'neutral'];
@@ -148,6 +156,8 @@ final class NotificationRoutes
     /**
      * hr_notification_targets(): pages a notification can open, in order of preference. $own: the notification is
      * about this person, not work waiting for them.
+     *
+     * @return list<string>
      */
     public static function targets(string $source, bool $own): array
     {
@@ -226,7 +236,11 @@ final class NotificationRoutes
         };
     }
 
-    /** hr_notification_link(): the page this notification opens for $user, or null. */
+    /**
+     * hr_notification_link(): the page this notification opens for $user, or null.
+     *
+     * @param array<string, mixed> $notification
+     */
     public function link(User $user, array $notification): ?string
     {
         $own = ($notification['recipient_role'] ?? '') === 'employee'

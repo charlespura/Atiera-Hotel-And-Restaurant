@@ -4,6 +4,10 @@ namespace App\Support;
 
 final class Target
 {
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     public static function of(array|object $row): array
     {
         $row = (array) $row;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr2\Learning;
 
 use App\Exceptions\RuleViolation;
 use App\Hr2\Learning\CourseService;
+use App\Models\User;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ final class CourseController
 {
     public function show(Request $request, CourseService $courses): Response|RedirectResponse
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $canManage = Gate::allows('learning.course.manage');
         $course = $courses->find($request->string('id')->trim()->toString());
         abort_unless($course && ($course['status'] === 'Published' || $canManage), 403, 'This course is not available.');

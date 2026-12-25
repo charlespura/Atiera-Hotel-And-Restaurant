@@ -99,13 +99,16 @@ final class LiveOffice
         if (count($words) === 1 && $subject !== '') {
             $words = array_merge($words, explode(' ', $subject));
         }
-        $text = implode(' ', array_values(array_unique(array_filter($words, 'strlen'))));
+        $text = implode(' ', array_values(array_unique(array_filter($words, static fn (string $value): bool => $value !== ''))));
 
         return ucfirst($text !== '' ? $text : 'Update');
     }
 
     /**
      * lo_scene(): one audit row => one scene (kind arrive | leave | work, zone, spot, anim, text, handoff, item), or null.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, string|null>|null
      */
     public static function scene(array $row, string $homeZone): ?array
     {
@@ -173,7 +176,11 @@ final class LiveOffice
         return ['kind' => $scene['kind'], 'zone' => $scene['zone'], 'spot' => $scene['spot'], 'anim' => $scene['anim'], 'text' => $scene['text'], 'handoff' => $scene['handoff'], 'item' => $scene['item']];
     }
 
-    /** lo_staff(): everyone active, with their zone and today's status (in, break, out, leave, online, none). */
+    /**
+     * lo_staff(): everyone active, with their zone and today's status (in, break, out, leave, online, none).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function staff(?CarbonImmutable $now = null): array
     {
         $now ??= CarbonImmutable::now();
@@ -225,6 +232,8 @@ final class LiveOffice
     /**
      * lo_online_users(): accounts using the system now: a page opened in the last 15 minutes, or an audit row in the last
      * 15 minutes and no sign-out after their latest action. user_id => true.
+     *
+     * @return array<array-key, bool>
      */
     public function onlineUsers(?CarbonImmutable $now = null): array
     {
@@ -245,7 +254,11 @@ final class LiveOffice
         return $online;
     }
 
-    /** lo_presence_rows(): pages open now (seen in the last 15 minutes), with how long they have been open (age, seconds). */
+    /**
+     * lo_presence_rows(): pages open now (seen in the last 15 minutes), with how long they have been open (age, seconds).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function presenceRows(): array
     {
         if ($this->presence === null) {
@@ -282,7 +295,12 @@ final class LiveOffice
         return Presence::titles()[$page] ?? (self::humanize(basename($page, '.php')).' · '.AuditTrailService::moduleLabel($module));
     }
 
-    /** lo_viewing(): employee_id => ['zone' => room or null (at their own desk), 'text', 'age'] for people seen in the last 15 minutes. */
+    /**
+     * lo_viewing(): employee_id => ['zone' => room or null (at their own desk), 'text', 'age'] for people seen in the last 15 minutes.
+     *
+     * @param list<array<string, mixed>> $staff
+     * @return array<array-key, array<string, int|string|null>>
+     */
     public function viewing(array $staff): array
     {
         $byUser = [];
@@ -321,6 +339,7 @@ final class LiveOffice
      * lo_events(): audit rows after the cursor as scenes; $past = true returns today's latest rows before now for the
      * activity list on first load. Returns [events, last cursor].
      *
+     * @param array<array-key, array<string, mixed>> $staffByUser
      * @return array{0: list<array<string, mixed>>, 1: string}
      */
     public function events(string $cursor, array $staffByUser, int $limit = 40, bool $past = false, ?CarbonImmutable $now = null): array
@@ -372,7 +391,11 @@ final class LiveOffice
         return [$events, $lastCursor];
     }
 
-    /** lo_today_counts(): live actions per employee today, for the person card. */
+    /**
+     * lo_today_counts(): live actions per employee today, for the person card.
+     *
+     * @return array<array-key, int>
+     */
     public function todayCounts(?CarbonImmutable $now = null): array
     {
         $counts = [];
@@ -388,6 +411,8 @@ final class LiveOffice
     /**
      * The whole feed answer: first load (no cursor) or the scenes after a cursor. The state of rooms, tables, vehicles
      * and stock (`floor`) comes with the first load and whenever the page asks for it.
+     *
+     * @return array<string, mixed>
      */
     public function feed(string $cursor, bool $withBoard = false): array
     {

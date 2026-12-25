@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Core2\Restaurant;
 use App\Core1\Hotel\HotelOperations;
 use App\Core2\Restaurant\BanquetService;
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -23,7 +24,7 @@ final class BanquetsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core2.banquets.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -70,7 +71,7 @@ final class BanquetsController
             'contact_phone' => ['nullable', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
-        [$id, $no, $clash] = $this->banquets->create($f, $extra, Me::of($request->user()));
+        [$id, $no, $clash] = $this->banquets->create($f, $extra, Me::of(User::signedIn($request)));
 
         $redirect = redirect()->route('core2.banquets.index', ['id' => $id])
             ->with('success', __(':value1 saved as an inquiry (:value2). Confirm it to book :value3.', ['value1' => $no, 'value2' => Format::money($f['total']), 'value3' => $f['hall']]));
@@ -95,7 +96,7 @@ final class BanquetsController
     public function confirm(Request $request, string $event): RedirectResponse
     {
         $evt = $this->requireEvent($event);
-        $this->banquets->confirm($evt, Me::of($request->user()));
+        $this->banquets->confirm($evt, Me::of(User::signedIn($request)));
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
             ->with('success', __(':value1 confirmed and :value2 is booked in ADM Facilities.', ['value1' => $evt['event_no'], 'value2' => $evt['hall']]));
@@ -116,7 +117,7 @@ final class BanquetsController
             $input['method'],
             (string) ($input['cash_account'] ?? ''),
             (string) ($input['reference'] ?? ''),
-            Me::of($request->user()),
+            Me::of(User::signedIn($request)),
         );
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
@@ -134,7 +135,7 @@ final class BanquetsController
             $evt,
             (int) $input['final_pax'],
             isset($input['final_other']) ? (float) $input['final_other'] : null,
-            Me::of($request->user()),
+            Me::of(User::signedIn($request)),
         );
         $applied = min((float) $evt['deposit_paid'], $total);
         $redirect = redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
@@ -159,7 +160,7 @@ final class BanquetsController
             $input['reason'],
             ($input['deposit'] ?? 'keep') === 'refund',
             (string) ($input['cash_account'] ?? ''),
-            Me::of($request->user()),
+            Me::of(User::signedIn($request)),
         );
         $depMsg = (float) $evt['deposit_paid'] > 0
             ? ($keep ? ' The deposit was kept as a fee.' : ' The deposit was refunded.')

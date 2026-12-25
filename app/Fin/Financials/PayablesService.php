@@ -41,7 +41,11 @@ final class PayablesService
         return $vatRegistered ? JournalPoster::round($net * $this->amountSetting('vat_rate', 0.12)) : 0.0;
     }
 
-    /** Where the thing a voucher pays can be seen. */
+    /**
+     * Where the thing a voucher pays can be seen.
+     *
+     * @param array<string, mixed> $v
+     */
     public static function sourceUrl(array $v): string
     {
         return match ($v['source_type']) {
@@ -75,7 +79,11 @@ final class PayablesService
         $this->budgets->record('purchase_orders', $poId, 'Committed', (int) substr($po['order_date'], 0, 4), $po['department_id'], $open);
     }
 
-    /** A bill with its supplier, PO and department. */
+    /**
+     * A bill with its supplier, PO and department.
+     *
+     * @return array<string, mixed>|null
+     */
     public function bill(string $billId): ?array
     {
         return Db::one('SELECT b.*, s.name AS supplier, s.tin, s.ewt_rate, po.po_no, d.name AS department_name FROM fin_bills b JOIN suppliers s ON s.supplier_id = b.supplier_id
@@ -85,6 +93,9 @@ final class PayablesService
     /**
      * Records the supplier's invoice for the deliveries received on a PO and not yet billed: the amount before VAT
      * must match them at PO prices within $tolerance. Makes the payment voucher. Returns [bill no, PO no].
+     *
+     * @param array<string, string|null> $me
+     * @return array{mixed, mixed}
      */
     public function billPurchaseOrder(string $poId, string $invoiceNo, ?string $date, string $netAmount, float $tolerance, array $me): array
     {
@@ -105,7 +116,7 @@ final class PayablesService
         $vat = $this->vat($net, (bool) $po['vat_registered']);
         $gross = JournalPoster::round($net + $vat);
         $ewt = JournalPoster::round($net * (float) $po['ewt_rate']);
-        $due = date('Y-m-d', strtotime($date.' +'.(int) $po['payment_terms_days'].' days'));
+        $due = date('Y-m-d', (int) strtotime($date.' +'.(int) $po['payment_terms_days'].' days'));
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $po, $invoiceNo, $date, $due, $net, $vat, $gross, $ewt, $received, $me): string {
             $no = $this->budgets->nextNumber('AP');
@@ -130,7 +141,7 @@ final class PayablesService
             return $no;
         });
         $this->audit->log('fin.bill.create', ['bill_no' => $no, 'po_no' => $po['po_no'], 'gross' => $gross]);
-        $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $id, 'Supplier payment to approve', $po['supplier'].": $no for ".Format::money($gross - $ewt).' (due '.date('M j, Y', strtotime($due)).').');
+        $this->notifier->permission('disbursement.approve', null, 'fin_vouchers', $id, 'Supplier payment to approve', $po['supplier'].": $no for ".Format::money($gross - $ewt).' (due '.date('M j, Y', (int) strtotime($due)).').');
 
         return [$no, $po['po_no']];
     }
@@ -150,6 +161,9 @@ final class PayablesService
     /**
      * Records a bill without a PO. Over budget, only $canOverride (budget.override) may record it, with a reason.
      * Makes the payment voucher. Returns the bill no.
+     *
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
      */
     public function billDirect(array $in, bool $canOverride, array $me): string
     {
@@ -188,7 +202,7 @@ final class PayablesService
         $vat = $this->vat($net, (bool) $supplier['vat_registered'] && $in['vat'] !== '0');
         $gross = JournalPoster::round($net + $vat);
         $ewt = JournalPoster::round($net * (float) $supplier['ewt_rate']);
-        $due = date('Y-m-d', strtotime($date.' +'.(int) $supplier['payment_terms_days'].' days'));
+        $due = date('Y-m-d', (int) strtotime($date.' +'.(int) $supplier['payment_terms_days'].' days'));
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $supplier, $invoiceNo, $date, $due, $departmentId, $account, $description, $net, $vat, $gross, $ewt, $year, $check, $reason, $me, $session): string {
             $no = $this->budgets->nextNumber('AP');
@@ -220,7 +234,11 @@ final class PayablesService
         return $no;
     }
 
-    /** Voids an unpaid bill with a reason: its voucher is voided, its entry reversed, its deliveries wait for an invoice again. */
+    /**
+     * Voids an unpaid bill with a reason: its voucher is voided, its entry reversed, its deliveries wait for an invoice again.
+     *
+     * @param array<string, mixed>|null $bill
+     */
     public function voidBill(?array $bill, string $reason): void
     {
         $reason = mb_substr($reason, 0, 200);
@@ -246,6 +264,7 @@ final class PayablesService
         $this->audit->log('fin.bill.void', ['bill_no' => $bill['bill_no'], 'reason' => $reason]);
     }
 
+    /** @return array<string, mixed> */
     public function voucher(string $voucherId): array
     {
         return Db::one('SELECT * FROM fin_vouchers WHERE voucher_id = ?', [$voucherId]) ?? throw new RuleViolation(__('Voucher not found.'));
@@ -254,6 +273,7 @@ final class PayablesService
     /**
      * Approves a voucher (not its preparer). At or above fin_dual_approval_amount it needs a second, different approver.
      *
+     * @param array<string, mixed> $voucher
      * @return array{0: string, 1: float} 'second', 'first' or 'approved', with the threshold
      */
     public function approve(array $voucher, string $userId): array
@@ -286,12 +306,17 @@ final class PayablesService
         return ['approved', $threshold];
     }
 
+    /** @param array<string, mixed> $voucher */
     private function tellReady(array $voucher): void
     {
         $this->notifier->permission('disbursement.release', null, 'fin_vouchers', $voucher['voucher_id'], 'Payment ready to release', $voucher['voucher_no'].' to '.$voucher['payee_name'].': '.Format::money($voucher['net_amount']).'.');
     }
 
-    /** Rejects a voucher that is waiting for approval or release, with a note. */
+    /**
+     * Rejects a voucher that is waiting for approval or release, with a note.
+     *
+     * @param array<string, mixed> $voucher
+     */
     public function reject(array $voucher, string $note): void
     {
         $note = mb_substr($note, 0, 500);
@@ -306,7 +331,11 @@ final class PayablesService
         }
     }
 
-    /** Sends a rejected supplier voucher for approval again, prepared by $userId. */
+    /**
+     * Sends a rejected supplier voucher for approval again, prepared by $userId.
+     *
+     * @param array<string, mixed> $voucher
+     */
     public function resubmit(array $voucher, string $note, string $userId): void
     {
         $note = mb_substr($note, 0, 500);
@@ -316,7 +345,11 @@ final class PayablesService
         Db::exec("UPDATE fin_vouchers SET status = 'Pending approval', prepared_by = ?, note = ? WHERE voucher_id = ?", [$userId, $note ?: null, $voucher['voucher_id']]);
     }
 
-    /** Pays an approved voucher; anything but cash needs a reference. */
+    /**
+     * Pays an approved voucher; anything but cash needs a reference.
+     *
+     * @param array<string, mixed> $voucher
+     */
     public function release(array $voucher, string $method, string $referenceNo, string $cashAccount, string $userId, string $userName): void
     {
         $method = in_array($method, VoucherRelease::METHODS, true) ? $method : 'Bank transfer';
@@ -331,7 +364,11 @@ final class PayablesService
         return (int) Db::val('SELECT COUNT(DISTINCT po_id) FROM receiving_reports WHERE bill_id IS NULL');
     }
 
-    /** fin_queue_counts() */
+    /**
+     * fin_queue_counts()
+     *
+     * @return array<string, int>
+     */
     public static function queueCounts(): array
     {
         $counts = array_column(Db::all("SELECT status, COUNT(*) n FROM fin_vouchers WHERE status IN ('Pending approval', 'Pending 2nd approval', 'Approved') GROUP BY status"), 'n', 'status');
@@ -342,7 +379,11 @@ final class PayablesService
         ];
     }
 
-    /** A voucher (by its id, or the id of the bill it pays) with its department and who prepared, approved and released it. */
+    /**
+     * A voucher (by its id, or the id of the bill it pays) with its department and who prepared, approved and released it.
+     *
+     * @return array<string, mixed>|null
+     */
     public function voucherDetail(string $id): ?array
     {
         return Db::one("SELECT v.*, d.name AS department_name, p.username AS preparer, a.username AS approver, a2.username AS second_approver, r.username AS releaser FROM fin_vouchers v

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Auth\AccountRecords;
@@ -83,7 +84,7 @@ final class AccountController
     /** "Stay signed in" and the activity ping: session.checks already reset the idle timer. */
     public function keepalive(Request $request): JsonResponse
     {
-        $permissions = app(Access::class)->for($request->user())['permissions'];
+        $permissions = app(Access::class)->for(User::signedIn($request))['permissions'];
 
         return response()->json(['success' => true, 'idle_seconds' => $this->auth->idleMinutes($permissions) * 60])->header('Cache-Control', 'no-store');
     }

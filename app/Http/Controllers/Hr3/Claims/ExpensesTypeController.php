@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Claims\ExpenseTypeService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class ExpensesTypeController
 
     public function index(Request $request, ExpenseTypeService $service, Access $access): Response|RedirectResponse
     {
-        $scope = $access->scope($request->user(), 'claims.approve');
+        $scope = $access->scope(User::signedIn($request), 'claims.approve');
         abort_unless(in_array($scope, ['department', 'all'], true), 403);
         $canEdit = $scope === 'all';
         if ($request->isMethod('post')) {

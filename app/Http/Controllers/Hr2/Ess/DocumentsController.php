@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr2\Ess;
 
 use App\Exceptions\RuleViolation;
 use App\Hr2\Ess\DocumentRequestService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Files\UploadStore;
 use App\Support\Me;
@@ -18,7 +19,7 @@ final class DocumentsController
 {
     public function index(Request $request, DocumentRequestService $documents, Access $access): Response|RedirectResponse|BinaryFileResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $id = $request->string('download')->trim()->toString();
         if ($id !== '') {

@@ -41,6 +41,8 @@ final class AdjustmentService
     /**
      * Approves or rejects a pending adjustment ($action: approve or reject; $me: user_id). Throws when it is no longer
      * pending (code 1) or when the approver proposed it.
+     *
+     * @param array<string, string> $me
      */
     public function decide(string $adjustmentId, string $action, array $me): void
     {
@@ -78,7 +80,11 @@ final class AdjustmentService
         }
     }
 
-    /** Every adjustment with the employee's grade range, pending first. */
+    /**
+     * Every adjustment with the employee's grade range, pending first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all("SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position_title, p.grade, g.min_salary, g.max_salary, u.username AS requester

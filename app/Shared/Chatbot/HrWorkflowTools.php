@@ -5,17 +5,20 @@ namespace App\Shared\Chatbot;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
+use RuntimeException;
 
 /** Employee submissions, review queues and exports behind the same preview flow. */
 final class HrWorkflowTools
 {
     private HrActionStore $store;
 
+    /** @var array<mixed> */
     private array $identity;
 
     private const ACTIONS = ['prepare_leave_request', 'prepare_leave_cancellation', 'prepare_attendance_correction',
         'prepare_correction_review', 'prepare_claim_draft', 'prepare_onboarding', 'prepare_onboarding_task'];
 
+    /** @param array<mixed> $identity */
     public function __construct(HrActionStore $store, array $identity)
     {
         $this->store = $store;
@@ -48,6 +51,7 @@ final class HrWorkflowTools
         }
     }
 
+    /** @return list<array<string, mixed>> */
     public function definitions(): array
     {
         $s = ['type' => 'string'];
@@ -120,6 +124,7 @@ final class HrWorkflowTools
         return $defs;
     }
 
+    /** @param array<mixed> $a */
     private static function text(array $a, string $key, int $max = 1000): string
     {
         $value = $a[$key] ?? null;
@@ -130,7 +135,7 @@ final class HrWorkflowTools
         return trim($value);
     }
 
-    private static function date($value): string
+    private static function date(mixed $value): string
     {
         $date = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('Asia/Manila')) : false;
         if (! $date || ! preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $value) || $date->format('Y-m-d') !== $value) {
@@ -140,7 +145,7 @@ final class HrWorkflowTools
         return $value;
     }
 
-    private static function timestamp($value): string
+    private static function timestamp(mixed $value): string
     {
         if (! is_string($value) || ! preg_match('/^([1-9]\d{3}-\d{2}-\d{2}) ([01]\d|2[0-3]):([0-5]\d)$/D', $value, $m)) {
             throw new InvalidArgumentException('Correction times must be YYYY-MM-DD HH:MM in Asia/Manila.');
@@ -150,6 +155,10 @@ final class HrWorkflowTools
         return $value.':00';
     }
 
+    /**
+     * @param array<mixed> $a
+     * @return array{string, string, int}
+     */
     private static function range(array $a): array
     {
         $start = self::date($a['start_date'] ?? null);
@@ -162,6 +171,7 @@ final class HrWorkflowTools
         return [$start, $end, (int) $days->days + 1];
     }
 
+    /** @return array{string, list<mixed>, string} */
     private function scope(string $scope): array
     {
         if ($scope === 'self') {
@@ -176,6 +186,10 @@ final class HrWorkflowTools
         throw new InvalidArgumentException('That report or request scope is not allowed for your role.');
     }
 
+    /**
+     * @param array<mixed> $a
+     * @return array<mixed>
+     */
     private function employee(array $a, bool $lock): array
     {
         $params = [];
@@ -208,6 +222,7 @@ final class HrWorkflowTools
         return $rows[0];
     }
 
+    /** @return array<mixed> */
     private function target(string $id, bool $lock): array
     {
         // Resolve IDs only through the same role restrictions used for names.
@@ -219,6 +234,7 @@ final class HrWorkflowTools
         return $this->employee(['employee_name' => $rows[0]['employee_name'], 'employee_id' => $id], $lock);
     }
 
+    /** @return array<mixed> */
     private function workflow(string $id, string $kind, bool $lock): array
     {
         if (! preg_match('/^[a-f0-9]{32}$/D', $id)) {
@@ -233,6 +249,10 @@ final class HrWorkflowTools
         return $rows[0];
     }
 
+    /**
+     * @param array<mixed> $a
+     * @return array<string, mixed>
+     */
     public function read(string $name, array $a): array
     {
         $this->authorize($name);
@@ -287,6 +307,10 @@ final class HrWorkflowTools
         return ['success' => true, 'scope' => $scope, 'records' => array_slice($rows, 0, 50), 'truncated' => count($rows) > 50];
     }
 
+    /**
+     * @param array<mixed> $a
+     * @return array<string, mixed>
+     */
     public function build(string $action, array $a, bool $locking): array
     {
         $this->authorize($action);
@@ -404,7 +428,7 @@ final class HrWorkflowTools
                 }
                 $data = ['employee_id' => $e['employee_id'], 'employee_name' => $e['employee_name'], 'employee_user_id' => $e['user_id'], 'department_id' => $e['department_id'], 'schedule_id' => $original['schedule_id'], 'requested_by' => $this->identity['user_id'],
                     'work_date' => $date, 'clock_in' => $changeIn ? $in : null, 'clock_out' => $changeOut ? $out : null, 'old_clock_in' => $original['clock_in'], 'old_clock_out' => $original['clock_out'], 'reason' => $reason];
-                $summary = "Submit attendance correction for {$e['employee_name']} on {$date}\nClock in: ".($original['clock_in'] ?? 'Not recorded').' → '.($in ?? 'Not recorded')."\nClock out: ".($original['clock_out'] ?? 'Not recorded').' → '.($out ?? 'Not recorded')."\nReason: {$reason}\nPending review by another manager or administrator. Attendance is unchanged until approval.";
+                $summary = "Submit attendance correction for {$e['employee_name']} on {$date}\nClock in: ".($original['clock_in'] ?? 'Not recorded').' → '.$in."\nClock out: ".($original['clock_out'] ?? 'Not recorded').' → '.($out ?? 'Not recorded')."\nReason: {$reason}\nPending review by another manager or administrator. Attendance is unchanged until approval.";
                 break;
             case 'prepare_correction_review':
                 $correctionId = self::text($a, 'correction_id', 36);
@@ -477,6 +501,7 @@ final class HrWorkflowTools
         return ['action' => $action, 'arguments' => $a, 'data' => $data, 'summary' => $summary];
     }
 
+    /** @return array<mixed> */
     private function attendance(string $employee, string $date, bool $lock): array
     {
         $suffix = $lock ? ' FOR UPDATE' : '';
@@ -517,6 +542,7 @@ final class HrWorkflowTools
         }
     }
 
+    /** @param array<mixed> $d */
     public function apply(string $action, array $d, string $token): string
     {
         switch ($action) {
@@ -580,6 +606,10 @@ final class HrWorkflowTools
         throw new InvalidArgumentException('That workflow cannot be applied.');
     }
 
+    /**
+     * @param array<mixed> $a
+     * @return array<string, mixed>
+     */
     private function report(array $a): array
     {
         [$start,$end] = self::range($a);
@@ -617,6 +647,9 @@ final class HrWorkflowTools
         }
         $headers = $rows ? array_keys($rows[0]) : ['employee_name', 'no_records'];
         $stream = fopen('php://temp', 'w+');
+        if ($stream === false) {
+            throw new RuntimeException('The report could not be prepared.');
+        }
         fputcsv($stream, $headers);
         foreach ($rows as $row) {
             fputcsv($stream, array_map(static function ($value) {

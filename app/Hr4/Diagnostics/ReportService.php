@@ -14,7 +14,11 @@ final class ReportService
 {
     public function __construct(private Access $access) {}
 
-    /** [totals, by cost center, by clinic, ledger] for the filters (each filter optional). */
+    /**
+     * [totals, by cost center, by clinic, ledger] for the filters (each filter optional).
+     *
+     * @return array{array<string, float|int>, list<array<mixed>>, list<array<mixed>>, list<array<string, mixed>>}
+     */
     public function report(User $user, ?string $from, ?string $to, string $branchId, string $departmentId, string $status): array
     {
         [$scope, $params] = $this->access->scopeWhere($user, 'diagnostic.bill', 'r');
@@ -65,7 +69,11 @@ final class ReportService
         ];
     }
 
-    /** Every clinic, active or not, for the filter. */
+    /**
+     * Every clinic, active or not, for the filter.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function branches(): array
     {
         return Db::all('SELECT branch_id, name FROM diag_branches ORDER BY name');

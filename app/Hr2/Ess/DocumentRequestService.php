@@ -16,24 +16,31 @@ final class DocumentRequestService
 
     public function __construct(private UploadStore $uploads, private AuditTrail $audit, private Notifier $notifier) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one("SELECT r.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.department_id, e.user_id
             FROM document_requests r JOIN employees e ON e.employee_id = r.employee_id WHERE r.request_id = ?", [$id]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function mine(string $employeeId): array
     {
         return Db::all('SELECT r.*, pp.name AS period_name FROM document_requests r LEFT JOIN payroll_periods pp ON pp.period_id = r.period_id
             WHERE r.employee_id = ? ORDER BY r.created_at DESC', [$employeeId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function periods(string $employeeId): array
     {
         return Db::all("SELECT pp.period_id, pp.name FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
             WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC", [$employeeId]);
     }
 
+    /**
+     * @param array<int, string> $params
+     * @return list<array<string, mixed>>
+     */
     public function queue(string $employeeId, string $where, array $params): array
     {
         return Db::all("SELECT r.*, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name, pp.name AS period_name
@@ -42,6 +49,10 @@ final class DocumentRequestService
             WHERE r.status = 'Pending' AND r.employee_id <> ? AND $where ORDER BY r.created_at", [$employeeId, ...$params]);
     }
 
+    /**
+     * @param array<string, mixed> $request
+     * @return array<string, mixed>|null
+     */
     public function payslip(array $request): ?array
     {
         $id = Db::val("SELECT ps.payslip_id FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
@@ -50,6 +61,7 @@ final class DocumentRequestService
         return $id ? app(PayslipService::class)->find((string) $id) : null;
     }
 
+    /** @param array<string, string|null> $me */
     public function request(array $me, string $type, string $purpose, string $taxYear, string $periodId, string $includeSalary): void
     {
         $purpose = mb_substr($purpose, 0, 255);
@@ -95,6 +107,10 @@ final class DocumentRequestService
         return true;
     }
 
+    /**
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $request
+     */
     public function decide(array $request, bool $issue, string $note, ?UploadedFile $upload, array $me): void
     {
         $note = mb_substr($note, 0, 500);
@@ -144,6 +160,10 @@ final class DocumentRequestService
         }
     }
 
+    /**
+     * @param array<string, mixed> $request
+     * @return array<mixed>
+     */
     public function viewData(array $request): ?array
     {
         if ($request['doc_type'] === 'COE') {

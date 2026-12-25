@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\TimeAttendance;
 
 use App\Hr3\TimeAttendance\AttendanceReportService;
 use App\Hr3\Timesheet\TimesheetExportService;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,7 +21,7 @@ final class AttendanceReportController
         return redirect('/hr3/time-attendance/employee-attendance-report'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function show(Request $request, AttendanceReportService $report, TimesheetExportService $exports): ?Response
+    public function show(Request $request, AttendanceReportService $report, TimesheetExportService $exports): Response
     {
         $text = static fn (string $key): string => is_string($value = $request->query($key)) ? trim($value) : '';
         $employee = mb_substr($text('employee'), 0, 100);
@@ -30,11 +31,9 @@ final class AttendanceReportController
             return response($error, 400)->header('Content-Type', 'text/plain; charset=utf-8');
         }
 
-        $rows = $report->rows($request->user(), $employee, $start, $end);
+        $rows = $report->rows(User::signedIn($request), $employee, $start, $end);
         $generated = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Manila')))->format('Y-m-d H:i');
         $exports->sendPdf('attendance_report', 'Employee attendance report', $report->html($rows, $generated),
             'Employee_Attendance_Report.pdf', ['rows' => count($rows)], [10, 10, 15, 16], 'L');
-
-        return null;
     }
 }

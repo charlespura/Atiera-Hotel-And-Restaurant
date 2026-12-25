@@ -15,6 +15,11 @@ final class ChatbotReplyGuard
         $this->scope = $scope;
     }
 
+    /**
+     * @param array<string, int|string>|null $clock
+     * @param array<mixed> $links
+     * @return array<string, mixed>
+     */
     public function filter(string $reply, array $links = [], ?array $clock = null): array
     {
         $verified = [];

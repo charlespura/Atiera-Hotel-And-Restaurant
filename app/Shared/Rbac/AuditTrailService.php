@@ -55,7 +55,11 @@ final class AuditTrailService
         return Schema::hasColumn('user_audit_logs', 'action_group');
     }
 
-    /** Channel => label; "Mobile app" only once the mobile app has been used. */
+    /**
+     * Channel => label; "Mobile app" only once the mobile app has been used.
+     *
+     * @return array<string, string>
+     */
     public function channels(): array
     {
         try {
@@ -67,7 +71,12 @@ final class AuditTrailService
         return ['user' => 'Web'] + ($mobile ? ['mobile' => 'Mobile app'] : []) + ['external' => 'Outside system', 'system' => 'System', 'guest' => 'Not signed in', 'applicant' => 'Applicant'];
     }
 
-    /** The filters (q, actor, module, group, status, channel, from, to) as [WHERE sql, params]. */
+    /**
+     * The filters (q, actor, module, group, status, channel, from, to) as [WHERE sql, params].
+     *
+     * @param array<string, string> $filters
+     * @return array{string, list<mixed>}
+     */
     public function where(array $filters): array
     {
         $where = ['l.created_at >= ?', 'l.created_at < ?'];
@@ -102,13 +111,22 @@ final class AuditTrailService
         return [implode(' AND ', $where), $params];
     }
 
-    /** Entries matching the filters, newest first, at most $limit after skipping $offset. */
+    /**
+     * Entries matching the filters, newest first, at most $limit after skipping $offset.
+     *
+     * @param list<mixed> $params
+     * @return list<array<string, mixed>>
+     */
     public function entries(string $whereSql, array $params, int $limit, int $offset = 0): array
     {
         return Db::all('SELECT '.self::COLUMNS." FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC, l.audit_id DESC LIMIT ".max(1, $limit).' OFFSET '.max(0, $offset), $params);
     }
 
-    /** One entry with its details decoded, and the names of the employees and users it mentions: [entry, names]. */
+    /**
+     * One entry with its details decoded, and the names of the employees and users it mentions: [entry, names].
+     *
+     * @return array{array<string, mixed>|null, array<string, array<mixed>>}
+     */
     public function entry(string $id): array
     {
         $names = ['employee' => [], 'user' => []];
@@ -139,7 +157,12 @@ final class AuditTrailService
         return [$entry, $names];
     }
 
-    /** Totals for the filters: entries, successful sign-ins, approvals and rejections, failures. */
+    /**
+     * Totals for the filters: entries, successful sign-ins, approvals and rejections, failures.
+     *
+     * @param list<mixed> $params
+     * @return array<string, int>
+     */
     public function stats(string $whereSql, array $params): array
     {
         $row = Db::one("SELECT COUNT(*) AS total,
@@ -151,7 +174,11 @@ final class AuditTrailService
         return array_map('intval', $row + ['total' => 0, 'logins' => 0, 'decisions' => 0, 'failed' => 0]);
     }
 
-    /** user id => "Name · @username" for the user filter. */
+    /**
+     * user id => "Name · @username" for the user filter.
+     *
+     * @return array<array-key, string>
+     */
     public function users(): array
     {
         $users = [];
@@ -162,7 +189,11 @@ final class AuditTrailService
         return $users;
     }
 
-    /** module => label for the module filter, including modules seen only in the log. */
+    /**
+     * module => label for the module filter, including modules seen only in the log.
+     *
+     * @return array<array-key, string>
+     */
     public function modules(): array
     {
         $modules = self::MODULES;
@@ -174,7 +205,12 @@ final class AuditTrailService
         return $modules;
     }
 
-    /** Users with their employee name ('' without one), by name then username; only $ids when given. */
+    /**
+     * Users with their employee name ('' without one), by name then username; only $ids when given.
+     *
+     * @param list<mixed> $ids
+     * @return list<array<string, mixed>>
+     */
     private function people(?array $ids = null): array
     {
         return Db::all("SELECT u.user_id, u.username, TRIM(CONCAT(COALESCE(e.first_name, ''), ' ', COALESCE(e.last_name, ''))) AS name

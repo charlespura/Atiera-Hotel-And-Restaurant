@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr4\Payroll;
 
 use App\Hr4\Payroll\PayrollRateService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ final class ContributionsController
 
     public function index(Request $request, PayrollRateService $rates, Access $access): Response|RedirectResponse
     {
-        $canEdit = $access->can($request->user(), 'payroll.approve');
+        $canEdit = $access->can(User::signedIn($request), 'payroll.approve');
         if ($request->isMethod('post')) {
             abort_unless($canEdit, 403);
             $rates->save((array) $request->input('setting', []), (array) $request->input('bracket', []), (array) $request->input('annual', []));

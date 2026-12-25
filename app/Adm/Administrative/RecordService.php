@@ -21,6 +21,7 @@ final class RecordService
 
     public function __construct(private Access $access, private AuditTrail $audit, private UploadStore $uploads) {}
 
+    /** @return array<int, \stdClass> */
     public function list(User $user, string $status, string $category, string $search): array
     {
         return $this->visible($user)->where('d.status', $status)
@@ -30,11 +31,12 @@ final class RecordService
             }))->orderByDesc('d.updated_at')->get(['d.*', 'dp.name as department_name'])->all();
     }
 
-    public function find(User $user, string $id): ?object
+    public function find(User $user, string $id): ?\stdClass
     {
         return $this->visible($user)->where('d.document_id', $id)->first(['d.*', 'dp.name as department_name']);
     }
 
+    /** @return array<mixed> */
     public function categories(?string $preserve = null): array
     {
         return DB::table('hr_configurable_types')->where('group_key', 'record_category')
@@ -42,6 +44,7 @@ final class RecordService
             ->orderBy('sort_order')->orderBy('name')->pluck('name')->all();
     }
 
+    /** @return array<int, \stdClass> */
     public function due(User $user): array
     {
         return $this->visible($user)->where('d.status', '<>', 'Disposed')
@@ -49,11 +52,12 @@ final class RecordService
             ->get(['d.document_id', 'd.title', 'd.dispose_after'])->all();
     }
 
-    public function versions(object $document): array
+    /** @return array<int, \stdClass> */
+    public function versions(\stdClass $document): array
     {
         return DB::table('records_versions')->where('document_id', $document->document_id)->orderByDesc('version_no')
             ->get(['version_id', 'version_no', 'original_name', 'file_size', 'note', 'uploaded_by_name', 'created_at', 'file_path'])
-            ->map(static function (object $version) use ($document): object {
+            ->map(static function (\stdClass $version) use ($document): \stdClass {
                 $version->available = $version->file_path !== null && $document->status !== 'Disposed';
                 unset($version->file_path);
 
@@ -61,11 +65,16 @@ final class RecordService
             })->all();
     }
 
+    /** @return array<int, \stdClass> */
     public function legalItems(string $id): array
     {
         return DB::table('legal_matters')->where('document_id', $id)->orderBy('title')->get(['matter_id', 'type', 'title'])->all();
     }
 
+    /**
+     * @param array<string, string|null> $actor
+     * @param array<mixed> $input
+     */
     public function upload(UploadedFile $file, array $input, array $actor): string
     {
         if (! in_array($input['category'], $this->categories(), true)) {
@@ -87,6 +96,7 @@ final class RecordService
         return $id;
     }
 
+    /** @param array<string, string|null> $actor */
     public function addVersion(string $id, UploadedFile $file, ?string $note, array $actor): int
     {
         return $this->withUpload($file, function (array $version) use ($id, $note, $actor): int {
@@ -150,6 +160,7 @@ final class RecordService
         }
     }
 
+    /** @return array{mixed, \stdClass, string}|null */
     public function downloadable(User $user, string $id): ?array
     {
         $version = DB::table('records_versions')->where('version_id', $id)->first();
@@ -174,6 +185,10 @@ final class RecordService
         }
     }
 
+    /**
+     * @param array<string, string|null> $actor
+     * @param array<mixed> $file
+     */
     private function insertVersion(string $id, int $number, ?string $note, array $actor, array $file): void
     {
         DB::table('records_versions')->insert($file + [

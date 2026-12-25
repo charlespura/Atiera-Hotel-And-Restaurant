@@ -11,7 +11,11 @@ final class TicketAccess
 {
     public function __construct(private Access $access) {}
 
-    /** The ticket when $user may see it, otherwise null. */
+    /**
+     * The ticket when $user may see it, otherwise null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function visible(User $user, string $ticketId): ?array
     {
         $ticket = Db::one(
@@ -25,7 +29,11 @@ final class TicketAccess
         return $ticket['requester_user_id'] === $user->user_id || $this->canHandle($user, $ticket) ? $ticket : null;
     }
 
-    /** TicketService::canHandle(): a handler for the ticket's department (or assigned to it), or a helpdesk admin. */
+    /**
+     * TicketService::canHandle(): a handler for the ticket's department (or assigned to it), or a helpdesk admin.
+     *
+     * @param array<string, mixed> $ticket
+     */
     public function canHandle(User $user, array $ticket): bool
     {
         return $this->access->can($user, 'helpdesk.handle', ['department_id' => $ticket['department_id'], 'employee_id' => $ticket['assigned_employee_id'] ?? null])

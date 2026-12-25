@@ -37,12 +37,17 @@ final class DashboardService
         private TimeRules $rules,
     ) {}
 
+    /** @return list<array<string, mixed>> */
     public function departments(): array
     {
         return Db::all('SELECT department_id, name FROM departments ORDER BY name');
     }
 
-    /** The signed-in person's first and preferred name and department, for the greeting. */
+    /**
+     * The signed-in person's first and preferred name and department, for the greeting.
+     *
+     * @return array<string, mixed>|null
+     */
     public function employee(string $employeeId): ?array
     {
         return Db::one(
@@ -72,6 +77,8 @@ final class DashboardService
     /**
      * [sql, params] limiting employees (alias $alias) to the scope. Department scope also keeps the person's own
      * record, like hr_scope_filter(). $department narrows an 'all' scope to one department (the dashboard's filter).
+     *
+     * @return array{string, list<string>}
      */
     public function where(User $user, string $scope, string $department = '', string $alias = 'e'): array
     {
@@ -162,6 +169,8 @@ final class DashboardService
     /**
      * Today's shift, clock-in, approved leave and holiday for the signed-in person, or null without an employee record.
      * state: in, out, late, leave, holiday, upcoming, missing, off. tone: success, warning, danger, info, neutral.
+     *
+     * @return array<string, mixed>|null
      */
     public function myDay(User $user, ?int $now = null): ?array
     {
@@ -273,7 +282,7 @@ final class DashboardService
                            LEFT JOIN departments d ON d.department_id = e.department_id
                            LEFT JOIN (SELECT schedule_id, MIN(clock_in) first_in FROM attendance WHERE clock_in >= ? GROUP BY schedule_id) a ON a.schedule_id = es.schedule_id
                           WHERE es.work_date BETWEEN ? AND ? AND e.status IN (1, 2) AND $w
-                          ORDER BY es.work_date, starts, name, es.employee_id", [date('Y-m-d', strtotime("$from -1 day")), $from, $to, ...$p]);
+                          ORDER BY es.work_date, starts, name, es.employee_id", [date('Y-m-d', (int) strtotime("$from -1 day")), $from, $to, ...$p]);
     }
 
     /**
@@ -301,6 +310,8 @@ final class DashboardService
     /**
      * Attendance, leave and claims for the scope, optionally one department ('all' scope only), over the last $days days.
      * Every figure is limited by where(), so a manager only sees their department.
+     *
+     * @return array<string, mixed>
      */
     public function workforce(User $user, string $scope, string $department, int $days, bool $withPay, ?int $now = null): array
     {
@@ -308,7 +319,7 @@ final class DashboardService
         $now ??= time();
         $grace = $this->grace();
         $today = date('Y-m-d', $now);
-        $from = date('Y-m-d', strtotime('-'.($days - 1).' days', $now));
+        $from = date('Y-m-d', (int) strtotime('-'.($days - 1).' days', $now));
 
         $people = Db::one("SELECT COALESCE(SUM(e.status = 1), 0) active, COALESCE(SUM(e.status = 2), 0) on_leave, COALESCE(SUM(e.status NOT IN (1, 2)), 0) inactive,
                                   COALESCE(SUM(e.status IN (1, 2) AND e.hire_date >= ?), 0) new_this_month,
@@ -318,7 +329,7 @@ final class DashboardService
         $rows = $this->scheduledDays($w, $p, $from, $today);
 
         $trend = [];
-        for ($t = strtotime($from); $t <= strtotime($today); $t = strtotime('+1 day', $t)) {
+        for ($t = (int) strtotime($from); $t <= (int) strtotime($today); $t = (int) strtotime('+1 day', $t)) {
             $trend[date('Y-m-d', $t)] = ['scheduled' => 0, 'present' => 0, 'late' => 0, 'absent' => 0, 'leave' => 0];
         }
         $todayState = ['scheduled' => 0, 'present' => 0, 'late' => 0, 'not_in' => 0, 'upcoming' => 0, 'leave' => 0];
@@ -328,6 +339,9 @@ final class DashboardService
         foreach ($rows as $row) {
             $state = self::shiftState($row['work_date'], $row['starts'], $row['first_in'], (bool) $row['on_leave'], $now, $grace);
             $date = $row['work_date'];
+            if (! isset($trend[$date])) {
+                continue;
+            }
             if ($state !== 'upcoming') {
                 $trend[$date]['scheduled']++;
             }
@@ -380,7 +394,7 @@ final class DashboardService
             "SELECT DATE_FORMAT(lr.start_date, '%Y-%m') m, COUNT(*) n, COALESCE(SUM(lr.total_days), 0) days
                FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
               WHERE lr.status = 'Approved' AND lr.start_date BETWEEN ? AND ? AND $w GROUP BY m",
-            [array_key_first($months).'-01', date('Y-m-t', strtotime(array_key_last($months).'-01')), ...$p]
+            [array_key_first($months).'-01', date('Y-m-t', (int) strtotime(array_key_last($months).'-01')), ...$p]
         ) as $row) {
             if (isset($months[$row['m']])) {
                 $months[$row['m']] = ['requests' => (int) $row['n'], 'days' => (float) $row['days']];
@@ -452,7 +466,12 @@ final class DashboardService
         ];
     }
 
-    /** Latest clock-ins, leave requests and claims in the scope, newest first (dash_activity()). */
+    /**
+     * Latest clock-ins, leave requests and claims in the scope, newest first (dash_activity()).
+     *
+     * @param list<string> $params
+     * @return list<array<string, mixed>>
+     */
     public function activity(string $where, array $params, ?int $grace = null): array
     {
         $grace = ($grace ?? $this->grace()) * 60;
@@ -482,7 +501,11 @@ final class DashboardService
         return array_slice($items, 0, 12);
     }
 
-    /** The signed-in person's month so far, last 14 days, leave balances, shifts and requests. */
+    /**
+     * The signed-in person's month so far, last 14 days, leave balances, shifts and requests.
+     *
+     * @return array<string, mixed>
+     */
     public function personal(User $user, ?int $now = null): array
     {
         $empId = (string) ($this->access->for($user)['employee_id'] ?? '');
@@ -499,7 +522,7 @@ final class DashboardService
                                           AND es.work_date BETWEEN lr.start_date AND lr.end_date) on_leave
                            FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
                            LEFT JOIN (SELECT schedule_id, MIN(clock_in) first_in FROM attendance WHERE user_id = ? AND clock_in >= ? GROUP BY schedule_id) a ON a.schedule_id = es.schedule_id
-                          WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ?", [$userId, date('Y-m-d', strtotime("$from -1 day")), $empId, $from, $today]);
+                          WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ?", [$userId, date('Y-m-d', (int) strtotime("$from -1 day")), $empId, $from, $today]);
         $byDate = [];
         $month = ['scheduled' => 0, 'present' => 0, 'late' => 0, 'absent' => 0, 'leave' => 0, 'late_minutes' => 0];
         foreach ($rows as $row) {
@@ -519,7 +542,7 @@ final class DashboardService
         // Days without a shift: approved leave, a holiday, or a day off.
         $leaveDays = [];
         foreach (Db::all("SELECT start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND end_date >= ? AND start_date <= ?", [$empId, $stripFrom, $today]) as $row) {
-            for ($t = strtotime(max($row['start_date'], $stripFrom)); $t <= strtotime(min($row['end_date'], $today)); $t = strtotime('+1 day', $t)) {
+            for ($t = (int) strtotime(max($row['start_date'], $stripFrom)); $t <= (int) strtotime(min($row['end_date'], $today)); $t = (int) strtotime('+1 day', $t)) {
                 $leaveDays[date('Y-m-d', $t)] = true;
             }
         }
@@ -532,7 +555,7 @@ final class DashboardService
             $this->skip('holidays', $error);
         }
         $strip = [];
-        for ($t = strtotime($stripFrom); $t <= strtotime($today); $t = strtotime('+1 day', $t)) {
+        for ($t = (int) strtotime($stripFrom); $t <= (int) strtotime($today); $t = (int) strtotime('+1 day', $t)) {
             $date = date('Y-m-d', $t);
             $entry = $byDate[$date] ?? null;
             $state = $entry['state'] ?? (isset($leaveDays[$date]) ? 'leave' : (isset($holidays[$date]) ? 'holiday' : 'off'));
@@ -620,6 +643,7 @@ final class DashboardService
         return rtrim(rtrim(number_format($value, 1), '0'), '.');
     }
 
+    /** @param array<string, mixed> $row */
     private static function amount(array $row): string
     {
         return ($row['currency_code'] ?: 'PHP') === 'PHP' ? Format::money($row['total_amount']) : $row['currency_code'].' '.number_format((float) $row['total_amount'], 2);

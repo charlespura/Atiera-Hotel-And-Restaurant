@@ -15,7 +15,11 @@ final class CourseService
 
     public function __construct(private Notifier $notifier, private TaskService $onboarding) {}
 
-    /** Published courses are public to employees; managers can also see drafts and archived courses. */
+    /**
+     * Published courses are public to employees; managers can also see drafts and archived courses.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function catalog(string $employeeId, bool $canManage): array
     {
         return Db::all("SELECT c.*, (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id = c.course_id) AS lessons,
@@ -29,6 +33,7 @@ final class CourseService
             [$employeeId, $canManage ? 1 : 0]);
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $courseId): ?array
     {
         return Db::one('SELECT * FROM courses WHERE course_id = ?', [$courseId]);
@@ -47,6 +52,7 @@ final class CourseService
         return true;
     }
 
+    /** @param array<string, mixed> $input */
     public function save(string $courseId, string $userId, array $input, bool $mandatory): ?string
     {
         $title = trim((string) ($input['title'] ?? ''));
@@ -86,22 +92,32 @@ final class CourseService
         return $count;
     }
 
+    /** @return array<string, mixed>|null */
     public function enrollment(string $courseId, string $employeeId): ?array
     {
         return Db::one('SELECT * FROM course_enrollments WHERE course_id = ? AND employee_id = ?', [$courseId, $employeeId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function lessons(string $courseId): array
     {
         return Db::all('SELECT * FROM course_lessons WHERE course_id = ? ORDER BY sort_order, title', [$courseId]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function questions(string $courseId): array
     {
         return Db::all('SELECT * FROM course_questions WHERE course_id = ? ORDER BY sort_order, question', [$courseId]);
     }
 
-    /** @return array{0: string, 1: string} */
+    /**
+     * @param array<string, mixed> $course
+     * @param array<string, mixed> $enrollment
+     * @param array<string, string|null> $me
+     * @param list<array<string, mixed>> $questions
+     * @param array<mixed> $answers
+     * @return array{0: string, 1: string}
+     */
     public function submitQuiz(array $course, array $enrollment, array $questions, array $answers, array $me): array
     {
         $correct = 0;

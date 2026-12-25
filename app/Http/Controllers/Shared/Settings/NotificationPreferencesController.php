@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Settings\NotificationPreferenceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ final class NotificationPreferencesController
 
     public function index(Request $request, NotificationPreferenceService $preferences): Response|RedirectResponse
     {
-        $userId = (string) $request->user()->user_id;
+        $userId = (string) User::signedIn($request)->user_id;
         if ($request->isMethod('post')) {
             $all = is_array($a = $request->input('all')) ? $a : [];
             $byDepartment = is_array($d = $request->input('dept')) ? $d : [];

@@ -15,7 +15,11 @@ use App\Support\Db;
  */
 final class ChatbotIdentity
 {
-    /** Null when the account has no linked employee record (the chatbot needs one). */
+    /**
+     * Null when the account has no linked employee record (the chatbot needs one).
+     *
+     * @return array<string, mixed>|null
+     */
     public static function for(User $user): ?array
     {
         $access = app(Access::class)->for($user);

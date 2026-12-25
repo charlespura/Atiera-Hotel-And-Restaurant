@@ -14,7 +14,11 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
  */
 final class TimesheetReportLayout
 {
-    public static function html(array $rows, $filters = [], $role = '', $userName = '')
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param array<string, string> $filters
+     */
+    public static function html(array $rows, array $filters = [], string $role = '', string $userName = ''): string
     {
         $totalWorkedHours = 0;
         $totalOvertime = 0;
@@ -612,7 +616,11 @@ final class TimesheetReportLayout
     }
 
     // Function to generate Excel file
-    public static function excel(array $rows, $filters = [], $userName = '')
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param array<string, string> $filters
+     */
+    public static function excel(array $rows, array $filters = [], string $userName = ''): Spreadsheet
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();

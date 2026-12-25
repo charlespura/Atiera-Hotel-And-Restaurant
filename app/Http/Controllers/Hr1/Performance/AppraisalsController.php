@@ -68,7 +68,7 @@ final class AppraisalsController
             : [[], ['total' => 0, 'approved' => 0, 'avg' => null, 'ratings' => []], []];
         $attendance = $appraisal && ! empty($appraisal['attendance_summary'])
             ? (json_decode((string) $appraisal['attendance_summary'], true) ?: null)
-            : ($employee && $appraisal ? AttendanceSummary::since($employee, (string) $appraisal['period_start']) : null);
+            : ($employee ? AttendanceSummary::since($employee, (string) $appraisal['period_start']) : null);
 
         return Inertia::render('hr1/performance/appraisals', [
             'appraisal' => $appraisal,
@@ -92,6 +92,11 @@ final class AppraisalsController
         ]);
     }
 
+    /**
+     * @param array<string, mixed>|null $target
+     * @param array<mixed>|null $appraisal
+     * @param array<mixed>|null $employee
+     */
     private function act(Request $request, User $user, ?array $appraisal, ?array $employee, ?array $target, bool $canReview, bool $cycleOpen): RedirectResponse
     {
         $input = $request->validate([

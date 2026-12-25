@@ -12,7 +12,11 @@ final class HomeService
             WHERE rp_e.employee_id = es.employee_id AND rp.week_start = DATE_SUB(es.work_date, INTERVAL WEEKDAY(es.work_date) DAY))
         OR EXISTS (SELECT 1 FROM employees rp_n WHERE rp_n.employee_id = es.employee_id AND (rp_n.department_id IS NULL OR rp_n.department_id = '')))";
 
-    /** Everything visible on the home page, keyed by name. */
+    /**
+     * Everything visible on the home page, keyed by name.
+     *
+     * @return array<string, mixed>
+     */
     public function summary(string $employeeId, string $departmentId): array
     {
         return [
@@ -40,6 +44,7 @@ final class HomeService
         ];
     }
 
+    /** @return array<string, mixed>|null */
     public function employee(?string $employeeId): ?array
     {
         if (! $employeeId) {
@@ -55,7 +60,11 @@ final class HomeService
             WHERE e.employee_id = ?", [$employeeId]);
     }
 
-    /** The employee's released payslips, newest first. */
+    /**
+     * The employee's released payslips, newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function releasedPayslips(string $employeeId): array
     {
         return Db::all("SELECT ps.payslip_id, ps.gross_pay, ps.total_deductions, ps.net_pay, pp.name, pp.pay_date

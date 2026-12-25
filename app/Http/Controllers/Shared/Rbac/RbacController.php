@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shared\Rbac;
 
 use App\Exceptions\RuleViolation;
 use App\Http\Requests\Shared\Rbac\RbacRequest;
+use App\Models\User;
 use App\Shared\Rbac\RbacService;
 use App\Support\Access;
 use App\Support\StepUp;
@@ -36,7 +37,7 @@ final class RbacController
 
     public function roles(RbacRequest $request): Response|RedirectResponse
     {
-        $canManage = $this->access->can($request->user(), 'rbac.manage');
+        $canManage = $this->access->can(User::signedIn($request), 'rbac.manage');
         if ($request->isMethod('post')) {
             abort_unless($canManage, 403);
             $text = static fn (string $key): string => is_string($v = $request->validated($key)) ? trim($v) : '';
@@ -83,7 +84,7 @@ final class RbacController
 
     public function matrix(RbacRequest $request): Response|RedirectResponse
     {
-        $canManage = $this->access->can($request->user(), 'rbac.manage');
+        $canManage = $this->access->can(User::signedIn($request), 'rbac.manage');
         if ($request->isMethod('post')) {
             abort_unless($canManage, 403);
             $roleId = is_string($r = $request->validated('role_id')) ? $r : '';
@@ -114,7 +115,7 @@ final class RbacController
 
     public function assignments(RbacRequest $request): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canManage = $this->access->can($user, 'rbac.manage');
         $search = is_string($q = $request->query('q')) ? trim($q) : '';
         $roleFilter = is_string($r = $request->query('role')) ? $r : '';

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr4\Separation;
 
 use App\Exceptions\RuleViolation;
 use App\Hr4\Separation\SeparationService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use App\Support\Lookups;
@@ -32,7 +33,7 @@ final class RequestsController
 
     public function index(Request $request, SeparationService $separations, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canApprove = $access->can($user, 'separation.approve');
         [$separation, $employee] = $this->load($request, $separations, $access, $canApprove);
 
@@ -116,7 +117,7 @@ final class RequestsController
 
         $completed = $separation['status'] === 'Completed';
         $items = $separations->items($separation['separation_id']);
-        $long = static fn (?string $value): string => $value ? date('F j, Y', strtotime($value)) : '';
+        $long = static fn (?string $value): string => $value ? date('F j, Y', (int) strtotime($value)) : '';
 
         return Inertia::render('hr4/separation/requests', array_merge($props, [
             'separation' => $separation,
@@ -155,7 +156,7 @@ final class RequestsController
             if (! $separation) {
                 throw new RuleViolation(__('Separation not found.'));
             }
-            $total = $separations->complete($separation, $employee, (string) $request->user()->user_id);
+            $total = $separations->complete($separation, $employee, (string) User::signedIn($request)->user_id);
         } catch (RuleViolation $error) {
             return $this->back($separation)->with('danger', $error->getMessage());
         }
@@ -168,6 +169,7 @@ final class RequestsController
      * within their clearance scope.
      *
      * @return array{0: ?array, 1: ?array}
+     * @return array{array<string, mixed>|null, array<string, mixed>|null}
      */
     private function load(Request $request, SeparationService $separations, Access $access, bool $canApprove): array
     {
@@ -175,13 +177,14 @@ final class RequestsController
         $separation = $id !== '' ? $separations->find($id) : null;
         $employee = $separation ? $separations->employee($separation['employee_id']) : null;
         abort_if($separation && ! $employee, 404);
-        if ($separation && ! $canApprove && ! $access->can($request->user(), 'separation.clearance.sign', Target::of($employee))) {
+        if ($separation && ! $canApprove && ! $access->can(User::signedIn($request), 'separation.clearance.sign', Target::of($employee))) {
             abort(403);
         }
 
         return [$separation, $employee];
     }
 
+    /** @param array<string, mixed>|null $separation */
     private function back(?array $separation): RedirectResponse
     {
         return redirect(self::BASE.($separation ? '?id='.rawurlencode($separation['separation_id']) : ''));

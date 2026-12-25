@@ -12,19 +12,23 @@ final class ChatbotProviderBudget
 
     private string $directory;
 
-    private array $limits;
+    /** @var array<string, int> */
+    private array $limits = [];
 
+    /** @var callable(): float */
     private $now;
 
+    /** @param array<string, mixed> $limits */
     public function __construct(string $directory, string $group, array $limits = [], ?callable $now = null)
     {
         $this->file = rtrim($directory, '/').'/budget-'.hash('sha256', $group).'.json';
         $this->directory = $directory;
-        $this->limits = $limits + ['rpm' => 20, 'tpm' => 6000, 'concurrent' => 2, 'queue' => 4, 'wait_ms' => 1500];
-        foreach ($this->limits as $name => $value) {
+        $limits += ['rpm' => 20, 'tpm' => 6000, 'concurrent' => 2, 'queue' => 4, 'wait_ms' => 1500];
+        foreach ($limits as $name => $value) {
             if (! is_int($value) || $value < ($name === 'tpm' ? 0 : 1)) {
                 throw new InvalidArgumentException('Invalid chatbot budget.');
             }
+            $this->limits[$name] = $value;
         }
         $this->now = $now ?? static fn (): float => microtime(true);
     }
@@ -47,7 +51,11 @@ final class ChatbotProviderBudget
         return $this->reserve($tokens, $tokens)['lease'];
     }
 
-    /** Keep enough room for an answer without reserving unused maximum output. */
+    /**
+     * Keep enough room for an answer without reserving unused maximum output.
+     *
+     * @return array<string, mixed>
+     */
     public function acquireCompletion(int $inputTokens, int $maxOutputTokens): array
     {
         if ($inputTokens < 1 || $maxOutputTokens < 1) {
@@ -58,6 +66,7 @@ final class ChatbotProviderBudget
         return ['lease' => $reservation['lease'], 'max_completion_tokens' => $reservation['tokens'] - $inputTokens];
     }
 
+    /** @return array<mixed> */
     private function reserve(int $tokens, int $minimumTokens): array
     {
         if ($minimumTokens < 1 || $tokens < $minimumTokens) {
@@ -118,6 +127,7 @@ final class ChatbotProviderBudget
         throw new GroqRateLimitException(2, 'queue');
     }
 
+    /** @param array<mixed> $response */
     public function release(string $lease, array $response = [], ?int $actualTokens = null): void
     {
         $this->mutate(function (array &$state) use ($lease, $response, $actualTokens): void {
@@ -153,7 +163,7 @@ final class ChatbotProviderBudget
         });
     }
 
-    private static function duration($value): int
+    private static function duration(mixed $value): int
     {
         if (! is_string($value) || $value === '' || strlen($value) > 80 || ! preg_match('/^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/D', $value, $m)) {
             return 60;
@@ -162,6 +172,7 @@ final class ChatbotProviderBudget
         return max(1, min(86400, (int) ceil((float) ($m[1] ?? 0) * 3600 + (float) ($m[2] ?? 0) * 60 + (float) ($m[3] ?? 0))));
     }
 
+    /** @param array<mixed> $state */
     private function prune(array &$state, float $now): void
     {
         $state['requests'] = array_values(array_filter($state['requests'] ?? [], static fn ($r) => $r['at'] > $now - 60));
@@ -169,7 +180,7 @@ final class ChatbotProviderBudget
         $state['waiting'] = array_filter($state['waiting'] ?? [], static fn ($expiry) => $expiry > $now);
     }
 
-    private function mutate(callable $callback)
+    private function mutate(callable $callback): mixed
     {
         ChatbotStorage::prepare($this->directory);
         if (is_link($this->file)) {

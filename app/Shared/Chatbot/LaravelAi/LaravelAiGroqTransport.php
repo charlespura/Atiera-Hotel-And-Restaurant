@@ -33,14 +33,17 @@ use Throwable;
  */
 final class LaravelAiGroqTransport
 {
-    /** Groq's rate-limit headers of the last response, for ChatbotProviderBudget. */
+    /** @var array<string, mixed> Groq's rate-limit headers of the last response, for ChatbotProviderBudget. */
     private static array $headers = [];
 
     private static bool $listening = false;
 
     public function __construct(private readonly string $apiKey) {}
 
-    /** @param  array<string, mixed>  $payload  GroqClient's chat completion request */
+    /**
+     * @param  array<string, mixed>  $payload  GroqClient's chat completion request
+     * @return array<string, mixed>
+     */
     public function __invoke(array $payload): array
     {
         self::listen();
@@ -99,6 +102,7 @@ final class LaravelAiGroqTransport
      * OpenAI-style messages → Laravel AI messages. System messages become the instructions; consecutive tool
      * results become one ToolResultMessage answering the assistant's tool calls.
      *
+     * @param array<mixed> $messages
      * @return array{0: ?string, 1: list<mixed>}
      */
     private static function messages(array $messages): array
@@ -139,7 +143,11 @@ final class LaravelAiGroqTransport
         return [$system !== [] ? implode("\n\n", $system) : null, $out];
     }
 
-    /** A Laravel AI / HTTP failure as GroqClient's response shape (status, body, headers), never the exception text. */
+    /**
+     * A Laravel AI / HTTP failure as GroqClient's response shape (status, body, headers), never the exception text.
+     *
+     * @return array<string, mixed>
+     */
     private static function failure(Throwable $error): array
     {
         for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {

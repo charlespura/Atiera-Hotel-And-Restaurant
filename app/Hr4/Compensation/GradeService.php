@@ -28,12 +28,17 @@ final class GradeService
         Db::exec('UPDATE positions SET grade = ? WHERE position_id = ?', [$grade ?: null, $positionId]);
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $gradeId): ?array
     {
         return Db::one('SELECT * FROM salary_grades WHERE grade_id = ?', [$gradeId]);
     }
 
-    /** Every grade with its positions, employees and employees paid outside the range. */
+    /**
+     * Every grade with its positions, employees and employees paid outside the range.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all(
@@ -45,6 +50,7 @@ final class GradeService
         );
     }
 
+    /** @return list<array<string, mixed>> */
     public function positions(): array
     {
         return Db::all('SELECT p.position_id, p.title, p.grade, d.name AS department_name FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.title');

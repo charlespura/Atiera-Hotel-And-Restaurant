@@ -88,7 +88,7 @@ final class ApplicantFiles
 
     public function checkBudget(int $incomingBytes, ?string $excludePath = null): void
     {
-        $applicant = auth('applicant')->user();
+        $applicant = Applicant::current();
         if (! $applicant instanceof Applicant) {
             throw new RuleViolation(__('Sign in to the careers portal before uploading a file.'));
         }

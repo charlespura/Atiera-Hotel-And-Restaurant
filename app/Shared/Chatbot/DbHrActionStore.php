@@ -10,6 +10,7 @@ final class DbHrActionStore implements HrActionStore
 {
     private ?int $lastId = null;
 
+    /** @return list<array<string, mixed>> */
     public function read(string $sql, array $parameters = [], bool $employees = false): array
     {
         return Db::all($sql, $parameters);
@@ -32,7 +33,7 @@ final class DbHrActionStore implements HrActionStore
         return (int) $this->lastId;
     }
 
-    public function transaction(callable $operation)
+    public function transaction(callable $operation): mixed
     {
         return Db::tx($operation);
     }

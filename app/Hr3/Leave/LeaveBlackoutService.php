@@ -13,11 +13,12 @@ final class LeaveBlackoutService
 
     public function __construct(private AuditTrail $audit) {}
 
+    /** @return array<string, int> */
     public function add(string $name, string $start, string $end, string $departmentId, ?string $userId): array
     {
         $name = mb_substr(trim($name), 0, 120);
-        $validDate = static fn (string $date): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
-            && \DateTimeImmutable::createFromFormat('!Y-m-d', $date)?->format('Y-m-d') === $date;
+        $validDate = static fn (string $date): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $part) === 1
+            && checkdate((int) $part[2], (int) $part[3], (int) $part[1]);
         if ($name === '' || ! $validDate($start) || ! $validDate($end) || $end < $start) {
             throw new RuleViolation(__('Enter a name and valid dates (the end cannot be before the start).'));
         }
@@ -40,6 +41,7 @@ final class LeaveBlackoutService
         return ['id' => (int) $id, 'pending' => $pending];
     }
 
+    /** @return array<mixed>|null */
     public function delete(int $id): ?array
     {
         $row = DB::table('leave_blackouts')->where('blackout_id', $id)->first();
@@ -64,6 +66,7 @@ final class LeaveBlackoutService
         $this->audit->log('leave.blackout.exempt', ['exempt' => $exempt], ['before' => $before, 'after' => array_fill_keys($exempt, 1)]);
     }
 
+    /** @return array<int, array<mixed>> */
     public function recent(): array
     {
         return DB::table('leave_blackouts as b')->leftJoin('departments as d', 'd.department_id', '=', 'b.department_id')
@@ -71,11 +74,13 @@ final class LeaveBlackoutService
             ->get(['b.*', 'd.name as department_name'])->map(fn ($row) => (array) $row)->all();
     }
 
+    /** @return array<int, array<mixed>> */
     public function departments(): array
     {
         return DB::table('departments')->orderBy('name')->get(['department_id', 'name'])->map(fn ($row) => (array) $row)->all();
     }
 
+    /** @return array<int, array<mixed>> */
     public function leaveTypes(): array
     {
         return DB::table('leave_types')->orderBy('leave_name')->get(['leave_type_id', 'leave_name', 'ignores_blackout'])->map(fn ($row) => (array) $row)->all();

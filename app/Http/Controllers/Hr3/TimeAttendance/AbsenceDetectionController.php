@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr3\TimeAttendance;
 
 use App\Hr3\TimeAttendance\AbsenceDetection;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ final class AbsenceDetectionController
 {
     public function __invoke(Request $request, AbsenceDetection $detection, Access $access): JsonResponse
     {
-        if (! in_array($access->scope($request->user(), 'attendance.correction.approve'), ['department', 'all'], true)) {
+        if (! in_array($access->scope(User::signedIn($request), 'attendance.correction.approve'), ['department', 'all'], true)) {
             return response()->json(['success' => false, 'error' => 'Only attendance approvers can run absence detection.'], 403);
         }
         if (! $request->has('run_cron')) {

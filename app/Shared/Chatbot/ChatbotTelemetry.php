@@ -17,6 +17,7 @@ final class ChatbotTelemetry
         $this->directory = $directory ?? ChatbotStorage::path();
     }
 
+    /** @param array<mixed> $event */
     public function record(array $event): bool
     {
         try {
@@ -47,7 +48,7 @@ final class ChatbotTelemetry
                 if (! flock($handle, LOCK_EX)) {
                     return false;
                 }
-                if (fstat($handle)['size'] > 33554432) {
+                if ((int) filesize($file) > 33554432) {
                     return false;
                 }
                 $line = json_encode($safe, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)."\n";
@@ -62,6 +63,7 @@ final class ChatbotTelemetry
         }
     }
 
+    /** @return array<string, mixed> */
     public function report(int $days = 7): array
     {
         $since = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->modify('-'.(max(1, min(30, $days)) - 1).' days')->format('Y-m-d');
@@ -74,6 +76,9 @@ final class ChatbotTelemetry
                 continue;
             }
             $handle = fopen($file, 'rb');
+            if ($handle === false) {
+                continue;
+            }
             try {
                 while (($line = fgets($handle, 4096)) !== false) {
                     $row = json_decode($line, true);

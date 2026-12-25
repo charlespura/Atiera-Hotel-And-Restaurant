@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Employee;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Employee\ContractTypeService;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ final class ContractTypeController
 
     public function index(Request $request, ContractTypeService $types, Access $access): Response|RedirectResponse
     {
-        abort_unless($access->scope($request->user(), 'employee.edit') === 'all', 403, 'Only company-wide employee editors can configure employment types.');
+        abort_unless($access->scope(User::signedIn($request), 'employee.edit') === 'all', 403, 'Only company-wide employee editors can configure employment types.');
         if ($request->isMethod('post')) {
             $text = static fn (string $key, int $max): string => trim(mb_substr(is_string($v = $request->input($key)) ? $v : '', 0, $max));
             $id = $text('contract_type_id', 64);

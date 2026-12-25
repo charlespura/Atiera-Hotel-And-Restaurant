@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimsLock;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use DateTimeImmutable;
@@ -23,7 +24,7 @@ final class ViewAssignClaimController
 
     public function index(Request $request, ClaimService $claims, Access $access, ClaimsLock $lock): Response|RedirectResponse
     {
-        abort_unless($access->can($request->user(), 'claims.view'), 403);
+        abort_unless($access->can(User::signedIn($request), 'claims.view'), 403);
         if ($request->boolean('reset')) {
             $lock->resetDraft($request);
 
@@ -58,8 +59,8 @@ final class ViewAssignClaimController
             return $back;
         }
 
-        $me = $access->for($request->user());
-        $scope = $access->scope($request->user(), 'claims.approve') ?? 'own';
+        $me = $access->for(User::signedIn($request));
+        $scope = $access->scope(User::signedIn($request), 'claims.approve') ?? 'own';
         if ($scope === 'department' && empty($me['department_id'])) {
             $scope = 'own';
         }

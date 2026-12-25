@@ -25,14 +25,14 @@ final class KioskGuard
 
     public static function clientIp(Request $request): string
     {
-        return (string) $request->server('REMOTE_ADDR', '');
+        return $request->server->getString('REMOTE_ADDR');
     }
 
     /** @return array<string, mixed>|null kiosk_current(): the active registered kiosk this browser is */
     public function current(Request $request): ?array
     {
         try {
-            return $this->offices->currentKiosk((string) $request->cookie(self::COOKIE, ''), self::clientIp($request));
+            return $this->offices->currentKiosk($request->cookies->getString(self::COOKIE), self::clientIp($request));
         } catch (Throwable) {
             return null;
         }

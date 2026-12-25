@@ -25,6 +25,8 @@ final class ServiceChargeService
     /**
      * Save the rate (percent, kept between 0 and 20), the bill types that carry it (others are ignored) and
      * whether banquets carry it. Open restaurant bills use them the next time they change.
+     *
+     * @param list<string> $orderTypes
      */
     public function saveSettings(float $ratePercent, array $orderTypes, bool $banquets): void
     {
@@ -39,7 +41,11 @@ final class ServiceChargeService
         $this->audit->log('hr4.service_charge.settings', [], ['before' => $before, 'after' => ['rate' => $rate, 'order_types' => $types, 'banquets' => $values['service_charge_banquets'] === '1']]);
     }
 
-    /** Mark the positions in $managerialIds as managerial and every other one as not. Returns how many changed. */
+    /**
+     * Mark the positions in $managerialIds as managerial and every other one as not. Returns how many changed.
+     *
+     * @param list<string> $managerialIds
+     */
     public function saveManagerialPositions(array $managerialIds): int
     {
         $changed = 0;
@@ -54,20 +60,32 @@ final class ServiceChargeService
         return $changed;
     }
 
-    /** What every payroll shared, newest first. */
+    /**
+     * What every payroll shared, newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function pools(): array
     {
         return Db::all('SELECT pp.period_id, pp.name, pp.start_date, pp.end_date, pp.status, s.collected, s.available, s.distributed, s.carried, s.covered_count, s.total_days, s.per_day
                           FROM payroll_periods pp JOIN service_charge_pools s ON s.period_id = pp.period_id ORDER BY pp.start_date DESC');
     }
 
-    /** One payroll with what it shared (distributed, per_day), or null. */
+    /**
+     * One payroll with what it shared (distributed, per_day), or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function pool(string $periodId): ?array
     {
         return Db::one('SELECT pp.*, s.distributed, s.per_day FROM payroll_periods pp JOIN service_charge_pools s ON s.period_id = pp.period_id WHERE pp.period_id = ?', [$periodId]);
     }
 
-    /** Each employee's share of one payroll, by department and name. */
+    /**
+     * Each employee's share of one payroll, by department and name.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function shares(string $periodId): array
     {
         return Db::all("SELECT ps.service_charge, ps.service_charge_days, CONCAT(e.first_name, ' ', e.last_name) AS name, e.employee_code, d.name AS department_name, p.title AS position_title
@@ -76,7 +94,11 @@ final class ServiceChargeService
                          WHERE ps.period_id = ? AND ps.service_charge > 0 ORDER BY d.name, name", [$periodId]);
     }
 
-    /** Every position with its department and number of active people; managerial ones first. */
+    /**
+     * Every position with its department and number of active people; managerial ones first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function positions(): array
     {
         return Db::all('SELECT p.position_id, p.title, p.is_managerial, d.name AS department_name,

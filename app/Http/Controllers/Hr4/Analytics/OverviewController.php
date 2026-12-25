@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr4\Analytics;
 
 use App\Hr4\Analytics\OverviewService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class OverviewController
 
     public function index(Request $request, OverviewService $overview, Access $access): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $deptOnly = $access->scope($user, 'analytics.view') !== 'all';
         $days = in_array((int) $request->query('days'), OverviewService::PERIODS, true) ? (int) $request->query('days') : 90;
         $figures = $overview->figures($deptOnly, (string) ($access->for($user)['department_id'] ?? ''), $days);

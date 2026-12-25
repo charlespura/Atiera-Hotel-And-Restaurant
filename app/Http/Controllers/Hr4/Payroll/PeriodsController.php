@@ -6,6 +6,7 @@ use App\Hr3\Timesheet\CutoffService;
 use App\Hr4\Payroll\PayrollPeriodService;
 use App\Hr4\Payroll\PayrollRules;
 use App\Http\Requests\Hr4\Payroll\PayrollPeriodRequest;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +32,7 @@ final class PeriodsController
 
     public function index(PayrollPeriodRequest $request, PayrollPeriodService $payroll, CutoffService $cutoff, PayrollRules $rules, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $id = $request->isMethod('post') ? (string) $request->validated('id') : $this->text($request, 'id');
         $period = $id !== '' ? $payroll->find($id) : null;
         [$cutoffTone, $cutoffText, $cutoffClosed] = $this->cutoff($period, $cutoff);
@@ -143,7 +144,7 @@ final class PeriodsController
                 throw new RuntimeException('Payroll period not found.');
             }
             [, $cutoffText, $cutoffClosed] = $this->cutoff($period, $cutoff);
-            $payroll->approve($period, (string) $request->user()->user_id, (bool) $request->validated('confirm_unscheduled'), $cutoffClosed, $cutoffText);
+            $payroll->approve($period, (string) User::signedIn($request)->user_id, (bool) $request->validated('confirm_unscheduled'), $cutoffClosed, $cutoffText);
         } catch (RuntimeException $error) {
             return $this->back($period)->with('danger', $error->getMessage());
         }
@@ -170,6 +171,7 @@ final class PeriodsController
     /**
      * The HR3 → HR4 hand-off: has HR closed the attendance cut-off for a regular period's dates?
      *
+     * @param array<string, mixed>|null $period
      * @return array{0: string, 1: string, 2: bool}
      */
     private function cutoff(?array $period, CutoffService $cutoff): array
@@ -182,6 +184,7 @@ final class PeriodsController
         return [$tone, $text, $tone === 'success'];
     }
 
+    /** @param array<string, mixed>|null $period */
     private function back(?array $period): RedirectResponse
     {
         return redirect(self::BASE.($period ? '?id='.rawurlencode($period['period_id']) : ''));

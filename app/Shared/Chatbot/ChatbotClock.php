@@ -12,7 +12,7 @@ final class ChatbotClock
 {
     private const TIMEZONE = 'Asia/Manila';
 
-    /** @var callable(): DateTimeInterface */
+    /** @var callable(): mixed */
     private $now;
 
     private const REQUEST_PATTERNS = [
@@ -30,6 +30,7 @@ final class ChatbotClock
         $this->now = $now ?? static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone(self::TIMEZONE));
     }
 
+    /** @return array<string, int|string> */
     public function context(): array
     {
         $instant = ($this->now)();

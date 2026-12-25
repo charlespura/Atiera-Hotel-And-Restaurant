@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shared\Helpdesk;
 
 use App\Core1\Hotel\LostFoundService;
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Helpdesk\HelpdeskReportService;
 use App\Shared\Helpdesk\SlaService;
 use App\Shared\Helpdesk\TicketService;
@@ -36,14 +37,14 @@ final class HelpdeskController
 
     public function create(Request $request, TicketService $helpdesk, Access $access, LostFoundService $lostFound): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         abort_unless($access->can($user, 'helpdesk.create'), 403);
         $lostItemId = self::text($request, 'lost_item_id');
         $foundItem = null;
         if ($lostItemId !== '') {
             abort_unless($access->can($user, 'lostfound.manage'), 403);
             $foundItem = $lostFound->find($lostItemId);
-            abort_unless($foundItem, 404, 'Lost & Found item not found.');
+            abort_unless($foundItem !== null, 404, 'Lost & Found item not found.');
         }
         if ($request->isMethod('post')) {
             try {
@@ -75,21 +76,21 @@ final class HelpdeskController
 
     public function myTickets(Request $request, TicketService $helpdesk, Access $access): Response
     {
-        abort_unless($access->can($request->user(), 'helpdesk.create'), 403);
+        abort_unless($access->can(User::signedIn($request), 'helpdesk.create'), 403);
 
-        return Inertia::render('shared/helpdesk/my-tickets', ['tickets' => $helpdesk->myTickets((string) $request->user()->user_id)]);
+        return Inertia::render('shared/helpdesk/my-tickets', ['tickets' => $helpdesk->myTickets((string) User::signedIn($request)->user_id)]);
     }
 
     public function queue(Request $request, TicketService $helpdesk): Response
     {
-        return Inertia::render('shared/helpdesk/queue', ['tickets' => $helpdesk->queue($request->user())]);
+        return Inertia::render('shared/helpdesk/queue', ['tickets' => $helpdesk->queue(User::signedIn($request))]);
     }
 
     public function ticket(Request $request, TicketService $helpdesk, Access $access): Response|RedirectResponse|BinaryFileResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $ticket = $helpdesk->visible($user, self::text($request, 'id'));
-        abort_unless($ticket, 404, 'Ticket not found.');
+        abort_unless($ticket !== null, 404, 'Ticket not found.');
         $back = redirect(self::BASE.'/ticket?id='.rawurlencode((string) $ticket['ticket_id']));
         if ($request->query('file') === 'photo') {
             abort_unless($ticket['attachment_path'], 404, 'Photo not found.');
@@ -99,20 +100,39 @@ final class HelpdeskController
         if ($request->isMethod('post')) {
             $internal = self::text($request, 'internal') === '1';
             try {
-                $message = match (self::text($request, 'action')) {
-                    'assign' => [$helpdesk->assign($user, $ticket, self::text($request, 'employee_id') ?: null), 'success', 'Ticket assignment updated.'],
-                    'status' => [$helpdesk->changeStatus($user, $ticket, self::text($request, 'status'), self::text($request, 'status_note')), 'success', 'Ticket status updated.'],
-                    'comment' => [$helpdesk->comment($user, $ticket, (string) $request->input('comment', ''), $internal), 'success', $internal ? 'Internal note saved.' : 'Comment posted.'],
-                    'cancel' => [$helpdesk->cancel($user, $ticket), 'info', 'Ticket cancelled.'],
-                    'confirm' => [$helpdesk->confirm($user, $ticket), 'success', 'Resolution confirmed. The ticket is closed.'],
-                    'reopen' => [$helpdesk->reopen($user, $ticket), 'info', 'Ticket reopened and sent back to the department.'],
-                    default => throw new RuleViolation(__('Choose a valid ticket action.')),
-                };
+                switch (self::text($request, 'action')) {
+                    case 'assign':
+                        $helpdesk->assign($user, $ticket, self::text($request, 'employee_id') ?: null);
+                        $message = ['success', 'Ticket assignment updated.'];
+                        break;
+                    case 'status':
+                        $helpdesk->changeStatus($user, $ticket, self::text($request, 'status'), self::text($request, 'status_note'));
+                        $message = ['success', 'Ticket status updated.'];
+                        break;
+                    case 'comment':
+                        $helpdesk->comment($user, $ticket, (string) $request->input('comment', ''), $internal);
+                        $message = ['success', $internal ? 'Internal note saved.' : 'Comment posted.'];
+                        break;
+                    case 'cancel':
+                        $helpdesk->cancel($user, $ticket);
+                        $message = ['info', 'Ticket cancelled.'];
+                        break;
+                    case 'confirm':
+                        $helpdesk->confirm($user, $ticket);
+                        $message = ['success', 'Resolution confirmed. The ticket is closed.'];
+                        break;
+                    case 'reopen':
+                        $helpdesk->reopen($user, $ticket);
+                        $message = ['info', 'Ticket reopened and sent back to the department.'];
+                        break;
+                    default:
+                        throw new RuleViolation(__('Choose a valid ticket action.'));
+                }
             } catch (RuleViolation $error) {
                 return $back->with('danger', $error->getMessage());
             }
 
-            return $back->with($message[1], $message[2]);
+            return $back->with($message[0], $message[1]);
         }
 
         $me = Me::of($user);
@@ -151,7 +171,7 @@ final class HelpdeskController
 
     public function admin(Request $request, TicketService $helpdesk, SlaService $sla, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         abort_unless($access->can($user, 'helpdesk.admin'), 403);
         if ($request->isMethod('post')) {
             try {
@@ -181,7 +201,7 @@ final class HelpdeskController
 
     public function dashboard(Request $request, HelpdeskReportService $reports, Access $access): Response
     {
-        abort_unless($access->can($request->user(), 'helpdesk.admin'), 403);
+        abort_unless($access->can(User::signedIn($request), 'helpdesk.admin'), 403);
 
         return Inertia::render('shared/helpdesk/dashboard', $reports->dashboard());
     }

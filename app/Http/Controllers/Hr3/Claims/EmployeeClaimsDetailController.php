@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimsLock;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use Illuminate\Http\RedirectResponse;
@@ -22,14 +23,14 @@ final class EmployeeClaimsDetailController
 
     public function index(Request $request, ClaimService $claims, ClaimsLock $lock, Access $access): Response|RedirectResponse
     {
-        abort_unless($access->can($request->user(), 'claims.view'), 403);
+        abort_unless($access->can(User::signedIn($request), 'claims.view'), 403);
         $id = $request->query('employee_id', '');
         $id = is_string($id) ? trim($id) : '';
         $employee = $id !== '' ? $claims->employee($id) : null;
         if (! $employee) {
             return redirect('/hr3/claims/claims');
         }
-        abort_unless($access->can($request->user(), 'claims.view', $employee), 403, 'You can only view claims you are allowed to see.');
+        abort_unless($access->can(User::signedIn($request), 'claims.view', $employee), 403, 'You can only view claims you are allowed to see.');
         $url = self::BASE.'?'.http_build_query(['employee_id' => $id]);
         if ($request->isMethod('post')) {
             $request->validate(['user_password' => ['nullable', 'string', 'max:1024'], 'money_password' => ['nullable', 'string', 'max:1024']]);

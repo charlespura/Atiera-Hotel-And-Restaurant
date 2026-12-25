@@ -13,7 +13,11 @@ final class SecurityAlertService
         Db::exec('UPDATE security_alerts SET checked_by = ?, checked_at = ? WHERE alert_id = ? AND checked_at IS NULL', [$userId, now()->format('Y-m-d H:i:s'), $alertId]);
     }
 
-    /** The newest 250 alerts (only the unchecked ones when $onlyOpen), High first, with the user names. */
+    /**
+     * The newest 250 alerts (only the unchecked ones when $onlyOpen), High first, with the user names.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(bool $onlyOpen): array
     {
         $where = $onlyOpen ? 'WHERE a.checked_at IS NULL' : '';

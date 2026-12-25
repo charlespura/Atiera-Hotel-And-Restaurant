@@ -50,7 +50,11 @@ final class ChatbotReviewService
         }
     }
 
-    /** Save one shared answer (the asker's own choice after marking it Incorrect). False when it was already shared. */
+    /**
+     * Save one shared answer (the asker's own choice after marking it Incorrect). False when it was already shared.
+     *
+     * @param array<string, mixed> $item
+     */
     public function add(array $item): bool
     {
         $this->purge();
@@ -107,8 +111,12 @@ final class ChatbotReviewService
         return mb_strlen($text) > $limit ? rtrim(mb_substr($text, 0, $limit - 1)).'…' : $text;
     }
 
-    /** The cited guide titles of an answer, at most five, for the reviewer. */
-    public static function sourceTitles($sources): array
+    /**
+     * The cited guide titles of an answer, at most five, for the reviewer.
+     *
+     * @return list<string>
+     */
+    public static function sourceTitles(mixed $sources): array
     {
         $titles = [];
         foreach (is_array($sources) ? $sources : [] as $source) {
@@ -127,7 +135,11 @@ final class ChatbotReviewService
         return Db::exec('DELETE FROM chatbot_review_items WHERE expires_at < ?', [CarbonImmutable::now()->format('Y-m-d H:i:s')]);
     }
 
-    /** Reviewer list, newest first: never selects who shared the answer. */
+    /**
+     * Reviewer list, newest first: never selects who shared the answer.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(?string $status, int $limit = 50, int $offset = 0): array
     {
         return Db::all('SELECT review_id, asker_role, reason, question, status, provider, created_at, expires_at FROM chatbot_review_items'
@@ -147,6 +159,7 @@ final class ChatbotReviewService
         return $counts;
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $reviewId): ?array
     {
         if (! preg_match('/^[a-f0-9]{32}$/D', $reviewId)) {
@@ -157,7 +170,11 @@ final class ChatbotReviewService
             FROM chatbot_review_items WHERE review_id = ?', [$reviewId]);
     }
 
-    /** Records the reviewer's decision; $testCase only with the Test case status. */
+    /**
+     * Records the reviewer's decision; $testCase only with the Test case status.
+     *
+     * @param array<string, mixed>|null $testCase
+     */
     public function review(string $reviewId, string $status, string $note, ?array $testCase, string $reviewerId): void
     {
         if (! in_array($status, self::STATUSES, true)) {
@@ -170,7 +187,11 @@ final class ChatbotReviewService
         ]);
     }
 
-    /** Every saved evaluation case. */
+    /**
+     * Every saved evaluation case.
+     *
+     * @return list<array<mixed>>
+     */
     public function testCases(): array
     {
         $cases = [];
@@ -188,6 +209,9 @@ final class ChatbotReviewService
      * ChatbotReview::testCase(): a reviewed answer as a case for the evaluation. $input: question, category, role, tool
      * (optional), must_include (one line per required phrase; accepted spellings on one line split by |),
      * must_not_include (one per line). Throws RuleViolation with the legacy message.
+     *
+     * @param array<string, string> $input
+     * @return array<string, mixed>
      */
     public static function testCase(string $reviewId, array $input): array
     {
@@ -238,7 +262,11 @@ final class ChatbotReviewService
         return $case;
     }
 
-    /** ChatbotReview::casesFile(): resources/chatbot/eval/chatbot-eval-reviewed.json for these cases, sorted by id. */
+    /**
+     * ChatbotReview::casesFile(): resources/chatbot/eval/chatbot-eval-reviewed.json for these cases, sorted by id.
+     *
+     * @param array<mixed> $cases
+     */
     public static function casesFile(array $cases): string
     {
         usort($cases, static fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
@@ -246,7 +274,7 @@ final class ChatbotReviewService
         return json_encode([
             'description' => 'ATIERAbot evaluation cases made from answers people marked Incorrect (Settings → ATIERAbot review). '
                 .'php artisan chatbot:eval runs them with the cases in chatbot-eval.json. Update with: php artisan chatbot:review-cases --write',
-            'cases' => array_values($cases),
+            'cases' => $cases,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
     }
 

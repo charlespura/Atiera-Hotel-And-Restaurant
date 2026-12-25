@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use App\Support\Exports\ProtectedExport;
 use App\Support\StepUp;
@@ -41,7 +42,7 @@ final class StepUpController extends Controller
             'intended' => ['nullable', 'string', 'max:2048'],
             'modal' => ['nullable', 'boolean'],
         ]);
-        $user = $request->user();
+        $user = User::signedIn($request);
         $userId = (string) $user->user_id;
         $purpose = mb_substr(trim(preg_replace('/\s+/', ' ', (string) ($validated['purpose'] ?? 'complete this sensitive action')) ?: ''), 0, 120);
         if ($purpose === '') {

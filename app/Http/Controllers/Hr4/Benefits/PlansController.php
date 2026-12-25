@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr4\Benefits;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Benefits\EnrollmentService;
 use App\Hr4\Benefits\PlanService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use Illuminate\Database\QueryException;
@@ -41,7 +42,7 @@ final class PlansController
             'editing' => $editing,
             'enrollments' => $enrollments->all(),
             'employees' => Lookups::employees(),
-            'canManageTypes' => $access->scope($request->user(), 'benefits.manage') === 'all',
+            'canManageTypes' => $access->scope(User::signedIn($request), 'benefits.manage') === 'all',
         ]);
     }
 
@@ -58,11 +59,11 @@ final class PlansController
                 return redirect(self::BASE)->with('success', __('Plan saved.'));
             }
             if ($action === 'enroll') {
-                $enrollments->enroll($text('employee_id'), $text('plan_id'), (int) $text('dependents'), (string) $request->user()->user_id);
+                $enrollments->enroll($text('employee_id'), $text('plan_id'), (int) $text('dependents'), (string) User::signedIn($request)->user_id);
 
                 return redirect(self::BASE)->with('success', __('Employee enrolled.'));
             }
-            $status = $enrollments->decide($text('enrollment_id'), $action, (string) $request->user()->user_id);
+            $status = $enrollments->decide($text('enrollment_id'), $action, (string) User::signedIn($request)->user_id);
 
             return $status === null ? redirect(self::BASE)
                 : redirect(self::BASE)->with('success', __('Enrollment :value1:value2', ['value1' => strtolower($status), 'value2' => $status === 'Active' ? '. The employee share is deducted from the next payroll.' : '.']));

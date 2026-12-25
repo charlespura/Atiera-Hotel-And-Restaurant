@@ -26,7 +26,10 @@ final class RequisitionService
         private Notifier $notifier,
     ) {}
 
-    /** @return array{counts: array<string, int>, rows: list<array<string, mixed>>} */
+    /**
+     * @param array<string, string|null> $me
+     * @return array{counts: array<string, int>, rows: list<array<string, mixed>>}
+     */
     public function listing(array $me, bool $seesAll, string $createScope, string $status): array
     {
         $where = ['1 = 1'];
@@ -73,7 +76,10 @@ final class RequisitionService
         return ['counts' => $counts, 'rows' => $rows];
     }
 
-    /** @return array{ok: bool, lines: list<array<string, mixed>>, need: float, monthly: float, months: int} */
+    /**
+     * @param array<string, mixed> $requisition
+     * @return array<string, mixed> ok, lines, need, monthly, months
+     */
     public function budgetCheck(array $requisition, ?int $year = null): array
     {
         $year ??= (int) now()->format('Y');
@@ -89,11 +95,13 @@ final class RequisitionService
         return $check + ['need' => $need, 'monthly' => $monthly, 'months' => $months];
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM job_requisitions WHERE requisition_id = ?', [$id]);
     }
 
+    /** @param array<mixed> $input */
     public function create(User $user, array $input): string
     {
         $me = Me::of($user);
@@ -148,6 +156,7 @@ final class RequisitionService
         return 'Manpower request sent for approval.';
     }
 
+    /** @param array<string, mixed> $requisition */
     public function cancel(array $requisition, User $user): void
     {
         if ($requisition['status'] !== 'Pending') {
@@ -161,6 +170,7 @@ final class RequisitionService
         $this->audit->log('hr1.requisition.cancel', ['requisition_id' => $requisition['requisition_id']]);
     }
 
+    /** @param array<string, mixed> $requisition */
     public function decide(
         User $user,
         array $requisition,
@@ -228,11 +238,13 @@ final class RequisitionService
         return 'Request '.$status.'.';
     }
 
+    /** @return list<array<string, mixed>> */
     public function contracts(): array
     {
         return Db::all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
     }
 
+    /** @return list<array<string, mixed>> */
     public function positions(): array
     {
         return Db::all(
@@ -241,6 +253,7 @@ final class RequisitionService
         );
     }
 
+    /** @return list<array<string, mixed>> */
     public function departments(): array
     {
         return Db::all('SELECT department_id, name FROM departments ORDER BY name');

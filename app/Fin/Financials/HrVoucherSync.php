@@ -218,16 +218,13 @@ final class HrVoucherSync
         ?string $preparer,
         ?string $approver,
         ?string $approvedAt,
-    ): ?string {
+    ): string {
         $existing = Db::one(
             'SELECT voucher_id, status, net_amount, prepared_by, approved_by, approved_at, approved2_by, approved2_at
                FROM fin_vouchers WHERE source_type = ? AND source_id = ?',
             [$sourceType, $sourceId],
         );
         $voucherId = $this->upsertVoucher($sourceType, $sourceId, $payeeType, $payeeName, $departmentId, $description, $gross, $ewt);
-        if ($voucherId === null) {
-            return null;
-        }
 
         $net = $this->round($gross - $ewt);
         $threshold = (float) $this->settings->get('fin_dual_approval_amount', 100000.0);
@@ -274,7 +271,7 @@ final class HrVoucherSync
         float $gross,
         float $ewt,
         string $status = 'Approved',
-    ): ?string {
+    ): string {
         $existing = Db::one(
             'SELECT voucher_id, status FROM fin_vouchers WHERE source_type = ? AND source_id = ?',
             [$sourceType, $sourceId],
@@ -336,7 +333,11 @@ final class HrVoucherSync
         );
     }
 
-    /** A claim already paid in the mobile app still needs its single FIN journal record. */
+    /**
+     * A claim already paid in the mobile app still needs its single FIN journal record.
+     *
+     * @param array<string, mixed> $voucher
+     */
     private function recordPaidClaim(array $voucher): void
     {
         $claim = Db::one(

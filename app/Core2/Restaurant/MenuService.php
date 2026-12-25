@@ -40,7 +40,10 @@ final class MenuService
         return (string) $outlet['outlet_id'];
     }
 
-    /** @return array{0: string, 1: string} */
+    /**
+     * @param array<mixed> $in
+     * @return array{0: string, 1: string}
+     */
     public function saveItem(array $in): array
     {
         $id = (string) ($in['menu_item_id'] ?? '');
@@ -111,6 +114,7 @@ final class MenuService
         Db::exec('UPDATE rest_menu_items SET is_available = 1 - is_available WHERE menu_item_id = ?', [$menuItemId]);
     }
 
+    /** @param array<mixed> $in */
     public function saveOutlet(array $in): string
     {
         $id = (string) ($in['outlet_id'] ?? '');
@@ -188,7 +192,10 @@ final class MenuService
         );
     }
 
-    /** @return array<string, string> */
+    /**
+     * @param list<mixed> $menuItemIds
+     * @return array<string, string>
+     */
     public function menuPhotoUrls(array $menuItemIds): array
     {
         $ids = array_values(array_unique(array_filter(array_map('strval', $menuItemIds))));
@@ -212,7 +219,10 @@ final class MenuService
         return $urls;
     }
 
-    /** @return array<string, list<array{id: string, caption: ?string, sample: bool, url: string}>> */
+    /**
+     * @param array<int, array<string, mixed>> $outlets
+     * @return array<string, array<int, array{id: string, caption: ?string, sample: bool, url: string}>>
+     */
     public function outletPhotos(array $outlets, RoomTypePhotos $photos): array
     {
         $out = [];

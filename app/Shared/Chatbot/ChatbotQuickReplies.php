@@ -7,17 +7,20 @@ use Throwable;
 /** Common requests answered with fresh scoped tools and no AI request. */
 final class ChatbotQuickReplies
 {
+    /** @var callable */
     private $execute;
 
     /** @var array<string, mixed> */
     public array $context = [];
 
+    /** @var array<mixed> */
     private array $allowed;
 
     private ChatbotNavigation $navigation;
 
     private ?ChatbotAccess $access;
 
+    /** @param array<mixed> $definitions */
     public function __construct(callable $execute, array $definitions, ChatbotNavigation $navigation, ?ChatbotAccess $access = null)
     {
         $this->execute = $execute;
@@ -230,6 +233,13 @@ final class ChatbotQuickReplies
         return $this->response(implode("\n", $lines), $links, $clock, $plan);
     }
 
+    /**
+     * @param array<string, mixed> $clock
+     * @param list<array<string, mixed>> $links
+     * @param array<string, mixed> $plan
+     * @param array<mixed> $result
+     * @return array<string, mixed>|null
+     */
     private function lookup(array $plan, array $result, array $links, array $clock): ?array
     {
         $records = $result['records'] ?? null;
@@ -253,7 +263,14 @@ final class ChatbotQuickReplies
         return $this->response('There '.($count === 1 ? 'is 1 employee' : 'are '.$count.' employees').' in '.$department.$scopeNote.'.', $links, $clock, $plan);
     }
 
-    /** A named lookup with no rows: either the person is not visible to this user, or there is simply no record. */
+    /**
+     * A named lookup with no rows: either the person is not visible to this user, or there is simply no record.
+     *
+     * @param array<string, mixed> $clock
+     * @param list<array<string, mixed>> $links
+     * @param array<string, mixed> $plan
+     * @return array<string, mixed>
+     */
     private function noRecords(array $plan, array $links, array $clock, string $scope): array
     {
         $name = $plan['arguments']['employee_name'];
@@ -272,6 +289,12 @@ final class ChatbotQuickReplies
         return $this->response($reply, $links, $clock, $plan);
     }
 
+    /**
+     * @param array<string, mixed> $clock
+     * @param list<array<string, mixed>> $links
+     * @param array<string, mixed> $plan
+     * @return array<string, mixed>
+     */
     private function response(string $reply, array $links, array $clock, array $plan, bool $available = true): array
     {
         return ['reply' => $reply, 'links' => $links, 'sources' => [], 'provider' => 'system', 'checked_at' => $clock['datetime'], 'intent' => $plan['kind'], 'language' => $plan['language'], 'data_available' => $available];

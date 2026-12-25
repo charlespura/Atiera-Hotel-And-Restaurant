@@ -18,6 +18,7 @@ final class ClockInfo
 {
     public function __construct(private FaceAttendance $attendance) {}
 
+    /** @return array<string, mixed> */
     public function for(string $userId, ?string $employeeId, ?DateTimeImmutable $now = null): array
     {
         $tz = new DateTimeZone('Asia/Manila');

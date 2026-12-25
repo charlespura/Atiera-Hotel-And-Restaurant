@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr4\Loans;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Loans\LoanService;
 use App\Http\Requests\Hr4\Loans\LoanRequest;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -33,7 +34,7 @@ final class RequestsController
     /** legacy hr_num(): a number, or 0 when the field is not numeric. */
     public function index(LoanRequest $request, LoanService $loans, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $governmentLoanTypes = array_column($loans->types('Government'), 'name');
 

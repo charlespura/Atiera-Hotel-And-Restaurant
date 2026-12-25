@@ -42,7 +42,11 @@ final class SystemStatus
         return base_path('database');
     }
 
-    /** "table" or "table.column" => the SQL file that first creates it. */
+    /**
+     * "table" or "table.column" => the SQL file that first creates it.
+     *
+     * @return array<mixed>
+     */
     public static function installFiles(): array
     {
         static $files = null;
@@ -79,7 +83,12 @@ final class SystemStatus
         return $files;
     }
 
-    /** Installed table names, and "table.column" for the column checks. */
+    /**
+     * Installed table names, and "table.column" for the column checks.
+     *
+     * @param array<int, string> $columnChecks
+     * @return array<array-key, bool>
+     */
     private function installed(array $columnChecks): array
     {
         $installed = [];
@@ -96,7 +105,11 @@ final class SystemStatus
         return $installed;
     }
 
-    /** One row per department: state ready | setup | error, missing, files, last_change (seconds or null), week_changes. */
+    /**
+     * One row per department: state ready | setup | error, missing, files, last_change (seconds or null), week_changes.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function departments(): array
     {
         $checks = array_merge(...array_column(self::DEPARTMENTS, 2));
@@ -143,7 +156,11 @@ final class SystemStatus
         return $rows;
     }
 
-    /** Email delivery: state ok | warning | off, missing settings, waiting (stuck after an hour), sent and failed (7 days), last attempt. */
+    /**
+     * Email delivery: state ok | warning | off, missing settings, waiting (stuck after an hour), sent and failed (7 days), last attempt.
+     *
+     * @return array<string, mixed>
+     */
     public function email(): array
     {
         $missing = array_keys(array_filter(['MAIL_HOST' => config('mail.mailers.smtp.host'), 'MAIL_PORT' => config('mail.mailers.smtp.port'),
@@ -175,7 +192,11 @@ final class SystemStatus
         return $status;
     }
 
-    /** Discord delivery: state ok | warning | off, sent and failed (7 days), last message. */
+    /**
+     * Discord delivery: state ok | warning | off, sent and failed (7 days), last message.
+     *
+     * @return array<string, mixed>
+     */
     public function discord(): array
     {
         $status = ['configured' => trim((string) config('services.discord.bot_token', '')) !== '', 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'error' => null];
@@ -195,7 +216,11 @@ final class SystemStatus
         return $status;
     }
 
-    /** .env settings a live server needs: [label, ok, note]. Values are never shown. */
+    /**
+     * .env settings a live server needs: [label, ok, note]. Values are never shown.
+     *
+     * @return list<array{string, bool, string}>
+     */
     public function settings(): array
     {
         $local = app()->environment('local');
@@ -211,7 +236,11 @@ final class SystemStatus
         ];
     }
 
-    /** Old HR3 page visits (module_heartbeat): [name, seconds since last opened]. */
+    /**
+     * Old HR3 page visits (module_heartbeat): [name, seconds since last opened].
+     *
+     * @return list<array{mixed, int|null}>
+     */
     public function pageVisits(): array
     {
         try {

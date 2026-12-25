@@ -22,6 +22,8 @@ final class UserLogService
     /**
      * Per day, oldest first: date, successful and failed sign-ins, over the last DAYS days including today; with the
      * 30-day totals and rates (legacy: "100.00" success and "0.00" failure when nobody tried).
+     *
+     * @return array<string, mixed>
      */
     public function activity(?CarbonImmutable $today = null): array
     {
@@ -95,7 +97,12 @@ final class UserLogService
         return ['rows' => $rows, 'total' => $total];
     }
 
-    /** user_id => role names, alphabetical, joined with ", " (legacy GROUP_CONCAT ORDER BY r.name). */
+    /**
+     * user_id => role names, alphabetical, joined with ", " (legacy GROUP_CONCAT ORDER BY r.name).
+     *
+     * @param list<mixed> $userIds
+     * @return array<array-key, string>
+     */
     private function roles(array $userIds): array
     {
         if (! $userIds) {

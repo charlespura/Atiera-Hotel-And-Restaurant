@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Leave\LeaveTypeService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,9 @@ final class LeaveTypeController
 
     public function index(Request $request, LeaveTypeService $leaveTypes, Access $access): Response|RedirectResponse
     {
-        abort_unless(in_array($access->scope($request->user(), 'leave.approve'), ['department', 'all'], true), 403);
+        abort_unless(in_array($access->scope(User::signedIn($request), 'leave.approve'), ['department', 'all'], true), 403);
         Gate::authorize('leave.approve');
-        $canManage = $access->scope($request->user(), 'leave.balance.manage') === 'all';
+        $canManage = $access->scope(User::signedIn($request), 'leave.balance.manage') === 'all';
         $edit = $request->string('edit')->trim()->toString();
 
         if ($request->isMethod('post')) {

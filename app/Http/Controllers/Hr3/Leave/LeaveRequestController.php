@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
 use App\Hr3\Leave\LeaveRequestService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Files\UploadStore;
 use App\Support\Me;
@@ -26,8 +27,8 @@ final class LeaveRequestController
     public function attachment(int $id, LeaveRequestService $leaves, UploadStore $uploads, Access $access, Request $request): BinaryFileResponse
     {
         $leave = $leaves->find($id);
-        $me = Me::of($request->user());
-        abort_unless($leave && $leaves->visible($leave, (string) ($me['employee_id'] ?? ''), $access, $request->user()), 404);
+        $me = Me::of(User::signedIn($request));
+        abort_unless($leave && $leaves->visible($leave, (string) ($me['employee_id'] ?? ''), $access, User::signedIn($request)), 404);
         $path = $leaves->attachmentPath($leave, $uploads);
 
         return response()->file($path, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
@@ -35,7 +36,7 @@ final class LeaveRequestController
 
     public function index(Request $request, LeaveRequestService $leaves, Access $access, UploadStore $uploads): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $employeeId = (string) ($me['employee_id'] ?? '');
         $isApprover = in_array($access->scope($user, 'leave.approve'), ['department', 'all'], true);

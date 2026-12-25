@@ -3,6 +3,7 @@
 namespace App\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Notifications\Notifier;
@@ -13,7 +14,8 @@ final class EmployeeLeaveBalanceService
 {
     public function __construct(private AuditTrail $audit, private Notifier $notifier) {}
 
-    public function forYear(int $year, $user, Access $access): array
+    /** @return array<int, array<mixed>> */
+    public function forYear(int $year, User $user, Access $access): array
     {
         [$where, $params] = $access->scopeWhere($user, 'leave.view', 'e');
 
@@ -26,7 +28,8 @@ final class EmployeeLeaveBalanceService
             ->map(fn ($row) => (array) $row)->all();
     }
 
-    public function findInScope(int $id, $user, Access $access): ?array
+    /** @return array<mixed>|null */
+    public function findInScope(int $id, User $user, Access $access): ?array
     {
         $row = DB::table('employee_leave_balance as b')->join('employees as e', 'e.employee_id', '=', 'b.employee_id')
             ->join('leave_types as lt', 'lt.leave_type_id', '=', 'b.leave_type_id')->where('b.id', $id)
@@ -38,6 +41,7 @@ final class EmployeeLeaveBalanceService
         return (array) $row;
     }
 
+    /** @param array<mixed> $row */
     public function updateTotal(array $row, float $total): void
     {
         DB::transaction(function () use ($row, $total) {
@@ -64,6 +68,7 @@ final class EmployeeLeaveBalanceService
         ]);
     }
 
+    /** @param array<mixed> $row */
     public function delete(array $row): void
     {
         if ((float) $row['used_days'] > 0 || $row['closed_at'] !== null) {

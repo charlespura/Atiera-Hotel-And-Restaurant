@@ -95,6 +95,7 @@ final class ChatbotNavigation
         return $user instanceof User && app(Access::class)->scope($user, $permission) !== null;
     }
 
+    /** @return array<string, bool|string> */
     public function resolve(string $page, string $scope = 'self'): array
     {
         $links = $this->links($scope);
@@ -140,7 +141,7 @@ final class ChatbotNavigation
                 $dates[$match[1]] = $value;
             }
 
-            return count($dates) === 2 && $dates['start_date'] <= $dates['end_date'];
+            return isset($dates['start_date'], $dates['end_date']) && $dates['start_date'] <= $dates['end_date'];
         }
 
         return false;

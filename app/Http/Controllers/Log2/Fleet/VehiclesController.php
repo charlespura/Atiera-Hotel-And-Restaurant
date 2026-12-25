@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Log2\Fleet;
 
 use App\Log2\Fleet\FleetQueries;
 use App\Log2\Fleet\VehicleService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -20,7 +21,7 @@ final class VehiclesController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log2.vehicles.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
@@ -52,7 +53,7 @@ final class VehiclesController
             'drivers' => $tab === 'drivers' ? $this->queries->drivers() : [],
             'vehicleTypes' => Lookups::types('vehicle_type', $view['type'] ?? null),
             'fuelTypes' => Lookups::types('vehicle_fuel', $view['fuel_type'] ?? null),
-            'canManageTypes' => $access->scope($request->user(), 'vehicle.manage') === 'all',
+            'canManageTypes' => $access->scope(User::signedIn($request), 'vehicle.manage') === 'all',
             'departments' => Lookups::departments(),
             'assets' => array_map(static fn (array $row): array => ['value' => $row['asset_id'], 'label' => $row['asset_tag'].' · '.$row['name']],
                 $this->queries->vehicleAssets()),
@@ -90,7 +91,7 @@ final class VehiclesController
             'type' => ['nullable', 'string'],
             'priority' => ['nullable', 'string'],
         ]);
-        [$vehicle, $woNo] = $this->vehicles->sendToMaintenance($in['vehicle_id'], trim((string) ($in['issue'] ?? '')), (string) ($in['type'] ?? ''), (string) ($in['priority'] ?? ''), Me::of($request->user()));
+        [$vehicle, $woNo] = $this->vehicles->sendToMaintenance($in['vehicle_id'], trim((string) ($in['issue'] ?? '')), (string) ($in['type'] ?? ''), (string) ($in['priority'] ?? ''), Me::of(User::signedIn($request)));
 
         return to_route('log2.vehicles.index', ['tab' => 'vehicles', 'id' => $vehicle['vehicle_id']])
             ->with('success', __(':value1 sent to LOG1 maintenance. :value2 is out of the dispatch list until it is done.', ['value1' => $woNo, 'value2' => $vehicle['plate_no']]));

@@ -32,6 +32,7 @@ final class InventoryService
         private Notifier $notifier,
     ) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one("SELECT r.*, d.name AS department_name, s.name AS storeroom, CONCAT(e.first_name, ' ', e.last_name) AS requester, e.user_id AS requester_user_id
@@ -42,6 +43,11 @@ final class InventoryService
     /**
      * A department asks a storeroom for items ($rows: item_id, qty; the same item twice is added up) and the
      * storekeepers are told; $ticket is a helpdesk ticket the user may see. Returns [request id, request number].
+     *
+     * @param list<mixed> $rows
+     * @param array<string, string|null> $me
+     * @param array<string, mixed>|null $ticket
+     * @return array{string, mixed}
      */
     public function request(?string $departmentId, string $storeroomId, string $purpose, array $rows, array $me, ?array $ticket = null): array
     {
@@ -98,7 +104,11 @@ final class InventoryService
         return [$id, $no];
     }
 
-    /** A request that is still open (pending or partly issued). */
+    /**
+     * A request that is still open (pending or partly issued).
+     *
+     * @return array<string, mixed>
+     */
     public function open(string $id): array
     {
         $req = $this->find($id);
@@ -109,7 +119,12 @@ final class InventoryService
         return $req;
     }
 
-    /** The requester cancels a request nothing was issued on. */
+    /**
+     * The requester cancels a request nothing was issued on.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $req
+     */
     public function cancel(array $req, array $me): void
     {
         if ($req['employee_id'] !== $me['employee_id'] || $req['status'] !== 'Pending') {
@@ -118,7 +133,12 @@ final class InventoryService
         Db::exec("UPDATE stock_requests SET status = 'Cancelled' WHERE request_id = ?", [$req['request_id']]);
     }
 
-    /** The storekeeper rejects a request, with a reason. */
+    /**
+     * The storekeeper rejects a request, with a reason.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $req
+     */
     public function reject(array $req, string $note, array $me): void
     {
         $note = mb_substr($note, 0, 500);
@@ -135,6 +155,9 @@ final class InventoryService
     /**
      * Issues items on a request ($quantities keyed by request line), charging the department (FIN); $close ends
      * the request even if some is still requested. Returns the value issued.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $req
      */
     public function issue(array $req, mixed $quantities, bool $close, array $me): float
     {
@@ -205,6 +228,9 @@ final class InventoryService
     /**
      * A stock change in one storeroom, posted to FIN: 'count' (sets the quantity to $in counted), 'writeoff' (qty),
      * 'opening' (qty at unit_cost) or 'transfer' (qty to to_storeroom_id). Returns the message for the user.
+     *
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
      */
     public function adjust(string $itemId, string $storeroomId, string $kind, string $reason, array $in, array $me): string
     {
@@ -272,7 +298,11 @@ final class InventoryService
         return (int) Db::val("SELECT COUNT(*) FROM stock_requests WHERE status IN ('Pending', 'Partially issued')");
     }
 
-    /** Active storerooms by name. */
+    /**
+     * Active storerooms by name.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function storerooms(): array
     {
         return Db::all('SELECT storeroom_id, name FROM storerooms WHERE is_active = 1 ORDER BY name');

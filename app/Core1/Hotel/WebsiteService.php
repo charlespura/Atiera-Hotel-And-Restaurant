@@ -40,6 +40,7 @@ final class WebsiteService
         ];
     }
 
+    /** @param array<mixed> $in */
     public function saveDetails(array $in): void
     {
         $text = static fn (string $key, int $max = 255): string => mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) ($in[$key] ?? ''))), 0, $max);

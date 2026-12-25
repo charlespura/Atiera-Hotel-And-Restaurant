@@ -75,6 +75,11 @@ final class ProbationController
         ]);
     }
 
+    /**
+     * @param array<string, mixed>|null $target
+     * @param array<mixed>|null $employee
+     * @param array<mixed>|null $review
+     */
     private function act(Request $request, User $user, ?array $review, ?array $employee, ?array $target): RedirectResponse
     {
         $input = $request->validate([

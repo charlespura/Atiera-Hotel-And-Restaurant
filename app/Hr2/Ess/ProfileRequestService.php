@@ -47,6 +47,7 @@ final class ProfileRequestService
         return null;
     }
 
+    /** @return array<string, mixed>|null */
     public function pending(string $id): ?array
     {
         $request = Db::one('SELECT r.*, e.department_id, e.user_id FROM ess_change_requests r
@@ -55,11 +56,16 @@ final class ProfileRequestService
         return $request && $request['status'] === 'Pending' ? $request : null;
     }
 
+    /** @return list<array<string, mixed>> */
     public function mine(string $employeeId): array
     {
         return Db::all('SELECT * FROM ess_change_requests WHERE employee_id = ? ORDER BY created_at DESC', [$employeeId]);
     }
 
+    /**
+     * @param array<int, string> $params
+     * @return list<array<string, mixed>>
+     */
     public function queue(string $employeeId, string $where, array $params): array
     {
         return Db::all("SELECT r.*, CONCAT(e.first_name, ' ', e.last_name) AS name FROM ess_change_requests r
@@ -67,7 +73,10 @@ final class ProfileRequestService
             WHERE r.status = 'Pending' AND r.employee_id <> ? AND $where ORDER BY r.created_at", [$employeeId, ...$params]);
     }
 
-    /** @return array{0: string, 1: string} */
+    /**
+     * @param array<string, string|null> $me
+     * @return array{0: string, 1: string}
+     */
     public function submit(array $me, string $field, string $value, string $reason): array
     {
         if (empty($me['employee_id'])) {
@@ -94,6 +103,10 @@ final class ProfileRequestService
         return ['success', 'Request sent for approval.'];
     }
 
+    /**
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $request
+     */
     public function decide(array $request, bool $approve, array $me): void
     {
         if ($request['employee_id'] === $me['employee_id']) {

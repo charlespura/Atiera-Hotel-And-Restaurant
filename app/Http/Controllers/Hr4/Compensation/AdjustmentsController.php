@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr4\Compensation;
 
 use App\Exceptions\RuleViolation;
 use App\Hr4\Compensation\AdjustmentService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ final class AdjustmentsController
 
     public function index(Request $request, AdjustmentService $adjustments, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canPropose = $access->can($user, 'compensation.manage');
         $canApprove = $access->can($user, 'compensation.approve');
         if ($request->isMethod('post')) {

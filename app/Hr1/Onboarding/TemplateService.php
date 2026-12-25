@@ -11,7 +11,7 @@ final class TemplateService
 {
     public const AREAS = TaskService::AREAS;
 
-    /** @return list<array<string, mixed>> */
+    /** @return array<int, array<string, mixed>> */
     public function all(): array
     {
         return DB::table('onboarding_templates as t')
@@ -31,7 +31,7 @@ final class TemplateService
         return $row ? (array) $row : null;
     }
 
-    /** @return list<array{department_id: string, name: string}> */
+    /** @return array<int, array{department_id: string, name: string}> */
     public function departments(): array
     {
         return DB::table('departments')->orderBy('name')->get(['department_id', 'name'])

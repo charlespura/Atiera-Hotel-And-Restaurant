@@ -8,7 +8,11 @@ use Carbon\CarbonImmutable;
 /** Email notification delivery (email_log): today's and this week's totals, the latest messages and what is waiting. */
 final class EmailLogService
 {
-    /** ['today' => totals, 'week' => totals, 'latest' => the newest 50 with their notification]. */
+    /**
+     * ['today' => totals, 'week' => totals, 'latest' => the newest 50 with their notification].
+     *
+     * @return array<string, array<mixed>>
+     */
     public function stats(): array
     {
         $now = CarbonImmutable::now();

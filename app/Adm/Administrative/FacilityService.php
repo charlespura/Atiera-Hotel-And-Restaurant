@@ -15,7 +15,11 @@ final class FacilityService
 {
     public function __construct(private Notifier $notifier, private AuditTrail $audit) {}
 
-    /** The approved booking that overlaps [start, end), if any. */
+    /**
+     * The approved booking that overlaps [start, end), if any.
+     *
+     * @return array<mixed>|null
+     */
     public static function clash(string $facilityId, string $start, string $end, string $exceptId = '', bool $lock = false): ?array
     {
         $query = LaravelDB::table('facility_reservations as r')
@@ -60,6 +64,10 @@ final class FacilityService
         return $byDay;
     }
 
+    /**
+     * @param array<string, string|null> $actor
+     * @param array<mixed> $input
+     */
     public function reserve(array $actor, bool $autoApprove, array $input): string
     {
         if (empty($actor['employee_id'])) {
@@ -165,6 +173,7 @@ final class FacilityService
         });
     }
 
+    /** @param array<mixed> $values */
     public function save(?string $id, array $values): void
     {
         $existing = $id !== null ? $this->find($id) : null;
@@ -185,11 +194,13 @@ final class FacilityService
         }
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM facilities WHERE facility_id = ?', [$id]);
     }
 
+    /** @return list<mixed> */
     public function types(): array
     {
         return array_column(Db::all(
@@ -197,6 +208,7 @@ final class FacilityService
         ), 'name');
     }
 
+    /** @return list<array<string, mixed>> */
     public function facilities(bool $includeInactive): array
     {
         $filter = $includeInactive ? '' : 'WHERE is_active = 1';
@@ -205,12 +217,14 @@ final class FacilityService
             CASE type WHEN 'Hall' THEN 1 WHEN 'Room' THEN 2 WHEN 'Equipment' THEN 3 WHEN 'Vehicle' THEN 4 ELSE 0 END, name");
     }
 
+    /** @return list<array<string, mixed>> */
     public function mine(?string $employeeId): array
     {
         return Db::all('SELECT r.*, f.name AS facility FROM facility_reservations r
             JOIN facilities f ON f.facility_id = r.facility_id WHERE r.employee_id = ? ORDER BY r.start_at DESC', [$employeeId]);
     }
 
+    /** @return list<array<mixed>> */
     public function queue(): array
     {
         $rows = Db::all("SELECT r.*, f.name AS facility, f.capacity, e.first_name, e.last_name, d.name AS department_name
@@ -223,6 +237,10 @@ final class FacilityService
         }, $rows);
     }
 
+    /**
+     * @param array<mixed> $row
+     * @return array<mixed>
+     */
     private static function withName(array $row): array
     {
         $row['name'] = trim(($row['first_name'] ?? '').' '.($row['last_name'] ?? ''));
@@ -231,7 +249,11 @@ final class FacilityService
         return $row;
     }
 
-    /** "Mon, Dec 21 · 9:00 AM – 10:00 AM" for a reservation. */
+    /**
+     * "Mon, Dec 21 · 9:00 AM – 10:00 AM" for a reservation.
+     *
+     * @param array<mixed> $reservation
+     */
     public static function span(array $reservation): string
     {
         $start = CarbonImmutable::parse((string) $reservation['start_at']);

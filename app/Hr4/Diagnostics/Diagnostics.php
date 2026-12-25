@@ -119,7 +119,11 @@ final class Diagnostics
         );
     }
 
-    /** Valid addresses from a comma- or semicolon-separated list. */
+    /**
+     * Valid addresses from a comma- or semicolon-separated list.
+     *
+     * @return list<string>
+     */
     public static function emailList(string $value): array
     {
         $emails = [];
@@ -147,7 +151,11 @@ final class Diagnostics
         return 'DS'.date('ymd', $date ? (int) strtotime($date) : time()).($code !== '' ? $code : 'GEN').str_pad((string) $seq, 7, '0', STR_PAD_LEFT);
     }
 
-    /** "Dela Cruz, Juan A." (last name, first name, middle initial). */
+    /**
+     * "Dela Cruz, Juan A." (last name, first name, middle initial).
+     *
+     * @param array<string, mixed> $employee
+     */
     public static function patientName(array $employee): string
     {
         $middle = trim((string) ($employee['middle_name'] ?? ''));
@@ -192,24 +200,37 @@ final class Diagnostics
         return ['Staff', 'Supervisor', 'Manager'][$rank];
     }
 
-    /** Active package for a tier (falls back to the Staff package, then any active one). */
+    /**
+     * Active package for a tier (falls back to the Staff package, then any active one).
+     *
+     * @return array<string, mixed>|null
+     */
     public function packageForTier(string $tier): ?array
     {
         return Db::one("SELECT * FROM diag_packages WHERE is_active = 1 ORDER BY tier = ? DESC, tier = 'Staff' DESC, code LIMIT 1", [$tier]);
     }
 
+    /** @return list<array<string, mixed>> */
     public function packages(bool $activeOnly = true): array
     {
         return Db::all('SELECT * FROM diag_packages'.($activeOnly ? ' WHERE is_active = 1' : '').' ORDER BY code');
     }
 
-    /** Tests of a package, one per line. */
+    /**
+     * Tests of a package, one per line.
+     *
+     * @return list<string>
+     */
     public static function tests(?string $tests): array
     {
         return array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $tests) ?: [])));
     }
 
-    /** hr_employee(): the employee with department, position and account email. */
+    /**
+     * hr_employee(): the employee with department, position and account email.
+     *
+     * @return array<string, mixed>|null
+     */
     public function employee(?string $employeeId): ?array
     {
         return $employeeId ? Db::one(
@@ -224,7 +245,11 @@ final class Diagnostics
         ) : null;
     }
 
-    /** Everything the scheduling form fills in from the employee profile, plus what is missing; null without an employee record. */
+    /**
+     * Everything the scheduling form fills in from the employee profile, plus what is missing; null without an employee record.
+     *
+     * @return array<string, mixed>|null
+     */
     public function profile(?string $employeeId): ?array
     {
         $employee = $this->employee($employeeId);
@@ -258,7 +283,12 @@ final class Diagnostics
         return $profile;
     }
 
-    /** Who signs the referral slip: the HR Manager set in Setup, or the alternate (General Manager) when the HR Manager is the patient. */
+    /**
+     * Who signs the referral slip: the HR Manager set in Setup, or the alternate (General Manager) when the HR Manager is the patient.
+     *
+     * @param array<string, mixed> $request
+     * @return array<string, bool|string>
+     */
     public function signatory(array $request): array
     {
         $signatoryId = $this->setting('signatory_employee');
@@ -282,17 +312,23 @@ final class Diagnostics
 
     /* Reading requests and access */
 
+    /** @return array<string, mixed>|null */
     public function request(?string $requestId): ?array
     {
         return $requestId ? Db::one(self::REQUEST_SELECT.' WHERE r.request_id = ?', [$requestId]) : null;
     }
 
+    /** @return array<string, mixed>|null */
     public function requestByRef(string $ref): ?array
     {
         return Db::one(self::REQUEST_SELECT.' WHERE r.ref_no = ?', [strtoupper($ref)]);
     }
 
-    /** The employee's own request, or one their approver / billing permission covers. */
+    /**
+     * The employee's own request, or one their approver / billing permission covers.
+     *
+     * @param array<string, mixed> $request
+     */
     public function canView(User $user, array $request): bool
     {
         $target = Target::of($request);
@@ -301,6 +337,7 @@ final class Diagnostics
             || $this->access->can($user, 'diagnostic.approve', $target) || $this->access->can($user, 'diagnostic.bill', $target);
     }
 
+    /** @param array<string, mixed> $request */
     public function isMine(User $user, array $request): bool
     {
         $employeeId = $this->access->for($user)['employee_id'] ?? null;
@@ -308,7 +345,11 @@ final class Diagnostics
         return ! empty($employeeId) && $request['employee_id'] === $employeeId;
     }
 
-    /** SQL condition for the requests list: own requests plus what the approve / bill scopes cover. Alias r. */
+    /**
+     * SQL condition for the requests list: own requests plus what the approve / bill scopes cover. Alias r.
+     *
+     * @return array{string, list<mixed>}
+     */
     public function listScope(User $user): array
     {
         $conditions = ['r.employee_id = ?'];
@@ -324,6 +365,7 @@ final class Diagnostics
         return ['('.implode(' OR ', $conditions).')', $params];
     }
 
+    /** @return list<array<string, mixed>> */
     public function events(string $requestId): array
     {
         return Db::all("SELECT ev.*, COALESCE(NULLIF(TRIM(CONCAT(e.first_name, ' ', e.last_name)), ''), u.username) AS actor
@@ -346,7 +388,11 @@ final class Diagnostics
         }
     }
 
-    /** Bell (and email, per the person's preferences) message to the employee who filed the request. */
+    /**
+     * Bell (and email, per the person's preferences) message to the employee who filed the request.
+     *
+     * @param array<string, mixed> $request
+     */
     public function notifyPatient(array $request, string $title, string $message, bool $needsAction = false): void
     {
         if (! empty($request['user_id'])) {
@@ -354,7 +400,11 @@ final class Diagnostics
         }
     }
 
-    /** Link to a stored file of a request (referral slip or routing slip), checked by the file endpoint. */
+    /**
+     * Link to a stored file of a request (referral slip or routing slip), checked by the file endpoint.
+     *
+     * @param array<string, mixed> $request
+     */
     public static function fileUrl(array $request, string $which): string
     {
         return '/hr4/diagnostics/file?'.http_build_query(['id' => $request['request_id'], 'f' => $which]);
@@ -395,7 +445,12 @@ final class Diagnostics
 
     /* Referral slip (PDF) and the email to the clinic */
 
-    /** HTML of the referral slip. */
+    /**
+     * HTML of the referral slip.
+     *
+     * @param array<string, bool|string> $signatory
+     * @param array<string, mixed> $request
+     */
     public function referralHtml(array $request, array $signatory): string
     {
         $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -443,7 +498,12 @@ final class Diagnostics
       <p class="small">Issued by ATIERA HR on '.$e(date('M j, Y g:i A')).'. Questions: '.$e(implode(', ', self::emailList($this->setting('cc_emails')))).'</p>';
     }
 
-    /** Makes the referral slip PDF for a request and stores it privately; returns [relative path, signatory]. */
+    /**
+     * Makes the referral slip PDF for a request and stores it privately; returns [relative path, signatory].
+     *
+     * @param array<string, mixed> $request
+     * @return array{string, array<string, bool|string>}
+     */
     public function makeReferral(array $request): array
     {
         $signatory = $this->signatory($request);
@@ -470,7 +530,12 @@ final class Diagnostics
         return [$relative, $signatory];
     }
 
-    /** Recipients of the referral email: the clinic branch (+ the clinic's corporate inbox), CC HR and the employee. */
+    /**
+     * Recipients of the referral email: the clinic branch (+ the clinic's corporate inbox), CC HR and the employee.
+     *
+     * @param array<string, mixed> $request
+     * @return array{list<string>, list<string>}
+     */
     public function recipients(array $request): array
     {
         $to = self::emailList($request['branch_email'].','.$this->setting('clinic_inbox'));
@@ -482,6 +547,9 @@ final class Diagnostics
     /**
      * Emails the referral slip to the clinic. $why: 'new' (just approved), 'date' (rescheduled), 'branch' (moved here).
      * In local mode nothing is sent; a notice links to the slip instead (see notices()). Returns [sent, to, cc].
+     *
+     * @param array<string, mixed> $request
+     * @return array{bool, mixed, mixed}
      */
     public function emailReferral(array $request, string $relative, string $why = 'new'): array
     {
@@ -532,7 +600,11 @@ final class Diagnostics
         return [$sent, $to, $cc];
     }
 
-    /** Emails that were not sent during this request, each with the slip to open instead. */
+    /**
+     * Emails that were not sent during this request, each with the slip to open instead.
+     *
+     * @return list<array<string, string>>
+     */
     public function notices(): array
     {
         return $this->notices;

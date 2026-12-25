@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr3\Claims;
 
 use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimsLock;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,7 @@ final class ClaimsSummaryController
 {
     public function index(Request $request, ClaimService $claims, Access $access, ClaimsLock $lock): JsonResponse
     {
-        $scope = $access->scope($request->user(), 'claims.approve');
+        $scope = $access->scope(User::signedIn($request), 'claims.approve');
         if (!in_array($scope, ['department', 'all'], true)) {
             return response()->json(['error' => 'You do not have permission to view budgets.'], 403);
         }

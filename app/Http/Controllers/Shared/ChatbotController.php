@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Shared;
 
+use App\Models\User;
 use App\Shared\Chatbot\ChatbotActionSession;
 use App\Shared\Chatbot\ChatbotAssistant;
 use App\Shared\Chatbot\ChatbotIdentity;
@@ -63,7 +64,7 @@ final class ChatbotController
         $requests[] = $now;
         $session->put('chatbot_requests', $requests);
 
-        $identity = ChatbotIdentity::for($request->user());
+        $identity = ChatbotIdentity::for(User::signedIn($request));
         if (! $identity) {
             return $this->json(['success' => false, 'error' => 'Your employee profile could not be verified. Please log in again.'], 401);
         }
@@ -107,7 +108,7 @@ final class ChatbotController
 
     public function history(Request $request, ChatHistory $chats): JsonResponse
     {
-        $identity = ChatbotIdentity::for($request->user());
+        $identity = ChatbotIdentity::for(User::signedIn($request));
         if (! $identity) {
             return response()->json([]);
         }
@@ -139,7 +140,7 @@ final class ChatbotController
 
     public function saveHistory(Request $request, ChatHistory $chats): JsonResponse
     {
-        $identity = ChatbotIdentity::for($request->user());
+        $identity = ChatbotIdentity::for(User::signedIn($request));
         if (! $identity) {
             return response()->json(['success' => false, 'error' => 'Not logged in']);
         }
@@ -163,7 +164,11 @@ final class ChatbotController
         return response()->view('chatbot.page', ['chatbot' => ChatbotWidget::data($request)]);
     }
 
-    /** @return array{0: array, 1: int} */
+    /**
+     * @param array<string, mixed> $identity
+     * @return array{0: array, 1: int}
+     * @return array{array<mixed>, int}
+     */
     private function confirm(Request $request, array $identity, string $token): array
     {
         $actions = new HrActionTools(new DbHrActionStore, $identity);
@@ -187,7 +192,9 @@ final class ChatbotController
     /**
      * One question answered by the assistant (live records + guides + Groq).
      *
+     * @param array<string, mixed> $identity
      * @return array{0: array, 1: int, 2: array<string, string>}
+     * @return array{array<string, mixed>, int, array<string, string>}
      */
     private function answer(Request $request, array $identity, string $message, string $apiKey, ?callable $progress): array
     {
@@ -293,6 +300,9 @@ final class ChatbotController
      * The answer can be rated for an hour. Its question and answer stay in this person's own session, with their
      * name, emails, phone, ID-like numbers and peso amounts hidden, so they can choose to share it after marking it
      * Incorrect. Nothing is saved for review unless they do.
+     *
+     * @param array<string, mixed> $identity
+     * @param array<string, mixed> $response
      */
     private function issue(Request $request, array $identity, string $responseId, string $message, array $response): void
     {
@@ -315,6 +325,8 @@ final class ChatbotController
      *   action=feedback          Helpful or Incorrect (operational metadata only)
      *   action=feedback_detail   after Incorrect: why it was wrong, an optional note and, only when share=1, that one
      *                            question and answer saved for review (Settings → ATIERAbot review)
+     *
+     * @param array<mixed> $input
      */
     private function feedback(Request $request, array $input): JsonResponse
     {
@@ -326,7 +338,7 @@ final class ChatbotController
             return $this->json(['success' => false, 'error' => 'Choose Helpful or Incorrect for a valid answer.'], 422);
         }
         $issued = $session->get('chatbot_responses.'.$responseId);
-        $userId = (string) $request->user()->user_id;
+        $userId = (string) User::signedIn($request)->user_id;
         if (! is_array($issued) || ($issued['user_id'] ?? '') !== $userId || ($issued['expires'] ?? 0) < time()) {
             return $this->json(['success' => false, 'error' => 'This answer is no longer available for feedback in your session.'], 404);
         }
@@ -397,6 +409,10 @@ final class ChatbotController
         return (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format(DateTimeInterface::ATOM);
     }
 
+    /**
+     * @param array<string, string> $headers
+     * @param array<mixed> $body
+     */
     private function json(array $body, int $status = 200, array $headers = []): JsonResponse
     {
         return response()->json($body, $status, $headers + ['Cache-Control' => 'no-store'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

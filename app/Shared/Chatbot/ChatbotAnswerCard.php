@@ -8,6 +8,11 @@ use DateTimeZone;
 /** Presentation schema uses only allowlisted fields from scoped HR tools. */
 final class ChatbotAnswerCard
 {
+    /**
+     * @param array<string, mixed> $plan
+     * @param array<mixed> $result
+     * @return array<string, mixed>
+     */
     public static function make(array $plan, array $result): array
     {
         $kind = $plan['kind'];
@@ -73,6 +78,7 @@ final class ChatbotAnswerCard
         return $card;
     }
 
+    /** @param array<string, mixed> $card */
     public static function textReply(array $card): string
     {
         $reply = $card['title'].($card['date'] === '' ? '' : ' for '.$card['date'].' (Asia/Manila)')."\n".$card['scope'].' · '.$card['summary'];
@@ -87,12 +93,12 @@ final class ChatbotAnswerCard
         return $reply.($card['note'] === '' ? '' : "\n\n".$card['note']);
     }
 
-    private static function text($value): string
+    private static function text(mixed $value): string
     {
         return is_scalar($value) ? (string) $value : 'Unavailable';
     }
 
-    private static function time($value): string
+    private static function time(mixed $value): string
     {
         if (! is_string($value) || ! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/D', $value)) {
             return 'Not recorded';
@@ -101,7 +107,7 @@ final class ChatbotAnswerCard
         return (new DateTimeImmutable('2000-01-01 '.$value, new DateTimeZone('Asia/Manila')))->format('g:i A');
     }
 
-    private static function timestamp($value): string
+    private static function timestamp(mixed $value): string
     {
         if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2} (\d{2}:\d{2}:\d{2})$/D', $value, $m)) {
             return 'Not recorded';

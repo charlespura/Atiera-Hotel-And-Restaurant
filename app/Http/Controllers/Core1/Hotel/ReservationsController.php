@@ -8,6 +8,7 @@ use App\Core1\Hotel\HotelOperations;
 use App\Core1\Hotel\HotelQueries;
 use App\Core1\Hotel\ReservationService;
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Navigation\ModuleTabs;
 use App\Support\Format;
 use App\Support\Settings;
@@ -31,7 +32,7 @@ final class ReservationsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core1.reservations.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -134,7 +135,7 @@ final class ReservationsController
             'special_requests' => ['nullable', 'string', 'max:500'],
         ]);
 
-        [$id, $no, $nights, $rate] = $this->reservations->create($input, (string) $request->user()->user_id, date('Y-m-d'));
+        [$id, $no, $nights, $rate] = $this->reservations->create($input, (string) User::signedIn($request)->user_id, date('Y-m-d'));
 
         return redirect()->route('core1.reservations.index', ['id' => $id])
             ->with('success', __(':value1 confirmed: :value2 night(s), :value3.', ['value1' => $no, 'value2' => $nights, 'value3' => Format::money($rate * $nights)]));
@@ -143,7 +144,7 @@ final class ReservationsController
     public function confirm(Request $request, string $reservation): RedirectResponse
     {
         $res = $this->requireReservation($reservation);
-        $this->reservations->confirm($res, (string) $request->user()->user_id);
+        $this->reservations->confirm($res, (string) User::signedIn($request)->user_id);
         $emailNote = ! empty($res['guest_email'])
             ? (app()->isLocal() ? ' (Local mode: no email sent to the guest.)' : ' The guest is emailed.')
             : '';

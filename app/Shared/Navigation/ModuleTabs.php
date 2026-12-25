@@ -445,7 +445,11 @@ final class ModuleTabs
         return $catalog;
     }
 
-    /** hr_module_tab_visible(). */
+    /**
+     * hr_module_tab_visible().
+     *
+     * @param array<int, mixed> $tab
+     */
     public function visible(array $tab): bool
     {
         $options = $tab[5] ?? [];
@@ -564,7 +568,7 @@ final class ModuleTabs
             parse_str((string) parse_url((string) $tab[0], PHP_URL_QUERY), $tabQuery);
             $matches = true;
             foreach ($tabQuery as $key => $value) {
-                if (!array_key_exists($key, $query) || !is_scalar($query[$key]) || (string) $query[$key] !== (string) $value) {
+                if (!array_key_exists($key, $query) || !is_scalar($query[$key]) || !is_string($value) || (string) $query[$key] !== $value) {
                     $matches = false;
                     break;
                 }
@@ -580,6 +584,7 @@ final class ModuleTabs
         return $default;
     }
 
+    /** @param array<int, mixed> $tab */
     private function label(array $tab): string
     {
         return Shell::say($tab[1] instanceof \Closure ? (string) ($tab[1])() : (string) $tab[1]);

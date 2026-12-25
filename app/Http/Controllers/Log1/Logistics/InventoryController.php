@@ -6,6 +6,7 @@ use App\Http\Requests\Log1\Logistics\InventoryRequest;
 use App\Log1\Logistics\InventoryService;
 use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\StockLedger;
+use App\Models\User;
 use App\Shared\Helpdesk\TicketAccess;
 use App\Support\Access;
 use App\Support\Format;
@@ -31,14 +32,14 @@ final class InventoryController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('log1.logistics.inventory.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $canManage = Gate::allows('inventory.manage');
         $canRequest = Gate::allows('inventory.request');
@@ -79,6 +80,7 @@ final class InventoryController
         ]);
     }
 
+    /** @return array<string, mixed> */
     private function stock(Request $request): array
     {
         $category = in_array($request->string('category')->toString(), InventoryService::CATEGORIES, true) ? $request->string('category')->toString() : '';
@@ -117,9 +119,13 @@ final class InventoryController
         ];
     }
 
+    /**
+     * @param array<string, mixed>|null $ticket
+     * @return array<string, mixed>
+     */
     private function requests(Request $request, bool $canManage, bool $canRequest, ?array $ticket): array
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $view = $request->filled('id') ? $this->inventory->find($request->string('id')->toString()) : null;
         if ($view && ! $canManage && ! $this->access->can($user, 'inventory.request', ['department_id' => $view['department_id'], 'employee_id' => $view['employee_id']])) {
             $view = null;
@@ -146,6 +152,7 @@ final class InventoryController
         ];
     }
 
+    /** @return array<string, array<mixed>|null> */
     private function items(Request $request): array
     {
         $edit = $request->string('edit')->toString();
@@ -157,6 +164,7 @@ final class InventoryController
         ];
     }
 
+    /** @return array<string, mixed> */
     private function movements(Request $request): array
     {
         $item = $request->string('item')->toString();
@@ -176,7 +184,7 @@ final class InventoryController
     public function request(InventoryRequest $request): RedirectResponse
     {
         Gate::authorize('inventory.request');
-        $user = $request->user();
+        $user = User::signedIn($request);
         $departmentId = $this->access->departmentFor($user, 'inventory.request', (string) $request->validated('department_id'));
         $ticket = null;
         $ticketId = (string) $request->validated('helpdesk_ticket_id');
@@ -195,7 +203,7 @@ final class InventoryController
     public function cancel(Request $request, string $stockRequest): RedirectResponse
     {
         $req = $this->inventory->open($stockRequest);
-        $this->inventory->cancel($req, Me::of($request->user()));
+        $this->inventory->cancel($req, Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', __(':value1 cancelled.', ['value1' => $req['request_no']]));
     }
@@ -203,7 +211,7 @@ final class InventoryController
     public function reject(InventoryRequest $request, string $stockRequest): RedirectResponse
     {
         $req = $this->inventory->open($stockRequest);
-        $this->inventory->reject($req, trim((string) $request->validated('note')), Me::of($request->user()));
+        $this->inventory->reject($req, trim((string) $request->validated('note')), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', __(':value1 rejected.', ['value1' => $req['request_no']]));
     }
@@ -211,7 +219,7 @@ final class InventoryController
     public function issue(InventoryRequest $request, string $stockRequest): RedirectResponse
     {
         $req = $this->inventory->open($stockRequest);
-        $issued = $this->inventory->issue($req, $request->validated('issue'), (bool) $request->validated('close'), Me::of($request->user()));
+        $issued = $this->inventory->issue($req, $request->validated('issue'), (bool) $request->validated('close'), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])
             ->with('success', __(':value1 issued (:value2 charged to :value3).', ['value1' => $req['request_no'], 'value2' => Format::money($issued), 'value3' => $req['department_name']]));
@@ -229,15 +237,19 @@ final class InventoryController
     public function adjust(InventoryRequest $request): RedirectResponse
     {
         $message = $this->inventory->adjust((string) $request->validated('item_id'), (string) $request->validated('storeroom_id'), (string) $request->validated('kind'),
-            trim((string) $request->validated('reason')), $request->safe()->only(['qty', 'unit_cost', 'to_storeroom_id', 'counted']), Me::of($request->user()));
+            trim((string) $request->validated('reason')), $request->safe()->only(['qty', 'unit_cost', 'to_storeroom_id', 'counted']), Me::of(User::signedIn($request)));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'adjust'])->with('success', $message);
     }
 
-    /** A helpdesk ticket the user may see and raise a stock request for; 403/404 otherwise. */
+    /**
+     * A helpdesk ticket the user may see and raise a stock request for; 403/404 otherwise.
+     *
+     * @return array<string, mixed>
+     */
     private function ticketFor(Request $request, string $ticketId): array
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $ticket = $this->tickets->visible($user, $ticketId);
         abort_if($ticket === null, 404, 'Ticket not found.');
         abort_unless($this->access->can($user, 'inventory.request', ['department_id' => $ticket['department_id'], 'employee_id' => Me::of($user)['employee_id']]), 403,

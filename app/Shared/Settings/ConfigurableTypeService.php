@@ -127,12 +127,17 @@ final class ConfigurableTypeService
         return self::GROUPS[$group] ?? throw new RuleViolation(__('Unknown dropdown type group.'));
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $group, string $id): ?array
     {
         return Db::one('SELECT * FROM hr_configurable_types WHERE group_key = ? AND type_id = ?', [$group, $id]);
     }
 
-    /** Every option of the group in its order, each with how many records use it. */
+    /**
+     * Every option of the group in its order, each with how many records use it.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function types(string $group): array
     {
         $types = Db::all('SELECT * FROM hr_configurable_types WHERE group_key = ? ORDER BY sort_order, name', [$group]);
@@ -169,6 +174,8 @@ final class ConfigurableTypeService
     /**
      * Adds an option ($id '') or updates one ($in: name, description, behavior_key, sort_order; $activeTicked). Throws
      * RuleViolation with the legacy message; returns the message to show after saving.
+     *
+     * @param array<string, string> $in
      */
     public function save(string $group, string $id, array $in, bool $activeTicked): string
     {

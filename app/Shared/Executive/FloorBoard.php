@@ -56,7 +56,7 @@ final class FloorBoard
                 $room['housekeeping_status'] === 'Dirty' => 'dirty',
                 default => 'empty',
             },
-        ], array_values($rows));
+        ], $rows);
     }
 
     /** @return list<array{name: string, seats: int, state: string}> */
@@ -74,7 +74,7 @@ final class FloorBoard
             'name' => (string) $table['name'],
             'seats' => (int) $table['seats'],
             'state' => $table['busy'] ? 'busy' : 'free',
-        ], array_values($rows));
+        ], $rows);
     }
 
     /** @return list<array{name: string, type: string, state: string}> */
@@ -90,7 +90,7 @@ final class FloorBoard
                 'Under maintenance', 'Out of service' => 'repair',
                 default => 'ready',
             },
-        ], array_values($rows));
+        ], $rows);
     }
 
     /**

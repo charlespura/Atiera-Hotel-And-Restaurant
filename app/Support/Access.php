@@ -27,6 +27,7 @@ final class Access
     /** @var array<string, array{roles: list<string>, permissions: array<string, string>, employee_id: ?string, department_id: ?string, covering: list<array{0: string, 1: string}>}> */
     private array $loaded = [];
 
+    /** @return array{roles: list<string>, permissions: array<string, string>, employee_id: ?string, department_id: ?string, covering: list<array{0: string, 1: string}>} */
     public function for(User $user): array
     {
         return $this->loaded[$user->user_id] ??= $this->load($user->user_id);
@@ -37,6 +38,7 @@ final class Access
         return $this->for($user)['permissions'][$permission] ?? null;
     }
 
+    /** @param array<mixed> $target */
     public function can(User $user, string $permission, ?array $target = null): bool
     {
         $scope = $this->scope($user, $permission);
@@ -79,7 +81,10 @@ final class Access
         return $departmentId;
     }
 
-    /** @return array{0: string, 1: array<int, string>} */
+    /**
+     * @param literal-string $alias
+     * @return array{0: literal-string, 1: list<string>}
+     */
     public function scopeWhere(User $user, string $permission, string $alias): array
     {
         if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $alias)) {
@@ -99,6 +104,7 @@ final class Access
         };
     }
 
+    /** @return array{roles: list<string>, permissions: array<string, string>, employee_id: ?string, department_id: ?string, covering: list<array{0: string, 1: string}>} */
     private function load(string $userId): array
     {
         $access = $this->roleAccess($userId);
@@ -152,7 +158,10 @@ final class Access
         ];
     }
 
-    /** @param array<string, string> $permissions @return array{0: array<string, string>, 1: list<array{0: string, 1: string}>} */
+    /**
+     * @param array<string, string> $permissions @return array{0: array<string, string>, 1: list<array{0: string, 1: string}>}
+     * @return array{array<string, string>, list<array{string, string}>}
+     */
     private function mergeDelegatedApprovals(string $userId, array $permissions, ?string $departmentId): array
     {
         try {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Models\User;
 use App\Shared\Navigation\PageAccess;
 use App\Shared\User\ExportProtectionService;
 use App\Support\Access;
@@ -33,14 +34,14 @@ final class ExportProtectionController
 
     public function index(Request $request, ExportProtectionService $exports, Access $access, PageAccess $pages): Response|RedirectResponse
     {
-        abort_unless($pages->adminMenuScope($request->user()) !== 'own', 403);
-        $canManage = $access->can($request->user(), 'report.password.manage');
+        abort_unless($pages->adminMenuScope(User::signedIn($request)) !== 'own', 403);
+        $canManage = $access->can(User::signedIn($request), 'report.password.manage');
         $revealed = null;
         if ($request->isMethod('post')) {
             abort_unless($canManage, 403, 'Only administrators can change export protection.');
             try {
                 if ($request->input('action') === 'save') {
-                    $changed = $exports->save(is_array($l = $request->input('level')) ? $l : [], (string) $request->user()->user_id);
+                    $changed = $exports->save(is_array($l = $request->input('level')) ? $l : [], (string) User::signedIn($request)->user_id);
 
                     return redirect(self::BASE)->with($changed ? 'success' : 'info', $changed ? 'Export protection saved for '.count($changed).' report(s).' : 'Nothing changed.');
                 }
@@ -65,7 +66,7 @@ final class ExportProtectionController
         $reports = [];
         foreach (ProtectedExport::REPORTS as $key => [$label, $module, $default, $pages]) {
             $reports[] = [
-                'key' => $key, 'label' => $label, 'module' => self::MODULES[$module] ?? $module, 'default' => $default, 'level' => $levels[$key] ?? $default,
+                'key' => $key, 'label' => $label, 'module' => self::MODULES[$module], 'default' => $default, 'level' => $levels[$key] ?? $default,
                 'where' => $pages ? implode(', ', array_map(static fn (string $p): string => ucfirst(strtolower(trim((string) preg_replace('/[\s_.\-]+/', ' ', basename($p, '.php'))))), $pages)) : 'Report buttons on its own page',
             ];
         }

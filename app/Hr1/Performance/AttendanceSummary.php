@@ -6,7 +6,12 @@ use Illuminate\Support\Facades\DB;
 
 final class AttendanceSummary
 {
-    /** HR3 attendance facts used in appraisal and probation reviews. */
+    /**
+     * HR3 attendance facts used in appraisal and probation reviews.
+     *
+     * @param array<mixed> $employee
+     * @return array<string, mixed>
+     */
     public static function since(array $employee, string $from): array
     {
         $to = now()->toDateString();

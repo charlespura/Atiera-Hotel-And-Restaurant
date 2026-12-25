@@ -79,7 +79,7 @@ final class QrGuestService
         return null;
     }
 
-    /** @return array{reservation_id: string, first_name: string, last_name: string}|null the stay checked in to a room now */
+    /** @return array<string, mixed>|null reservation_id, first_name and last_name of the stay checked in to a room now */
     public function roomStay(string $roomId): ?array
     {
         return Db::one("SELECT r.reservation_id, g.first_name, g.last_name FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id

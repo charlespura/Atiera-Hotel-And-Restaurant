@@ -34,7 +34,11 @@ final class ApprovalRuleService
 
     public function __construct(private Settings $settings, private AuditTrail $audit) {}
 
-    /** setting key => the current value as the form shows it. */
+    /**
+     * setting key => the current value as the form shows it.
+     *
+     * @return array<string, string>
+     */
     public function values(): array
     {
         $values = [];
@@ -48,6 +52,8 @@ final class ApprovalRuleService
     /**
      * Checks and saves every limit ($in: setting key => the typed value) in one transaction, with the change in the
      * audit trail.
+     *
+     * @param array<string, string> $in
      */
     public function save(array $in): void
     {

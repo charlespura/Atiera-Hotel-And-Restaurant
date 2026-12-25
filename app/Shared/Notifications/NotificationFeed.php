@@ -62,6 +62,7 @@ final class NotificationFeed
      * get-notifications.php: $options limit (1–100, default 20), before (a notification id: the next page, older than
      * it), department (code), unread, summary (per-department totals).
      *
+     * @param array<string, mixed> $options
      * @return array{items: list<array<string, mixed>>, unread: int, has_more: bool, departments?: array<string, array{label: string, total: int, unread: int}>}
      */
     public function feed(User $user, array $options): array
@@ -81,6 +82,9 @@ final class NotificationFeed
             foreach (Db::all("SELECT source_table, COUNT(*) AS total, SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END) AS unread
                                 FROM notifications WHERE $where GROUP BY source_table", $params) as $row) {
                 $code = NotificationRoutes::meta((string) $row['source_table'])['department'];
+                if (! isset($departments[$code])) {
+                    continue;
+                }
                 $departments[$code]['total'] += (int) $row['total'];
                 $departments[$code]['unread'] += (int) $row['unread'];
             }

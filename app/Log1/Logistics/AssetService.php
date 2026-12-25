@@ -33,6 +33,7 @@ final class AssetService
         private Notifier $notifier,
     ) {}
 
+    /** @return array<string, mixed>|null */
     public function find(?string $id): ?array
     {
         return $id ? Db::one("SELECT a.*, d.name AS department_name, CONCAT(e.first_name, ' ', e.last_name) AS holder, s.name AS supplier, po.po_no
@@ -40,6 +41,7 @@ final class AssetService
                                 LEFT JOIN suppliers s ON s.supplier_id = a.supplier_id LEFT JOIN purchase_orders po ON po.po_id = a.po_id WHERE a.asset_id = ?", [$id]) : null;
     }
 
+    /** @return array<string, mixed>|null */
     public function workOrder(?string $id): ?array
     {
         return $id ? Db::one("SELECT w.*, a.asset_tag, a.name AS asset_name, d.name AS department_name, CONCAT(r.first_name, ' ', r.last_name) AS reporter, r.user_id AS reporter_user_id,
@@ -51,6 +53,8 @@ final class AssetService
     /**
      * Registers ($id '') or updates an asset from the form ($in: FIELDS as strings; purchase_date and
      * next_maintenance valid dates or ''); returns its id.
+     *
+     * @param array<string, mixed> $in
      */
     public function save(string $id, array $in): string
     {
@@ -65,7 +69,7 @@ final class AssetService
             throw new RuleViolation(__('Choose an active asset category.'));
         }
         $every = $in['maintenance_every_days'] !== '' ? max(1, (int) $in['maintenance_every_days']) : null;
-        $next = $in['next_maintenance'] ?: ($every ? date('Y-m-d', strtotime("+$every days")) : null);
+        $next = $in['next_maintenance'] ?: ($every ? date('Y-m-d', (int) strtotime("+$every days")) : null);
         $values = [$name, $category, mb_substr($in['serial_no'], 0, 64) ?: null,
             mb_substr($in['location'], 0, 128) ?: null, $in['department_id'] ?: null, $in['supplier_id'] ?: null, $in['po_id'] ?: null,
             $in['purchase_date'] ?: null, max(0, is_numeric($in['cost']) ? (float) $in['cost'] : 0.0), $in['useful_life_months'] !== '' ? max(1, (int) $in['useful_life_months']) : null,
@@ -90,7 +94,11 @@ final class AssetService
         return $id;
     }
 
-    /** An asset that is not disposed of. */
+    /**
+     * An asset that is not disposed of.
+     *
+     * @return array<string, mixed>
+     */
     public function active(string $id): array
     {
         $asset = $this->find($id);
@@ -101,7 +109,12 @@ final class AssetService
         return $asset;
     }
 
-    /** Issues the asset to an active employee and tells them; returns the employee's name. */
+    /**
+     * Issues the asset to an active employee and tells them; returns the employee's name.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $asset
+     */
     public function issue(array $asset, string $employeeId, string $note, array $me): string
     {
         $employee = Lookups::employee($employeeId);
@@ -124,7 +137,12 @@ final class AssetService
         return $employee['full_name'];
     }
 
-    /** Takes the asset back in the given condition ('Lost' disposes of it); returns the condition recorded. */
+    /**
+     * Takes the asset back in the given condition ('Lost' disposes of it); returns the condition recorded.
+     *
+     * @param array<string, string|null> $me
+     * @param array<string, mixed> $asset
+     */
     public function takeBack(array $asset, string $condition, string $note, array $me): string
     {
         if (! $asset['employee_id']) {
@@ -145,6 +163,9 @@ final class AssetService
     /**
      * Reports a problem with an asset or at a location; a repair puts the asset under repair. Only maintenance
      * ($canMaintain) can raise a preventive one. Returns [work order id, number].
+     *
+     * @param array<string, string|null> $me
+     * @return array{string, mixed}
      */
     public function createWorkOrder(string $assetId, string $issue, string $location, string $type, string $priority, bool $canMaintain, ?string $userDepartmentId, array $me): array
     {
@@ -176,7 +197,11 @@ final class AssetService
         return [$id, $no];
     }
 
-    /** A work order that is still open or in progress. */
+    /**
+     * A work order that is still open or in progress.
+     *
+     * @return array<string, mixed>
+     */
     public function openWorkOrder(string $id): array
     {
         $wo = $this->workOrder($id);
@@ -190,6 +215,8 @@ final class AssetService
     /**
      * Assigns a technician (checked against their leave and shifts for the next 4 hours) and the priority, and
      * starts the work; returns a warning about the technician's availability, if any.
+     *
+     * @param array<string, mixed> $wo
      */
     public function assign(array $wo, string $technicianId, string $priority): ?string
     {
@@ -207,7 +234,12 @@ final class AssetService
         return $availability['warn'] ?: null;
     }
 
-    /** Takes parts out of a storeroom for the work order, charged to the department's repairs; returns [item, value]. */
+    /**
+     * Takes parts out of a storeroom for the work order, charged to the department's repairs; returns [item, value].
+     *
+     * @param array<string, mixed> $wo
+     * @return array{array<string, mixed>, mixed}
+     */
     public function useParts(array $wo, string $itemId, string $storeroomId, float $qty, ?string $userDepartmentId): array
     {
         $item = Db::one('SELECT * FROM inventory_items WHERE item_id = ? AND is_active = 1', [$itemId]);
@@ -234,6 +266,8 @@ final class AssetService
     /**
      * Completes ($done) or cancels the work order with what was done or why: the asset is back in use (a
      * preventive job sets its next date), a vehicle is available again, and the reporter is told.
+     *
+     * @param array<string, mixed> $wo
      */
     public function close(array $wo, bool $done, string $resolution): void
     {
@@ -270,13 +304,21 @@ final class AssetService
         return (int) Db::val("SELECT COUNT(*) FROM assets WHERE status <> 'Disposed' AND next_maintenance IS NOT NULL AND next_maintenance <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)");
     }
 
-    /** Supplier, department and order date of a PO, to fill a new asset from it. */
+    /**
+     * Supplier, department and order date of a PO, to fill a new asset from it.
+     *
+     * @return array<string, mixed>|null
+     */
     public function orderDefaults(string $poId): ?array
     {
         return Db::one('SELECT supplier_id, department_id, order_date FROM purchase_orders WHERE po_id = ?', [$poId]);
     }
 
-    /** Assets not disposed of, as select options "tag · name · location". */
+    /**
+     * Assets not disposed of, as select options "tag · name · location".
+     *
+     * @return list<array<string, mixed>>
+     */
     public function pickList(): array
     {
         return array_map(static fn (array $a): array => ['value' => $a['asset_id'], 'label' => $a['asset_tag'].' · '.$a['name'].($a['location'] ? ' · '.$a['location'] : '')],

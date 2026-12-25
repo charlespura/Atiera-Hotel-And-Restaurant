@@ -14,7 +14,7 @@ final class RecognitionService
 {
     public function __construct(private Notifier $notifier) {}
 
-    /** @return list<array{value: string, label: string}> */
+    /** @return list<array<string, mixed>> value, label */
     public function employees(): array
     {
         return Lookups::employees();
@@ -78,7 +78,7 @@ final class RecognitionService
         DB::table('recognitions')->where('recognition_id', $recognitionId)->update(['is_hidden' => $hidden]);
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return array<int, array<string, mixed>> */
     public function posts(bool $withHidden): array
     {
         $query = DB::table('recognitions as r')
@@ -108,7 +108,7 @@ final class RecognitionService
         ])->all();
     }
 
-    /** @return list<array{name: string, count: int}> */
+    /** @return array<int, array{name: string, count: int}> */
     public function leaders(): array
     {
         return DB::table('recognitions as r')

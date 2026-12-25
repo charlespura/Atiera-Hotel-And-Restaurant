@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr4\Loans;
 
+use App\Models\User;
 use App\Http\Requests\Hr4\Loans\LoanRequest;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Loans\LoanService;
@@ -29,7 +30,7 @@ final class MyLoansController
     /** legacy hr_num(): a number, or 0 when the field is not numeric. */
     public function index(LoanRequest $request, LoanService $loans): Response|RedirectResponse
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $employee = Lookups::employee($me['employee_id']);
         if ($request->isMethod('post')) {
             $action = (string) $request->validated('action');

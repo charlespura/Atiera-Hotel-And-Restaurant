@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Helpdesk;
 
+use App\Models\User;
 use App\Shared\Helpdesk\SignInHelpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,14 +40,14 @@ final class SignInHelpController
     public function index(Request $request, SignInHelpService $help): Response
     {
         return Inertia::render('shared/helpdesk/sign-in-requests', [
-            'requests' => $help->all($request->user()),
+            'requests' => $help->all(User::signedIn($request)),
             'issues' => SignInHelpService::ISSUES,
         ]);
     }
 
     public function resolve(Request $request, SignInHelpService $help): RedirectResponse
     {
-        $help->resolve($request->user(), $request->string('request_id')->toString(), $request->string('note')->toString());
+        $help->resolve(User::signedIn($request), $request->string('request_id')->toString(), $request->string('note')->toString());
 
         return back()->with('success', __('Request marked resolved.'));
     }

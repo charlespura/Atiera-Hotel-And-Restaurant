@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Settings\SessionTimeoutService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ final class SessionTimeoutController
             return $back->with('danger', __('Choose between :value1 and :value2 minutes.', ['value1' => SessionTimeoutService::MIN_MINUTES, 'value2' => SessionTimeoutService::MAX_MINUTES]));
         }
         try {
-            $before = $timeout->save($minutes, (string) $request->user()->user_id);
+            $before = $timeout->save($minutes, (string) User::signedIn($request)->user_id);
         } catch (Throwable $error) {
             Log::error('Session timeout page: '.$error->getMessage());
 

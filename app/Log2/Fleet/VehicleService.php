@@ -17,6 +17,7 @@ final class VehicleService
 
     public function __construct(private AuditTrail $audit, private BudgetGuard $numbers, private Notifier $notifier) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $vehicleId): ?array
     {
         return Db::one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$vehicleId]);
@@ -25,6 +26,7 @@ final class VehicleService
     /**
      * Updates $id, or adds a vehicle when it is empty. A vehicle on a trip stays on it, and the odometer never goes down.
      *
+     * @param array<mixed> $in
      * @return array{0: string, 1: string} vehicle id and plate
      */
     public function save(string $id, array $in): array
@@ -69,7 +71,9 @@ final class VehicleService
     /**
      * Opens a LOG1 work order for the vehicle and takes it off the dispatch list; maintenance is told.
      *
+     * @param array<string, string|null> $me
      * @return array{0: array, 1: string} vehicle and work order number
+     * @return array{array<string, mixed>, mixed}
      */
     public function sendToMaintenance(string $vehicleId, string $issue, string $type, string $priority, array $me): array
     {
@@ -121,10 +125,14 @@ final class VehicleService
         return $employee['full_name'].' saved as a driver.'.($hasRole ? '' : ' Give their account the Driver role in Roles & Permissions so they can see their trips.');
     }
 
-    /** Registrations, insurance and licenses that expire within $days (or already have), soonest first. */
+    /**
+     * Registrations, insurance and licenses that expire within $days (or already have), soonest first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function expiring(int $days = 30): array
     {
-        $limit = date('Y-m-d', strtotime("+$days days"));
+        $limit = date('Y-m-d', (int) strtotime("+$days days"));
         $rows = [];
         foreach (Db::all("SELECT plate_no, name, or_cr_expiry, insurance_expiry FROM fleet_vehicles WHERE status <> 'Out of service'") as $v) {
             foreach (['or_cr_expiry' => 'LTO registration', 'insurance_expiry' => 'Insurance'] as $column => $what) {

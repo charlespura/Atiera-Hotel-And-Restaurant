@@ -5,7 +5,11 @@ namespace App\Support;
 /** The option lists the legacy pages built with hr_*_options(), as plain rows for React selects. */
 final class Lookups
 {
-    /** hr_configurable_type_values(): active names of a group, plus an inactive one still in use. */
+    /**
+     * hr_configurable_type_values(): active names of a group, plus an inactive one still in use.
+     *
+     * @return list<mixed>
+     */
     public static function types(string $group, ?string $keepInactive = null): array
     {
         return array_column(Db::all(
@@ -86,7 +90,11 @@ final class Lookups
         return Db::all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2) ORDER BY first_name, last_name");
     }
 
-    /** hr_department_options() */
+    /**
+     * hr_department_options()
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function departments(): array
     {
         return Db::all('SELECT department_id, name FROM departments ORDER BY name');
@@ -97,6 +105,7 @@ final class Lookups
      * result on alias e, for hr_employee_options($permission); without it every employee is listed.
      *
      * @param  array{0: string, 1: array<int, string>}|null  $scope
+     * @return list<array<string, mixed>>
      */
     public static function employees(bool $activeOnly = true, ?array $scope = null): array
     {
@@ -112,7 +121,11 @@ final class Lookups
         ));
     }
 
-    /** hr_employee(): the employee with full name and user id, or null. */
+    /**
+     * hr_employee(): the employee with full name and user id, or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public static function employee(?string $employeeId): ?array
     {
         return $employeeId ? Db::one(

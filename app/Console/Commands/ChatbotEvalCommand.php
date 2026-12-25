@@ -100,6 +100,11 @@ final class ChatbotEvalCommand extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * @param array<string, mixed> $dataset
+     * @param list<array<mixed>> $cases
+     * @return list<array<mixed>>
+     */
     private function evaluate(ChatbotEvaluation $evaluation, array $dataset, array $cases, int $delay, string $apiKey, string $model, string $fallback): array
     {
         $err = $this->getOutput()->getErrorStyle();
@@ -113,6 +118,7 @@ final class ChatbotEvalCommand extends Command
             $identity = $dataset['identities'][$case['role']];
             [$scope, $definitions] = $evaluation->definitions($identity);
             $row = ['id' => $case['id'], 'category' => $case['category'], 'role' => $case['role'], 'question' => $case['question']];
+            $outcome = ['calls' => [], 'error' => 'not run'];
             for ($attempt = 1; $attempt <= 3; $attempt++) {
                 $calls = [];
                 $client = new GroqClient($apiKey, $model, null, 0, ChatbotProviderBudget::configured($model));

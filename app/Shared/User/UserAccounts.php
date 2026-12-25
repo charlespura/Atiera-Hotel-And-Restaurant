@@ -63,7 +63,11 @@ final class UserAccounts
         return array_values(array_unique(array_merge($names, self::SUPER_ONLY_ROLES, ['General Manager', 'Manager'])));
     }
 
-    /** Why $user may not give this role, or null when they may. */
+    /**
+     * Why $user may not give this role, or null when they may.
+     *
+     * @param list<string> $sensitive
+     */
     public function roleBlockReason(User $user, string $roleName, ?array $sensitive = null): ?string
     {
         if (in_array($roleName, self::SUPER_ONLY_ROLES, true) && ! $this->isSuperAdmin($user)) {

@@ -8,6 +8,7 @@ use DateTimeZone;
 /** Whole-question matching keeps extra names, instructions and ranges on the AI path. */
 final class ChatbotIntents
 {
+    /** @return list<array<string, string>> */
     public static function shortcuts(string $scope): array
     {
         // Admins and managers see their team shortcuts first, because only the
@@ -37,7 +38,11 @@ final class ChatbotIntents
         return $items;
     }
 
-    /** Guided workflows need AI clarification rather than whole-question shortcuts. */
+    /**
+     * Guided workflows need AI clarification rather than whole-question shortcuts.
+     *
+     * @return list<array<string, string>>
+     */
     public static function workflowShortcuts(string $scope, ?ChatbotAccess $access = null): array
     {
         $items = [];
@@ -73,6 +78,7 @@ final class ChatbotIntents
         return $items;
     }
 
+    /** @return array<string, mixed>|null */
     public static function match(string $question, string $scope, string $today): ?array
     {
         $text = strtolower(trim(preg_replace('/\s+/u', ' ', $question) ?? $question));
@@ -204,7 +210,12 @@ final class ChatbotIntents
             && ! preg_match('/^(?:i|my|we|you|our|all|the) |\b(?:and|or|have|has|for|am|is|are|do|does|did|i|entitled|to|in|left)\b/u', $name); // several people or a sentence: leave it to the AI
     }
 
-    /** Menu prices, department headcount and named-employee lookups answered from live records. */
+    /**
+     * Menu prices, department headcount and named-employee lookups answered from live records.
+     *
+     * @param array<string, mixed> $plan
+     * @return array<string, mixed>|null
+     */
     private static function named(string $text, string $scope, string $today, array $plan): ?array
     {
         $n = self::NAME;

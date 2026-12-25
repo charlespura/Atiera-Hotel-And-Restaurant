@@ -25,6 +25,7 @@ final class TableService
         return Db::all('SELECT * FROM rest_outlets WHERE is_active = 1 ORDER BY name');
     }
 
+    /** @param array<mixed> $in */
     public function book(string $outletId, string $day, array $in, string $userId): string
     {
         $time = (string) ($in['time'] ?? '');
@@ -78,7 +79,10 @@ final class TableService
         return $b;
     }
 
-    /** @return ?array<string, mixed> */
+    /**
+     * @param array<string, mixed> $b
+     * @return ?array<string, mixed>
+     */
     public function confirm(array $b, string $tableId, string $userId): ?array
     {
         if (strtotime((string) $b['reserved_at']) < time()) {
@@ -104,6 +108,7 @@ final class TableService
         return $table;
     }
 
+    /** @param array<string, mixed> $b */
     public function decline(array $b, string $note, string $userId): void
     {
         $note = mb_substr(trim($note), 0, 255);
@@ -133,6 +138,10 @@ final class TableService
         return $b;
     }
 
+    /**
+     * @param array<string, mixed> $b
+     * @param array<string, string|null> $me
+     */
     public function seat(array $b, string $tableId, array $me): string
     {
         $tableId = $tableId !== '' ? $tableId : (string) ($b['table_id'] ?? '');
@@ -151,11 +160,13 @@ final class TableService
         return $orderId;
     }
 
+    /** @param array<string, mixed> $b */
     public function close(array $b, string $status): void
     {
         Db::exec('UPDATE rest_table_bookings SET status = ? WHERE booking_id = ?', [$status, $b['booking_id']]);
     }
 
+    /** @param array<mixed> $in */
     public function saveTable(string $outletId, array $in): string
     {
         $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 20);
@@ -199,7 +210,7 @@ final class TableService
                LEFT JOIN rest_tables t ON t.table_id = b.table_id
               WHERE b.outlet_id = ? AND b.reserved_at >= ? AND b.reserved_at < ?
               ORDER BY b.reserved_at',
-            [$outletId, $day.' 00:00:00', date('Y-m-d', strtotime("$day +1 day")).' 00:00:00'],
+            [$outletId, $day.' 00:00:00', date('Y-m-d', (int) strtotime("$day +1 day")).' 00:00:00'],
         );
     }
 
@@ -216,6 +227,7 @@ final class TableService
         );
     }
 
+    /** @param array<string, mixed>|null $table */
     private function checkFree(?array $table, string $at): void
     {
         if (! $table) {
@@ -229,11 +241,13 @@ final class TableService
         }
     }
 
+    /** @param array<string, mixed> $b */
     private function when(array $b): string
     {
-        return date('l, F j \a\t g:i A', strtotime((string) $b['reserved_at']));
+        return date('l, F j \a\t g:i A', (int) strtotime((string) $b['reserved_at']));
     }
 
+    /** @param array<string, mixed> $b */
     private function tell(array $b, string $action, string $subject, string $body): void
     {
         $this->audit->log('core2.table_request.'.$action, ['booking_no' => $b['booking_no']]);

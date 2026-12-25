@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\Approvals;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Shared\Approvals\ApprovalInbox;
 use App\Shared\Approvals\BackupApprovers;
 use App\Support\Access;
@@ -28,7 +29,7 @@ final class InboxController
 
     public function index(Request $request, ApprovalInbox $inbox, BackupApprovers $backups, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = (string) $user->user_id;
         $canManage = $access->can($user, 'approval.delegate.manage');
         $isApprover = (bool) $backups->permissionsOf($me);

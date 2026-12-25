@@ -40,7 +40,11 @@ final class LoanService
         private Access $access,
     ) {}
 
-    /** Active loan types offered in HR4 and Self-Service ($category: Company or Government), by name. */
+    /**
+     * Active loan types offered in HR4 and Self-Service ($category: Company or Government), by name.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function types(?string $category = null): array
     {
         $where = ['is_active = 1'];
@@ -68,7 +72,12 @@ final class LoanService
         return $value === null ? $default : (float) $value;
     }
 
-    /** Company loan limits for one employee: most they may borrow and over how many payrolls. */
+    /**
+     * Company loan limits for one employee: most they may borrow and over how many payrolls.
+     *
+     * @param array<string, mixed> $employee
+     * @return array<string, float|int>
+     */
     public function limits(array $employee): array
     {
         return [
@@ -83,7 +92,12 @@ final class LoanService
         return $installments > 0 ? ceil(round($amount * 100 / $installments, 6)) / 100 : $amount;
     }
 
-    /** The installment schedule still ahead: [[payroll number, amount, balance after]]. */
+    /**
+     * The installment schedule still ahead: [[payroll number, amount, balance after]].
+     *
+     * @param array<string, mixed> $loan
+     * @return list<array{int, float, float}>
+     */
     public static function schedule(array $loan, float $balance): array
     {
         $rows = [];
@@ -97,7 +111,11 @@ final class LoanService
         return $rows;
     }
 
-    /** Why a company loan request cannot be accepted, or null when it can. */
+    /**
+     * Why a company loan request cannot be accepted, or null when it can.
+     *
+     * @param array<string, mixed>|null $employee
+     */
     public function requestError(?array $employee, string $type, float $amount, int $installments): ?string
     {
         if (! $employee) {
@@ -128,7 +146,12 @@ final class LoanService
         return null;
     }
 
-    /** The employee asks for a company loan; HR is told. Returns the success message; throws when the request is refused. */
+    /**
+     * The employee asks for a company loan; HR is told. Returns the success message; throws when the request is refused.
+     *
+     * @param array<string, mixed>|null $employee
+     * @param array<string, string|null> $me
+     */
     public function request(?array $employee, array $me, string $type, float $amount, int $installments, string $reason): string
     {
         $reason = mb_substr($reason, 0, 500);
@@ -166,7 +189,11 @@ final class LoanService
         );
     }
 
-    /** The employee's loans, open ones first, each with what is paid and the balance; and the total still owed on active loans. */
+    /**
+     * The employee's loans, open ones first, each with what is paid and the balance; and the total still owed on active loans.
+     *
+     * @return array{list<array<string, mixed>>, float}
+     */
     public function mine(string $employeeId): array
     {
         $loans = Db::all('SELECT l.*, '.self::PAID_SQL." AS paid
@@ -184,7 +211,11 @@ final class LoanService
         return [$loans, $owed];
     }
 
-    /** A loan with its employee's department, user and name. */
+    /**
+     * A loan with its employee's department, user and name.
+     *
+     * @return array<string, mixed>|null
+     */
     public function find(string $loanId): ?array
     {
         return Db::one("SELECT l.*, e.department_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS name
@@ -194,6 +225,9 @@ final class LoanService
     /**
      * Approves or rejects a pending request ($action: approve or reject; a rejection needs a note). The caller has
      * checked loan.approve for this loan. An approved loan becomes a FIN payment voucher. Returns the message.
+     *
+     * @param array<string, mixed> $loan
+     * @param array<string, string|null> $me
      */
     public function decide(array $loan, string $action, string $note, array $me): string
     {
@@ -234,7 +268,11 @@ final class LoanService
         return $loan['name']."'s ".strtolower($loan['loan_type']).' '.strtolower($status).'.'.($action === 'approve' ? ' It now waits in FIN → Payments.' : '');
     }
 
-    /** Cancels an approved loan that Finance has not paid out; its FIN voucher is voided. */
+    /**
+     * Cancels an approved loan that Finance has not paid out; its FIN voucher is voided.
+     *
+     * @param array<string, mixed> $loan
+     */
     public function cancel(array $loan, string $note): void
     {
         Db::exec(
@@ -245,7 +283,11 @@ final class LoanService
         $this->audit->log('hr4.loan.cancel', ['loan_id' => $loan['loan_id'], 'loan_no' => $loan['loan_no']], ['target_user_id' => $loan['user_id']]);
     }
 
-    /** Stops the deductions of an active loan; the employee is told why. */
+    /**
+     * Stops the deductions of an active loan; the employee is told why.
+     *
+     * @param array<string, mixed> $loan
+     */
     public function stop(array $loan, string $note): void
     {
         Db::exec("UPDATE employee_loans SET status = 'Stopped', closed_at = NOW(), review_note = ? WHERE loan_id = ? AND status = 'Active'", [$note, $loan['loan_id']]);
@@ -258,6 +300,10 @@ final class LoanService
     /**
      * Payroll enters a government loan from the agency billing ($in: employee_id, loan_type, monthly, months,
      * start, reference); it is active at once and the employee is told. Returns the message; throws when refused.
+     *
+     * @param list<mixed> $governmentLoanTypes
+     * @param array<string, mixed> $in
+     * @param array<string, string|null> $me
      */
     public function addGovernment(User $user, array $in, array $governmentLoanTypes, array $me): string
     {
@@ -307,7 +353,12 @@ final class LoanService
         return $type.' '.$reference.' added for '.$employee['full_name'].': '.Format::money($monthly / 2).' per payroll.';
     }
 
-    /** Loans matching $condition inside a scope filter, with what is paid and the employee. */
+    /**
+     * Loans matching $condition inside a scope filter, with what is paid and the employee.
+     *
+     * @param array<int, string> $params
+     * @return list<array<string, mixed>>
+     */
     private function select(string $condition, string $where, array $params, string $order): array
     {
         return Db::all(
@@ -318,7 +369,11 @@ final class LoanService
         );
     }
 
-    /** Pending requests and approved loans not yet paid out, in the user's loan.approve scope: [queue, approved]. */
+    /**
+     * Pending requests and approved loans not yet paid out, in the user's loan.approve scope: [queue, approved].
+     *
+     * @return array{list<array<string, mixed>>, list<array<string, mixed>>}
+     */
     public function approvalQueues(User $user): array
     {
         [$where, $params] = $this->access->scopeWhere($user, 'loan.approve', 'e');
@@ -329,7 +384,11 @@ final class LoanService
         ];
     }
 
-    /** Every loan in the user's scope of $permission: open (active), closed or all. */
+    /**
+     * Every loan in the user's scope of $permission: open (active), closed or all.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(User $user, string $permission, string $show): array
     {
         [$where, $params] = $this->access->scopeWhere($user, $permission, 'e');
@@ -338,7 +397,11 @@ final class LoanService
         return $this->select($statusSql, $where, $params, "l.status = 'Active' DESC, l.created_at DESC");
     }
 
-    /** What active loans still owe, company-wide: ['company' => ..., 'government' => ...]. */
+    /**
+     * What active loans still owe, company-wide: ['company' => ..., 'government' => ...].
+     *
+     * @return array<string, float>
+     */
     public function outstanding(): array
     {
         $outstanding = ['company' => 0.0, 'government' => 0.0];

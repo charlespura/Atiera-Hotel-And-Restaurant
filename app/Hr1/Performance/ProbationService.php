@@ -17,6 +17,7 @@ final class ProbationService
 
     public function __construct(private Access $access, private Notifier $notifier) {}
 
+    /** @return array<mixed>|null */
     public function find(string $reviewId): ?array
     {
         $row = DB::table('probation_reviews as r')->join('employees as e', 'e.employee_id', '=', 'r.employee_id')
@@ -25,6 +26,7 @@ final class ProbationService
         return $row ? (array) $row : null;
     }
 
+    /** @return array<mixed>|null */
     public function employee(string $employeeId): ?array
     {
         $row = DB::table('employees as e')
@@ -40,6 +42,10 @@ final class ProbationService
         return $row ? (array) $row : null;
     }
 
+    /**
+     * @param array<mixed> $employee
+     * @param array<mixed> $review
+     */
     public function submit(array $review, array $employee, User $user, int $rating, string $recommendation, string $comments): void
     {
         if (! in_array($review['status'], ['Due', 'Returned'], true)) {
@@ -60,12 +66,17 @@ final class ProbationService
         );
     }
 
+    /** @param array<mixed> $review */
     public function returnToManager(array $review): void
     {
         DB::table('probation_reviews')->where('review_id', $review['review_id'])->update(['status' => 'Returned']);
     }
 
-    /** @return array{0: string, 1: string, 2: ?string} */
+    /**
+     * @param array<mixed> $employee
+     * @param array<mixed> $review
+     * @return array{0: string, 1: string, 2: ?string}
+     */
     public function approve(array $review, array $employee, User $user): array
     {
         $isFinal = (int) $review['review_month'] >= 5;
@@ -110,6 +121,7 @@ final class ProbationService
         return ['success', 'Month-'.$review['review_month'].' review approved.', null];
     }
 
+    /** @return array<int, array<mixed>> */
     public function list(User $user, string $tab): array
     {
         [$scopeSql, $scopeParams] = $this->access->scope($user, 'probation.review.approve') === 'all'
@@ -131,6 +143,10 @@ final class ProbationService
         ])->map(static fn (object $row): array => (array) $row)->all();
     }
 
+    /**
+     * @param array<mixed> $employee
+     * @return array<string, mixed>
+     */
     public static function attendance(array $employee): array
     {
         return AttendanceSummary::since($employee, (string) ($employee['hire_date'] ?: now()->toDateString()));

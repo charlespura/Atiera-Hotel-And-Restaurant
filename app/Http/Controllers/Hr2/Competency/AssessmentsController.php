@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr2\Competency;
 
 use App\Hr2\Competency\AssessmentService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,7 @@ final class AssessmentsController
 {
     public function index(Request $request, AssessmentService $assessments, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $me = Me::of($user);
         $employeeId = $request->string('employee')->trim()->toString() ?: (string) $me['employee_id'];
         $employee = $assessments->employee($employeeId);

@@ -42,6 +42,8 @@ final class SeparationService
      * Who signs which clearance item: whoever approves separations signs any line; the department line is the
      * employee's department head (clearance at department scope); HR3, Payroll and Finance each have their own
      * separation.clearance.* permission, and Logistics is whoever manages assets.
+     *
+     * @param array<string, mixed> $employee
      */
     public function canSign(User $user, string $area, array $employee): bool
     {
@@ -63,7 +65,11 @@ final class SeparationService
         };
     }
 
-    /** Names of the active separation types. */
+    /**
+     * Names of the active separation types.
+     *
+     * @return list<mixed>
+     */
     public function types(): array
     {
         return array_column(Db::all('SELECT name FROM hr_separation_types WHERE is_active = 1 ORDER BY name'), 'name');
@@ -75,12 +81,17 @@ final class SeparationService
         return (string) Db::val("SELECT name FROM hr_separation_types WHERE system_key = 'resignation' AND is_active = 1");
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $separationId): ?array
     {
         return Db::one('SELECT * FROM separations WHERE separation_id = ?', [$separationId]);
     }
 
-    /** hr_employee(): the employee with the names the page and the certificate show. */
+    /**
+     * hr_employee(): the employee with the names the page and the certificate show.
+     *
+     * @return array<string, mixed>|null
+     */
     public function employee(?string $employeeId): ?array
     {
         return $employeeId ? Db::one("SELECT e.*, CONCAT(e.first_name, ' ', e.last_name) AS full_name, d.name AS department_name, p.title AS position_title
@@ -106,7 +117,12 @@ final class SeparationService
         return $id;
     }
 
-    /** Approves a pending separation: clearance items are created for each area and the signers are told. */
+    /**
+     * Approves a pending separation: clearance items are created for each area and the signers are told.
+     *
+     * @param array<string, mixed> $employee
+     * @param array<string, mixed> $separation
+     */
     public function approve(array $separation, array $employee, string $userId): void
     {
         if ($separation['status'] !== 'Pending') {
@@ -137,7 +153,11 @@ final class SeparationService
         }
     }
 
-    /** Signs one clearance area; HR3 needs no open leave, timesheets or claims, Logistics no issued assets. */
+    /**
+     * Signs one clearance area; HR3 needs no open leave, timesheets or claims, Logistics no issued assets.
+     *
+     * @param array<string, mixed> $employee
+     */
     public function sign(string $separationId, string $area, array $employee, string $remarks, string $userId): void
     {
         if ($area === 'HR3' && ($issues = $this->hr3Issues($employee))) {
@@ -150,7 +170,11 @@ final class SeparationService
             [$remarks !== '' ? $remarks : null, $userId, date('Y-m-d H:i:s'), $separationId, $area]);
     }
 
-    /** Saves the exit interview ($in: main_reason, rating_job, rating_manager, rating_pay, comments); ratings are kept within 1–5. */
+    /**
+     * Saves the exit interview ($in: main_reason, rating_job, rating_manager, rating_pay, comments); ratings are kept within 1–5.
+     *
+     * @param array<string, string> $in
+     */
     public function saveExitInterview(string $separationId, array $in, bool $wouldReturn): void
     {
         $rating = static fn (mixed $value): int => max(1, min(5, (int) $value));
@@ -173,6 +197,9 @@ final class SeparationService
     /**
      * Completes a separation once every clearance item is signed: final pay is computed and becomes a FIN payment
      * voucher, the employee is separated and their account deactivated. Returns the final pay total.
+     *
+     * @param array<string, mixed> $employee
+     * @param array<string, mixed> $separation
      */
     public function complete(array $separation, array $employee, string $userId): float
     {
@@ -194,18 +221,29 @@ final class SeparationService
         return $finalPay['total'];
     }
 
-    /** The separation's clearance items by area, with who signed them. */
+    /**
+     * The separation's clearance items by area, with who signed them.
+     *
+     * @return array<array-key, array<string, mixed>>
+     */
     public function items(string $separationId): array
     {
         return array_column(Db::all('SELECT c.*, u.username FROM clearance_items c LEFT JOIN users u ON u.user_id = c.signed_by WHERE c.separation_id = ?', [$separationId]), null, 'area');
     }
 
+    /** @return array<string, mixed>|null */
     public function exitInterview(string $separationId): ?array
     {
         return Db::one('SELECT * FROM exit_interviews WHERE separation_id = ?', [$separationId]);
     }
 
-    /** Final pay: computed while the separation is open, as recorded once it is completed. */
+    /**
+     * Final pay: computed while the separation is open, as recorded once it is completed.
+     *
+     * @param array<string, mixed> $employee
+     * @param array<string, mixed> $separation
+     * @return array<mixed>
+     */
     public function finalPay(array $separation, array $employee): ?array
     {
         return $separation['status'] !== 'Completed'
@@ -213,13 +251,21 @@ final class SeparationService
             : json_decode((string) $separation['final_pay_breakdown'], true);
     }
 
-    /** The FIN voucher of a completed separation's final pay. */
+    /**
+     * The FIN voucher of a completed separation's final pay.
+     *
+     * @return array<string, mixed>|null
+     */
     public function finalPayVoucher(string $separationId): ?array
     {
         return Db::one("SELECT voucher_no, status, released_at FROM fin_vouchers WHERE source_type = 'separations' AND source_id = ?", [$separationId]);
     }
 
-    /** Separations the viewer may see (all for company-wide approvers, else their clearance scope), open ones first. */
+    /**
+     * Separations the viewer may see (all for company-wide approvers, else their clearance scope), open ones first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function list(User $user, bool $all): array
     {
         [$scopeSql, $scopeParams] = $all ? ['1 = 1', []] : $this->access->scopeWhere($user, 'separation.clearance.sign', 'e');
@@ -231,7 +277,12 @@ final class SeparationService
                          ORDER BY CASE s.status WHEN 'Pending' THEN 1 WHEN 'Clearance' THEN 2 WHEN 'Completed' THEN 3 WHEN 'Rejected' THEN 4 ELSE 0 END, s.last_day", $scopeParams);
     }
 
-    /** hr4_hr3_clearance_issues(): what HR3 must close before the HR3 clearance item can be signed. */
+    /**
+     * hr4_hr3_clearance_issues(): what HR3 must close before the HR3 clearance item can be signed.
+     *
+     * @param array<string, mixed> $employee
+     * @return list<string>
+     */
     public function hr3Issues(array $employee): array
     {
         $issues = [];
@@ -252,7 +303,11 @@ final class SeparationService
         return $issues;
     }
 
-    /** log_employee_open_assets(): LOG1 assets still issued to the employee. */
+    /**
+     * log_employee_open_assets(): LOG1 assets still issued to the employee.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function openAssets(string $employeeId): array
     {
         return Db::all("SELECT asset_tag, name FROM assets WHERE employee_id = ? AND status <> 'Disposed' ORDER BY asset_tag", [$employeeId]);
@@ -261,6 +316,10 @@ final class SeparationService
     /**
      * hr4_final_pay(): unpaid salary to the last day, convertible leave, pro-rated 13th month, minus deductions and
      * company loans still owed.
+     *
+     * @param array<string, mixed> $employee
+     * @param array<string, mixed> $separation
+     * @return array<string, mixed>
      */
     public function computeFinalPay(array $separation, array $employee): array
     {
@@ -270,7 +329,7 @@ final class SeparationService
         $hire = $employee['hire_date'] ? (string) $employee['hire_date'] : '';
         $lastPaid = Db::val("SELECT MAX(pp.end_date) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                               WHERE ps.employee_id = ? AND pp.status = 'Released' AND pp.run_type = 'Regular'", [$employee['employee_id']]);
-        $from = $lastPaid ? date('Y-m-d', strtotime($lastPaid.' +1 day')) : ($hire ?: $lastDay);
+        $from = $lastPaid ? date('Y-m-d', (int) strtotime($lastPaid.' +1 day')) : ($hire ?: $lastDay);
         $from = max($from, $hire ?: $from);
         $unpaidDays = $from <= $lastDay ? PayrollRules::overlapDays($from, $lastDay, $from, $lastDay) : 0;
         $finalSalary = round($unpaidDays * $monthly * 12 / 365, 2);
@@ -304,7 +363,13 @@ final class SeparationService
         ];
     }
 
-    /** hr4_complete_separation(): the employee is Terminated, the account deactivated and future shifts removed. */
+    /**
+     * hr4_complete_separation(): the employee is Terminated, the account deactivated and future shifts removed.
+     *
+     * @param array<string, mixed> $finalPay
+     * @param array<string, mixed> $employee
+     * @param array<string, mixed> $separation
+     */
     private function close(array $separation, array $employee, array $finalPay, string $userId): void
     {
         Db::tx(function () use ($separation, $employee, $finalPay, $userId): void {

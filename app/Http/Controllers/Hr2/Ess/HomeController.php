@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr2\Ess;
 
 use App\Hr2\Ess\HomeService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ final class HomeController
     public function index(Request $request, HomeService $home, Access $access): Response
     {
         Gate::authorize('ess.profile.update');
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $employeeId = (string) ($me['employee_id'] ?? '');
         $data = $home->summary($employeeId, (string) ($me['department_id'] ?? ''));
         $quick = [
@@ -23,13 +24,13 @@ final class HomeController
             ['/hr3/timesheet/timesheet.php', 'My timesheet'], ['/hr3/shift/req-shift.php', 'Request a shift change'],
             ['/hr2/ess/payslips.php', 'My payslips'], ['/hr2/ess/profile-requests.php', 'Update my details'],
         ];
-        if ($access->scope($request->user(), 'overtime.request') !== null) {
+        if ($access->scope(User::signedIn($request), 'overtime.request') !== null) {
             array_splice($quick, 2, 0, [['/hr3/overtime/requests.php', 'File overtime']]);
         }
-        if ($access->scope($request->user(), 'ob.request') !== null) {
+        if ($access->scope(User::signedIn($request), 'ob.request') !== null) {
             array_splice($quick, 3, 0, [['/hr3/overtime/official-business.php', 'Official business']]);
         }
-        if ($access->scope($request->user(), 'document.request') !== null) {
+        if ($access->scope(User::signedIn($request), 'document.request') !== null) {
             $quick[] = ['/hr2/ess/documents.php', 'Request a COE / document'];
         }
 

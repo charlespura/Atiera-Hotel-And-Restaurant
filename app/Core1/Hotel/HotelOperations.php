@@ -48,7 +48,7 @@ final class HotelOperations
         $extra = max(0, $guests - 2) * (float) ($type['extra_person_rate'] ?? 0);
         $total = 0.0;
         for ($i = 0; $i < $nights; $i++) {
-            $total += $this->rateFor($typeId, date('Y-m-d', strtotime("$arrival +$i day"))) + $extra;
+            $total += $this->rateFor($typeId, date('Y-m-d', (int) strtotime("$arrival +$i day"))) + $extra;
         }
 
         return [
@@ -71,7 +71,7 @@ final class HotelOperations
             [$typeId, $departure, $arrival, (string) $exceptReservation],
         );
         $free = $rooms;
-        for ($d = $arrival; $d < $departure; $d = date('Y-m-d', strtotime("$d +1 day"))) {
+        for ($d = $arrival; $d < $departure; $d = date('Y-m-d', (int) strtotime("$d +1 day"))) {
             $taken = count(array_filter($holds, static fn (array $h): bool => $h['arrival'] <= $d && $h['departure'] > $d));
             $free = min($free, $rooms - $taken);
         }
@@ -158,12 +158,14 @@ final class HotelOperations
     /**
      * Post the room charge for every night of the stay up to (not including) $until that is not posted yet, with the
      * senior/PWD discount on it when the stay has one.
+     *
+     * @param array<string, mixed> $res
      */
     public function postRoomNights(array $res, string $until): int
     {
         $posted = 0;
         $last = min($until, (string) $res['departure']);
-        for ($night = (string) $res['arrival']; $night < $last; $night = date('Y-m-d', strtotime("$night +1 day"))) {
+        for ($night = (string) $res['arrival']; $night < $last; $night = date('Y-m-d', (int) strtotime("$night +1 day"))) {
             if (Db::val("SELECT 1 FROM hotel_folio_items WHERE reservation_id = ? AND source = 'Room night' AND source_id = ?", [$res['reservation_id'], $night])) {
                 continue;
             }
@@ -183,7 +185,11 @@ final class HotelOperations
         return $posted;
     }
 
-    /** At check-in: deposits held in 2300 become payments on the stay (Dr 2300, Cr 1100). */
+    /**
+     * At check-in: deposits held in 2300 become payments on the stay (Dr 2300, Cr 1100).
+     *
+     * @param array<string, mixed> $res
+     */
     public function applyDeposits(array $res): void
     {
         $deposits = -(float) Db::val(

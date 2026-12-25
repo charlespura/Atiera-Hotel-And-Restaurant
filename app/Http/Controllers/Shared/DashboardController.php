@@ -137,7 +137,11 @@ final class DashboardController
         ]);
     }
 
-    /** hr_display_role(). */
+    /**
+     * hr_display_role().
+     *
+     * @param array<mixed> $roles
+     */
     public static function displayRole(array $roles): string
     {
         foreach (self::DISPLAY_ROLE_ORDER as $role) {

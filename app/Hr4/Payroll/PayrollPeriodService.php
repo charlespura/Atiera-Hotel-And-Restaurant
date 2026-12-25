@@ -30,12 +30,17 @@ class PayrollPeriodService
         private AuditTrail $audit,
     ) {}
 
+    /** @return array<string, mixed>|null */
     public function find(string $periodId): ?array
     {
         return Db::one('SELECT * FROM payroll_periods WHERE period_id = ?', [$periodId]);
     }
 
-    /** Every period, newest first, with its number of payslips ('slips') and total net pay ('net'). */
+    /**
+     * Every period, newest first, with its number of payslips ('slips') and total net pay ('net').
+     *
+     * @return list<array<string, mixed>>
+     */
     public function all(): array
     {
         return Db::all('SELECT pp.*, (SELECT COUNT(*) FROM payslips ps WHERE ps.period_id = pp.period_id) AS slips,
@@ -68,14 +73,19 @@ class PayrollPeriodService
         $id = (string) Str::uuid();
         Db::exec(
             'INSERT INTO payroll_periods (period_id, name, run_type, start_date, end_date, pay_date) VALUES (?, ?, ?, ?, ?, ?)',
-            [$id, $name ?: ($thirteenth ? "13th-month pay $year" : date('M j', strtotime($start)).'–'.date('j, Y', strtotime($end))),
+            [$id, $name ?: ($thirteenth ? "13th-month pay $year" : date('M j', (int) strtotime($start)).'–'.date('j, Y', (int) strtotime($end))),
                 $thirteenth ? self::THIRTEENTH_MONTH : self::REGULAR, $start, $end, $payDate]
         );
 
         return $id;
     }
 
-    /** Compute (or recompute) every payslip of the period from HR3. Returns PayrollCompute::compute()'s totals. */
+    /**
+     * Compute (or recompute) every payslip of the period from HR3. Returns PayrollCompute::compute()'s totals.
+     *
+     * @param array<string, mixed> $period
+     * @return array<mixed>
+     */
     public function compute(array $period, ?string $userId): array
     {
         $totals = $this->compute->compute($period['period_id'], $userId);
@@ -84,7 +94,11 @@ class PayrollPeriodService
         return $totals;
     }
 
-    /** Names of the employees paid in this period who have no HR3 schedule, attendance or leave in it. */
+    /**
+     * Names of the employees paid in this period who have no HR3 schedule, attendance or leave in it.
+     *
+     * @return list<mixed>
+     */
     public function unscheduled(string $periodId): array
     {
         return $this->compute->unscheduled($periodId);
@@ -94,6 +108,8 @@ class PayrollPeriodService
      * Approve a computed payroll and create its FIN payment voucher. Refused while HR3 has not closed the
      * cut-off ($cutoffClosed, $cutoffText from CutoffService::payrollStatus()), when the approver computed it
      * themselves, and when employees without HR3 records were not confirmed as checked.
+     *
+     * @param array<string, mixed> $period
      */
     public function approve(array $period, string $approverId, bool $confirmedUnscheduled, bool $cutoffClosed, string $cutoffText): void
     {
@@ -118,7 +134,11 @@ class PayrollPeriodService
         $this->audit->log('hr4.payroll.approve', ['period_id' => $period['period_id']]);
     }
 
-    /** Send an approved payroll back to Computed for corrections; its waiting FIN voucher is cancelled. */
+    /**
+     * Send an approved payroll back to Computed for corrections; its waiting FIN voucher is cancelled.
+     *
+     * @param array<string, mixed> $period
+     */
     public function reopen(array $period): void
     {
         if ($period['status'] !== 'Approved') {
@@ -128,7 +148,11 @@ class PayrollPeriodService
         $this->vouchers->sync(); // voids the waiting FIN voucher
     }
 
-    /** The period's payslips with employee name, code and department, by department and name. */
+    /**
+     * The period's payslips with employee name, code and department, by department and name.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function payslips(string $periodId): array
     {
         return Db::all("SELECT ps.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.employee_code, d.name AS department_name
@@ -136,7 +160,12 @@ class PayrollPeriodService
                          WHERE ps.period_id = ? ORDER BY d.name, name", [$periodId]);
     }
 
-    /** Totals of a list of payslips: employees, gross, statutory (employee share + tax), employer_share and net. */
+    /**
+     * Totals of a list of payslips: employees, gross, statutory (employee share + tax), employer_share and net.
+     *
+     * @param list<array<string, mixed>> $payslips
+     * @return array<string, float|int>
+     */
     public function totals(array $payslips): array
     {
         $sum = static fn (string $key): float => array_sum(array_map('floatval', array_column($payslips, $key)));
@@ -150,7 +179,12 @@ class PayrollPeriodService
         ];
     }
 
-    /** Usernames of who computed, approved and released the period, by user ID. */
+    /**
+     * Usernames of who computed, approved and released the period, by user ID.
+     *
+     * @param array<string, mixed> $period
+     * @return array<mixed>
+     */
     public function stepUsernames(array $period): array
     {
         $people = Db::all(
@@ -161,31 +195,47 @@ class PayrollPeriodService
         return array_column($people, 'username', 'user_id');
     }
 
-    /** HR3 timesheets in the period that are still Pending (they are not paid). */
+    /**
+     * HR3 timesheets in the period that are still Pending (they are not paid).
+     *
+     * @param array<string, mixed> $period
+     */
     public function pendingTimesheets(array $period): int
     {
         return (int) Db::val("SELECT COUNT(*) FROM timesheet WHERE status = 'Pending' AND period_start BETWEEN ? AND ?", [$period['start_date'], $period['end_date']]);
     }
 
-    /** The service charge shared by this payroll (service_charge_pools), or null. */
+    /**
+     * The service charge shared by this payroll (service_charge_pools), or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function serviceChargePool(string $periodId): ?array
     {
         return Db::one('SELECT * FROM service_charge_pools WHERE period_id = ?', [$periodId]);
     }
 
-    /** The FIN payment voucher of this payroll (voucher_id, voucher_no), or null. */
+    /**
+     * The FIN payment voucher of this payroll (voucher_id, voucher_no), or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function voucher(string $periodId): ?array
     {
         return Db::one("SELECT voucher_id, voucher_no FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$periodId]);
     }
 
-    /** Dates for the "New period" form: the current half-month and a pay date 5 days after it. */
+    /**
+     * Dates for the "New period" form: the current half-month and a pay date 5 days after it.
+     *
+     * @return array<string, string>
+     */
     public function suggestedDates(): array
     {
         $day = (int) date('j');
         $start = $day <= 15 ? date('Y-m-01') : date('Y-m-16');
         $end = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
 
-        return ['start' => $start, 'end' => $end, 'pay' => date('Y-m-d', strtotime($end.' +5 days'))];
+        return ['start' => $start, 'end' => $end, 'pay' => date('Y-m-d', (int) strtotime($end.' +5 days'))];
     }
 }

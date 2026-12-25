@@ -23,7 +23,11 @@ final class SetupService
 
     public function __construct(private Diagnostics $diagnostics, private AuditTrail $audit, private UploadStore $uploads) {}
 
-    /** Adds a branch, or updates the one $in['branch_id'] names; returns the message to show. */
+    /**
+     * Adds a branch, or updates the one $in['branch_id'] names; returns the message to show.
+     *
+     * @param array<string, string> $in
+     */
     public function saveBranch(array $in): string
     {
         $fields = ['code' => strtoupper(mb_substr($in['code'], 0, 20)), 'name' => mb_substr($in['name'], 0, 120), 'region' => mb_substr($in['region'], 0, 80),
@@ -97,6 +101,7 @@ final class SetupService
      * Saves the referral slip signatories (new signature images replace the old files) and the email settings.
      *
      * @param  array<string, UploadedFile|null>  $files  keyed signature / alt_signature
+     * @param array<string, string> $in
      */
     public function saveSignatories(array $in, array $files): void
     {
@@ -126,6 +131,7 @@ final class SetupService
         $this->audit->log('diagnostics.settings.update', ['signatory_employee' => $signatory, 'cc_emails' => implode(', ', $cc)]);
     }
 
+    /** @return array<string, mixed>|null */
     public function branch(string $branchId): ?array
     {
         return Db::one('SELECT * FROM diag_branches WHERE branch_id = ?', [$branchId]);
@@ -136,7 +142,11 @@ final class SetupService
         return (int) Db::val('SELECT COUNT(*) FROM diag_branches WHERE is_active = 1');
     }
 
-    /** Branches matching the search and the active / inactive filter, with how many requests each has. */
+    /**
+     * Branches matching the search and the active / inactive filter, with how many requests each has.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function branches(string $search, string $statusFilter): array
     {
         $where = ['1 = 1'];
@@ -154,12 +164,17 @@ final class SetupService
                           FROM diag_branches b WHERE '.implode(' AND ', $where).' ORDER BY b.is_active DESC, b.name', $params);
     }
 
+    /** @return list<mixed> */
     public function regions(): array
     {
         return array_column(Db::all('SELECT DISTINCT region FROM diag_branches ORDER BY region'), 'region');
     }
 
-    /** The stored signatory and email settings, by key. */
+    /**
+     * The stored signatory and email settings, by key.
+     *
+     * @return array<string, string>
+     */
     public function settings(): array
     {
         $settings = [];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr4\Payroll;
 
 use App\Hr4\Payroll\RemittanceService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ final class RemittancesController
 
     public function index(Request $request, RemittanceService $remittances, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canEdit = $access->can($user, 'payroll.approve');
         $get = static fn (string $key): string => is_string($request->query($key)) ? trim($request->query($key)) : '';
         $isFin = $get('module') === 'fin';
@@ -58,7 +59,7 @@ final class RemittancesController
             'isYear' => $isYear,
             'month' => $month,
             'year' => $year,
-            'period' => $isYear ? (string) $year : date('F Y', strtotime($from)),
+            'period' => $isYear ? (string) $year : date('F Y', (int) strtotime($from)),
             'rows' => $rows,
             'lines' => $bir['lines'] ?? [],
             'unreleased' => $isYear ? $remittances->unreleased("$year-01-01", "$year-12-31") : $remittances->unreleased($from, $to),

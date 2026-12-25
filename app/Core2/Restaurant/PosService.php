@@ -69,7 +69,11 @@ final class PosService
         return Db::all('SELECT * FROM rest_menu_items WHERE is_available = 1 ORDER BY category, name');
     }
 
-    /** @return array{0: string, 1: bool} */
+    /**
+     * @param array<string, string|null> $me
+     * @param array<mixed> $in
+     * @return array{0: string, 1: bool}
+     */
     public function open(string $outletId, array $in, array $me): array
     {
         $outlet = Db::one('SELECT * FROM rest_outlets WHERE outlet_id = ? AND is_active = 1', [$outletId]);
@@ -136,6 +140,7 @@ final class PosService
         );
     }
 
+    /** @param array<mixed> $order */
     public function add(array $order, string $menuItemId, int $qty, string $notes): void
     {
         $this->addDishes($order, [['menu_item_id' => $menuItemId, 'qty' => $qty, 'notes' => $notes]]);
@@ -202,6 +207,7 @@ final class PosService
         });
     }
 
+    /** @param array<string, mixed> $order */
     public function remove(array $order, string $lineId): void
     {
         Db::tx(function () use ($order, $lineId): void {
@@ -211,6 +217,7 @@ final class PosService
         });
     }
 
+    /** @param array<string, mixed> $order */
     public function send(array $order): int
     {
         return Db::exec(
@@ -219,6 +226,7 @@ final class PosService
         );
     }
 
+    /** @param array<string, mixed> $order */
     public function served(array $order): void
     {
         Db::exec(
@@ -227,6 +235,10 @@ final class PosService
         );
     }
 
+    /**
+     * @param array<string, mixed> $managerAuth
+     * @param array<string, mixed> $order
+     */
     public function voidLine(array $order, string $lineId, string $reason, string $userId, array $managerAuth): void
     {
         $reason = mb_substr(trim($reason), 0, 255);
@@ -269,6 +281,10 @@ final class PosService
             $reason, $userId, $manager, false);
     }
 
+    /**
+     * @param array<string, mixed> $managerAuth
+     * @param array<string, mixed> $order
+     */
     public function discount(array $order, string $kind, float $value, string $reason, string $userId, array $managerAuth): float
     {
         $reason = mb_substr(trim($reason), 0, 255);
@@ -552,7 +568,11 @@ final class PosService
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $order
+     * @param array<mixed> $data
+     * @return array<string, mixed>
+     */
     public function close(array $order, string $how, array $data): array
     {
         $this->closer->close($order, $how, $data);
@@ -560,6 +580,10 @@ final class PosService
         return $this->order((string) $order['order_id']) ?? $order;
     }
 
+    /**
+     * @param array<string, mixed> $managerAuth
+     * @param array<string, mixed> $order
+     */
     public function voidOrder(array $order, string $reason, string $userId, array $managerAuth): void
     {
         $reason = mb_substr(trim($reason), 0, 255);
@@ -622,6 +646,7 @@ final class PosService
      * Ordinary orders send nothing.
      *
      * @param  array{user_id: string, username: string}  $manager
+     * @param array<mixed> $order
      */
     private function tellManagers(array $order, string $title, string $what, string $reason, string $userId, array $manager, bool $email): void
     {
@@ -632,7 +657,10 @@ final class PosService
         }
     }
 
-    /** @param  array{user_id: string, username: string}  $manager */
+    /**
+     * @param  array{user_id: string, username: string}  $manager
+     * @param array<mixed> $order
+     */
     private function sendManagerNotice(array $order, string $title, string $what, string $reason, string $userId, array $manager, bool $email): void
     {
         $departmentId = Db::val('SELECT department_id FROM rest_outlets WHERE outlet_id = ?', [$order['outlet_id'] ?? '']);

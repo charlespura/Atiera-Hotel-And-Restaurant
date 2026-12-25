@@ -7,6 +7,7 @@ use App\Fin\Financials\PayablesQueries;
 use App\Fin\Financials\PayablesService;
 use App\Fin\Financials\VoucherRelease;
 use App\Http\Requests\Fin\Financials\PayablesRequest;
+use App\Models\User;
 use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -22,7 +23,7 @@ final class PayablesController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
 
         return redirect()->away(route('fin.payables.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
@@ -30,7 +31,7 @@ final class PayablesController
     public function index(Request $request, HrVoucherSync $sync): Response
     {
         $sync->sync();
-        $userId = $request->user()->user_id;
+        $userId = User::signedIn($request)->user_id;
         $canApprove = Gate::allows('disbursement.approve');
         $canRelease = Gate::allows('disbursement.release');
         $canManage = Gate::allows('payables.manage');
@@ -111,7 +112,7 @@ final class PayablesController
     {
         Gate::authorize('payables.manage');
         [$no, $poNo] = $this->payables->billPurchaseOrder((string) $request->validated('po_id'), trim((string) $request->validated('supplier_invoice_no')), $this->date($request->validated('invoice_date')),
-            (string) $request->validated('net_amount'), $this->payables->amountSetting('invoice_tolerance', 1.0), Me::of($request->user()));
+            (string) $request->validated('net_amount'), $this->payables->amountSetting('invoice_tolerance', 1.0), Me::of(User::signedIn($request)));
 
         return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', __(':value1 recorded and matched to :value2. The payment voucher waits for the Finance Manager.', ['value1' => $no, 'value2' => $poNo]));
     }
@@ -121,7 +122,7 @@ final class PayablesController
         Gate::authorize('payables.manage');
         $in = $request->safe()->only(['supplier_id', 'department_id', 'account_code', 'supplier_invoice_no', 'net_amount', 'description', 'training_session_id', 'override_reason', 'vat']);
         $in['invoice_date'] = $this->date($request->validated('invoice_date')) ?? '';
-        $no = $this->payables->billDirect($in, Gate::allows('budget.override'), Me::of($request->user()));
+        $no = $this->payables->billDirect($in, Gate::allows('budget.override'), Me::of(User::signedIn($request)));
 
         return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', __(':value1 recorded. The payment voucher waits for the Finance Manager.', ['value1' => $no]));
     }
@@ -140,7 +141,7 @@ final class PayablesController
     {
         Gate::authorize('disbursement.approve');
         $v = $this->payables->voucher($voucher);
-        [$result, $threshold] = $this->payables->approve($v, $request->user()->user_id);
+        [$result, $threshold] = $this->payables->approve($v, User::signedIn($request)->user_id);
 
         return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'].match ($result) {
             'second' => ' received its second approval. The cashier can release it.',
@@ -163,7 +164,7 @@ final class PayablesController
     {
         Gate::authorize('payables.manage');
         $v = $this->payables->voucher($voucher);
-        $this->payables->resubmit($v, trim((string) $request->validated('note')), $request->user()->user_id);
+        $this->payables->resubmit($v, trim((string) $request->validated('note')), User::signedIn($request)->user_id);
 
         return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', __(':value1 sent for approval again.', ['value1' => $v['voucher_no']]));
     }
@@ -171,7 +172,7 @@ final class PayablesController
     public function release(PayablesRequest $request, string $voucher): RedirectResponse
     {
         Gate::authorize('disbursement.release');
-        $user = $request->user();
+        $user = User::signedIn($request);
         $v = $this->payables->voucher($voucher);
         $this->payables->release($v, (string) $request->validated('method'), trim((string) $request->validated('reference_no')), (string) $request->validated('cash_account'), $user->user_id, $user->displayName());
 

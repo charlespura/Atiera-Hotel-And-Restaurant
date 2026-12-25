@@ -80,7 +80,7 @@ final class PipelineService
         return $byStage;
     }
 
-    /** @return list<array{posting_id: string, title: string, status: string}> */
+    /** @return list<array<string, mixed>> posting_id, title, status */
     public function postings(): array
     {
         return Db::all('SELECT posting_id, title, status FROM job_postings ORDER BY created_at DESC');

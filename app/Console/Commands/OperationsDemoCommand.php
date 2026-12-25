@@ -86,6 +86,7 @@ final class OperationsDemoCommand extends Command
         return (string) Str::uuid();
     }
 
+    /** @param array<mixed> $values */
     private static function in(array $values): string
     {
         return implode(', ', array_fill(0, count($values), '?'));
@@ -133,7 +134,11 @@ final class OperationsDemoCommand extends Command
         return (string) (Db::val('SELECT value FROM erp_settings WHERE setting_key = ?', [$key]) ?? '');
     }
 
-    /** VAT-inclusive amount split into [net, VAT] at the ERP VAT rate (fin_vat_split()). */
+    /**
+     * VAT-inclusive amount split into [net, VAT] at the ERP VAT rate (fin_vat_split()).
+     *
+     * @return array{float, float}
+     */
     private function vatSplit(float $inclusive): array
     {
         $rate = $this->erpSetting('vat_rate');
@@ -303,7 +308,7 @@ final class OperationsDemoCommand extends Command
         $end = date('Y-m-d', strtotime('-1 day'));
         $marker = ['started_at' => date('Y-m-d H:i:s'), 'from' => $start, 'to' => $end];
         $days = [];
-        for ($d = $start; $d <= $end; $d = date('Y-m-d', strtotime("$d +1 day"))) {
+        for ($d = $start; $d <= $end; $d = date('Y-m-d', (int) strtotime("$d +1 day"))) {
             $days[] = $d;
         }
         $this->line("Operations demo from $start to $end (".count($days).' days).');
@@ -340,7 +345,11 @@ final class OperationsDemoCommand extends Command
         return self::SUCCESS;
     }
 
-    /** demo.gm, employer details and sample government numbers. */
+    /**
+     * demo.gm, employer details and sample government numbers.
+     *
+     * @param array<string, string> $marker
+     */
     private function gmAndEmployer(array $marker): void
     {
         Db::exec("INSERT IGNORE INTO departments (department_id, code, name, description) VALUES ('dept-exec', 'EXE', 'Executive Office', 'General management')");
@@ -374,7 +383,11 @@ final class OperationsDemoCommand extends Command
         Db::exec('INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?)', [self::MARKER, json_encode($marker), 'Operations demo data is loaded (remove with php artisan demo:operations --remove)']);
     }
 
-    /** Every Monday–Saturday, 8 AM to 5 PM, so payroll and the service charge have days worked. */
+    /**
+     * Every Monday–Saturday, 8 AM to 5 PM, so payroll and the service charge have days worked.
+     *
+     * @param list<string> $days
+     */
     private function attendance(array $days): void
     {
         $staff = Db::all('SELECT e.employee_id, e.user_id, e.department_id FROM employees e JOIN users u ON u.user_id = e.user_id
@@ -382,7 +395,7 @@ final class OperationsDemoCommand extends Command
         $shifts = 0;
         foreach ($staff as $person) {
             foreach ($days as $day) {
-                if (date('w', strtotime($day)) === '0' || mt_rand(1, 100) <= 4) { // Sundays off, a few absences
+                if (date('w', (int) strtotime($day)) === '0' || mt_rand(1, 100) <= 4) { // Sundays off, a few absences
                     continue;
                 }
                 // Reuse a schedule the other seed files already made for that day; skip days that already have attendance.
@@ -434,17 +447,17 @@ final class OperationsDemoCommand extends Command
         foreach ($rooms as $room) {
             $day = $start;
             while ($day < $today) {
-                $weekend = in_array(date('w', strtotime($day)), ['5', '6'], true);
+                $weekend = in_array(date('w', (int) strtotime($day)), ['5', '6'], true);
                 if (mt_rand(1, 100) > ($weekend ? 88 : 66)) { // empty tonight
-                    $day = date('Y-m-d', strtotime("$day +1 day"));
+                    $day = date('Y-m-d', (int) strtotime("$day +1 day"));
 
                     continue;
                 }
                 $length = [1, 1, 2, 2, 2, 3, 3, 4][mt_rand(0, 7)];
                 $arrival = $day;
-                $departure = date('Y-m-d', strtotime("$arrival +$length days"));
+                $departure = date('Y-m-d', (int) strtotime("$arrival +$length days"));
                 if (! $hotel->roomFree($room['room_id'], $arrival, $departure)) {
-                    $day = date('Y-m-d', strtotime("$day +1 day"));
+                    $day = date('Y-m-d', (int) strtotime("$day +1 day"));
 
                     continue;
                 }
@@ -452,12 +465,12 @@ final class OperationsDemoCommand extends Command
                 $rate = (float) $room['base_rate'] * (mt_rand(0, 4) === 0 ? 0.9 : 1.0);
                 $guestId = $guests[mt_rand(0, count($guests) - 1)];
                 $id = self::uuid();
-                $number = sprintf('RES-%s-%04d', date('y', strtotime($start)), $resNo++); // short year: never clashes with RES-2026-0001
+                $number = sprintf('RES-%s-%04d', date('y', (int) strtotime($start)), $resNo++); // short year: never clashes with RES-2026-0001
                 Db::exec(
                     'INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, room_id, arrival, departure, adults, rate, stay_total, source, status, checked_in_at, checked_out_at, created_by, created_at)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $number, $guestId, $room['type_id'], $room['room_id'], $arrival, $departure, mt_rand(1, 2), $rate, round($rate * $length, 2), $sources[mt_rand(0, count($sources) - 1)],
-                        $inHouse ? 'Checked in' : 'Checked out', "$arrival 14:20:00", $inHouse ? null : "$departure 11:30:00", Auth::id(), date('Y-m-d H:i:s', strtotime("$arrival -6 days"))]
+                        $inHouse ? 'Checked in' : 'Checked out', "$arrival 14:20:00", $inHouse ? null : "$departure 11:30:00", Auth::id(), date('Y-m-d H:i:s', (int) strtotime("$arrival -6 days"))]
                 );
                 $this->mark('hotel_reservations', $id);
                 $res = $hotel->findReservation($id);
@@ -482,7 +495,11 @@ final class OperationsDemoCommand extends Command
         $this->line("Hotel: $stays stays, $nights room nights.");
     }
 
-    /** A seeded outlet with bills every day (dine-in and room service carry the service charge). */
+    /**
+     * A seeded outlet with bills every day (dine-in and room service carry the service charge).
+     *
+     * @param list<string> $days
+     */
     private function restaurant(array $days): void
     {
         $numbers = app(BudgetGuard::class);
@@ -498,7 +515,7 @@ final class OperationsDemoCommand extends Command
         $servers = array_column(Db::all('SELECT employee_id FROM employees WHERE department_id = ? AND status IN (1, 2)', [$fnb]), 'employee_id');
         $bills = 0;
         foreach ($days as $day) {
-            $weekend = in_array(date('w', strtotime($day)), ['5', '6', '0'], true);
+            $weekend = in_array(date('w', (int) strtotime($day)), ['5', '6', '0'], true);
             for ($n = 0, $count = mt_rand($weekend ? 22 : 12, $weekend ? 34 : 22); $n < $count; $n++) {
                 $roll = mt_rand(1, 100);
                 $type = $roll <= 66 ? 'Dine-in' : ($roll <= 85 ? 'Take-out' : 'Room service');
@@ -520,7 +537,7 @@ final class OperationsDemoCommand extends Command
                 $closer->close($pos->order($id), 'pay', ['method' => $method, 'tendered' => $total, 'reference' => $method === 'Cash' ? '' : 'TXN-'.mt_rand(100000, 999999),
                     'cash_account' => $method === 'Cash' ? '1000' : '1010']);
                 $time = sprintf('%s %02d:%02d:00', $day, mt_rand(7, 21), mt_rand(0, 59));
-                Db::exec('UPDATE rest_orders SET opened_at = ?, closed_at = ? WHERE order_id = ?', [date('Y-m-d H:i:s', strtotime("$time -50 minutes")), $time, $id]);
+                Db::exec('UPDATE rest_orders SET opened_at = ?, closed_at = ? WHERE order_id = ?', [date('Y-m-d H:i:s', (int) strtotime("$time -50 minutes")), $time, $id]);
                 $this->backdate('POS sale', $id, $day);
                 $bills++;
             }
@@ -538,7 +555,7 @@ final class OperationsDemoCommand extends Command
         $hall = Db::val("SELECT facility_id FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY name LIMIT 1");
         $customers = array_column(Db::all("SELECT customer_id FROM fin_customers WHERE customer_id LIKE 'cust-%' ORDER BY customer_id"), 'customer_id');
         foreach ([[8, 'Acme sales kick-off', 'Seminar', 80, 950.0], [24, 'Reyes–Santos wedding reception', 'Wedding', 150, 1350.0], [40, 'Island Hopper partner dinner', 'Corporate', 60, 1100.0]] as $i => [$offset, $name, $type, $pax, $price]) {
-            $date = date('Y-m-d', strtotime("$start +$offset days"));
+            $date = date('Y-m-d', (int) strtotime("$start +$offset days"));
             if ($date >= $today || ! $hall || ! $customers) {
                 continue;
             }
@@ -557,12 +574,12 @@ final class OperationsDemoCommand extends Command
                 "INSERT INTO rest_events (event_id, event_no, customer_id, event_name, event_type, event_date, start_time, end_time, facility_id, pax, package, price_per_head, other_charges,
                                           service_charge, service_charge_net, total, deposit_required, status, invoice_id, created_by)
                      VALUES (?, ?, ?, ?, ?, ?, '17:00:00', '22:00:00', ?, ?, 'Plated dinner', ?, 5000, ?, ?, ?, ?, 'Completed', ?, ?)",
-                [$eventId, sprintf('EVT-%s-%02d', date('y', strtotime($start)), $i + 1), $customer, $name, $type, $date, $hall, $pax, $price, $charge, $scNet, $total, JournalPoster::round($total * 0.5), $invoiceId, Auth::id()]
+                [$eventId, sprintf('EVT-%s-%02d', date('y', (int) strtotime($start)), $i + 1), $customer, $name, $type, $date, $hall, $pax, $price, $charge, $scNet, $total, JournalPoster::round($total * 0.5), $invoiceId, Auth::id()]
             );
             Db::exec(
                 "INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
                      VALUES (?, ?, ?, ?, ?, ?, 'Banquet', ?, ?, ?, ?, ?)",
-                [$invoiceId, $invoiceNo, $customer, $date, date('Y-m-d', strtotime("$date +30 days")), "$name ($date)", $eventId, JournalPoster::round($net + $scNet), JournalPoster::round($vat + $scVat), $total, Auth::id()]
+                [$invoiceId, $invoiceNo, $customer, $date, date('Y-m-d', (int) strtotime("$date +30 days")), "$name ($date)", $eventId, JournalPoster::round($net + $scNet), JournalPoster::round($vat + $scVat), $total, Auth::id()]
             );
             Db::exec(
                 'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)',
@@ -583,7 +600,7 @@ final class OperationsDemoCommand extends Command
     private function loans(string $start, callable $employeeId): void
     {
         $sync = app(HrVoucherSync::class);
-        $advanceDate = date('Y-m-d', strtotime("$start +4 days"));
+        $advanceDate = date('Y-m-d', (int) strtotime("$start +4 days"));
         Db::exec(
             "INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, reviewed_by, reviewed_at, created_at)
                  VALUES (?, 'LN-001', ?, 'Cash advance', 6000, 1500, 4, 'Hospital bill of a family member', 'Approved', 'user-employee', 'user-admin', ?, ?)",
@@ -630,10 +647,10 @@ final class OperationsDemoCommand extends Command
         $sync = app(HrVoucherSync::class);
         $released = 0;
         for ($periodStart = $start; $periodStart <= $today;) {
-            $first = (int) date('j', strtotime($periodStart)) === 1;
-            $periodEnd = $first ? date('Y-m-15', strtotime($periodStart)) : date('Y-m-t', strtotime($periodStart));
-            $payDate = $first ? date('Y-m-20', strtotime($periodStart)) : date('Y-m-05', strtotime("$periodEnd +1 day"));
-            $name = date('M j', strtotime($periodStart)).'–'.date('j, Y', strtotime($periodEnd));
+            $first = (int) date('j', (int) strtotime($periodStart)) === 1;
+            $periodEnd = $first ? date('Y-m-15', (int) strtotime($periodStart)) : date('Y-m-t', (int) strtotime($periodStart));
+            $payDate = $first ? date('Y-m-20', (int) strtotime($periodStart)) : date('Y-m-05', (int) strtotime("$periodEnd +1 day"));
+            $name = date('M j', (int) strtotime($periodStart)).'–'.date('j, Y', (int) strtotime($periodEnd));
             $periodId = self::uuid();
             $this->mark('payroll_periods', $periodId);
             Db::exec(
@@ -661,7 +678,7 @@ final class OperationsDemoCommand extends Command
                 $this->backdate('Payroll', $periodId, $payDate);
                 $released++;
             }
-            $periodStart = date('Y-m-d', strtotime("$periodEnd +1 day"));
+            $periodStart = date('Y-m-d', (int) strtotime("$periodEnd +1 day"));
         }
         $this->line("Payroll: $released released; the latest one waits for approval.");
     }

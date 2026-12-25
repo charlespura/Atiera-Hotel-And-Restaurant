@@ -148,6 +148,7 @@ final class SearchIndex
         return $results;
     }
 
+    /** @param array<string, mixed> $page */
     private function allows(User $user, array $page): bool
     {
         if (isset($page['permission'])) {

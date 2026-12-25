@@ -179,7 +179,12 @@ final class EmailDelivery
         return $prefs['email'] && ($prefs['departments'][$department]['email'] ?? true);
     }
 
-    /** getNotificationRecipients(): the addressed person, with the legacy "pending" log rows when they cannot be emailed. */
+    /**
+     * getNotificationRecipients(): the addressed person, with the legacy "pending" log rows when they cannot be emailed.
+     *
+     * @param array<string, mixed> $notification
+     * @return list<array<string, mixed>>
+     */
     public function recipients(array $notification): array
     {
         $id = (int) $notification['notification_id'];
@@ -226,7 +231,12 @@ final class EmailDelivery
         return $recipients;
     }
 
-    /** sendEmailNotification(): null when sent, else the error (both logged). */
+    /**
+     * sendEmailNotification(): null when sent, else the error (both logged).
+     *
+     * @param array<string, mixed> $notification
+     * @param array<string, mixed> $recipient
+     */
     public function send(array $recipient, array $notification): ?string
     {
         $locale = app(LocalePreference::class)->forRecipient((string) ($recipient['user_id'] ?? ''));
@@ -257,7 +267,13 @@ final class EmailDelivery
         }
     }
 
-    /** Subject, HTML and plain text of a notification email (preview on Email settings and the tests). */
+    /**
+     * Subject, HTML and plain text of a notification email (preview on Email settings and the tests).
+     *
+     * @param array<mixed> $notification
+     * @param array<mixed> $recipient
+     * @return array<string, string>
+     */
     public function content(array $recipient, array $notification): array
     {
         $locale = app(LocalePreference::class)->forRecipient((string) ($recipient['user_id'] ?? ''));
@@ -281,7 +297,11 @@ final class EmailDelivery
         ];
     }
 
-    /** logEmailAttempt(). */
+    /**
+     * logEmailAttempt().
+     *
+     * @param array<string, mixed>|null $recipient
+     */
     public function log(int $notificationId, ?array $recipient, string $status, ?string $error = null, ?string $subject = null): void
     {
         try {

@@ -33,6 +33,7 @@ final class LibraryService
         Db::exec('DELETE FROM competencies WHERE competency_id = ?', [$competencyId]);
     }
 
+    /** @param array<mixed> $levels */
     public function saveRequirements(string $positionId, array $levels): void
     {
         LaravelDB::transaction(function () use ($positionId, $levels): void {
@@ -49,6 +50,7 @@ final class LibraryService
         });
     }
 
+    /** @return list<array<string, mixed>> */
     public function all(): array
     {
         return Db::all("SELECT c.*, (SELECT COUNT(*) FROM position_competencies pc WHERE pc.competency_id = c.competency_id) AS positions
@@ -56,11 +58,13 @@ final class LibraryService
             ORDER BY COALESCE(t.sort_order, 9999), c.category, c.name");
     }
 
+    /** @return array<string, mixed>|null */
     public function find(string $competencyId): ?array
     {
         return Db::one('SELECT * FROM competencies WHERE competency_id = ?', [$competencyId]);
     }
 
+    /** @return array<mixed> */
     public function requirements(string $positionId): array
     {
         return array_column(Db::all('SELECT competency_id, required_level FROM position_competencies WHERE position_id = ?', [$positionId]), 'required_level', 'competency_id');

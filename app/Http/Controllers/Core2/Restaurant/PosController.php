@@ -9,6 +9,7 @@ use App\Core2\Restaurant\PosService;
 use App\Core2\Restaurant\RestaurantQueries;
 use App\Exceptions\RuleViolation;
 use App\Http\Requests\Core1\Hotel\SeniorPwdPeople;
+use App\Models\User;
 use App\Support\Format;
 use App\Support\Me;
 use App\Support\Settings;
@@ -32,7 +33,7 @@ final class PosController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core2.pos.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -120,7 +121,7 @@ final class PosController
             'guest_name' => ['nullable', 'string', 'max:120'],
             'covers' => ['nullable', 'integer', 'min:1', 'max:60'],
         ]);
-        [$id] = $this->pos->open($input['outlet_id'], $input, Me::of($request->user()));
+        [$id] = $this->pos->open($input['outlet_id'], $input, Me::of(User::signedIn($request)));
 
         return redirect()->route('core2.pos.index', ['outlet' => $input['outlet_id'], 'order' => $id]);
     }
@@ -155,7 +156,7 @@ final class PosController
     {
         $row = $this->requireOpenOrder($order);
         $input = $request->validate(SeniorPwdPeople::rules());
-        $amount = $this->pos->seniorPwd($row, $input['people'] ?? [], (int) $input['sharing'], (string) $request->user()->getAuthIdentifier());
+        $amount = $this->pos->seniorPwd($row, $input['people'] ?? [], (int) $input['sharing'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with('success', $amount > 0
@@ -209,7 +210,7 @@ final class PosController
             $row,
             $line,
             $input['reason'],
-            (string) $request->user()->user_id,
+            (string) User::signedIn($request)->user_id,
             ['username' => $input['manager_username'], 'pin' => $input['manager_pin']],
         );
 
@@ -231,7 +232,7 @@ final class PosController
             $input['kind'],
             (float) $input['value'],
             $input['reason'],
-            (string) $request->user()->user_id,
+            (string) User::signedIn($request)->user_id,
             ['username' => $input['manager_username'] ?? '', 'pin' => $input['manager_pin'] ?? ''],
         );
 
@@ -243,7 +244,7 @@ final class PosController
     {
         $row = $this->requireOpenOrder($order);
         $input = $request->validate(['lookup' => ['required', 'string', 'max:128']]);
-        $member = $this->pos->attachMember($row, $input['lookup'], (string) $request->user()->getAuthIdentifier());
+        $member = $this->pos->attachMember($row, $input['lookup'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with('success', __(':name (:no) is on this bill.', ['name' => $member['guest_name'], 'no' => $member['member_no']]));
@@ -261,7 +262,7 @@ final class PosController
     {
         $row = $this->requireOpenOrder($order);
         $input = $request->validate(['points' => ['required', 'integer', 'min:1', 'max:10000000']]);
-        $code = $this->pos->sendPointsCode($row, (int) $input['points'], (string) $request->user()->getAuthIdentifier());
+        $code = $this->pos->sendPointsCode($row, (int) $input['points'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with($code === null ? 'success' : 'info', $code === null
@@ -273,7 +274,7 @@ final class PosController
     {
         $row = $this->requireOpenOrder($order);
         $input = $request->validate(['code' => ['required', 'digits:6']]);
-        $used = $this->pos->usePoints($row, $input['code'], (string) $request->user()->getAuthIdentifier());
+        $used = $this->pos->usePoints($row, $input['code'], (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with('success', __(':points points used: :amount off the bill.', ['points' => number_format($used['points']), 'amount' => Format::money($used['amount'])]));
@@ -282,7 +283,7 @@ final class PosController
     public function returnPoints(Request $request, string $order): RedirectResponse
     {
         $row = $this->requireOpenOrder($order);
-        $points = $this->pos->returnPoints($row, (string) $request->user()->getAuthIdentifier());
+        $points = $this->pos->returnPoints($row, (string) User::signedIn($request)->getAuthIdentifier());
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with('success', __('The guest got :points points back.', ['points' => number_format($points)]));
@@ -336,7 +337,7 @@ final class PosController
         $this->pos->voidOrder(
             $row,
             $input['reason'],
-            (string) $request->user()->user_id,
+            (string) User::signedIn($request)->user_id,
             ['username' => $input['manager_username'], 'pin' => $input['manager_pin']],
         );
 

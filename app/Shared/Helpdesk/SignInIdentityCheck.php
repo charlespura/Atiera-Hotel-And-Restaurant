@@ -66,7 +66,11 @@ final class SignInIdentityCheck
         return array_values(array_filter(explode(' ', $plain), static fn (string $word): bool => $word !== ''));
     }
 
-    /** The typed name holds the record's whole last name and its first name (first word) or preferred name. */
+    /**
+     * The typed name holds the record's whole last name and its first name (first word) or preferred name.
+     *
+     * @param array<string, mixed> $person
+     */
     public static function nameFits(array $person, string $typed): bool
     {
         $words = self::words($typed);
@@ -109,7 +113,10 @@ final class SignInIdentityCheck
         return [['tone' => 'neutral', 'label' => 'No match'], null, false];
     }
 
-    /** @return list<array{tone: string, label: string}> */
+    /**
+     * @param array<string, mixed> $person
+     * @return list<array{tone: string, label: string}>
+     */
     private static function account(array $person, ?string $lockedUntil, CarbonImmutable $now): array
     {
         $badges = [];
@@ -213,6 +220,9 @@ final class SignInIdentityCheck
      */
     private function nearby(array $requests): array
     {
+        if ($requests === []) {
+            return [];
+        }
         $times = array_map(static fn (array $r): int => (int) strtotime((string) $r['created_at']), $requests);
         $window = self::SAME_CONTACT_DAYS * 86400;
         $rows = Db::all('SELECT request_id, ip_address, contact, created_at FROM sign_in_help_requests WHERE created_at BETWEEN ? AND ?',
@@ -226,6 +236,7 @@ final class SignInIdentityCheck
         ], $rows);
     }
 
+    /** @param array<string, mixed> $person */
     private static function fullName(array $person): string
     {
         $name = trim(($person['first_name'] ?? '').' '.($person['last_name'] ?? ''));
@@ -233,6 +244,7 @@ final class SignInIdentityCheck
         return $name !== '' ? $name : (string) ($person['email'] ?? 'an account');
     }
 
+    /** @param array<string, mixed> $person */
     private static function who(array $person): string
     {
         return self::fullName($person).($person['department'] ? ', '.$person['department'] : '');

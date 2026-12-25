@@ -3,6 +3,7 @@
 namespace App\Hr3\Leave;
 
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Files\UploadStore;
@@ -21,6 +22,7 @@ final class LeaveRequestService
         private Settings $settings,
     ) {}
 
+    /** @return array<mixed>|null */
     public function find(int $id): ?array
     {
         $row = DB::table('leave_requests as lr')->join('leave_types as lt', 'lt.leave_type_id', '=', 'lr.leave_type_id')
@@ -33,12 +35,14 @@ final class LeaveRequestService
         return $row ? (array) $row : null;
     }
 
-    public function visible(array $leave, string $employeeId, Access $access, $user): bool
+    /** @param array<mixed> $leave */
+    public function visible(array $leave, string $employeeId, Access $access, User $user): bool
     {
         return (string) $leave['employee_id'] === $employeeId || $access->can($user, 'leave.approve', $leave) || $access->can($user, 'leave.view', $leave);
     }
 
-    public function requests(string $tab, string $employeeId, $user, Access $access): array
+    /** @return array<int, array<mixed>> */
+    public function requests(string $tab, string $employeeId, User $user, Access $access): array
     {
         $query = DB::table('leave_requests as lr')->join('leave_types as lt', 'lt.leave_type_id', '=', 'lr.leave_type_id')
             ->join('employees as e', 'e.employee_id', '=', 'lr.employee_id')->leftJoin('departments as d', 'd.department_id', '=', 'e.department_id')
@@ -57,6 +61,7 @@ final class LeaveRequestService
         return $query->orderByDesc('lr.created_at')->limit(250)->get()->map(fn ($row) => (array) $row)->all();
     }
 
+    /** @return array<int, array<mixed>> */
     public function balances(string $employeeId, int $year): array
     {
         return DB::table('employee_leave_balance as b')->join('leave_types as lt', 'lt.leave_type_id', '=', 'b.leave_type_id')
@@ -117,7 +122,8 @@ final class LeaveRequestService
         return $options;
     }
 
-    public function summary($user, Access $access, string $employeeId): array
+    /** @return array<string, mixed> */
+    public function summary(User $user, Access $access, string $employeeId): array
     {
         [$where, $params] = $access->scopeWhere($user, 'leave.approve', 'e');
         $base = DB::table('leave_requests as lr')->join('employees as e', 'e.employee_id', '=', 'lr.employee_id')->whereRaw($where, $params);
@@ -129,6 +135,7 @@ final class LeaveRequestService
                 'upcoming' => (clone $base)->where('lr.status', 'Approved')->where('lr.start_date', '>=', now()->toDateString())->count()]];
     }
 
+    /** @param array<mixed> $input */
     public function file(array $input, string $actorUserId, string $actorEmployeeId, bool $approveNow, ?string $attachment = null): int
     {
         $check = $this->validate($input, $attachment !== null);
@@ -176,7 +183,7 @@ final class LeaveRequestService
         return $id;
     }
 
-    public function decide(int $id, bool $approve, string $note, string $actorEmployeeId, $user, Access $access): void
+    public function decide(int $id, bool $approve, string $note, string $actorEmployeeId, User $user, Access $access): void
     {
         DB::transaction(function () use ($id, $approve, $note, $actorEmployeeId, $user, $access) {
             DB::table('leave_requests')->where('leave_request_id', $id)->lockForUpdate()->first();
@@ -211,7 +218,7 @@ final class LeaveRequestService
         }
     }
 
-    public function cancel(int $id, string $reason, string $employeeId, $user, Access $access): void
+    public function cancel(int $id, string $reason, string $employeeId, User $user, Access $access): void
     {
         $leave = DB::transaction(function () use ($id, $reason, $employeeId, $user, $access): array {
             DB::table('leave_requests')->where('leave_request_id', $id)->lockForUpdate()->first();
@@ -276,6 +283,7 @@ final class LeaveRequestService
         );
     }
 
+    /** @param array<mixed> $leave */
     public function attachmentPath(array $leave, UploadStore $uploads): string
     {
         $stored = (string) ($leave['attachment'] ?? '');
@@ -286,11 +294,16 @@ final class LeaveRequestService
         return $uploads->resolve($stored);
     }
 
+    /** @param array<mixed> $leave */
     public static function daysText(array $leave): string
     {
         return rtrim(rtrim(number_format((float) $leave['total_days'], 2, '.', ''), '0'), '.').(! empty($leave['half_day']) ? ' ('.$leave['half_day'].')' : '');
     }
 
+    /**
+     * @param array<mixed> $in
+     * @return array<string, mixed>
+     */
     private function validate(array $in, bool $hasAttachment = false): array
     {
         $employee = DB::table('employees')->where('employee_id', (string) ($in['employee_id'] ?? ''))->first();
@@ -305,7 +318,7 @@ final class LeaveRequestService
         }
         $start = (string) ($in['start_date'] ?? '');
         $end = in_array($in['half_day'] ?? '', ['AM', 'PM'], true) ? $start : (string) ($in['end_date'] ?? '');
-        $valid = static fn ($date) => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && \DateTimeImmutable::createFromFormat('!Y-m-d', $date)?->format('Y-m-d') === $date;
+        $valid = static fn (string $date): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $part) === 1 && checkdate((int) $part[2], (int) $part[3], (int) $part[1]);
         if (! $valid($start) || ! $valid($end)) {
             $errors[] = 'Enter valid start and end dates.';
         } elseif ($end < $start) {
@@ -327,11 +340,11 @@ final class LeaveRequestService
         if ($type->gender !== 'Both' && strcasecmp((string) $type->gender, (string) $employee->gender) !== 0) {
             $errors[] = $type->leave_name.' is only for '.strtolower($type->gender).' employees.';
         }
-        if ((int) $type->min_service_months > 0 && (! $employee->hire_date || date('Y-m-d', strtotime($employee->hire_date.' +'.$type->min_service_months.' months')) > $start)) {
+        if ((int) $type->min_service_months > 0 && (! $employee->hire_date || date('Y-m-d', (int) strtotime($employee->hire_date.' +'.$type->min_service_months.' months')) > $start)) {
             $errors[] = $type->leave_name.' needs at least '.$type->min_service_months.' months of service.';
         }
         $dates = [];
-        for ($day = strtotime($start); $day <= strtotime($end); $day = strtotime('+1 day', $day)) {
+        for ($day = (int) strtotime($start); $day <= (int) strtotime($end); $day = (int) strtotime('+1 day', $day)) {
             $dates[] = date('Y-m-d', $day);
         }
         if ($type->count_rule === 'work_days') {
@@ -353,7 +366,7 @@ final class LeaveRequestService
             foreach ($scheduleRows as $row) {
                 $scheduled[$row->work_date] = $row->status === 'rest_day' ? 'rest' : ($row->status === 'scheduled' && $row->shift_id !== null ? 'work' : 'none');
             }
-            $dates = array_values(array_filter($dates, fn ($date) => ($scheduled[$date] ?? 'none') === 'work' || (($scheduled[$date] ?? 'none') === 'none' && ! isset($holidays[$date]) && (int) date('N', strtotime($date)) !== $rest)));
+            $dates = array_values(array_filter($dates, fn ($date) => ($scheduled[$date] ?? 'none') === 'work' || (($scheduled[$date] ?? 'none') === 'none' && ! isset($holidays[$date]) && (int) date('N', (int) strtotime($date)) !== $rest)));
         }
         $half = in_array($in['half_day'] ?? '', ['AM', 'PM'], true);
         if ($half) {
@@ -370,7 +383,7 @@ final class LeaveRequestService
         $exclude = (int) ($in['exclude_id'] ?? 0);
         $overlap = DB::table('leave_requests')->where('employee_id', $employee->employee_id)->whereIn('status', ['Pending', 'Approved'])->where('start_date', '<=', $end)->where('end_date', '>=', $start)->where('leave_request_id', '<>', $exclude)->get();
         foreach ($overlap as $other) {
-            if (! ($half && $other->half_day && $other->half_day !== ($in['half_day'] ?? null) && $other->start_date === $start)) {
+            if (! ($half && $other->half_day && $other->half_day !== $in['half_day'] && $other->start_date === $start)) {
                 $errors[] = 'This overlaps '.strtolower($other->status).' leave on '.$other->start_date.'.';
                 break;
             }
@@ -501,10 +514,11 @@ final class LeaveRequestService
         DB::table('absences')->where('leave_request_id', $id)->whereNull('payroll_period_id')->update(['absence_type' => 'Unexcused', 'status' => 'Recorded', 'days' => 1, 'leave_request_id' => null, 'reason' => 'No clock-in record found (the covering leave was cancelled)']);
     }
 
+    /** @return list<string> */
     private function dates(string $start, string $end): array
     {
         $dates = [];
-        for ($day = strtotime($start); $day <= strtotime($end); $day = strtotime('+1 day', $day)) {
+        for ($day = (int) strtotime($start); $day <= (int) strtotime($end); $day = (int) strtotime('+1 day', $day)) {
             $dates[] = date('Y-m-d', $day);
         }
 

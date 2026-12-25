@@ -19,6 +19,8 @@ class OverviewService
      * Every figure on the page. With $deptOnly, only department $dept counts. Returns headcount, newHires,
      * separated, turnover, openPostings, stageCounts, timeToHire, acceptance, byDept, attendance30, anomalies30,
      * late30, leave30, completion, mandatoryGap and payroll (oldest first).
+     *
+     * @return array<string, mixed>
      */
     public function figures(bool $deptOnly, string $dept, int $days): array
     {
@@ -79,7 +81,12 @@ class OverviewService
         );
     }
 
-    /** The three charts: application stages, headcount by department and released payroll totals. */
+    /**
+     * The three charts: application stages, headcount by department and released payroll totals.
+     *
+     * @param array<string, mixed> $figures
+     * @return array<string, array<mixed>>
+     */
     public static function charts(array $figures): array
     {
         $stageCounts = $figures['stageCounts'];

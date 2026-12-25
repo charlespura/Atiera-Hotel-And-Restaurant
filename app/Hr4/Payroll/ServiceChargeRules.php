@@ -48,7 +48,11 @@ class ServiceChargeRules
         return max(0.0, min(0.5, is_numeric($value) ? (float) $value : 0.10));
     }
 
-    /** Bill types that carry the service charge. */
+    /**
+     * Bill types that carry the service charge.
+     *
+     * @return list<string>
+     */
     public function orderTypes(): array
     {
         return array_values(array_intersect(
@@ -73,7 +77,12 @@ class ServiceChargeRules
         return self::round($orders + $events);
     }
 
-    /** Days with a completed clock-in, per user, in the period: [user_id => days]. */
+    /**
+     * Days with a completed clock-in, per user, in the period: [user_id => days].
+     *
+     * @param list<mixed> $userIds
+     * @return array<array-key, float>
+     */
     public function daysWorked(array $userIds, string $start, string $end): array
     {
         $userIds = array_values(array_filter(array_map('strval', $userIds)));
@@ -90,6 +99,10 @@ class ServiceChargeRules
     /**
      * Shares for one regular payroll period. $employees: rows with employee_id and user_id (the payroll's employees).
      * Returns ['shares' => [employee_id => ['amount' => x, 'days' => d]], 'pool' => the service_charge_pools row].
+     *
+     * @param list<array<string, mixed>> $employees
+     * @param array<string, mixed> $period
+     * @return array<string, array<mixed>>
      */
     public function distribution(array $period, array $employees): array
     {
@@ -130,6 +143,7 @@ class ServiceChargeRules
         ]];
     }
 
+    /** @param array<mixed> $pool */
     public function savePool(array $pool): void
     {
         Db::exec(

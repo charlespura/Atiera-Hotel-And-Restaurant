@@ -30,8 +30,10 @@ use Throwable;
  */
 final class LoginController
 {
+    /** @var list<string> */
     private array $errors = [];
 
+    /** @var list<string> */
     private array $stepErrors = [];
 
     private string $stepNotice = '';
@@ -165,14 +167,18 @@ final class LoginController
                 return $this->afterPassword($user, $request->has('remember'), $request->has('terms'));
             }
         }
-        if ($this->errors && ! $local) {
+        if (! $local) {
             $this->showCaptcha = $this->showCaptcha || $auth->captchaNeeded(null, $posted);
         }
 
         return null;
     }
 
-    /** The second step for a correct password, or the finished sign-in. */
+    /**
+     * The second step for a correct password, or the finished sign-in.
+     *
+     * @param array<string, mixed> $user
+     */
     private function afterPassword(array $user, bool $remember, bool $acceptTerms): ?string
     {
         $auth = $this->auth;
@@ -263,7 +269,7 @@ final class LoginController
     }
 
     /** A new email code, once a minute. */
-    private function resend(): ?string
+    private function resend(): null
     {
         $pending = $this->auth->pending();
         if (! $pending || $pending['step'] !== 'email') {

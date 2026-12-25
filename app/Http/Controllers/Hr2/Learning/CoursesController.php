@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr2\Learning;
 
 use App\Exceptions\RuleViolation;
 use App\Hr2\Learning\CourseService;
+use App\Models\User;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ final class CoursesController
 {
     public function index(Request $request, CourseService $courses): Response
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $canManage = Gate::allows('learning.course.manage');
         $editId = $request->string('edit')->trim()->toString();
         $editing = $canManage && $editId !== '' ? $courses->find($editId) : null;
@@ -34,7 +35,7 @@ final class CoursesController
         $courseId = $request->string('course_id')->trim()->toString();
         if ($action === 'enroll') {
             Gate::authorize('learning.course.enroll');
-            $me = Me::of($request->user());
+            $me = Me::of(User::signedIn($request));
             if ($courses->enroll($courseId, $me['employee_id'])) {
                 return redirect('/hr2/learning/course?id='.rawurlencode($courseId));
             }
@@ -50,7 +51,7 @@ final class CoursesController
                 'status' => ['nullable', 'string'], 'is_mandatory' => ['nullable', 'boolean'],
             ]);
             try {
-                $newId = $courses->save($courseId, (string) $request->user()->user_id, [
+                $newId = $courses->save($courseId, (string) User::signedIn($request)->user_id, [
                     'title' => $request->string('title')->toString(), 'description' => $request->string('description')->toString(),
                     'category' => $request->string('category')->toString(), 'passing_score' => $request->input('passing_score', '70'),
                     'status' => $request->string('status')->toString(),

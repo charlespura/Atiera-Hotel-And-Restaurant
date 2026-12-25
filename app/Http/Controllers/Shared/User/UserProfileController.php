@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shared\User;
 use App\Exceptions\RuleViolation;
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Requests\Shared\User\ManageUserRequest;
+use App\Models\User;
 use App\Shared\Navigation\PageAccess;
 use App\Shared\User\PrivacyConsents;
 use App\Shared\User\ProfileService;
@@ -36,7 +37,7 @@ final class UserProfileController
 
     public function index(Request $request, UserAccountService $service, UserAccounts $accounts, Access $access, PageAccess $pages, PrivacyConsents $consents): Response
     {
-        $me = $request->user();
+        $me = User::signedIn($request);
         abort_unless($pages->adminMenuScope($me) !== 'own', 403);
         $canManage = $access->scope($me, 'user.manage') === 'all';
         $superAdmin = $accounts->isSuperAdmin($me);
@@ -92,7 +93,7 @@ final class UserProfileController
     /** One account action: invite, otp, disable, enable, update or delete. */
     public function act(ManageUserRequest $request, UserAccountService $service, UserAccounts $accounts): RedirectResponse
     {
-        $me = $request->user();
+        $me = User::signedIn($request);
         $action = $request->validated('action');
         $targetId = $request->validated('user_id');
         $name = $service->username($targetId);

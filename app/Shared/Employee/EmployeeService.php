@@ -88,7 +88,7 @@ final class EmployeeService
         if ($dob) {
             if ($dob > $today) {
                 $problems[] = 'Date of birth is in the future.';
-            } elseif ($hireDate && $dob > date('Y-m-d', strtotime($hireDate.' -18 years'))) {
+            } elseif ($hireDate && $dob > date('Y-m-d', (int) strtotime($hireDate.' -18 years'))) {
                 $problems[] = 'Date of birth makes the employee younger than 18 on the hire date.';
             }
         }

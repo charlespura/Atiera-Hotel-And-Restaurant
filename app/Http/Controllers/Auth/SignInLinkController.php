@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Auth\Passkeys;
@@ -87,7 +88,7 @@ final class SignInLinkController
     /** "Add a passkey" on Sign-in & security; the password is asked again (a passkey is a permanent way in). */
     public function passkeyRegister(Request $request): JsonResponse
     {
-        $userId = (string) $request->user()->user_id;
+        $userId = (string) User::signedIn($request)->user_id;
         if (! $this->auth->ready()) {
             return self::fail('Passkeys are not set up on this server yet.', 503);
         }
@@ -222,13 +223,13 @@ final class SignInLinkController
             }
         }
 
-        return Inertia::render('shared/user/quick-signin', ['pending' => $pending, 'me' => (string) ($request->session()->get('username') ?: $request->user()->username)]);
+        return Inertia::render('shared/user/quick-signin', ['pending' => $pending, 'me' => (string) ($request->session()->get('username') ?: User::signedIn($request)->username)]);
     }
 
     public function approve(Request $request): RedirectResponse
     {
         $session = $request->session();
-        $me = (string) $request->user()->user_id;
+        $me = (string) User::signedIn($request)->user_id;
         $action = (string) $request->input('action', '');
         try {
             if ($action === 'lookup_code' || $action === 'lookup_qr') {
@@ -285,6 +286,7 @@ final class SignInLinkController
         return back();
     }
 
+    /** @return array<mixed>|null */
     private function review(Request $request): ?array
     {
         $review = $request->session()->get('quick_review');

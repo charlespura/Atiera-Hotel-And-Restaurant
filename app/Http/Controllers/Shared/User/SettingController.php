@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared\User;
 
 use App\Hr3\Shift\DiscordLinkService;
+use App\Models\User;
 use App\Shared\User\AccountSettingsService;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
@@ -25,8 +26,8 @@ final class SettingController
 
     public function index(Request $request, AccountSettingsService $settings, Access $access): Response|RedirectResponse
     {
-        $userId = (string) $request->user()->user_id;
-        $employeeId = (string) ($access->for($request->user())['employee_id'] ?? '');
+        $userId = (string) User::signedIn($request)->user_id;
+        $employeeId = (string) ($access->for(User::signedIn($request))['employee_id'] ?? '');
         $reviewReady = $settings->reviewReady();
 
         if ($request->isMethod('post')) {
@@ -67,7 +68,7 @@ final class SettingController
     /** "Connect with Discord": back to this page afterwards (the callback 308s the .php address here). */
     public function discordConnect(Request $request, Access $access, DiscordLinkService $discord): RedirectResponse
     {
-        abort_if((string) ($access->for($request->user())['employee_id'] ?? '') === '', 403, 'Your account is not linked to an employee record.');
+        abort_if((string) ($access->for(User::signedIn($request))['employee_id'] ?? '') === '', 403, 'Your account is not linked to an employee record.');
 
         return redirect()->away($discord->start('/shared/user/setting.php'));
     }

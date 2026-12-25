@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr4\Diagnostics;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Diagnostics\Diagnostics;
 use App\Hr4\Diagnostics\RequestService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,7 @@ final class NewController
 
     public function index(Request $request, RequestService $requests, Diagnostics $diagnostics, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $profile = $diagnostics->profile($access->for($user)['employee_id'] ?? null);
         $editing = null;
         if ($this->text($request, 'id') !== '') {

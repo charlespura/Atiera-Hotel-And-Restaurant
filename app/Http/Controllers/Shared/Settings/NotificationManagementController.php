@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Settings\NotificationAlertService;
 use App\Shared\Settings\NotificationPreferenceService;
 use App\Support\Access;
@@ -30,19 +31,19 @@ final class NotificationManagementController
 
     public function index(Request $request, NotificationAlertService $alerts, Access $access): Response|RedirectResponse
     {
-        abort_unless($access->scope($request->user(), 'user.manage') === 'all', 403, 'Only administrators can manage notification alerts.');
+        abort_unless($access->scope(User::signedIn($request), 'user.manage') === 'all', 403, 'Only administrators can manage notification alerts.');
         $filters = [];
         foreach (self::FILTERS as $key) {
             $filters[$key] = is_string($v = $request->query($key)) ? mb_substr(trim($v), 0, 100) : '';
         }
-        $back = self::BASE.(($q = http_build_query(array_filter($filters, 'strlen'))) !== '' ? '?'.$q : '');
+        $back = self::BASE.(($q = http_build_query(array_filter($filters, static fn (string $value): bool => $value !== ''))) !== '' ? '?'.$q : '');
 
         if ($request->isMethod('post')) {
             $on = $request->input('alerts') === 'on';
             $department = is_string($d = $request->input('department')) ? $d : '';
             $id = filter_var($request->input('notification_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if (isset(NotificationPreferenceService::DEPARTMENTS[$department])) {
-                $alerts->setDepartment($department, $on, (string) $request->user()->user_id);
+                $alerts->setDepartment($department, $on, (string) User::signedIn($request)->user_id);
 
                 return redirect($back)->with('success', __('Alerts for :value1 are now :value2.', ['value1' => NotificationPreferenceService::DEPARTMENTS[$department], 'value2' => $on ? 'on' : 'off']));
             }

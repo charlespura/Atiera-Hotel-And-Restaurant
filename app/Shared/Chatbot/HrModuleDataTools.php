@@ -83,20 +83,23 @@ final class HrModuleDataTools
         'fuel_logs' => ['LOG2', '', ['fuel.manage', 'fleet.reports'], 'fleet_costs'],
     ];
 
-    private mixed $conn;
-
+    /** @var array<string, mixed> */
     private array $identity;
 
     private ChatbotAccess $access;
 
-    public function __construct(mixed $employeeConnection, array $identity, ChatbotAccess $access)
+    /** @param array<string, mixed> $identity */
+    public function __construct(array $identity, ChatbotAccess $access)
     {
-        $this->conn = $employeeConnection;
         $this->identity = $identity;
         $this->access = $access;
     }
 
-    /** Dataset names this user may read. */
+    /**
+     * Dataset names this user may read.
+     *
+     * @return list<string>
+     */
     public function available(): array
     {
         $names = [];
@@ -109,6 +112,7 @@ final class HrModuleDataTools
         return $names;
     }
 
+    /** @return array<string, mixed>|null */
     public function definition(): ?array
     {
         $names = $this->available();
@@ -144,7 +148,12 @@ final class HrModuleDataTools
         ]];
     }
 
-    /** Arguments are already type-checked by HrDataTools::validateArguments(). */
+    /**
+     * Arguments are already type-checked by HrDataTools::validateArguments().
+     *
+     * @param array<mixed> $arguments
+     * @return array<string, mixed>
+     */
     public function execute(array $arguments): array
     {
         $dataset = $arguments['dataset'] ?? '';
@@ -225,7 +234,11 @@ final class HrModuleDataTools
         return $result;
     }
 
-    /** SQL pieces for one dataset; every row filter comes from the server-side scope. */
+    /**
+     * SQL pieces for one dataset; every row filter comes from the server-side scope.
+     *
+     * @return array<mixed>
+     */
     private function spec(string $dataset, bool $selfOnly): array
     {
         $me = (string) $this->identity['employee_id'];
@@ -946,6 +959,10 @@ final class HrModuleDataTools
         return $s;
     }
 
+    /**
+     * @param array<mixed> $params
+     * @return list<array<string, mixed>>
+     */
     private function rows(string $sql, array $params): array
     {
         try {

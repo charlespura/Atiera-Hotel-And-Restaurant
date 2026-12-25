@@ -21,6 +21,9 @@ final class ExportProtectionService
     /**
      * Saves the chosen level of each report (report key => level; unknown reports and levels are skipped) and records
      * the changes in the audit trail. Returns label => [from, to] for what changed.
+     *
+     * @param array<mixed> $levels
+     * @return array<string, array<string, string>>
      */
     public function save(array $levels, string $userId): array
     {
@@ -43,7 +46,11 @@ final class ExportProtectionService
         return $changed;
     }
 
-    /** The password of one export (the look-up is in the audit trail), or null if it has none. */
+    /**
+     * The password of one export (the look-up is in the audit trail), or null if it has none.
+     *
+     * @return array<string, mixed>|null
+     */
     public function reveal(string $exportId): ?array
     {
         $row = $exportId === '' ? null : Db::one('SELECT export_id, report_label, exported_by_name, password_encrypted FROM report_exports WHERE export_id = ?', [$exportId]);
@@ -62,13 +69,21 @@ final class ExportProtectionService
         return ['id' => $row['export_id'], 'label' => $row['report_label'], 'by' => $row['exported_by_name'], 'password' => $password];
     }
 
-    /** Report key => saved level (reports without a row use their default). */
+    /**
+     * Report key => saved level (reports without a row use their default).
+     *
+     * @return array<mixed>
+     */
     public function levels(): array
     {
         return array_column(Db::all('SELECT report_key, protection FROM report_export_settings'), 'protection', 'report_key');
     }
 
-    /** Exports matching the search (number, report or person), newest first. */
+    /**
+     * Exports matching the search (number, report or person), newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function recent(string $search): array
     {
         $now = CarbonImmutable::now()->format('Y-m-d H:i:s');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Core1\Hotel;
 use App\Core1\Hotel\HotelQueries;
 use App\Core1\Hotel\HousekeepingService;
 use App\Exceptions\RuleViolation;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
 use App\Support\Lookups;
@@ -22,7 +23,7 @@ final class HousekeepingController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('core1.housekeeping.index', absolute: false);
 
         return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
@@ -30,7 +31,7 @@ final class HousekeepingController
 
     public function index(Request $request, Access $access): Response
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $canManage = Gate::allows('housekeeping.manage');
         $date = $request->string('date')->toString();
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
@@ -52,12 +53,12 @@ final class HousekeepingController
             'plan' => [
                 'rooms' => $this->housekeeping->rooms(),
                 'taskTypes' => Lookups::types('housekeeping_task'),
-                'canManageTypes' => $access->scope($request->user(), 'housekeeping.manage') === 'all',
+                'canManageTypes' => $access->scope(User::signedIn($request), 'housekeeping.manage') === 'all',
             ],
             default => [
                 'tasks' => $this->housekeeping->tasks(
                     $date,
-                    $canManage || $access->scope($request->user(), 'housekeeping.view') === 'all',
+                    $canManage || $access->scope(User::signedIn($request), 'housekeeping.view') === 'all',
                     (string) ($me['employee_id'] ?? ''),
                 ),
                 'attendants' => $canManage ? $this->housekeeping->attendantChoices($date) : [],
@@ -99,7 +100,7 @@ final class HousekeepingController
     public function start(Request $request, string $task): RedirectResponse
     {
         $row = $this->requireTask($task);
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $this->authorizeTaskActor($row, $me['employee_id']);
         $input = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
         $started = $this->housekeeping->start($row, $me['employee_id']);
@@ -115,7 +116,7 @@ final class HousekeepingController
     public function finish(Request $request, string $task): RedirectResponse
     {
         $row = $this->requireTask($task);
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $this->authorizeTaskActor($row, $me['employee_id']);
         $input = $request->validate([
             'notes' => ['nullable', 'string', 'max:255'],
@@ -137,7 +138,7 @@ final class HousekeepingController
             'date' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $passed = ($input['result'] ?? 'ok') !== 'redo';
-        $this->housekeeping->inspect($row, $passed, (string) ($input['notes'] ?? ''), (string) $request->user()->user_id);
+        $this->housekeeping->inspect($row, $passed, (string) ($input['notes'] ?? ''), (string) User::signedIn($request)->user_id);
 
         return redirect()->route('core1.housekeeping.index', ['date' => $input['date'] ?? date('Y-m-d'), 'tab' => 'tasks'])
             ->with(
@@ -178,7 +179,7 @@ final class HousekeepingController
 
     public function reportProblem(Request $request): RedirectResponse
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         $input = $request->validate([
             'room_id' => ['required', 'string', 'max:36'],
             'issue' => ['required', 'string', 'max:500'],
@@ -207,6 +208,7 @@ final class HousekeepingController
         return $task;
     }
 
+    /** @param array<string, mixed> $task */
     private function authorizeTaskActor(array $task, ?string $employeeId): void
     {
         $mine = ! empty($task['employee_id']) && $task['employee_id'] === $employeeId;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr2\Learning;
 
 use App\Hr2\Learning\MyLearningService;
+use App\Models\User;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ final class MyLearningController
 {
     public function index(Request $request, MyLearningService $learning): Response|RedirectResponse
     {
-        $me = Me::of($request->user());
+        $me = Me::of(User::signedIn($request));
         if ($request->isMethod('post')) {
             $request->validate([
                 'session_id' => ['required', 'string', 'max:36'],

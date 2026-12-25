@@ -19,7 +19,11 @@ final class OnboardingReminders
 {
     public function __construct(private Notifier $notifier) {}
 
-    /** hr_onboarding_area_owners(): [permission, options] of the people who do an area's tasks. */
+    /**
+     * hr_onboarding_area_owners(): [permission, options] of the people who do an area's tasks.
+     *
+     * @return array{string, array<string, string>}
+     */
     public static function areaOwners(string $area): array
     {
         return match ($area) {
@@ -32,7 +36,11 @@ final class OnboardingReminders
         };
     }
 
-    /** "A (Dec 3), B (Dec 5) and 2 more" from labels, at most $show of them. */
+    /**
+     * "A (Dec 3), B (Dec 5) and 2 more" from labels, at most $show of them.
+     *
+     * @param list<string> $labels
+     */
     public static function list(array $labels, int $show = 3): string
     {
         $shown = array_slice($labels, 0, $show);

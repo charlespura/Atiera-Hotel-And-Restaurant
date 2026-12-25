@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Adm\Administrative;
 
 use App\Adm\Administrative\FacilityService;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\Me;
 use Carbon\CarbonImmutable;
@@ -39,14 +40,14 @@ final class FacilitiesController
         return Inertia::render('adm/administrative/facilities', [
             'canManage' => $canManage,
             'canReserve' => $canReserve,
-            'canManageTypes' => $access->scope($request->user(), 'facility.manage') === 'all',
+            'canManageTypes' => $access->scope(User::signedIn($request), 'facility.manage') === 'all',
             'facilities' => $this->facilities->facilities($canManage),
             'types' => $canManage ? $this->facilities->types() : [],
             'from' => $from->toDateString(),
             'today' => CarbonImmutable::today()->toDateString(),
             'tomorrow' => CarbonImmutable::tomorrow()->toDateString(),
             'days' => $days,
-            'mine' => $canReserve ? $this->withSpans($this->facilities->mine(Me::of($request->user())['employee_id'])) : [],
+            'mine' => $canReserve ? $this->withSpans($this->facilities->mine(Me::of(User::signedIn($request))['employee_id'])) : [],
             'queue' => $canManage ? $this->withSpans($this->facilities->queue()) : [],
             'editing' => $canManage && is_string($edit = $request->query('edit')) ? $this->facilities->find($edit) : null,
         ]);
@@ -63,14 +64,14 @@ final class FacilitiesController
             'attendees' => ['nullable', 'integer', 'between:1,32767'],
             'purpose' => ['required', 'string', 'max:255'],
         ]);
-        $message = $this->facilities->reserve(Me::of($request->user()), Gate::allows('facility.manage'), $input);
+        $message = $this->facilities->reserve(Me::of(User::signedIn($request)), Gate::allows('facility.manage'), $input);
 
         return back()->with('success', $message);
     }
 
     public function cancel(Request $request, string $booking): RedirectResponse
     {
-        $this->facilities->cancel($booking, Me::of($request->user())['employee_id'], Gate::allows('facility.manage'));
+        $this->facilities->cancel($booking, Me::of(User::signedIn($request))['employee_id'], Gate::allows('facility.manage'));
 
         return back()->with('info', __('Booking cancelled.'));
     }
@@ -83,7 +84,7 @@ final class FacilitiesController
             'note' => ['nullable', 'string', 'max:500'],
         ]);
         $status = $this->facilities->review(
-            $booking, $validated['decision'] === 'approve', $validated['note'] ?? null, $request->user()->user_id,
+            $booking, $validated['decision'] === 'approve', $validated['note'] ?? null, User::signedIn($request)->user_id,
         );
 
         return back()->with('success', __('Booking :value1.', ['value1' => strtolower($status)]));
@@ -110,6 +111,10 @@ final class FacilitiesController
         return to_route('adm.facilities.index', $query)->with('success', __('Facility saved.'));
     }
 
+    /**
+     * @param array<mixed> $bookings
+     * @return array<array-key, array<mixed>>
+     */
     private function withSpans(array $bookings): array
     {
         return array_map(static fn (array $booking): array => $booking + [

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr4\Benefits;
 
 use App\Exceptions\RuleViolation;
 use App\Hr4\Benefits\PlanService;
+use App\Models\User;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ final class TypesController
 
     public function index(Request $request, PlanService $plans, Access $access): Response|RedirectResponse
     {
-        abort_unless($access->scope($request->user(), 'benefits.manage') === 'all', 403, 'Only company-wide benefits managers can configure benefit types.');
+        abort_unless($access->scope(User::signedIn($request), 'benefits.manage') === 'all', 403, 'Only company-wide benefits managers can configure benefit types.');
         if ($request->isMethod('post')) {
             $input = $request->validate([
                 'action' => ['required', 'in:save,delete'],

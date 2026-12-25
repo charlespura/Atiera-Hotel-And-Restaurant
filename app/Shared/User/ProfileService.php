@@ -18,7 +18,11 @@ final class ProfileService
 
     public function __construct(private AuditTrail $audit) {}
 
-    /** The account with its profile and role names (alphabetical, ", "), or null. */
+    /**
+     * The account with its profile and role names (alphabetical, ", "), or null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function account(string $userId): ?array
     {
         if ($userId === '') {
@@ -50,6 +54,9 @@ final class ProfileService
     /**
      * Checks and saves the person's own details ($form: address, timezone, locale, phone, already trimmed), with the
      * legacy checks and messages. Returns the problem to show, or '' once saved (audited user.profile.self_update).
+     *
+     * @param array<string, string> $form
+     * @param array<string, mixed> $account
      */
     public function saveOwnDetails(string $userId, array $account, bool $hasEmployee, array $form): string
     {
@@ -90,7 +97,11 @@ final class ProfileService
         return '';
     }
 
-    /** Pending change requests, the newest per detail (field name => field_name, new_value, created_at). */
+    /**
+     * Pending change requests, the newest per detail (field name => field_name, new_value, created_at).
+     *
+     * @return array<array-key, array<string, mixed>>
+     */
     public function pendingRequests(string $employeeId): array
     {
         $pending = [];

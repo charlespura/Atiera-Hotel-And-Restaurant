@@ -7,6 +7,7 @@ use App\Support\Db;
 /** Financial statements use posted entries in the existing FIN journal. */
 final class ReportService
 {
+    /** @return list<array<string, mixed>> */
     public function balances(?string $from, string $to, ?string $department = null): array
     {
         $conditions = ["j.status = 'Posted'", 'j.entry_date <= ?'];
@@ -31,6 +32,7 @@ final class ReportService
         );
     }
 
+    /** @return array<string, mixed> */
     public function summary(string $today): array
     {
         $income = $this->income(substr($today, 0, 7) . '-01', $today);
@@ -59,6 +61,7 @@ final class ReportService
         ];
     }
 
+    /** @return array<string, mixed> */
     public function trial(string $to): array
     {
         $rows = [];
@@ -81,6 +84,7 @@ final class ReportService
         return ['rows' => $rows, 'debit' => $debit / 100, 'credit' => $credit / 100, 'matched' => $debit === $credit];
     }
 
+    /** @return array<string, mixed> */
     public function income(string $from, string $to, ?string $department = null): array
     {
         $balances = $this->balances($from, $to, $department);
@@ -98,6 +102,7 @@ final class ReportService
         ];
     }
 
+    /** @return array<string, mixed> */
     public function balanceSheet(string $to): array
     {
         $balances = $this->balances(null, $to);
@@ -122,6 +127,7 @@ final class ReportService
         ];
     }
 
+    /** @return array<string, list<array<string, float|string>>> */
     public function aging(string $today): array
     {
         $receivables = Db::all(
@@ -140,6 +146,7 @@ final class ReportService
         ];
     }
 
+    /** @return array<string, mixed> */
     public function tax(string $from, string $to): array
     {
         $balances = array_column($this->balances($from, $to), null, 'account_code');
@@ -163,6 +170,10 @@ final class ReportService
         ];
     }
 
+    /**
+     * @param list<array<string, mixed>> $entries
+     * @return list<array<string, float|string>>
+     */
     private function agingRows(array $entries, string $today): array
     {
         $asOf = strtotime($today);
@@ -190,6 +201,10 @@ final class ReportService
         return $result;
     }
 
+    /**
+     * @param list<array<string, mixed>> $balances
+     * @return list<array<string, mixed>>
+     */
     private function statementRows(array $balances, string $type, bool $omitZero = false): array
     {
         $rows = [];
@@ -206,6 +221,7 @@ final class ReportService
         return $rows;
     }
 
+    /** @param array<string, mixed>|null $row */
     private function natural(?array $row): int
     {
         if ($row === null) {

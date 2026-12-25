@@ -24,8 +24,7 @@ final class ApplicationController
 
     public function show(Request $request): Response|RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $applicationId = $request->string('id')->trim()->toString();
         $application = $applicationId !== '' ? $this->applications->find($applicationId) : null;
         if (! $application) {
@@ -76,8 +75,7 @@ final class ApplicationController
 
     public function act(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
+        $user = User::signedIn($request);
         $applicationId = $request->string('application_id')->trim()->toString();
         $application = $applicationId !== '' ? $this->applications->find($applicationId) : null;
         abort_if(! $application, 404);
@@ -194,11 +192,13 @@ final class ApplicationController
         }
     }
 
+    /** @param array<string, mixed> $target */
     private function authorize(User $user, string $permission, array $target): void
     {
         abort_unless($this->access->can($user, $permission, $target), 403);
     }
 
+    /** @param array<string, mixed> $target */
     private function can(User $user, string $permission, array $target): bool
     {
         return $this->access->can($user, $permission, $target);

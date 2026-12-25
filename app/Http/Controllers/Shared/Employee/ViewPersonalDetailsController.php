@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Employee;
 
+use App\Models\User;
 use App\Shared\Employee\EmployeeService;
 use App\Support\Access;
 use App\Support\Lookups;
@@ -27,12 +28,12 @@ final class ViewPersonalDetailsController
 
     public function index(Request $request, EmployeeService $staff, Access $access): Response|RedirectResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
         $canEdit = $access->scope($user, 'employee.edit') === 'all';
         $id = is_string($v = $request->input('id', $request->input('employee_id'))) ? trim($v) : '';
         abort_if($id === '', 404, 'Invalid Employee ID');
         $employee = $staff->find($id);
-        abort_unless($employee, 404, 'Employee not found.');
+        abort_unless($employee !== null, 404, 'Employee not found.');
         abort_unless($access->can($user, 'employee.view', Target::of($employee)), 403, 'You do not have permission to view this employee.');
 
         if ($request->isMethod('post')) {

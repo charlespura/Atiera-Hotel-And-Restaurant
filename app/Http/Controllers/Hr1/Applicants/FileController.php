@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hr1\Applicants;
 
 use App\Hr1\Recruitment\ApplicationService;
+use App\Models\User;
 use App\Shared\Employee\EmployeeRecords;
 use App\Support\Access;
 use App\Support\PrivateFile;
@@ -26,11 +27,11 @@ final class FileController
 
     public function show(Request $request, ApplicationService $applications, Access $access): BinaryFileResponse
     {
-        $user = $request->user();
+        $user = User::signedIn($request);
 
         if (($id = $this->text($request, 'application')) !== '') {
             $application = $applications->find($id);
-            abort_unless($application, 404, 'Not found.');
+            abort_unless($application !== null, 404, 'Not found.');
             abort_unless($access->can($user, 'recruitment.application.view', $applications->target($id, $application['department_id'])), 403);
             if ($this->text($request, 'file') === 'cover') {
                 abort_if(empty($application['cover_letter_path']), 404, 'Not found.');

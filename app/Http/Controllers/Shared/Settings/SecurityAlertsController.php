@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Settings;
 
+use App\Models\User;
 use App\Shared\Settings\SecurityAlertService;
 use App\Support\Access;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ final class SecurityAlertsController
     {
         if ($request->isMethod('post')) {
             if ($request->input('action') === 'check' && is_string($id = $request->input('alert_id'))) {
-                $alerts->check($id, (string) $request->user()->user_id);
+                $alerts->check($id, (string) User::signedIn($request)->user_id);
 
                 return back()->with('success', __('Alert marked as checked.'));
             }
@@ -34,7 +35,7 @@ final class SecurityAlertsController
             return back();
         }
         $onlyOpen = $request->query('open') !== '0';
-        $canAudit = $access->can($request->user(), 'audit.view');
+        $canAudit = $access->can(User::signedIn($request), 'audit.view');
 
         return Inertia::render('shared/settings/security-alerts', [
             'onlyOpen' => $onlyOpen,

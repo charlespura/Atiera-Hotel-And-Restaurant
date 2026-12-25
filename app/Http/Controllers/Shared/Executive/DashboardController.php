@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Executive;
 
+use App\Models\User;
 use App\Shared\Approvals\ApprovalInbox;
 use App\Shared\Executive\DashboardService;
 use App\Support\Access;
@@ -33,7 +34,7 @@ final class DashboardController
             'maxMonth' => CarbonImmutable::today()->format('Y-m'),
             'periodLabel' => $label,
             'compareLabel' => CarbonImmutable::parse($prevFrom)->format('M j').'–'.CarbonImmutable::parse($prevTo)->format('M j'),
-            'figures' => $dashboard->figures($from, $to, $prevFrom, $prevTo, $access->can($request->user(), 'security.alerts.receive')),
+            'figures' => $dashboard->figures($from, $to, $prevFrom, $prevTo, $access->can(User::signedIn($request), 'security.alerts.receive')),
             'escalationDays' => $approvals->escalationDays(),
         ]);
     }

@@ -16,18 +16,27 @@ final class PayrollRateService
 
     public function __construct(private PayrollRules $rules, private AuditTrail $audit) {}
 
+    /** @return list<array<string, mixed>> */
     public function settings(): array
     {
         return Db::all('SELECT * FROM payroll_settings ORDER BY setting_key');
     }
 
-    /** Withholding tax brackets per payslip. */
+    /**
+     * Withholding tax brackets per payslip.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function taxBrackets(): array
     {
         return Db::all('SELECT * FROM tax_brackets ORDER BY lower_bound');
     }
 
-    /** Yearly withholding tax brackets (year-end adjustment). */
+    /**
+     * Yearly withholding tax brackets (year-end adjustment).
+     *
+     * @return list<array<string, mixed>>
+     */
     public function annualTaxBrackets(): array
     {
         return Db::all('SELECT * FROM annual_tax_brackets ORDER BY lower_bound');
@@ -36,6 +45,10 @@ final class PayrollRateService
     /**
      * Save the form in one transaction. $settings is setting_key => value; $brackets and $annual are
      * bracket_id => ['lower', 'base', 'rate' (percent)]. Values that are not numbers are skipped.
+     *
+     * @param array<mixed> $annual
+     * @param array<mixed> $brackets
+     * @param array<mixed> $settings
      */
     public function save(array $settings, array $brackets, array $annual): void
     {
@@ -60,6 +73,8 @@ final class PayrollRateService
     /**
      * What one semi-monthly payslip of $monthlySalary deducts: 'statutory' (sss, philhealth, pagibig),
      * 'employer' (sss_er, sss_ec, philhealth_er, pagibig_er) and 'tax'.
+     *
+     * @return array<string, mixed>
      */
     public function example(float $monthlySalary): array
     {

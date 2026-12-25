@@ -28,7 +28,7 @@ final class ReportsController
 
     public function legacy(Request $request): RedirectResponse
     {
-        $query = $request->server('QUERY_STRING', '');
+        $query = $request->server->getString('QUERY_STRING');
         $target = route('fin.reports.index', absolute: false);
 
         return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);

@@ -49,6 +49,7 @@ final class AppraisalService
         private AuditTrail $audit,
     ) {}
 
+    /** @return array<mixed>|null */
     public function find(string $appraisalId): ?array
     {
         $row = DB::table('appraisals as a')
@@ -70,6 +71,7 @@ final class AppraisalService
         return $appraisal;
     }
 
+    /** @return array<mixed>|null */
     public function employee(string $employeeId): ?array
     {
         $row = DB::table('employees as e')
@@ -134,6 +136,7 @@ final class AppraisalService
         return (string) $cycle->name;
     }
 
+    /** @param array<mixed> $appraisal */
     public function addGoal(array $appraisal, string $title, string $measure, int $weight): void
     {
         $usedWeight = array_sum(array_column($appraisal['goals'], 'weight'));
@@ -156,6 +159,7 @@ final class AppraisalService
         DB::table('appraisal_goals')->where('goal_id', $goalId)->where('appraisal_id', $appraisalId)->delete();
     }
 
+    /** @param array<mixed> $appraisal */
     public function loadStandard(array $appraisal): void
     {
         if ($appraisal['goals'] !== []) {
@@ -169,7 +173,11 @@ final class AppraisalService
         }
     }
 
-    /** @return array{0: string, 1: string} */
+    /**
+     * @param array<mixed> $appraisal
+     * @param array<mixed> $employee
+     * @return array{0: string, 1: string}
+     */
     public function sendToEmployee(array $appraisal, array $employee): array
     {
         $usedWeight = array_sum(array_column($appraisal['goals'], 'weight'));
@@ -192,6 +200,11 @@ final class AppraisalService
         return ['info', $employee['full_name'].' has no staff account, so the self-review was skipped. You can rate now.'];
     }
 
+    /**
+     * @param array<mixed> $appraisal
+     * @param array<mixed> $employee
+     * @param array<mixed> $scores
+     */
     public function submitReview(array $appraisal, array $employee, User $user, array $scores, string $recommendation, string $strengths, string $improvements): string
     {
         $goals = $appraisal['goals'];
@@ -225,6 +238,7 @@ final class AppraisalService
         return 'Rating submitted to HR for approval. Score: '.number_format($score, 2).' ('.self::ratingLabel($score).').';
     }
 
+    /** @param array<mixed> $goals */
     public static function weightedScore(array $goals, string $field = 'manager_score'): ?float
     {
         $total = 0;
@@ -255,12 +269,17 @@ final class AppraisalService
         };
     }
 
+    /** @param array<mixed> $appraisal */
     public static function isOwnDecision(array $appraisal, User $user, ?string $employeeId): bool
     {
         return (string) ($appraisal['reviewed_by'] ?? '') === $user->user_id
             || (string) $appraisal['employee_id'] === (string) $employeeId;
     }
 
+    /**
+     * @param array<mixed> $appraisal
+     * @param array<mixed> $employee
+     */
     public function returnToManager(array $appraisal, array $employee, string $note): void
     {
         $note = trim($note);
@@ -275,7 +294,11 @@ final class AppraisalService
         }
     }
 
-    /** @return array{0: string, 1: ?string} */
+    /**
+     * @param array<mixed> $appraisal
+     * @param array<mixed> $employee
+     * @return array{0: string, 1: ?string}
+     */
     public function approve(array $appraisal, array $employee, User $user): array
     {
         DB::table('appraisals')->where('appraisal_id', $appraisal['appraisal_id'])->update([
@@ -295,12 +318,17 @@ final class AppraisalService
         return ['Appraisal approved. '.($next[0] ?? ''), $next[1] ?? null];
     }
 
+    /** @return array<int, array<mixed>> */
     public function cycles(): array
     {
         return DB::table('appraisal_cycles')->orderByDesc('period_start')->orderByDesc('created_at')
             ->get()->map(static fn (object $cycle): array => (array) $cycle)->all();
     }
 
+    /**
+     * @param array<mixed> $cycles
+     * @return array<mixed>
+     */
     public static function pickCycle(array $cycles, string $cycleId): ?array
     {
         $picked = null;
@@ -313,7 +341,10 @@ final class AppraisalService
         return $picked ?? $cycles[0] ?? null;
     }
 
-    /** @return array{0: array<string, int>, 1: array<string, mixed>, 2: list<array<string, mixed>>} */
+    /**
+     * @param array<mixed> $cycle
+     * @return array{0: array<string, int>, 1: array<string, mixed>, 2: array<int, array<string, mixed>>}
+     */
     public function cycleData(User $user, array $cycle, string $tab): array
     {
         [$scopeSql, $scopeParams] = $this->access->scope($user, 'performance.manage') === 'all'
@@ -356,6 +387,7 @@ final class AppraisalService
         return [$counts, $stats, $rows];
     }
 
+    /** @param array<mixed> $counts */
     public static function tabCount(array $counts, string $key): int
     {
         return match ($key) {

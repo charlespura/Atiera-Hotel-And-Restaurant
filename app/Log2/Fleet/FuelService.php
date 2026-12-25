@@ -14,7 +14,11 @@ final class FuelService
 {
     public function __construct(private JournalPoster $journal, private BudgetGuard $budgets, private AuditTrail $audit) {}
 
-    /** Vehicles that can take fuel, labelled as the legacy option list labels them. */
+    /**
+     * Vehicles that can take fuel, labelled as the legacy option list labels them.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function vehicleOptions(): array
     {
         return array_map(static fn (array $v): array => [
@@ -23,6 +27,7 @@ final class FuelService
         ], Db::all("SELECT vehicle_id, plate_no, name, seats, status FROM fleet_vehicles WHERE status <> 'Out of service' ORDER BY plate_no"));
     }
 
+    /** @return list<array<string, mixed>> */
     public function cashAccounts(): array
     {
         return Db::all('SELECT account_code, name FROM fin_accounts WHERE is_cash = 1 AND is_active = 1 ORDER BY account_code');
@@ -31,7 +36,8 @@ final class FuelService
     /**
      * Record fuel bought for a vehicle from the Fuel log form.
      *
-     * @param  array{liters: float|string, amount: float|string, odometer?: int|string|null, station?: ?string, receipt_no?: ?string, paid_from?: ?string, department_id?: ?string}  $in
+     * @param  array<string, mixed>  $in  liters, amount, odometer, station, receipt_no, paid_from, department_id
+     * @return array<string, mixed>
      */
     public function record(string $vehicleId, string $date, array $in, string $actor): array
     {
@@ -42,7 +48,7 @@ final class FuelService
         if ($date > date('Y-m-d')) {
             throw new RuleViolation(__('The fuel date cannot be in the future.'));
         }
-        $odometer = ($in['odometer'] ?? '') !== '' && ($in['odometer'] ?? null) !== null ? (int) $in['odometer'] : null;
+        $odometer = ($in['odometer'] ?? '') !== '' ? (int) $in['odometer'] : null;
         $this->post(
             $vehicle,
             null,
@@ -61,7 +67,11 @@ final class FuelService
         return $vehicle;
     }
 
-    /** The one place fuel is written: the log row, its FIN journal entry, the budget actual and the odometer. */
+    /**
+     * The one place fuel is written: the log row, its FIN journal entry, the budget actual and the odometer.
+     *
+     * @param array<string, mixed> $vehicle
+     */
     public function post(array $vehicle, ?string $tripId, string $date, float $liters, float $amount, ?int $odometer, string $station, string $receipt, string $paidFrom, ?string $departmentId, string $actor): string
     {
         if ($liters <= 0 || $amount <= 0) {
@@ -100,6 +110,7 @@ final class FuelService
         });
     }
 
+    /** @return list<array<string, mixed>> */
     public function log(string $from, string $to): array
     {
         return Db::all(
@@ -110,6 +121,7 @@ final class FuelService
         );
     }
 
+    /** @return array<string, mixed> */
     public function costs(string $from, string $to): array
     {
         $vehicles = Db::all(
