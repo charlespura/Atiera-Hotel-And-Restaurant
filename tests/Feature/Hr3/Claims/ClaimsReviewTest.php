@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Hr3\Claims;
 
-use Illuminate\Support\Str;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,6 @@ final class ClaimsReviewTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -83,11 +81,6 @@ final class ClaimsReviewTest extends TestCase
 
     private function claimsSchema(): void
     {
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('NOW', fn () => now()->format('Y-m-d H:i:s'));
-        $pdo->sqliteCreateFunction('UUID', fn () => (string) Str::uuid());
-        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
-        $pdo->sqliteCreateFunction('FIELD', fn ($value, ...$fields) => (int) array_search($value, $fields) + 1);
         Schema::create('departments', function (Blueprint $t) {
             $t->string('department_id');
             $t->string('name');
@@ -145,7 +138,7 @@ final class ClaimsReviewTest extends TestCase
             $t->dateTime('created_at')->nullable();
         });
         // The existing MariaDB schema maintains the claim total with this trigger.
-        DB::statement('CREATE TRIGGER claim_total AFTER INSERT ON claim_expenses BEGIN UPDATE claims SET total_amount = (SELECT SUM(amount) FROM claim_expenses WHERE claim_id = NEW.claim_id) WHERE claim_id = NEW.claim_id; END');
+        DB::unprepared('CREATE TRIGGER claim_total AFTER INSERT ON claim_expenses FOR EACH ROW UPDATE claims SET total_amount = (SELECT SUM(amount) FROM claim_expenses WHERE claim_id = NEW.claim_id) WHERE claim_id = NEW.claim_id');
         Schema::create('claim_attachments', function (Blueprint $t) {
             $t->string('attachment_id')->primary();
             $t->string('claim_id');
@@ -267,7 +260,7 @@ final class ClaimsReviewTest extends TestCase
         $this->get($this->base.'?status=Submitted')->assertInertia(fn (AssertableInertia $p) => $p->where('employees.0.total_amount', null)->where('metrics.amount', null)->where('metrics.average', null));
         $this->post($this->base.'?status=Submitted', ['amounts' => 'reveal', 'money_password' => 'wrong'])->assertSessionHas('danger');
         $this->post($this->base.'?status=Submitted', ['amounts' => 'reveal', 'money_password' => 'test-password'])->assertRedirect($this->base.'?status=Submitted')->assertSessionHas('success');
-        $this->get($this->base.'?status=Submitted')->assertInertia(fn (AssertableInertia $p) => $p->where('employees.0.total_amount', 1250)->where('metrics.amount', 79450));
+        $this->get($this->base.'?status=Submitted')->assertInertia(fn (AssertableInertia $p) => $p->where('employees.0.total_amount', fn ($amount) => (float) $amount === 1250.0)->where('metrics.amount', fn ($amount) => (float) $amount === 79450.0));
         $this->post($this->base.'?status=Submitted', ['amounts' => 'hide'])->assertRedirect($this->base.'?status=Submitted')->assertSessionHas('info');
         $this->get($this->base)->assertInertia(fn (AssertableInertia $p) => $p->where('employees.0.total_amount', null));
         $this->withSession(['step_up_until' => time() - 1])->get($this->base)->assertInertia(fn (AssertableInertia $p) => $p->where('locked', true)->missing('employees'));

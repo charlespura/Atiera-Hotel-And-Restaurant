@@ -19,7 +19,6 @@ final class EmployeeListTest extends TestCase
         $this->withoutVite();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map('strval', $p)));
         Schema::table('employees', fn (Blueprint $t) => $t->string('preferred_name')->nullable());
         Schema::create('positions', function (Blueprint $t) {
             $t->string('position_id')->primary();

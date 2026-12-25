@@ -3,7 +3,6 @@
 namespace App\Shared\Notifications;
 
 use App\Support\Db;
-use Illuminate\Support\Facades\DB as Query;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -20,9 +19,9 @@ final class NotificationCleanup
     /** @return array{read: int, unread: int, logs: int} */
     public function run(?string $today = null): array
     {
-        $day = $today ? strtotime($today) : time();
-        $readCutoff = date('Y-m-d H:i:s', strtotime('-'.self::KEEP_READ_DAYS.' days', $day));
-        $unreadCutoff = date('Y-m-d H:i:s', strtotime('-'.self::KEEP_UNREAD_DAYS.' days', $day));
+        $day = $today ? (int) strtotime($today) : time();
+        $readCutoff = date('Y-m-d H:i:s', (int) strtotime('-'.self::KEEP_READ_DAYS.' days', $day));
+        $unreadCutoff = date('Y-m-d H:i:s', (int) strtotime('-'.self::KEEP_UNREAD_DAYS.' days', $day));
         $counts = ['read' => 0, 'unread' => 0, 'logs' => 0];
         try {
             $counts['read'] = $this->batches('DELETE FROM notifications WHERE is_read = 1 AND created_at < ?', $readCutoff);
@@ -38,12 +37,9 @@ final class NotificationCleanup
         return $counts;
     }
 
-    /** DELETE … LIMIT 5000 until nothing is left (MySQL); one plain DELETE where LIMIT is not allowed. */
+    /** DELETE … LIMIT 5000 until nothing is left. */
     private function batches(string $sql, string $cutoff): int
     {
-        if (! in_array(Query::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
-            return Db::exec($sql, [$cutoff]);
-        }
         $total = 0;
         do {
             $deleted = Db::exec($sql.' LIMIT 5000', [$cutoff]);

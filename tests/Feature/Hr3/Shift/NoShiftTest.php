@@ -18,7 +18,6 @@ final class NoShiftTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
 
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();

@@ -20,7 +20,7 @@ composer install && npm ci
 npm run dev                      # Vite dev server (vite-plus, `vp`)
 npm run build                    # build React pages + app.css into public/build
 
-php artisan test --exclude-testsuite=MariaDB          # main PHP suite (Pest, SQLite in memory)
+php artisan test --parallel --testsuite=Feature       # main PHP suite (Pest, on MariaDB; XAMPP's must be running)
 php artisan test tests/Feature/Hr3/Claims             # one folder
 php artisan test --filter=ClaimsBudgetSummaryTest     # one class or test name
 npm run test:js                  # node --test tests/js/*.test.cjs (shipped browser scripts, face service, AI budget)
@@ -129,11 +129,11 @@ The chatbot follows the same RBAC as the pages.
 
 ## Feature tests
 
-Tests in `tests/Feature` use `RefreshDatabase` on SQLite in memory, and there is no full schema. Each test class
-creates only the tables it needs in `setUp()` with `Schema::create(...)`, calls `$this->withoutVite()`, and
-registers SQLite stand-ins for MySQL functions where needed (for example
-`sqliteCreateFunction('CURDATE', ...)`). Copy an existing test in the same module as a starting point. Services
-run raw SQL, so keep it portable between SQLite and MariaDB, or add the matching SQLite function in the test.
+Tests in `tests/Feature` run on MariaDB, on the server in `.env`, but never in `atiera_db`: `tests/TestCase.php` gives
+each process its own `atiera_feature_test_<n>` and empties it before every test. There is no full schema, so each test
+class creates only the tables it needs in `setUp()` with `Schema::create(...)`, and calls `$this->withoutVite()`. Copy
+an existing test in the same module as a starting point. `NOW()` and `CURDATE()` follow `travelTo()`. MariaDB returns
+`SUM()` and decimals as text, so cast counts to `int` in the service. SQLite is not used anywhere.
 
 ## Other parts
 

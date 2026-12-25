@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Schema;
 
 function supplierNoticeTables(): void
 {
-    DB::connection()->getPdo()->sqliteCreateFunction('NOW', fn () => now()->format('Y-m-d H:i:s'));
     Schema::create('suppliers', function (Blueprint $table): void {
         $table->string('supplier_id')->primary();
         $table->string('name');

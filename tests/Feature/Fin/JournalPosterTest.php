@@ -101,7 +101,7 @@ test('reversing a journal entry swaps the original debit and credit lines', func
     $reversalId = $poster->reverse($originalId, '2026-12-02', 'Void sale 2');
 
     expect(DB::table('fin_journal')->where('entry_id', $reversalId)->value('source'))->toBe('Reversal')
-        ->and(DB::table('fin_journal_lines')->where('entry_id', $reversalId)->where('account_code', '1010')->value('credit'))->toBe(50)
-        ->and(DB::table('fin_journal_lines')->where('entry_id', $reversalId)->where('account_code', '4000')->value('debit'))->toBe(50)
+        ->and(DB::table('fin_journal_lines')->where('entry_id', $reversalId)->where('account_code', '1010')->value('credit'))->toEqual(50)
+        ->and(DB::table('fin_journal_lines')->where('entry_id', $reversalId)->where('account_code', '4000')->value('debit'))->toEqual(50)
         ->and($poster->reverse($originalId, '2026-12-02', 'Retry reversal'))->toBe($reversalId);
 });

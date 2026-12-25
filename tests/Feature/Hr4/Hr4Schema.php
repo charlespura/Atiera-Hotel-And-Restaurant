@@ -7,14 +7,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** The sign-in, permission and audit tables the HR4 feature tests need on SQLite. */
+/** The sign-in, permission and audit tables the HR4 feature tests need. */
 final class Hr4Schema
 {
     public static function access(): void
     {
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
-        $pdo->sqliteCreateFunction('NOW', fn () => now()->format('Y-m-d H:i:s'));
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -428,9 +425,6 @@ final class Hr4Schema
         self::serviceCharge();
         self::benefits();
         self::loans();
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
-        $pdo->sqliteCreateFunction('YEAR', fn ($date) => $date === null ? null : (int) substr((string) $date, 0, 4));
         Schema::table('attendance', function (Blueprint $table) {
             $table->string('employee_id')->nullable();
             $table->string('schedule_id')->nullable();
@@ -644,9 +638,7 @@ final class Hr4Schema
             $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->nullable();
         });
-        // MariaDB numbers seq with AUTO_INCREMENT; SQLite only does that for the primary key.
-        DB::unprepared('CREATE TRIGGER diag_requests_seq AFTER INSERT ON diag_requests WHEN NEW.seq IS NULL BEGIN
-            UPDATE diag_requests SET seq = (SELECT COALESCE(MAX(seq), 0) + 1 FROM diag_requests) WHERE request_id = NEW.request_id; END');
+        DB::statement('ALTER TABLE diag_requests MODIFY seq int unsigned NOT NULL AUTO_INCREMENT, ADD UNIQUE KEY seq (seq)');
         Schema::create('diag_request_events', function (Blueprint $table) {
             $table->string('event_id')->primary();
             $table->string('request_id');

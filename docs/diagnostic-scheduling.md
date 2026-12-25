@@ -79,4 +79,4 @@ Both are safe to run more than once. Signed-in users get the new permissions on 
 php artisan test tests/Feature/Hr4/Diagnostics
 ```
 
-These checks run offline (SQLite): page guards, permissions in the migration, the Ref # / name / age / package-tier rules, the process guards (no self-approval, remarks to return, owner-only completion, SOA date order, status-checked updates), private files, and registration in the sidebar, tabs, bookmarks, notifications, audit, export and system status.
+These checks run in the feature tests: page guards, permissions in the migration, the Ref # / name / age / package-tier rules, the process guards (no self-approval, remarks to return, owner-only completion, SOA date order, status-checked updates), private files, and registration in the sidebar, tabs, bookmarks, notifications, audit, export and system status.

@@ -5,7 +5,7 @@ namespace Tests\Feature\Exports;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** The export register tables (20261124_export_protection.sql) and a throw-away storage folder, for SQLite tests. */
+/** The export register tables (20261124_export_protection.sql) and a throw-away storage folder. */
 final class ExportSchema
 {
     public static function create(): string

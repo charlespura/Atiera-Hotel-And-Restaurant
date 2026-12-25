@@ -252,3 +252,13 @@ The two background jobs from part 6 still need to run. Run them from the host:
 ```
 
 and keep `docker compose exec app php artisan queue:work` running (for example under Supervisor on the host).
+
+## Tests
+
+The PHP tests run on MariaDB, so start it first (XAMPP or Docker). They use the server and login in `.env`, but their own
+databases, `atiera_feature` and `atiera_feature_test_<n>`. They never read or change `atiera_db`.
+
+```sh
+php artisan test --parallel --testsuite=Feature   # everything
+php artisan test tests/Feature/Hr3/Claims         # one folder
+```

@@ -17,7 +17,6 @@ final class EmployeeClaimsListTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -50,7 +49,6 @@ final class EmployeeClaimsListTest extends TestCase
             $table->decimal('salary_amount')->nullable();
             $table->string('personal_email')->nullable();
         });
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
         Schema::create('departments', function (Blueprint $table) {
             $table->string('department_id')->primary();
             $table->string('name');
@@ -114,7 +112,7 @@ final class EmployeeClaimsListTest extends TestCase
         $this->actingAs($owner)->get($this->base)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
             ->component('hr3/claims/employee-claims-list')->has('employees', 1)->where('employees.0.employee_id', 'employee-own')
             ->where('employees.0.pending_claims', 2)->where('employees.0.approved_claims', 1)->where('employees.0.paid_claims', 1)
-            ->where('employees.0.rejected_claims', 1)->where('employees.0.total_claims', 7)->where('employees.0.total_amount', 2800)
+            ->where('employees.0.rejected_claims', 1)->where('employees.0.total_claims', 7)->where('employees.0.total_amount', fn ($amount) => (float) $amount === 2800.0)
             ->missing('employees.0.salary_amount')->missing('employees.0.personal_email')->missing('employees.0.user_id')->missing('locked'));
         $this->get($this->base.'?employee_id=foreign&department_id=other&scope=all')->assertInertia(fn (AssertableInertia $p) => $p->has('employees', 1)->where('employees.0.employee_id', 'employee-own'));
     }
@@ -133,8 +131,8 @@ final class EmployeeClaimsListTest extends TestCase
         $this->actingAs($admin)->get($this->base)->assertInertia(fn (AssertableInertia $p) => $p->has('employees', 6)
             ->where('employees', function ($rows) {
                 $values = array_column($rows->toArray(), null, 'employee_id');
-                return !isset($values['retired']) && $values['same']['total_claims'] === 0 && $values['same']['total_amount'] === 0
-                    && $values['foreign']['total_amount'] === 1500 && $values['unassigned']['department_name'] === null;
+                return !isset($values['retired']) && $values['same']['total_claims'] === 0 && (float) $values['same']['total_amount'] === 0.0
+                    && (float) $values['foreign']['total_amount'] === 1500.0 && $values['unassigned']['department_name'] === null;
             }));
     }
 

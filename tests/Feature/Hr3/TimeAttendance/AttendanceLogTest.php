@@ -142,6 +142,7 @@ final class AttendanceLogTest extends TestCase
 
     public function test_department_managers_only_see_their_records_and_status_filters_apply(): void
     {
+        $this->travelTo(CarbonImmutable::today()->setTime(12, 0)); // before the 17:00 shift end, or the record is a missing clock-out
         $today = CarbonImmutable::today();
         $this->attendance('a', 'dept-a', $today->setTime(9, 10)->toDateTimeString());
         $this->attendance('b', 'dept-b', $today->setTime(9, 1)->toDateTimeString());

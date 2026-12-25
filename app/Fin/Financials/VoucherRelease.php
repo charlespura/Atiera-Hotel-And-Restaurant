@@ -8,7 +8,6 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
 use App\Support\Notifications\Notifier;
-use App\Support\Settings;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -26,7 +25,6 @@ final class VoucherRelease
         private AuditTrail $audit,
         private Notifier $notifier,
         private LoanAccounts $loans,
-        private Settings $settings,
     ) {}
 
     public static function isCashAccount(string $code): bool
@@ -34,7 +32,11 @@ final class VoucherRelease
         return (bool) Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$code]);
     }
 
-    /** Why this person cannot release the voucher, or null. */
+    /**
+     * Why this person cannot release the voucher, or null.
+     *
+     * @param array<mixed> $voucher
+     */
     public static function blockReason(array $voucher, string $userId): ?string
     {
         if (in_array($userId, array_filter([(string) ($voucher['prepared_by'] ?? ''), (string) ($voucher['approved_by'] ?? ''), (string) ($voucher['approved2_by'] ?? '')]), true)) {
@@ -90,13 +92,17 @@ final class VoucherRelease
         }
     }
 
-    /** Pay one approved voucher. */
+    /**
+     * Pay one approved voucher.
+     *
+     * @param array<string, mixed> $voucher
+     */
     public function release(array $voucher, string $method, string $reference, string $cashAccount, ?string $userId, string $userName): void
     {
         $today = date('Y-m-d');
         $now = date('Y-m-d H:i:s');
         Db::tx(function () use ($voucher, $method, $reference, $cashAccount, $userId, $userName, $today, $now): void {
-            $v = Db::one('SELECT * FROM fin_vouchers WHERE voucher_id = ?'.$this->lock(), [$voucher['voucher_id']]);
+            $v = Db::one('SELECT * FROM fin_vouchers WHERE voucher_id = ? FOR UPDATE', [$voucher['voucher_id']]);
             if (! $v || $v['status'] !== 'Approved') {
                 throw new RuleViolation(__('Only an approved voucher can be released.'));
             }
@@ -123,14 +129,10 @@ final class VoucherRelease
         });
     }
 
-    private function lock(): string
-    {
-        return \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql' ? ' FOR UPDATE' : '';
-    }
-
+    /** @param array<string, mixed> $v */
     private function payroll(array $v, string $cashAccount, ?string $userId, string $today, string $now, int $year): void
     {
-        $period = Db::one('SELECT * FROM payroll_periods WHERE period_id = ?'.$this->lock(), [$v['source_id']]);
+        $period = Db::one('SELECT * FROM payroll_periods WHERE period_id = ? FOR UPDATE', [$v['source_id']]);
         if (! $period || $period['status'] !== 'Approved') {
             throw new RuleViolation(__('This payroll is no longer approved in HR4.'));
         }
@@ -200,9 +202,10 @@ final class VoucherRelease
         $this->audit->log('hr4.payroll.release', ['period_id' => $period['period_id'], 'voucher_no' => $v['voucher_no']]);
     }
 
+    /** @param array<string, mixed> $v */
     private function loan(array $v, string $method, string $cashAccount, ?string $userId, string $today, string $now): void
     {
-        $loan = Db::one('SELECT l.*, e.department_id, e.user_id FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id WHERE l.loan_id = ?'.$this->lock(), [$v['source_id']]);
+        $loan = Db::one('SELECT l.*, e.department_id, e.user_id FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id WHERE l.loan_id = ? FOR UPDATE', [$v['source_id']]);
         if (! $loan || $loan['status'] !== 'Approved' || $loan['released_at']) {
             throw new RuleViolation(__('This loan is no longer approved in HR4.'));
         }
@@ -218,9 +221,10 @@ final class VoucherRelease
         }
     }
 
+    /** @param array<string, mixed> $v */
     private function claim(array $v, string $method, string $cashAccount, ?string $userId, string $userName, string $today, string $now, int $year): void
     {
-        $claim = Db::one('SELECT c.*, e.department_id, e.user_id FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.claim_id = ?'.$this->lock(), [$v['source_id']]);
+        $claim = Db::one('SELECT c.*, e.department_id, e.user_id FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.claim_id = ? FOR UPDATE', [$v['source_id']]);
         if (! $claim || $claim['status'] !== 'Approved') {
             throw new RuleViolation(__('This claim is no longer approved in HR3.'));
         }
@@ -238,9 +242,10 @@ final class VoucherRelease
         }
     }
 
+    /** @param array<string, mixed> $v */
     private function finalPay(array $v, string $cashAccount, ?string $userId, string $today, string $now, int $year): void
     {
-        $separation = Db::one('SELECT s.*, e.department_id FROM separations s JOIN employees e ON e.employee_id = s.employee_id WHERE s.separation_id = ?'.$this->lock(), [$v['source_id']]);
+        $separation = Db::one('SELECT s.*, e.department_id FROM separations s JOIN employees e ON e.employee_id = s.employee_id WHERE s.separation_id = ? FOR UPDATE', [$v['source_id']]);
         if (! $separation || $separation['status'] !== 'Completed' || $separation['final_pay_paid_at']) {
             throw new RuleViolation(__('This final pay is not waiting for payment.'));
         }
@@ -258,9 +263,10 @@ final class VoucherRelease
         $this->budgets->record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $separation['department_id'], ['5100' => $earned]);
     }
 
+    /** @param array<string, mixed> $v */
     private function bill(array $v, string $cashAccount, ?string $userId, string $today): void
     {
-        $bill = Db::one('SELECT * FROM fin_bills WHERE bill_id = ?'.$this->lock(), [$v['source_id']]);
+        $bill = Db::one('SELECT * FROM fin_bills WHERE bill_id = ? FOR UPDATE', [$v['source_id']]);
         if (! $bill || $bill['status'] !== 'Open') {
             throw new RuleViolation(__('This bill is not open.'));
         }

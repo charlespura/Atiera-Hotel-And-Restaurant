@@ -11,7 +11,6 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
 use App\Support\Notifications\Notifier;
-use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Str;
 
 /** LOG1 purchase requests: department approval, FIN budget check, then procurement. */
@@ -43,7 +42,10 @@ final class RequestService
         return Db::all('SELECT l.*, i.sku, i.category FROM purchase_request_lines l LEFT JOIN inventory_items i ON i.item_id = l.item_id WHERE l.pr_id = ? ORDER BY l.line_id', [$id]);
     }
 
-    /** @param list<array<string, mixed>> $lines @return array<string, float> */
+    /**
+     * @param list<array<string, mixed>> $lines @return array<string, float>
+     * @return array<string, float>
+     */
     public static function need(array $lines): array
     {
         $need = [];
@@ -55,14 +57,20 @@ final class RequestService
         return $need;
     }
 
-    /** @param array<string, mixed> $pr @param array<string, mixed> $me */
+    /**
+     * @param array<string, mixed> $pr @param array<string, mixed> $me
+     * @param array<string, string|null> $me
+     */
     public static function isMine(array $pr, array $me): bool
     {
         return (! empty($me['employee_id']) && (string) $pr['employee_id'] === (string) $me['employee_id'])
             || (string) $pr['created_by'] === (string) $me['user_id'];
     }
 
-    /** @param array<string, mixed> $pr @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $pr @return array<string, mixed>
+     * @return array<string, mixed>
+     */
     public function check(int $year, array $pr): array
     {
         return $this->budgets->check($year, (string) $pr['department_id'], self::need($this->lines((string) $pr['pr_id'])));
@@ -83,12 +91,17 @@ final class RequestService
         return $departmentId;
     }
 
+    /** @return array<string, mixed>|null */
     public function helpdeskTicket(User $user, string $id): ?array
     {
         return $this->tickets->visible($user, $id);
     }
 
-    /** @param list<array{item_id?: string, description?: string, unit?: string, qty: string|int|float, cost: string|int|float, account?: string}> $rows @param array<string, mixed> $me @return array{0: string, 1: string} */
+    /**
+     * @param list<array{item_id?: string, description?: string, unit?: string, qty?: string|int|float, cost?: string|int|float, account?: string}> $rows @param array<string, mixed> $me @return array{0: string, 1: string}
+     * @param array<string, string|null> $me
+     * @return array{string, mixed}
+     */
     public function create(?string $departmentId, string $purpose, ?string $neededBy, array $rows, array $me, User $actor, ?string $helpdeskTicketId = null): array
     {
         $purpose = mb_substr(trim($purpose), 0, 255);
@@ -183,7 +196,10 @@ final class RequestService
         return [$id, $number];
     }
 
-    /** @param array<string, mixed> $pr @param array<string, mixed> $me */
+    /**
+     * @param array<string, mixed> $pr @param array<string, mixed> $me
+     * @param array<string, string|null> $me
+     */
     public function review(array $pr, bool $approve, string $note, array $me): void
     {
         if ($pr['status'] !== 'Pending') {
@@ -212,7 +228,10 @@ final class RequestService
         }
     }
 
-    /** @param array<string, mixed> $pr @param array<string, mixed> $me */
+    /**
+     * @param array<string, mixed> $pr @param array<string, mixed> $me
+     * @param array<string, string|null> $me
+     */
     public function budgetReject(array $pr, string $note, array $me): void
     {
         $this->checkBudgetStep($pr, $me);
@@ -229,7 +248,10 @@ final class RequestService
         }
     }
 
-    /** @param array<string, mixed> $pr @param array<string, mixed> $me */
+    /**
+     * @param array<string, mixed> $pr @param array<string, mixed> $me
+     * @param array<string, string|null> $me
+     */
     public function budgetApprove(array $pr, int $year, bool $override, string $note, array $me, User $actor): void
     {
         $this->checkBudgetStep($pr, $me);
@@ -271,7 +293,10 @@ final class RequestService
         }
     }
 
-    /** @param array<string, mixed> $pr @param array<string, mixed> $me */
+    /**
+     * @param array<string, mixed> $pr @param array<string, mixed> $me
+     * @param array<string, string|null> $me
+     */
     private function checkBudgetStep(array $pr, array $me): void
     {
         if ($pr['status'] !== 'Budget check') {
@@ -354,7 +379,10 @@ final class RequestService
         return (int) Db::val('SELECT COUNT(*) FROM purchase_requests WHERE status = ?', [$status]);
     }
 
-    /** @param list<array<string, mixed>> $requests @return array<string, array<string, mixed>> */
+    /**
+     * @param list<array<string, mixed>> $requests @return array<string, array<string, mixed>>
+     * @return array<array-key, array<string, mixed>>
+     */
     public function checksFor(array $requests, int $year): array
     {
         $checks = [];
@@ -365,13 +393,19 @@ final class RequestService
         return $checks;
     }
 
-    /** @param array<string, mixed> $pr @return array<string, mixed>|null */
+    /**
+     * @param array<string, mixed> $pr @return array<string, mixed>|null
+     * @return array<string, mixed>|null
+     */
     public function latestOrder(array $pr): ?array
     {
         return Db::one("SELECT po.po_id, po.po_no, po.status, po.total, po.created_at FROM purchase_orders po WHERE po.pr_id = ? AND po.status <> 'Cancelled' ORDER BY po.created_at DESC LIMIT 1", [$pr['pr_id']]);
     }
 
-    /** @param array<string, mixed> $pr @return list<string> */
+    /**
+     * @param array<string, mixed> $pr @return list<string>
+     * @return list<mixed>
+     */
     public function approverNames(array $pr): array
     {
         $name = $this->fullNameSql();
@@ -391,7 +425,10 @@ final class RequestService
         return Db::all('SELECT item_id, sku, name, unit, category FROM inventory_items WHERE is_active = 1 ORDER BY name');
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * @param array<int, string> $params
+     * @return list<array<string, mixed>>
+     */
     private function list(string $where, array $params): array
     {
         $name = $this->fullNameSql();
@@ -423,8 +460,6 @@ final class RequestService
 
     private function fullNameSql(): string
     {
-        return LaravelDB::connection()->getDriverName() === 'sqlite'
-            ? "TRIM(COALESCE(e.first_name, '') || ' ' || COALESCE(e.last_name, ''))"
-            : "TRIM(CONCAT(IFNULL(e.first_name, ''), ' ', IFNULL(e.last_name, '')))";
+        return "TRIM(CONCAT(IFNULL(e.first_name, ''), ' ', IFNULL(e.last_name, '')))";
     }
 }

@@ -15,7 +15,7 @@ Example: HR3 claims (`/hr3/claims/claims`).
 | Controller | `app/Http/Controllers/Hr3/Claims/ClaimsController.php` |
 | Rules (service) | `app/Hr3/Claims/ClaimService.php`, `ClaimWorkflow.php` |
 | Page | `resources/js/pages/hr3/claims/claims.tsx` |
-| Tests | `tests/Feature/Hr3/Claims/` (SQLite) and `tests/Database/Hr3Claims*Test.php` (MariaDB) |
+| Tests | `tests/Feature/Hr3/Claims/` (own small tables) and `tests/Database/Hr3Claims*Test.php` (installed demo database) |
 
 ## Departments
 
@@ -51,7 +51,7 @@ The same names are used under `app/`, `app/Http/Controllers/`, `routes/departmen
 | `storage/` | Backups, reports, chatbot data, scheduled-job status, private staff files (`private/hr`) |
 | `public/` | The web root: `index.php`, `build/` (Vite), `assets/` (shared browser files), `picture/`, uploads |
 | `python/face_service/` | The local face service for clock-in |
-| `tests/` | `Feature/` (SQLite), `Database/` (MariaDB, opt-in), `js/` (`npm run test:js`), `ci/` (scripts CI runs on the demo database), `Fixtures/` |
+| `tests/` | `Feature/` (MariaDB, own small tables), `Database/` (installed demo database, opt-in), `js/` (`npm run test:js`), `ci/` (scripts CI runs on the demo database), `Fixtures/` |
 | `docker/`, `Dockerfile`, `docker-compose.yml` | The Docker set-up |
 | `docs/` | Guides per department and topic |
 

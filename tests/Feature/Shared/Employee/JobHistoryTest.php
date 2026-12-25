@@ -19,7 +19,6 @@ final class JobHistoryTest extends TestCase
         $this->withoutVite();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map('strval', $p)));
         Schema::table('users', fn (Blueprint $t) => $t->string('email')->nullable());
         Schema::table('employees', function (Blueprint $t) {
             $t->string('contract_type_id')->nullable();
@@ -101,7 +100,7 @@ final class JobHistoryTest extends TestCase
         $this->assertDatabaseHas('employee_job_history', ['employee_id' => 'e1', 'change_type' => 'Promotion', 'from_position_id' => 'p1', 'to_position_id' => 'p2',
             'from_salary' => 20000, 'to_salary' => 25000, 'effective_date' => '2026-12-15', 'changed_by' => 'hr']);
         $this->assertDatabaseHas('user_audit_logs', ['action' => 'hr4.employee.promotion', 'target_user_id' => 'u-ana']);
-        $this->get($back)->assertInertia(fn (AssertableInertia $page) => $page->where('employee.salary_amount', 25000)->where('history.0.to_pos', 'Head cook')
+        $this->get($back)->assertInertia(fn (AssertableInertia $page) => $page->where('employee.salary_amount', fn ($amount) => (float) $amount === 25000.0)->where('history.0.to_pos', 'Head cook')
             ->where('canChange', true)->has('positions', 2));
     }
 }

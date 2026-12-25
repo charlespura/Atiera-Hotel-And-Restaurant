@@ -12,8 +12,8 @@ use PHPUnit\Framework\Assert;
 use Tests\Feature\Hr4\Hr4Schema;
 
 /**
- * SQLite tables for the loyalty tests. The columns have no types on purpose: only the names, keys and defaults of the
- * real tables matter here (database/migrations/20270112_guest_loyalty.sql).
+ * The tables of the loyalty tests, with the column types of database/schema and the migrations, but without foreign
+ * keys or required columns, so a test fills in only what it needs (database/migrations/20270112_guest_loyalty.sql).
  */
 final class LoyaltySchema
 {
@@ -21,14 +21,20 @@ final class LoyaltySchema
     public static function tables(): void
     {
         DB::unprepared("
-            CREATE TABLE loyalty_members (member_id PRIMARY KEY, member_no UNIQUE, guest_id UNIQUE, email UNIQUE, status DEFAULT 'Active', status_note,
-                birth_month, birth_day, join_source DEFAULT 'Front desk', joined_at, last_activity_at, expiry_warned_at, created_by);
-            CREATE TABLE loyalty_points (entry_id INTEGER PRIMARY KEY AUTOINCREMENT, member_id, kind, points, amount DEFAULT 0, source, source_id,
-                description, requested_by, approved_by, created_at, UNIQUE (kind, source, source_id), CHECK (points <> 0));
-            CREATE TABLE loyalty_codes (code_id PRIMARY KEY, member_id, source, source_id, points, code_hash, attempts DEFAULT 0, expires_at, used_at, created_by, created_at);
+            CREATE TABLE loyalty_members (member_id char(36) NOT NULL PRIMARY KEY, member_no varchar(20) NULL UNIQUE, guest_id char(36) NULL UNIQUE, email varchar(128) NULL UNIQUE,
+                status enum('Active','Paused') NULL DEFAULT 'Active', status_note varchar(255) NULL, birth_month tinyint(4) NULL, birth_day tinyint(4) NULL,
+                join_source enum('Front desk','Website') NULL DEFAULT 'Front desk', joined_at datetime NULL, last_activity_at datetime NULL,
+                expiry_warned_at datetime NULL, created_by char(36) NULL);
+            CREATE TABLE loyalty_points (entry_id bigint(20) unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY, member_id char(36) NULL,
+                kind enum('Earned','Used','Returned','Bonus','Adjusted','Expired') NULL, points int(11) NULL, amount decimal(12,2) NULL DEFAULT 0,
+                source varchar(32) NULL, source_id varchar(64) NULL, description varchar(255) NULL, requested_by char(36) NULL, approved_by char(36) NULL,
+                created_at datetime NULL, UNIQUE (kind, source, source_id), CHECK (points <> 0));
+            CREATE TABLE loyalty_codes (code_id char(36) NOT NULL PRIMARY KEY, member_id char(36) NULL, source varchar(32) NULL, source_id char(36) NULL, points int(11) NULL,
+                code_hash char(64) NULL, attempts tinyint(4) NULL DEFAULT 0, expires_at datetime NULL, used_at datetime NULL, created_by char(36) NULL,
+                created_at datetime NULL);
         ");
         if (Schema::hasTable('rest_orders')) {
-            foreach (['member_id', 'member_added_by', 'points_used DEFAULT 0', 'points_discount DEFAULT 0'] as $column) {
+            foreach (['member_id char(36)', 'member_added_by char(36)', 'points_used int DEFAULT 0', 'points_discount decimal(12,2) DEFAULT 0'] as $column) {
                 DB::unprepared("ALTER TABLE rest_orders ADD COLUMN $column");
             }
         }
@@ -38,11 +44,14 @@ final class LoyaltySchema
     /** database/migrations/20270113_senior_pwd_discount.sql, for the tables a test has. */
     public static function seniorPwd(): void
     {
-        DB::unprepared('CREATE TABLE IF NOT EXISTS senior_pwd_guests (person_id PRIMARY KEY, bill_type, bill_id, kind, full_name, id_no, created_by, created_at)');
+        DB::unprepared("
+            CREATE TABLE IF NOT EXISTS senior_pwd_guests (person_id char(36) NOT NULL PRIMARY KEY, bill_type varchar(32) NULL, bill_id char(36) NULL, kind enum('Senior citizen','PWD') NULL,
+                full_name varchar(160) NULL, id_no varchar(255) NULL, created_by char(36) NULL, created_at datetime NULL);
+        ");
         $columns = [
-            'rest_orders' => ['benefit_count DEFAULT 0', 'benefit_net DEFAULT 0', 'benefit_vat DEFAULT 0', 'benefit_discount DEFAULT 0'],
-            'hotel_reservations' => ['benefit_count DEFAULT 0', 'benefit_sharing DEFAULT 0'],
-            'hotel_folio_items' => ['own_use DEFAULT 0', 'benefit_of', 'benefit_net DEFAULT 0', 'benefit_vat DEFAULT 0', 'benefit_discount DEFAULT 0'],
+            'rest_orders' => ['benefit_count tinyint DEFAULT 0', 'benefit_net decimal(12,2) DEFAULT 0', 'benefit_vat decimal(12,2) DEFAULT 0', 'benefit_discount decimal(12,2) DEFAULT 0'],
+            'hotel_reservations' => ['benefit_count tinyint DEFAULT 0', 'benefit_sharing tinyint DEFAULT 0'],
+            'hotel_folio_items' => ['own_use tinyint(1) DEFAULT 0', 'benefit_of char(36)', 'benefit_net decimal(12,2) DEFAULT 0', 'benefit_vat decimal(12,2) DEFAULT 0', 'benefit_discount decimal(12,2) DEFAULT 0'],
         ];
         foreach ($columns as $table => $names) {
             foreach (Schema::hasTable($table) ? $names : [] as $column) {
@@ -58,48 +67,83 @@ final class LoyaltySchema
     public static function hotelAndRestaurant(): void
     {
         Hr4Schema::access();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', static fn (...$parts): string => implode('', $parts));
         DB::unprepared("
-            ALTER TABLE users ADD COLUMN email;
-            ALTER TABLE users ADD COLUMN manager_pin_hash;
-            ALTER TABLE users ADD COLUMN manager_pin_locked_until;
-            ALTER TABLE employees ADD COLUMN personal_email;
-            CREATE TABLE departments (department_id PRIMARY KEY, name);
-            CREATE TABLE notifications (id INTEGER PRIMARY KEY, recipient_role, recipient_id, department_id, source_table, source_id, title, message, is_enabled DEFAULT 1, needs_action DEFAULT 0);
-            CREATE TABLE manager_pin_attempts (id INTEGER PRIMARY KEY, manager_user_id, attempted_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE erp_settings (setting_key PRIMARY KEY, value, description);
-            CREATE TABLE system_settings (setting_key PRIMARY KEY, setting_value);
-            CREATE TABLE erp_sequences (prefix, year, last_no DEFAULT 0, PRIMARY KEY (prefix, year));
-            CREATE TABLE hr_configurable_types (type_id PRIMARY KEY, group_key, name, system_key, behavior_key, sort_order DEFAULT 0, is_active DEFAULT 1);
-            CREATE TABLE fin_accounts (account_code PRIMARY KEY, name, is_active DEFAULT 1, is_cash DEFAULT 0);
-            CREATE TABLE fin_customers (customer_id PRIMARY KEY, name, terms_days DEFAULT 30, is_active DEFAULT 1);
-            CREATE TABLE fin_invoices (invoice_id PRIMARY KEY, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by);
-            CREATE TABLE fin_invoice_lines (line_id PRIMARY KEY, invoice_id, description, account_code, department_id, amount);
-            CREATE TABLE fin_journal (entry_id PRIMARY KEY, entry_no UNIQUE, entry_date, description, source, source_id, status, created_by, approved_by, posted_at, UNIQUE (source, source_id));
-            CREATE TABLE fin_journal_lines (line_id PRIMARY KEY, entry_id, account_code, department_id, debit DEFAULT 0, credit DEFAULT 0, memo);
-            CREATE TABLE hotel_guests (guest_id PRIMARY KEY, first_name, last_name, email, phone, id_type, id_number, nationality, address, notes, vip DEFAULT 0, blacklisted DEFAULT 0, created_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE hotel_room_types (type_id PRIMARY KEY, code, name, base_rate, max_guests DEFAULT 2, extra_person_rate DEFAULT 0, sort_order DEFAULT 0, is_active DEFAULT 1);
-            CREATE TABLE hotel_rates (rate_id PRIMARY KEY, type_id, start_date, end_date, rate);
-            CREATE TABLE hotel_rooms (room_id PRIMARY KEY, room_no, type_id, housekeeping_status DEFAULT 'Clean', status_note, floor, is_active DEFAULT 1);
-            CREATE TABLE hotel_reservations (reservation_id PRIMARY KEY, res_no, guest_id, type_id, room_id, arrival, departure, adults DEFAULT 2, children DEFAULT 0, rate, stay_total, source, special_requests,
-                deposit_required DEFAULT 0, created_by, confirmed_by, cancel_reason, customer_id, status,
-                deposit_applied DEFAULT 1, checked_in_at, checked_out_at, feedback_token, created_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE hotel_folio_items (item_id PRIMARY KEY, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id,
-                created_by, requested_by, approved_by, created_at DEFAULT CURRENT_TIMESTAMP, UNIQUE (reservation_id, source, source_id));
-            CREATE TABLE hotel_room_moves (move_id PRIMARY KEY, reservation_id, from_room_id, to_room_id, old_rate, new_rate, reason, needs_repair DEFAULT 0, moved_by,
-                moved_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE hotel_hk_tasks (task_id PRIMARY KEY, room_id, task_date, kind, notes, UNIQUE (room_id, task_date, kind));
-            CREATE TABLE fleet_trips (trip_id PRIMARY KEY, trip_no, reservation_id, depart_at, status);
-            CREATE TABLE rest_outlets (outlet_id PRIMARY KEY, name, storeroom_id, department_id, is_active DEFAULT 1);
-            CREATE TABLE rest_tables (table_id PRIMARY KEY, outlet_id, name, seats DEFAULT 4, is_active DEFAULT 1);
-            CREATE TABLE rest_menu_items (menu_item_id PRIMARY KEY, name, category, kind, price, is_available DEFAULT 1);
-            CREATE TABLE rest_orders (order_id PRIMARY KEY, order_no UNIQUE, outlet_id, order_type, table_id, reservation_id, guest_name, covers DEFAULT 1, server_id, opened_by,
-                subtotal DEFAULT 0, discount DEFAULT 0, discount_reason, discount_requested_by, discount_approved_by, discount_requested_at, service_charge DEFAULT 0,
-                service_charge_net DEFAULT 0, total DEFAULT 0, status DEFAULT 'Open', void_reason, void_requested_by, void_approved_by, void_requested_at, payment_method,
-                amount_tendered, reference_no, stock_note, closed_by, closed_at, opened_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE rest_order_lines (line_id PRIMARY KEY, order_id, menu_item_id, name, kind, qty, unit_price, notes, sent_at, kitchen_status DEFAULT 'New', ready_at,
-                void_reason, void_requested_by, void_approved_by, void_requested_at, created_at DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE site_photos (photo_id PRIMARY KEY, owner_type, owner_id, file, caption, sort_order DEFAULT 0, created_at);
+            ALTER TABLE users ADD COLUMN email varchar(254) NULL;
+            ALTER TABLE users ADD COLUMN manager_pin_hash varchar(255) NULL;
+            ALTER TABLE users ADD COLUMN manager_pin_locked_until datetime NULL;
+            ALTER TABLE employees ADD COLUMN personal_email varchar(254) NULL;
+            CREATE TABLE departments (department_id char(36) NOT NULL PRIMARY KEY, name varchar(128) NULL);
+            CREATE TABLE notifications (id int NOT NULL AUTO_INCREMENT PRIMARY KEY, recipient_role enum('admin','manager','employee') NULL, recipient_id char(36) NULL,
+                department_id char(36) NULL, source_table varchar(50) NULL, source_id varchar(100) NULL, title varchar(255) NULL, message text NULL,
+                is_enabled tinyint(1) NULL DEFAULT 1, needs_action tinyint(1) NULL DEFAULT 0);
+            CREATE TABLE manager_pin_attempts (id int NOT NULL AUTO_INCREMENT PRIMARY KEY, manager_user_id char(36) NULL, attempted_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE erp_settings (setting_key varchar(64) NOT NULL PRIMARY KEY, value varchar(255) NULL, description varchar(255) NULL);
+            CREATE TABLE system_settings (setting_key varchar(64) NOT NULL PRIMARY KEY, setting_value varchar(255) NULL);
+            CREATE TABLE erp_sequences (prefix varchar(8) NULL, year smallint(6) NULL, last_no int(11) NULL DEFAULT 0, PRIMARY KEY (prefix, year));
+            CREATE TABLE hr_configurable_types (type_id char(36) NOT NULL PRIMARY KEY, group_key varchar(40) NULL, name varchar(100) NULL, system_key varchar(40) NULL, behavior_key varchar(40) NULL,
+                sort_order smallint(6) NULL DEFAULT 0, is_active tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE fin_accounts (account_code varchar(10) NOT NULL PRIMARY KEY, name varchar(128) NULL, is_active tinyint(1) NULL DEFAULT 1, is_cash tinyint(1) NULL DEFAULT 0);
+            CREATE TABLE fin_customers (customer_id char(36) NOT NULL PRIMARY KEY, name varchar(160) NULL, terms_days smallint(6) NULL DEFAULT 30, is_active tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE fin_invoices (invoice_id char(36) NOT NULL PRIMARY KEY, invoice_no varchar(20) NULL, customer_id char(36) NULL, invoice_date date NULL, due_date date NULL,
+                description varchar(255) NULL, source varchar(32) NULL, source_id char(36) NULL, net_amount decimal(14,2) NULL, vat_amount decimal(14,2) NULL,
+                total decimal(14,2) NULL, created_by char(36) NULL);
+            CREATE TABLE fin_invoice_lines (line_id char(36) NOT NULL PRIMARY KEY, invoice_id char(36) NULL, description varchar(255) NULL, account_code varchar(10) NULL,
+                department_id char(36) NULL, amount decimal(14,2) NULL);
+            CREATE TABLE fin_journal (entry_id char(36) NOT NULL PRIMARY KEY, entry_no varchar(20) NULL UNIQUE, entry_date date NULL, description varchar(255) NULL, source varchar(32) NULL,
+                source_id char(36) NULL, status enum('Draft','Posted','Void') NULL, created_by char(36) NULL, approved_by char(36) NULL, posted_at datetime NULL,
+                UNIQUE (source, source_id));
+            CREATE TABLE fin_journal_lines (line_id char(36) NOT NULL PRIMARY KEY, entry_id char(36) NULL, account_code varchar(10) NULL, department_id char(36) NULL,
+                debit decimal(14,2) NULL DEFAULT 0, credit decimal(14,2) NULL DEFAULT 0, memo varchar(255) NULL);
+            CREATE TABLE hotel_guests (guest_id char(36) NOT NULL PRIMARY KEY, first_name varchar(80) NULL, last_name varchar(80) NULL, email varchar(128) NULL, phone varchar(40) NULL,
+                id_type varchar(40) NULL, id_number varchar(255) NULL, nationality varchar(60) NULL, address varchar(255) NULL, notes varchar(500) NULL,
+                vip tinyint(1) NULL DEFAULT 0, blacklisted tinyint(1) NULL DEFAULT 0, created_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE hotel_room_types (type_id char(36) NOT NULL PRIMARY KEY, code varchar(12) NULL, name varchar(80) NULL, base_rate decimal(12,2) NULL,
+                max_guests tinyint(4) NULL DEFAULT 2, extra_person_rate decimal(12,2) NULL DEFAULT 0, sort_order smallint(6) NULL DEFAULT 0,
+                is_active tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE hotel_rates (rate_id char(36) NOT NULL PRIMARY KEY, type_id char(36) NULL, start_date date NULL, end_date date NULL, rate decimal(12,2) NULL);
+            CREATE TABLE hotel_rooms (room_id char(36) NOT NULL PRIMARY KEY, room_no varchar(10) NULL, type_id char(36) NULL,
+                housekeeping_status enum('Clean','Dirty','Inspected','Out of order') NULL DEFAULT 'Clean', status_note varchar(255) NULL, floor tinyint(4) NULL,
+                is_active tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE hotel_reservations (reservation_id char(36) NOT NULL PRIMARY KEY, res_no varchar(20) NULL, guest_id char(36) NULL, type_id char(36) NULL, room_id char(36) NULL,
+                arrival date NULL, departure date NULL, adults tinyint(4) NULL DEFAULT 2, children tinyint(4) NULL DEFAULT 0, rate decimal(12,2) NULL,
+                stay_total decimal(12,2) NULL, source enum('Walk-in','Phone','Email','Online','Travel agency','Corporate','Kiosk') NULL,
+                special_requests varchar(500) NULL, deposit_required decimal(12,2) NULL DEFAULT 0, created_by char(36) NULL, confirmed_by char(36) NULL,
+                cancel_reason varchar(255) NULL, customer_id char(36) NULL, status enum('Request','Confirmed','Checked in','Checked out','Cancelled','No-show') NULL,
+                deposit_applied tinyint(1) NULL DEFAULT 1, checked_in_at datetime NULL, checked_out_at datetime NULL, feedback_token char(32) NULL,
+                created_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE hotel_folio_items (item_id char(36) NOT NULL PRIMARY KEY, reservation_id char(36) NULL, posted_date date NULL,
+                kind enum('Room','Restaurant','Transport','Laundry','Minibar','Other','Discount','Payment','Deposit','City ledger','Refund','Senior/PWD discount') NULL,
+                description varchar(255) NULL, amount decimal(12,2) NULL, method varchar(20) NULL, reference_no varchar(64) NULL, source varchar(32) NULL,
+                source_id varchar(36) NULL, entry_id char(36) NULL, created_by char(36) NULL, requested_by char(36) NULL, approved_by char(36) NULL,
+                created_at datetime NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (reservation_id, source, source_id));
+            CREATE TABLE hotel_room_moves (move_id char(36) NOT NULL PRIMARY KEY, reservation_id char(36) NULL, from_room_id char(36) NULL, to_room_id char(36) NULL, old_rate decimal(12,2) NULL,
+                new_rate decimal(12,2) NULL, reason varchar(255) NULL, needs_repair tinyint(1) NULL DEFAULT 0, moved_by char(36) NULL,
+                moved_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE hotel_hk_tasks (task_id char(36) NOT NULL PRIMARY KEY, room_id char(36) NULL, task_date date NULL, kind varchar(100) NULL, notes varchar(255) NULL,
+                UNIQUE (room_id, task_date, kind));
+            CREATE TABLE fleet_trips (trip_id char(36) NOT NULL PRIMARY KEY, trip_no varchar(20) NULL, reservation_id char(36) NULL, depart_at datetime NULL,
+                status enum('Requested','Approved','Dispatched','Completed','Rejected','Cancelled') NULL);
+            CREATE TABLE rest_outlets (outlet_id char(36) NOT NULL PRIMARY KEY, name varchar(80) NULL, storeroom_id char(36) NULL, department_id char(36) NULL,
+                is_active tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE rest_tables (table_id char(36) NOT NULL PRIMARY KEY, outlet_id char(36) NULL, name varchar(20) NULL, seats tinyint(4) NULL DEFAULT 4,
+                is_active tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE rest_menu_items (menu_item_id char(36) NOT NULL PRIMARY KEY, name varchar(120) NULL, category varchar(100) NULL, kind enum('Food','Beverage') NULL,
+                price decimal(10,2) NULL, is_available tinyint(1) NULL DEFAULT 1);
+            CREATE TABLE rest_orders (order_id char(36) NOT NULL PRIMARY KEY, order_no varchar(20) NULL UNIQUE, outlet_id char(36) NULL,
+                order_type enum('Dine-in','Take-out','Room service') NULL, table_id char(36) NULL, reservation_id char(36) NULL, guest_name varchar(120) NULL,
+                covers tinyint(4) NULL DEFAULT 1, server_id char(36) NULL, opened_by char(36) NULL, subtotal decimal(12,2) NULL DEFAULT 0,
+                discount decimal(12,2) NULL DEFAULT 0, discount_reason varchar(120) NULL, discount_requested_by char(36) NULL, discount_approved_by char(36) NULL,
+                discount_requested_at datetime NULL, service_charge decimal(12,2) NULL DEFAULT 0, service_charge_net decimal(12,2) NULL DEFAULT 0,
+                total decimal(12,2) NULL DEFAULT 0, status enum('Open','Paid','Charged to room','Void') NULL DEFAULT 'Open', void_reason varchar(255) NULL,
+                void_requested_by char(36) NULL, void_approved_by char(36) NULL, void_requested_at datetime NULL, payment_method varchar(20) NULL,
+                amount_tendered decimal(12,2) NULL, reference_no varchar(64) NULL, stock_note varchar(500) NULL, closed_by char(36) NULL, closed_at datetime NULL,
+                opened_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE rest_order_lines (line_id char(36) NOT NULL PRIMARY KEY, order_id char(36) NULL, menu_item_id char(36) NULL, name varchar(120) NULL, kind enum('Food','Beverage') NULL,
+                qty smallint(6) NULL, unit_price decimal(10,2) NULL, notes varchar(255) NULL, sent_at datetime NULL,
+                kitchen_status enum('New','Preparing','Ready','Served','Void') NULL DEFAULT 'New', ready_at datetime NULL, void_reason varchar(255) NULL,
+                void_requested_by char(36) NULL, void_approved_by char(36) NULL, void_requested_at datetime NULL, created_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE site_photos (photo_id char(36) NOT NULL PRIMARY KEY, owner_type enum('room_type','outlet','site','menu_item') NULL, owner_id varchar(64) NULL,
+                file varchar(255) NULL, caption varchar(160) NULL, sort_order int(11) NULL DEFAULT 0, created_at datetime NULL);
         ");
         self::tables();
 

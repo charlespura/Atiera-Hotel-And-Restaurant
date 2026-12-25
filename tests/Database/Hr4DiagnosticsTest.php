@@ -15,7 +15,7 @@ use Tests\TestCase;
  * Diagnostic scheduling against the seeded database: the legacy services and the Laravel ones file, approve, move,
  * reschedule, confirm and bill requests the same way, and list and report them the same way. Reference numbers are
  * compared without their running number, because AUTO_INCREMENT is not rolled back between the two runs.
- * Uploading the routing slip and the audit events are covered by the SQLite feature test only (legacy reads $_FILES,
+ * Uploading the routing slip and the audit events are covered by the feature test only (legacy reads $_FILES,
  * and the legacy harness switches audits off).
  */
 final class Hr4DiagnosticsTest extends TestCase

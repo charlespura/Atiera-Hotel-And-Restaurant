@@ -19,9 +19,12 @@ beforeEach(function (): void {
     BookingSchema::base();
     BookingSchema::qr();
     BookingSchema::accounts();
-    DB::unprepared('ALTER TABLE hotel_guests ADD COLUMN created_at; ALTER TABLE employees ADD COLUMN first_name; ALTER TABLE employees ADD COLUMN last_name');
-    DB::unprepared('CREATE TABLE IF NOT EXISTS erp_sequences (prefix, year, last_no DEFAULT 0, PRIMARY KEY (prefix, year))');
-    DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', static fn (...$parts): string => implode('', $parts));
+    DB::unprepared("
+            ALTER TABLE hotel_guests ADD COLUMN created_at datetime NULL;
+            ALTER TABLE employees ADD COLUMN first_name varchar(64) NULL;
+            ALTER TABLE employees ADD COLUMN last_name varchar(64) NULL;
+        ");
+    DB::unprepared('CREATE TABLE IF NOT EXISTS erp_sequences (prefix varchar(8) NULL, year smallint(6) NULL, last_no int(11) NULL DEFAULT 0, PRIMARY KEY (prefix, year))');
     foreach (['lia' => 'Lia', 'ben' => 'Ben'] as $id => $name) {
         DB::table('booking_customers')->insert(['customer_id' => $id, 'email' => "$id@example.test", 'password_hash' => password_hash('secret123', PASSWORD_BCRYPT, ['cost' => 4]),
             'first_name' => $name, 'last_name' => 'Tan', 'phone' => '+639171234567', 'email_verified_at' => now()]);

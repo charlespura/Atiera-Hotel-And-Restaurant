@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * Two applicants submitting at the same moment: the second one waits for the first one's counter lock instead of
- * picking the same reference number. Needs MariaDB, because SQLite runs one writer at a time anyway.
+ * picking the same reference number.
  */
 final class Hr1CareersApplicationNumbersTest extends TestCase
 {

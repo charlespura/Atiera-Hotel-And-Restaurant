@@ -23,7 +23,6 @@ final class AuditTrailPageTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         Hr4Schema::access();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map(fn ($v) => (string) $v, $p)));
         $this->travelTo('2026-12-12 15:00:00');
     }
 

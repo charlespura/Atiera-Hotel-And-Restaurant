@@ -26,9 +26,6 @@ final class RosterTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
-        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
 
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();

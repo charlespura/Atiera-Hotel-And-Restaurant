@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Hr3\Claims;
 
-use Illuminate\Support\Str;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,6 @@ final class EmployeeClaimsDetailTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -87,11 +85,6 @@ final class EmployeeClaimsDetailTest extends TestCase
 
     private function claimsSchema(): void
     {
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('NOW', fn () => now()->format('Y-m-d H:i:s'));
-        $pdo->sqliteCreateFunction('UUID', fn () => (string) Str::uuid());
-        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
-        $pdo->sqliteCreateFunction('FIELD', fn ($value, ...$fields) => (int) array_search($value, $fields) + 1);
         Schema::create('departments', function (Blueprint $t) {
             $t->string('department_id');
             $t->string('name');
@@ -149,7 +142,7 @@ final class EmployeeClaimsDetailTest extends TestCase
             $t->dateTime('created_at')->nullable();
         });
         // The existing MariaDB schema maintains the claim total with this trigger.
-        DB::statement('CREATE TRIGGER claim_total AFTER INSERT ON claim_expenses BEGIN UPDATE claims SET total_amount = (SELECT SUM(amount) FROM claim_expenses WHERE claim_id = NEW.claim_id) WHERE claim_id = NEW.claim_id; END');
+        DB::unprepared('CREATE TRIGGER claim_total AFTER INSERT ON claim_expenses FOR EACH ROW UPDATE claims SET total_amount = (SELECT SUM(amount) FROM claim_expenses WHERE claim_id = NEW.claim_id) WHERE claim_id = NEW.claim_id');
         Schema::create('claim_attachments', function (Blueprint $t) {
             $t->string('attachment_id')->primary();
             $t->string('claim_id');
@@ -224,7 +217,7 @@ final class EmployeeClaimsDetailTest extends TestCase
             ->has('claims', 7)->where('claims.0.claim_id', 'claim-1')->where('claims.0.event_name', null)
             ->where('claims.0.submitted_date', date('Y-m-d', strtotime('-1 day')))->where('claims.2.currency_code', 'USD')
             ->where('counts', array_fill_keys(['Initiated', 'Submitted', 'Endorsed', 'Approved', 'Paid', 'Rejected', 'Cancelled'], 1))
-            ->where('total_amount', 2800)->where('employee.department_name', 'Sales')->where('employee.position_title', 'Front desk')
+            ->where('total_amount', fn ($amount) => (float) $amount === 2800.0)->where('employee.department_name', 'Sales')->where('employee.position_title', 'Front desk')
             ->missing('employee.salary_amount')->missing('employee.personal_email')->missing('employee.user_id'));
         $this->get('/hr3/claims/claims?claim_id=claim-1')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('hr3/claims/claims')->where('claim.claim_id', 'claim-1'));
     }
@@ -260,7 +253,7 @@ final class EmployeeClaimsDetailTest extends TestCase
         $this->get($this->url())->assertInertia(fn (AssertableInertia $p) => $p->where('claims.0.total_amount', null)->where('total_amount', null));
         $this->post($this->url(), ['amounts' => 'reveal', 'money_password' => 'wrong'])->assertSessionHas('danger');
         $this->post($this->url(), ['amounts' => 'reveal', 'money_password' => 'test-password', 'employee_id' => 'foreign'])->assertRedirect($this->url())->assertSessionHas('success');
-        $this->get($this->url())->assertInertia(fn (AssertableInertia $p) => $p->where('employee.employee_id', 'employee-own')->where('claims.0.total_amount', 100)->where('total_amount', 2800));
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $p) => $p->where('employee.employee_id', 'employee-own')->where('claims.0.total_amount', fn ($amount) => (float) $amount === 100.0)->where('total_amount', fn ($amount) => (float) $amount === 2800.0));
         $this->assertDatabaseHas('user_audit_logs', ['action' => 'claims.amounts.reveal']);
         $this->post($this->url(), ['amounts' => 'hide'])->assertRedirect($this->url())->assertSessionHas('info');
         $this->get($this->url())->assertInertia(fn (AssertableInertia $p) => $p->where('claims.0.total_amount', null)->where('total_amount', null));

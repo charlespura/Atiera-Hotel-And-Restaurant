@@ -41,7 +41,7 @@ final class PrivacyTest extends TestCase
         parent::tearDown();
     }
 
-    /** privacy_consents on SQLite; the other tests that need it call this too. */
+    /** The privacy_consents table; the other tests that need it call this too. */
     public static function table(): void
     {
         Schema::create('privacy_consents', function (Blueprint $t) {

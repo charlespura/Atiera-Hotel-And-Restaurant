@@ -19,7 +19,6 @@ final class InboxTest extends TestCase
         $this->withoutVite();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map(fn ($v) => (string) $v, $p)));
         Schema::create('approval_delegations', function (Blueprint $t) {
             $t->string('approver_user_id')->primary();
             $t->string('backup_user_id');

@@ -16,7 +16,7 @@ The login language picker shares the theme and accessibility toolbar and wraps o
 
 The audit cannot prove that every dynamic value is application-owned text. New presentation helpers and exports still require contextual review; never translate arbitrary database text to satisfy the scan.
 
-Regression checks cover English fallback, locale persistence and allowed return URLs, stored form values, status context, recipient email locale restoration, report headings with original names/notes, and reordered invoice/PO placeholders. The complete SQLite feature suite, React tests, browser-script tests, TypeScript, PHPStan, lint and production build are used for validation. Real-database React fixture coverage is skipped when those fixtures are unavailable.
+Regression checks cover English fallback, locale persistence and allowed return URLs, stored form values, status context, recipient email locale restoration, report headings with original names/notes, and reordered invoice/PO placeholders. The complete feature suite, React tests, browser-script tests, TypeScript, PHPStan, lint and production build are used for validation. Real-database React fixture coverage is skipped when those fixtures are unavailable.
 
 The sign-in toolbar is checked in Chrome at 1440px, 390px and 320px in light and dark modes, followed by Filipino selection and theme switching. This is a focused browser review; it is not a claim that every department page has been manually exercised with production data.
 

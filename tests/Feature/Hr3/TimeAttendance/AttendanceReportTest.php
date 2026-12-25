@@ -20,7 +20,6 @@ final class AttendanceReportTest extends TestCase
         parent::setUp();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
         Schema::create('positions', function (Blueprint $table) {
             $table->string('position_id')->primary();
             $table->string('title');

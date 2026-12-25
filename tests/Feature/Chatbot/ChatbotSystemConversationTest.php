@@ -21,7 +21,7 @@ final class ChatbotSystemConversationTest extends TestCase
 {
     private function definition(array $identity): array
     {
-        return (new HrModuleDataTools(null, $identity, ChatbotAccess::fromIdentity($identity)))->definition();
+        return (new HrModuleDataTools($identity, ChatbotAccess::fromIdentity($identity)))->definition();
     }
 
     public function test_direct_queries_cover_all_modules_without_any_provider_calls(): void
@@ -98,7 +98,7 @@ final class ChatbotSystemConversationTest extends TestCase
         $names = array_column(ChatbotModuleTopics::shortcuts(ChatbotAccess::fromIdentity($identity)), 'label');
         $this->assertContains('Open orders', $names);
         $this->assertNotContains('Budgets', $names);
-        $tools = new HrModuleDataTools(null, $identity, ChatbotAccess::fromIdentity($identity));
+        $tools = new HrModuleDataTools($identity, ChatbotAccess::fromIdentity($identity));
         $this->expectException(\InvalidArgumentException::class);
         $tools->execute(['dataset' => 'budgets']); // Fails before attempting a database query.
     }

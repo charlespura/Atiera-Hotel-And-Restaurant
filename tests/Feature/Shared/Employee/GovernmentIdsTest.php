@@ -21,7 +21,6 @@ final class GovernmentIdsTest extends TestCase
         config(['atiera.data_key' => base64_encode(str_repeat('k', 32))]);
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map('strval', $p)));
         Schema::table('users', fn (Blueprint $t) => $t->string('email')->nullable());
         Schema::table('employees', fn (Blueprint $t) => $t->string('contract_type_id')->nullable());
         foreach (['positions' => 'position_id', 'contract_types' => 'contract_type_id'] as $table => $key) {

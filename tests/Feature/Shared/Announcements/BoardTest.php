@@ -21,7 +21,6 @@ final class BoardTest extends TestCase
         $this->withoutVite();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map(fn ($v) => (string) $v, $p)));
         Schema::create('hr_configurable_types', function (Blueprint $t) {
             $t->string('type_id')->primary();
             $t->string('group_key');

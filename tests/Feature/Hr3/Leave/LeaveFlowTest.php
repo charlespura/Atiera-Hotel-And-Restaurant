@@ -32,7 +32,6 @@ final class LeaveFlowTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         config(['mail.notifications.realtime' => false]);
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', array_map('strval', $parts)));
 
         // Two calendar days next week, inside one year.
         $start = CarbonImmutable::today()->addDays(7);

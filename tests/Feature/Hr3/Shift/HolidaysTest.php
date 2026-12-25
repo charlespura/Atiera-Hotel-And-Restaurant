@@ -3,7 +3,6 @@
 namespace Tests\Feature\Hr3\Shift;
 
 use App\Hr3\Shift\HolidayService;
-use Illuminate\Support\Str;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +18,6 @@ final class HolidaysTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -65,13 +63,6 @@ final class HolidaysTest extends TestCase
             $table->string('status');
             $table->string('created_by');
         });
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('UUID', fn () => (string) Str::uuid());
-        $pdo->sqliteCreateFunction('YEAR', fn ($date) => (int) substr($date, 0, 4));
-        $pdo->sqliteCreateFunction('MONTH', fn ($date) => (int) substr($date, 5, 2));
-        $pdo->sqliteCreateFunction('DATEDIFF', fn ($a, $b) => (int) ((strtotime($a) - strtotime($b)) / 86400));
-        DB::statement('CREATE TABLE DUAL (dummy INTEGER)');
-        DB::table('DUAL')->insert(['dummy' => 1]);
         Schema::create('user_audit_logs', function (Blueprint $table) {
             $table->string('audit_id')->primary();
             $table->string('actor_user_id')->nullable();

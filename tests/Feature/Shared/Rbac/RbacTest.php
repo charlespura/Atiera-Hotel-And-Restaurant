@@ -18,7 +18,6 @@ final class RbacTest extends TestCase
         $this->withoutVite();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map(fn ($v) => (string) $v, $p)));
         Schema::table('users', fn (Blueprint $t) => $t->string('email')->nullable());
         Schema::table('roles', function (Blueprint $t) {
             $t->string('description')->nullable();

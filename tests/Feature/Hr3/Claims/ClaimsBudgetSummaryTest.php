@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Hr3\Claims;
 
-use Illuminate\Support\Str;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,6 @@ final class ClaimsBudgetSummaryTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -94,11 +92,6 @@ final class ClaimsBudgetSummaryTest extends TestCase
 
     private function claimsSchema(): void
     {
-        $pdo = DB::connection()->getPdo();
-        $pdo->sqliteCreateFunction('NOW', fn () => now()->format('Y-m-d H:i:s'));
-        $pdo->sqliteCreateFunction('UUID', fn () => (string) Str::uuid());
-        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
-        $pdo->sqliteCreateFunction('FIELD', fn ($value, ...$fields) => (int) array_search($value, $fields) + 1);
         Schema::create('departments', function (Blueprint $t) {
             $t->string('department_id');
             $t->string('name');
@@ -156,7 +149,7 @@ final class ClaimsBudgetSummaryTest extends TestCase
             $t->dateTime('created_at')->nullable();
         });
         // The existing MariaDB schema maintains the claim total with this trigger.
-        DB::statement('CREATE TRIGGER claim_total AFTER INSERT ON claim_expenses BEGIN UPDATE claims SET total_amount = (SELECT SUM(amount) FROM claim_expenses WHERE claim_id = NEW.claim_id) WHERE claim_id = NEW.claim_id; END');
+        DB::unprepared('CREATE TRIGGER claim_total AFTER INSERT ON claim_expenses FOR EACH ROW UPDATE claims SET total_amount = (SELECT SUM(amount) FROM claim_expenses WHERE claim_id = NEW.claim_id) WHERE claim_id = NEW.claim_id');
         Schema::create('claim_attachments', function (Blueprint $t) {
             $t->string('attachment_id')->primary();
             $t->string('claim_id');
@@ -230,7 +223,7 @@ final class ClaimsBudgetSummaryTest extends TestCase
         $this->getJson($this->endpoint.'?department_code=HR3')->assertStatus(423);
         $this->post($this->base, ['amounts' => 'reveal', 'money_password' => 'wrong'])->assertSessionHas('danger');
         $this->post($this->base, ['amounts' => 'reveal', 'money_password' => 'test-password'])->assertSessionHas('success');
-        $this->get($this->base)->assertInertia(fn (AssertableInertia $p) => $p->where('budgetRows.1.total_budget', 1000)->where('budgetRows.1.spent', 950));
+        $this->get($this->base)->assertInertia(fn (AssertableInertia $p) => $p->where('budgetRows.1.total_budget', fn ($amount) => (float) $amount === 1000.0)->where('budgetRows.1.spent', fn ($amount) => (float) $amount === 950.0));
         $this->getJson($this->endpoint.'?department_code=HR3')->assertOk()->assertJsonPath('periods.0.remaining', 50);
         $this->post($this->base, ['amounts' => 'hide'])->assertSessionHas('info');
         $this->getJson($this->endpoint.'?department_code=HR3')->assertStatus(423);

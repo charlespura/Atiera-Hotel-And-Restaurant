@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * The figures are MariaDB queries (checked against legacy in tests/Database/Hr4AnalyticsOverviewTest.php); here a stub
- * records what the page asks for, so access, the period and the department limit are checked on sqlite.
+ * records what the page asks for, so access, the period and the department limit are checked without the HR tables.
  */
 final class AnalyticsOverviewTest extends TestCase
 {

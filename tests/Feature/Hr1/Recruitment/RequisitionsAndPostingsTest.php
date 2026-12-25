@@ -10,12 +10,6 @@ use Illuminate\Support\Facades\Schema;
 
 function hr1RecruitmentTables(): void
 {
-    DB::connection()->getPdo()->sqliteCreateFunction(
-        'CONCAT',
-        static fn (...$parts): string => implode('', array_map(static fn ($part): string => (string) $part, $parts)),
-        -1,
-    );
-
     Schema::create('users', function (Blueprint $table): void {
         $table->string('user_id')->primary();
         $table->string('username');

@@ -34,7 +34,7 @@ days). Line references can move after edits.
 
 - **What is wrong:** the CI step "Department flow checks" runs `legacy/tests/database/*-flow-database.php` from the
   last commit that had `legacy/`, and those scripts load the old code (`legacy/app/Core1/core1.php` and so on). The
-  Laravel side has a few small SQLite tests for CORE1 and CORE2, and `tests/Database/MigratedWorkflowsTest.php` covers
+  Laravel side has a few small feature tests for CORE1 and CORE2, and `tests/Database/MigratedWorkflowsTest.php` covers
   FIN, LOG1 and LOG2, but nothing runs a full hotel stay or a full POS sale through the Laravel services. HR2 and LOG2
   have no Feature tests.
 - **Why it matters:** a break in check-in, folio, check-out or POS closing would not fail CI.

@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** The slice of the Atiera schema the HR3 timesheet pages read and write, for the SQLite feature tests. */
+/** The slice of the Atiera schema the HR3 timesheet pages read and write, for the feature tests. */
 final class TimesheetSchema
 {
     public static function create(): void

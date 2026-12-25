@@ -165,13 +165,13 @@ final class ProfileTest extends TestCase
     {
         $user = Hr4Schema::user('ana', ['payslip.view' => 'all']);
         DB::table('employees')->insert(['employee_id' => 'e1', 'user_id' => 'ana', 'employee_code' => 'E1', 'first_name' => 'Ana', 'last_name' => 'Cruz', 'department_id' => 'd1', 'position_id' => 'p1', 'status' => '1']);
-        DB::statement('CREATE TABLE payroll_periods (period_id int, name text, status text, pay_date date)');
-        DB::statement('CREATE TABLE payslips (employee_id text, period_id int, gross_pay int, total_deductions int, net_pay int)');
-        DB::statement("INSERT INTO payroll_periods VALUES (1,'December','Released','2026-12-01'), (2,'Draft','Draft','2026-12-02'), (3,'November','Released','2026-11-30')");
-        DB::statement("INSERT INTO payslips VALUES ('e1',1,100,10,90), ('e2',1,200,10,190), ('e1',2,300,10,290), ('e1',3,400,10,390)");
+        DB::unprepared("CREATE TABLE payroll_periods (period_id char(36) NULL, name varchar(64) NULL, status enum('Open','Computed','Approved','Released') NULL, pay_date date NULL)");
+        DB::unprepared('CREATE TABLE payslips (employee_id char(36) NULL, period_id char(36) NULL, gross_pay decimal(12,2) NULL, total_deductions decimal(12,2) NULL, net_pay decimal(12,2) NULL)');
+        DB::statement("INSERT INTO payroll_periods VALUES (1,'December','Released','2026-12-01'), (2,'Draft','Open','2026-12-02'), (3,'November','Released','2026-11-30')");
+        DB::statement("INSERT INTO payslips VALUES ('e1',1,100.36,10.12,90.24), ('e2',1,200,10,190), ('e1',2,300,10,290), ('e1',3,400,10,390)");
         $this->actingAs($user)->getJson($this->base.'/download?sections[]=pay&format=pdf&from=2026-12-31&to=2026-12-01')->assertJsonValidationErrors('to');
         $data = app(PersonalData::class);
         $this->assertArrayHasKey('pay', $data->sections($user));
-        $this->assertSame([['Payslip', '2026-12-01', 'December', 'Gross 100 · Deductions 10 · Net 90']], $data->rows($user, ['pay'], '2026-12-01', '2026-12-31'));
+        $this->assertSame([['Payslip', '2026-12-01', 'December', 'Gross 100.36 · Deductions 10.12 · Net 90.24']], $data->rows($user, ['pay'], '2026-12-01', '2026-12-31'));
     }
 }

@@ -63,9 +63,7 @@ final class AttendanceLogService
         }
 
         $grace = max(0, min(30, (int) app(Settings::class)->get('attendance_grace_minutes', 5)));
-        $late = LaravelDB::connection()->getDriverName() === 'sqlite'
-            ? "a.clock_in IS NOT NULL AND TIME(a.clock_in) > TIME(sh.start_time, '+{$grace} minutes')"
-            : "a.clock_in IS NOT NULL AND a.clock_in > DATE_ADD(CONCAT(s.work_date, ' ', sh.start_time), INTERVAL {$grace} MINUTE)";
+        $late = "a.clock_in IS NOT NULL AND a.clock_in > DATE_ADD(CONCAT(s.work_date, ' ', sh.start_time), INTERVAL {$grace} MINUTE)";
         $missing = $this->missingClockOutSql();
         if ($filter === 'late') {
             $where[] = $late;
@@ -99,7 +97,7 @@ final class AttendanceLogService
         );
 
         $now = now();
-        $rows = array_values(array_map(static function (array $row) use ($grace, $now): array {
+        $rows = array_map(static function (array $row) use ($grace, $now): array {
             $start = ! empty($row['start_time'])
                 ? CarbonImmutable::parse($row['work_date'].' '.$row['start_time'])
                 : null;
@@ -129,7 +127,7 @@ final class AttendanceLogService
             $row['today_at'] = $now->toDateString();
 
             return $row;
-        }, $rows));
+        }, $rows);
 
         return ['data' => $rows, 'page' => $page, 'lastPage' => $lastPage, 'total' => $total];
     }
@@ -137,7 +135,7 @@ final class AttendanceLogService
     /** @return list<array<string, mixed>> */
     public function mine(string $employeeId): array
     {
-        return array_values(Db::all(
+        return Db::all(
             'SELECT s.work_date, a.attendance_id, a.clock_in, a.clock_out, a.break_in, a.break_out,
                     a.hours_worked, a.remarks
                FROM attendance a
@@ -146,7 +144,7 @@ final class AttendanceLogService
               ORDER BY s.work_date DESC, a.clock_in DESC
               LIMIT 100',
             [$employeeId],
-        ));
+        );
     }
 
     /** @return array<string, mixed> */
@@ -240,12 +238,6 @@ final class AttendanceLogService
 
     private function missingClockOutSql(): string
     {
-        if (LaravelDB::connection()->getDriverName() === 'sqlite') {
-            return "a.clock_out IS NULL AND (CASE WHEN sh.end_time IS NULL THEN s.work_date < CURRENT_DATE
-                    ELSE datetime(s.work_date || ' ' || sh.end_time,
-                        CASE WHEN sh.is_overnight = 1 OR sh.end_time <= sh.start_time THEN '+1 day' ELSE '+0 day' END) < CURRENT_TIMESTAMP END)";
-        }
-
         return "a.clock_out IS NULL AND (CASE WHEN sh.end_time IS NULL THEN s.work_date < CURDATE()
                 ELSE NOW() > DATE_ADD(CONCAT(s.work_date, ' ', sh.end_time),
                     INTERVAL IF(sh.is_overnight = 1 OR sh.end_time <= sh.start_time, 1, 0) DAY) END)";

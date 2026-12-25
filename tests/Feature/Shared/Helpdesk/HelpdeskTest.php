@@ -19,7 +19,6 @@ final class HelpdeskTest extends TestCase
         $this->withoutVite();
         Hr4Schema::access();
         Hr4Schema::shared();
-        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$p) => implode('', array_map(fn ($v) => (string) $v, $p)));
         Schema::create('helpdesk_categories', function (Blueprint $t) {
             $t->string('category_id')->primary();
             $t->string('department_id');

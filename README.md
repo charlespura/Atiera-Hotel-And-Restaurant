@@ -227,7 +227,7 @@ service ([python/face_service](python/face_service)).
 ## Tests and CI
 
 ```sh
-php artisan test --exclude-testsuite=MariaDB   # Pest tests
+php artisan test --parallel --testsuite=Feature   # Pest tests, on MariaDB (never in atiera_db)
 npm run test:js && npm run test:react          # JavaScript and React page tests
 npx vp lint && npm run types:check             # lint and TypeScript
 vendor/bin/phpstan analyse                     # PHP types
@@ -235,8 +235,8 @@ vendor/bin/phpstan analyse                     # PHP types
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push in three jobs:
 
-- **Laravel tests:** builds the frontend, checks types and translations, runs the Pest tests (625 in the latest run on
-  main), the face service tests and the JavaScript tests.
+- **Laravel tests:** builds the frontend, checks types and translations, runs the Pest tests on MariaDB and checks their SQL
+  against the installed schema, the face service tests and the JavaScript tests.
 - **Code style and types:** PHPStan, the frontend linter, and the formatting of new files.
 - **Fresh database install:** builds an empty MariaDB from the schema and every migration (twice, to prove they can
   run again), loads the demo data, runs the database tests (125), renders every React page (284 React tests in all), and

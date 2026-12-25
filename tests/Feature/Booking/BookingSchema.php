@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Core1\Hotel\LoyaltySchema;
 
-/** Tables the guest website reads in the SQLite feature tests. */
+/** Tables the guest website reads in the feature tests. */
 final class BookingSchema
 {
     public static function base(): void

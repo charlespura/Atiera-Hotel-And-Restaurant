@@ -14,7 +14,10 @@ final class BudgetGuard
 {
     public function __construct(private AuditTrail $audit) {}
 
-    /** @return array{budget: float, committed: float, actual: float, available: float} */
+    /**
+     * @param list<mixed>|null $excludeSource
+     * @return array{budget: float, committed: float, actual: float, available: float}
+     */
     public function status(int $year, string $departmentId, string $account, ?array $excludeSource = null): array
     {
         $budget = (float) Db::val(
@@ -39,7 +42,11 @@ final class BudgetGuard
         ];
     }
 
-    /** @param array<string, int|float> $needByAccount @return array{ok: bool, lines: list<array{account: string, name: string, need: float, budget: float, available: float, ok: bool}>} */
+    /**
+     * @param array<array-key, int|float> $needByAccount account code => amount
+     * @param list<mixed>|null $excludeSource
+     * @return array<string, mixed>
+     */
     public function check(int $year, string $departmentId, array $needByAccount, ?array $excludeSource = null): array
     {
         $lines = [];
@@ -80,7 +87,7 @@ final class BudgetGuard
         return implode('; ', $parts);
     }
 
-    /** @param array<string, int|float> $amounts */
+    /** @param array<array-key, int|float> $amounts account code => amount */
     public function record(string $source, string $sourceId, string $kind, int $year, string $departmentId, array $amounts, bool $replace = true): void
     {
         if ($replace) {
@@ -102,7 +109,10 @@ final class BudgetGuard
         Db::exec("DELETE FROM fin_budget_usage WHERE source = ? AND source_id = ? AND kind = 'Committed'", [$source, $sourceId]);
     }
 
-    /** @param array<string, mixed> $check @param array<string, mixed> $actor */
+    /**
+     * @param array<string, mixed> $check @param array<string, mixed> $actor
+     * @param array<string, string|null> $actor
+     */
     public function override(string $source, string $sourceId, string $departmentId, array $check, string $reason, array $actor): void
     {
         $requester = match ($source) {
@@ -140,22 +150,11 @@ final class BudgetGuard
     public function nextNumber(string $prefix): string
     {
         $year = (int) date('Y');
-        if (LaravelDB::connection()->getDriverName() === 'mysql') {
-            Db::exec(
-                'INSERT INTO erp_sequences (prefix, year, last_no) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE last_no = LAST_INSERT_ID(last_no + 1)',
-                [$prefix, $year],
-            );
-            $number = (int) LaravelDB::connection()->getPdo()->lastInsertId();
-        } else {
-            $row = LaravelDB::table('erp_sequences')->where('prefix', $prefix)->where('year', $year)->lockForUpdate()->first();
-            if ($row === null) {
-                LaravelDB::table('erp_sequences')->insert(['prefix' => $prefix, 'year' => $year, 'last_no' => 1]);
-                $number = 1;
-            } else {
-                $number = (int) $row->last_no + 1;
-                LaravelDB::table('erp_sequences')->where('prefix', $prefix)->where('year', $year)->update(['last_no' => $number]);
-            }
-        }
+        Db::exec(
+            'INSERT INTO erp_sequences (prefix, year, last_no) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE last_no = LAST_INSERT_ID(last_no + 1)',
+            [$prefix, $year],
+        );
+        $number = (int) LaravelDB::connection()->getPdo()->lastInsertId(); // 0 for the first number of a year
 
         return sprintf('%s-%d-%0'.($prefix === 'JE' ? 6 : 4).'d', $prefix, $year, $number > 0 ? $number : 1);
     }

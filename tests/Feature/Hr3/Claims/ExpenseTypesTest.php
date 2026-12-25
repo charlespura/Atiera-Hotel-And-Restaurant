@@ -18,7 +18,6 @@ final class ExpenseTypesTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');
@@ -46,7 +45,6 @@ final class ExpenseTypesTest extends TestCase
             $table->string('user_id')->nullable();
             $table->string('department_id')->nullable();
         });
-        DB::connection()->getPdo()->sqliteCreateFunction('NOW', fn () => now()->format('Y-m-d H:i:s'));
         Schema::create('claim_expense_types', function (Blueprint $table) {
             $table->string('expense_type_id')->primary();
             $table->string('expense_name')->unique();

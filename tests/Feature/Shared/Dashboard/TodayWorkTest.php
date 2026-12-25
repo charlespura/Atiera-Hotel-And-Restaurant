@@ -20,9 +20,6 @@ final class TodayWorkTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $pdo = Database::connection()->getPdo();
-        $pdo->sqliteCreateFunction('CONCAT', static fn (...$parts): string => implode('', $parts));
-        $pdo->sqliteCreateFunction('TIMESTAMP', static fn (string $date, ?string $time): ?string => $time === null ? null : "$date $time", 2);
         TimesheetSchema::create();
         $this->hotelTables();
         $this->stockTables();
@@ -135,7 +132,7 @@ final class TodayWorkTest extends TestCase
         Db::exec('INSERT INTO user_roles (role_id, user_id) VALUES (?, ?)', ["role-$id", $id]);
         Db::exec('INSERT INTO employees (employee_id, user_id, first_name, last_name, department_id) VALUES (?, ?, ?, ?, ?)', ["emp-$id", $id, $id, 'User', $department]);
         foreach ($permissions as $name => $scope) {
-            Db::exec('INSERT OR IGNORE INTO permissions (permission_id, name) VALUES (?, ?)', [$name, $name]);
+            Database::table('permissions')->insertOrIgnore(['permission_id' => $name, 'name' => $name]);
             Db::exec('INSERT INTO role_permissions (role_id, permission_id, scope) VALUES (?, ?, ?)', ["role-$id", $name, $scope]);
         }
 
@@ -151,7 +148,7 @@ final class TodayWorkTest extends TestCase
 
     private function shift(string $employee, string $starts, ?string $clockIn): void
     {
-        Db::exec('INSERT OR IGNORE INTO shifts (shift_id, shift_code, name, start_time, end_time) VALUES (?, ?, ?, ?, ?)', [$starts, $starts, 'Day', $starts, '17:00:00']);
+        Database::table('shifts')->insertOrIgnore(['shift_id' => $starts, 'shift_code' => $starts, 'name' => 'Day', 'start_time' => $starts, 'end_time' => '17:00:00']);
         Db::exec('INSERT INTO employee_schedules (schedule_id, employee_id, work_date, shift_id) VALUES (?, ?, ?, ?)', ["s-$employee", $employee, '2026-12-11', $starts]);
         if ($clockIn !== null) {
             Db::exec('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in) VALUES (?, ?, ?, ?, ?)', ["a-$employee", "s-$employee", $employee, $employee, $clockIn]);
