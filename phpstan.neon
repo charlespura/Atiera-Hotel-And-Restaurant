@@ -13,6 +13,5 @@ parameters:
 
     level: 7
 
-    # phpstan-baseline.neon lists six errors, all in starter-kit files that nothing uses (Settings controllers and
-    # DatabaseSeeder). Fix a new error in the code; do not add it to the list.
+    # phpstan-baseline.neon is empty. Fix a new error in the code; do not add it to the list.
     reportUnmatchedIgnoredErrors: false

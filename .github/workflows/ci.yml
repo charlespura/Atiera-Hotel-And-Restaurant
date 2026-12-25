@@ -148,8 +148,7 @@ jobs:
           php artisan key:generate
           php artisan wayfinder:generate --with-form
 
-      # Level 7 on app/, config/, database/ and routes/. phpstan-baseline.neon holds the errors that were already there,
-      # so this fails only on a new one.
+      # Level 7 on app/, config/, database/ and routes/. phpstan-baseline.neon is empty, so any error fails.
       - name: PHP types (PHPStan)
         run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
 

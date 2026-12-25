@@ -34,7 +34,7 @@ npm run types:check              # tsc --noEmit
 `composer test` runs pint --test, phpstan and `artisan test` together. Run Prettier/format fixes only on files you
 created or changed: an earlier reformat of whole existing `.tsx` files was reverted.
 
-CI's "Code style and types" job runs PHPStan (`phpstan-baseline.neon` lists only six errors in unused starter-kit files),
+CI's "Code style and types" job runs PHPStan (`phpstan-baseline.neon` is empty; fix errors in the code),
 `vp lint` on every file (warnings fail), and Pint / `vp fmt --check` on the files a push adds. Older files are not
 formatted yet, so `pint --test` and `npm run check` over the whole repo still report them.
 
