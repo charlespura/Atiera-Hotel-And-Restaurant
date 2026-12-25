@@ -27,7 +27,9 @@ final class AuditTrail
     public function log(string $action, array $details = [], array $options = []): bool
     {
         $request = request();
-        $request?->attributes->set('atiera.audit.named', true);
+        // A scheduled job or command has no visit behind it: Laravel still gives it an empty request.
+        $command = app()->runningInConsole() && ! app()->runningUnitTests();
+        $request->attributes->set('atiera.audit.named', true);
 
         if (getenv('HR3_AUDIT_DISABLED') === '1') {
             return false;
@@ -49,10 +51,10 @@ final class AuditTrail
             if ($description === '') {
                 $description = $this->describe($action, $details);
             }
-            $requestId = $request?->attributes->get('atiera.audit.request_id');
+            $requestId = $request->attributes->get('atiera.audit.request_id');
             if (!is_string($requestId)) {
                 $requestId = bin2hex(random_bytes(8));
-                $request?->attributes->set('atiera.audit.request_id', $requestId);
+                $request->attributes->set('atiera.audit.request_id', $requestId);
             }
             $details['request_id'] = $requestId;
 
@@ -68,10 +70,10 @@ final class AuditTrail
                 'actor_type' => (string) ($actor['type'] ?? 'user'),
                 'actor_name' => isset($actor['name']) ? mb_substr((string) $actor['name'], 0, 150) : null,
                 'actor_role' => isset($actor['role']) ? mb_substr((string) $actor['role'], 0, 100) : null,
-                'method' => substr((string) ($request?->method() ?? (PHP_SAPI === 'cli' ? 'CLI' : '')), 0, 8) ?: null,
-                'page' => $request ? substr('/' . ltrim($request->path(), '/'), 0, 255) : 'cli/artisan',
-                'ip_address' => $request?->ip() ? substr((string) $request->ip(), 0, 45) : null,
-                'user_agent' => $request?->userAgent() ? mb_substr((string) $request->userAgent(), 0, 255) : null,
+                'method' => $command ? 'CLI' : substr($request->method(), 0, 8),
+                'page' => $command ? 'cli/artisan' : substr('/' . ltrim($request->path(), '/'), 0, 255),
+                'ip_address' => $request->ip() ? substr((string) $request->ip(), 0, 45) : null,
+                'user_agent' => $request->userAgent() ? mb_substr((string) $request->userAgent(), 0, 255) : null,
                 'details' => $details,
             ];
 
@@ -129,7 +131,11 @@ final class AuditTrail
         return is_scalar($value) || $value === null ? $value : '[unsupported data]';
     }
 
-    /** @param array<string, mixed> $before @param array<string, mixed> $after @return array<string, array{from: mixed, to: mixed}> */
+    /**
+     * @param array<string, mixed> $before @param array<string, mixed> $after @return array<string, array{from: mixed, to: mixed}>
+     * @param array<mixed> $after
+     * @return array<array-key, array<string, mixed>>
+     */
     private function diff(array $before, array $after): array
     {
         $changes = [];
@@ -189,7 +195,10 @@ final class AuditTrail
         }
     }
 
-    /** @param array<string, mixed> $row @param array<string, mixed> $details */
+    /**
+     * @param array<string, mixed> $row @param array<string, mixed> $details
+     * @param array<mixed> $details
+     */
     private function insertLegacy(array $row, array $details, ?string $actorId, ?string $targetId): bool
     {
         try {
@@ -212,7 +221,7 @@ final class AuditTrail
     /** @param array<string, mixed> $details */
     private function encode(array $details): string
     {
-        return json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        return (string) json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     private function unknownExtendedColumn(QueryException $exception): bool
@@ -256,7 +265,7 @@ final class AuditTrail
         if ($user instanceof User) {
             return [
                 'user_id' => (string) $user->user_id,
-                'type' => $request?->is('mobileAppApi/*') ? 'mobile' : 'user',
+                'type' => $request->is('mobileAppApi/*') ? 'mobile' : 'user',
                 'name' => $user->displayName(),
                 'role' => implode(', ', app(\App\Support\Access::class)->for($user)['roles']) ?: null,
             ];
@@ -277,7 +286,7 @@ final class AuditTrail
             return $prefix;
         }
 
-        $path = trim((string) request()?->path(), '/');
+        $path = trim((string) request()->path(), '/');
         if ($path === '') {
             return PHP_SAPI === 'cli' ? 'system' : 'auth';
         }

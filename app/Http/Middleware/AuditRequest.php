@@ -28,7 +28,7 @@ final class AuditRequest
 
     public function terminate(Request $request, Response $response): void
     {
-        if (!$request->isMethod('post', 'put', 'patch', 'delete')
+        if (! in_array($request->getMethod(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
             || $request->attributes->get('atiera.audit.named')
             || $request->is('_migration/*', 'up')) {
             return;
@@ -68,7 +68,10 @@ final class AuditRequest
         }
     }
 
-    /** @param array<string, mixed> $files @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $files @return array<string, mixed>
+     * @return array<string, array<mixed>>
+     */
     private function fileSummary(array $files): array
     {
         $summary = [];
