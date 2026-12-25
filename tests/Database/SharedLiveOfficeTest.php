@@ -53,7 +53,12 @@ final class SharedLiveOfficeTest extends TestCase
             }
         }
         $this->assertSame($expected['staff'], $staff);
-        $this->assertEquals($expected['viewing'], $office->viewing($staff));
+        $viewing = $office->viewing($staff);
+        foreach ($viewing as $id => $row) { // seconds since the page was opened, and the two sides are read a moment apart
+            $this->assertEqualsWithDelta($expected['viewing'][$id]['age'] ?? null, $row['age'], 10);
+            $viewing[$id]['age'] = $expected['viewing'][$id]['age'];
+        }
+        $this->assertEquals($expected['viewing'], $viewing);
         $this->assertSame($expected['recent'], $office->events('', $byUser, 25, true)[0]);
         [$events, $last] = $office->events('2000-01-01 00:00:00|', $byUser, 40);
         $this->assertSame($expected['events'], $events);

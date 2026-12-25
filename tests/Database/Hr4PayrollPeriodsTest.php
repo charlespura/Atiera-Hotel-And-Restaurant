@@ -181,7 +181,9 @@ final class Hr4PayrollPeriodsTest extends TestCase
             ['es-pc-4', 'emp-cook', '2026-12-03', 0], ['es-pc-5', 'emp-employee', '2026-12-04', 0], ['es-pc-6', 'emp-server', '2026-12-05', 0],
             ['es-pc-7', 'emp-server', '2026-12-25', 1], ['es-pc-8', 'emp-cook', '2026-12-24', 0], ['es-pc-9', 'emp-driver', '2026-12-02', 0],
         ];
-        $seed = [];
+        // The demo seed gives some staff a shift today and tomorrow. In December 2026 those land on the dates below, and
+        // employee_schedules allows one shift per person per day, so clear them first (rolled back on both sides).
+        $seed = [["DELETE FROM employee_schedules WHERE work_date BETWEEN '2026-12-01' AND '2026-12-31'", []]];
         foreach ($schedules as [$id, $employee, $date, $rest]) {
             $seed[] = ["INSERT INTO employee_schedules (schedule_id, employee_id, shift_id, work_date, status, rest_day_work) VALUES (?, ?, ?, ?, 'scheduled', ?)", [$id, $employee, $shift, $date, $rest]];
         }
