@@ -262,3 +262,12 @@ databases, `atiera_feature` and `atiera_feature_test_<n>`. They never read or ch
 php artisan test --parallel --testsuite=Feature   # everything
 php artisan test tests/Feature/Hr3/Claims         # one folder
 ```
+
+To also check the SQL the app ran against the installed schema, load `database/schema/` and every migration in a database
+named `atiera_db_test`, then:
+
+```sh
+mkdir -p /tmp/atiera-sql
+ATIERA_SQL_LOG=/tmp/atiera-sql php artisan test --parallel --testsuite=Feature
+ATIERA_SQL_LOG=/tmp/atiera-sql ATIERA_MARIADB_TEST=1 php artisan test tests/Database/RecordedSqlTest.php
+```

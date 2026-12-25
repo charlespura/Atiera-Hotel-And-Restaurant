@@ -135,6 +135,9 @@ class creates only the tables it needs in `setUp()` with `Schema::create(...)`, 
 an existing test in the same module as a starting point. `NOW()` and `CURDATE()` follow `travelTo()`. MariaDB returns
 `SUM()` and decimals as text, so cast counts to `int` in the service. SQLite is not used anywhere.
 
+CI records the SQL the app runs in these tests (`tests/SqlRecorder.php`) and checks it against the installed schema
+(`tests/Database/RecordedSqlTest.php`), so a column that only exists in a test's own table fails there.
+
 ## Other parts
 
 - `python/face_service/`: local face-recognition service for camera clock-in (YuNet, SFace and MediaPipe; no

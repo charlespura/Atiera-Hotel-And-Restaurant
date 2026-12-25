@@ -22,6 +22,12 @@ abstract class TestCase extends BaseTestCase
     /** The connections RefreshDatabase wraps in a transaction. @var list<?string> */
     protected array $connectionsToTransact = [null];
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        SqlRecorder::start();
+    }
+
     /** Laravel looks for the database before setUpTraits() when tests run in parallel, so make it first. */
     protected function refreshApplication()
     {

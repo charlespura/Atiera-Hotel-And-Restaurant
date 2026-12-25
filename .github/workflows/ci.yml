@@ -62,17 +62,26 @@ jobs:
           npm run types:check
           npm run i18n:check
 
-      # The feature tests make small tables of their own in atiera_feature_test_<n>.
-      - name: Run Laravel tests on MariaDB
+      # The feature tests make small tables of their own in atiera_feature_test_<n>. The SQL the app ran is then checked
+      # against the installed schema (atiera_db_test), which catches a column that only exists in a test.
+      - name: Run Laravel tests on MariaDB and check their SQL against the installed schema
         env:
           APP_ENV: testing
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_USERNAME: root
+          ATIERA_SQL_LOG: ${{ runner.temp }}/feature-sql
+          MARIADB: ${{ job.services.mariadb.id }}
         run: |
           cp .env.example .env
           php artisan key:generate
+          mkdir -p "$ATIERA_SQL_LOG"
           php artisan test --parallel --testsuite=Feature --coverage-clover=coverage.xml
+          for file in database/schema/atiera_db.sql database/migrations/*.sql; do
+            docker exec -i "$MARIADB" mariadb -uroot atiera_db_test < "$file"
+          done
+          DB_DATABASE=atiera_db_test php artisan migrate --force
+          ATIERA_MARIADB_TEST=1 php artisan test tests/Database/RecordedSqlTest.php
 
       - uses: actions/upload-artifact@v6
         with:
