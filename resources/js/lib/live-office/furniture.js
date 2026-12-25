@@ -1912,9 +1912,22 @@ export function worktop(k, w, seed) {
 
 /** The pass between kitchen and restaurant, with heat lamps over the plates. */
 export function pass(k, w) {
-    k.box(w, 0.95, 0.5, 0, 0, 0, '#e9e4da', 'gloss', {
-        bevel: 0.01,
-    });
+    k.box(w, 0.95, 0.46, 0, 0, 0, '#2f4a45', 'satin', { bevel: 0.01 });
+    k.box(w + 0.02, 0.08, 0.5, 0, 0.02, 0.01, BRASS, 'brass', { bevel: 0.006 });
+    const slats = Math.round(w / 0.13);
+    for (let i = 0; i < slats; i++) {
+        k.box(
+            0.07,
+            0.78,
+            0.03,
+            -w / 2 + (w / slats) * (i + 0.5),
+            0.12,
+            0.24,
+            WOOD.walnut,
+            'wood',
+            { bevel: 0.008, ground: false },
+        );
+    }
     k.box(w + 0.06, 0.05, 0.62, 0, 0.95, 0, '#3a332d', 'marble', {
         bevel: 0.01,
     });

@@ -115,7 +115,31 @@ function createAsides() {
       car.own = own;
       traffic.show(car, own.state !== 'trip');
     });
+    seatGuests(tables);
     showNotes();
+  }
+
+  /** A table with an open order has guests at it, whether demo scenes play or not. */
+  function seatGuests(tables) {
+    for (const table of core2Tables) {
+      const own = tables.find((item) => item.name === table.name);
+      if (own?.state === 'busy' && !table.busy) {
+        table.busy = true;
+        table.guests = table.seats.slice(0, table.places > 3 ? 3 : 2).map((seat) => {
+          const guest = makeNpc(t('Guest'), '#8a8a8a');
+          guest.real = true;
+          guest.job = { priority: 3, label: 'table' };
+          guest.activity = t('Eating at table :name', { name: table.name });
+          if (started) void goTo(guest, seat).catch(() => {});
+          else { guest.show(seat); guest.place = seat; guest.seated = true; }
+          return guest;
+        });
+      } else if (table.guests && own?.state !== 'busy') {
+        table.guests.forEach((guest) => void npcLeave(guest));
+        table.guests = null;
+        table.busy = false;
+      }
+    }
   }
 
   /** The things of the building people can point at. Called once, when it stands. */
@@ -140,7 +164,7 @@ function createAsides() {
         at: [table.x, 1.35, table.z],
         text: () => {
           const own = (floor.tables || []).find((item) => item.name === table.name);
-          return table.name + ' · ' + (own?.state === 'busy' ? t('Taken') : t('Free')) + ' · ' + tc(':count seat|:count seats', table.places);
+          return t('Table :name', { name: table.name }) + ' · ' + (own?.state === 'busy' ? t('Taken') : t('Free')) + ' · ' + tc(':count seat|:count seats', table.places);
         },
       });
     });
@@ -1757,9 +1781,9 @@ function renderCard() {
   card.style.setProperty('--zone', p.color);
   card.querySelector('[data-card-avatar]').textContent = initials(p.name);
   card.querySelector('[data-card-name]').textContent = p.name;
-  card.querySelector('[data-card-role]').textContent = p.npc ? t(':role (sample visitor)', { role: t(p.role) }) : p.role + ' · ' + (zone ? zone[1] + ' ' + zoneShort(p.zone) : p.department);
+  card.querySelector('[data-card-role]').textContent = p.real ? t('Restaurant') : p.npc ? t(':role (sample visitor)', { role: t(p.role) }) : p.role + ' · ' + (zone ? zone[1] + ' ' + zoneShort(p.zone) : p.department);
   const status = card.querySelector('[data-card-status]');
-  status.textContent = p.npc ? t('Visitor') : statusLabel[p.status] || t('Unknown');
+  status.textContent = p.real ? t('Guest') : p.npc ? t('Visitor') : statusLabel[p.status] || t('Unknown');
   status.dataset.status = p.npc ? 'visitor' : p.status || 'none';
   const kind = p.job ? (p.job.priority === PRIORITY.live ? 'live' : p.job.priority === PRIORITY.view ? 'view' : p.job.priority === D ? 'demo' : '') : '';
   const badge = card.querySelector('[data-card-kind]');
@@ -1868,7 +1892,7 @@ function setDemo(on) {
   if (!on) {
     // Stop every sample scene, send sample guests home and clear the DEMO lines from the list.
     for (const p of people.values()) {
-      if (p.npc) npcLeaveSilently(p);
+      if (p.npc) { if (!p.real) npcLeaveSilently(p); }
       else if (p.job && p.job.priority === D) p.interrupt();
     }
     list.querySelectorAll('li[data-kind="demo"]').forEach((li) => li.remove());
@@ -1991,10 +2015,9 @@ async function build(data) {
 
   for (const [key, room] of Object.entries(ROOMS)) roomSign(key, (room.r[0] + room.r[2]) / 2, 2.75, room.r[1]);
   roomSign('wing', 16, 9.2, building.windows.z + 1.2);
-  asides.update(floor);
-
   await crowd.loadMotion();
   if (scope.signal.aborted) return;
+  asides.update(floor);
   for (const s of staff) {
     const person = new Person(s);
     person.home = takeHome(s.zone, person);
@@ -2032,6 +2055,11 @@ function frame(time) {
     const labelled = p.visible && (!p.bubbleEl.hidden || p === selected || p === hoverPerson);
     stage.labels[labelled ? 'show' : 'hide'](p.label);
     if (!p.job && !p.npc && p.visible) void idleTick(p);
+    if (p.real && p.seated && now > p.nextIdle) {
+      p.nextIdle = now + rand(3500, 9000);
+      p.anim = pickOne(['idle', 'idle', 'talk', 'drink', 'laugh']);
+      p.setItem(p.anim === 'drink' ? 'cup' : null);
+    }
   }
   props.end();
   crowd.draw();
