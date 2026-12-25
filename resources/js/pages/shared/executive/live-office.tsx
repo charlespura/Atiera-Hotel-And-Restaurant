@@ -180,10 +180,20 @@ const Floor = memo(function Floor() {
                             </div>
                         </div>
                         <div className="lo-stage" data-lo-stage data-sky="day">
-                            <div className="lo-hud" aria-hidden="true">
-                                <span className="lo-pill" data-lo-daylight>
-                                    {translate("☀️ Day shift")}</span>
-                                <span className="lo-pill is-hint" data-lo-hint>
+                            <div className="lo-hud">
+                                <button
+                                    type="button"
+                                    className="lo-pill"
+                                    data-lo-daylight
+                                    aria-pressed="false"
+                                    title={translate("See the hotel by day, at sunset and at night")}
+                                >
+                                    {translate("☀️ Day shift")}</button>
+                                <span
+                                    className="lo-pill is-hint"
+                                    data-lo-hint
+                                    aria-hidden="true"
+                                >
                                     {translate("Drag to rotate · Scroll to zoom · Right-drag to move")}</span>
                             </div>
                             <div

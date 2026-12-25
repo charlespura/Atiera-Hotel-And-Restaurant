@@ -127,7 +127,9 @@ body {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
-.ui-icon-button svg {
+.ui-icon-button svg,
+.ui-button svg {
+    flex: none;
     width: 18px;
     height: 18px;
 }
@@ -151,7 +153,8 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 330px;
     gap: 16px;
-    height: calc(100vh - 150px);
+    height: calc(100vh - 70px);
+    height: calc(100dvh - 70px);
     min-height: 560px;
     color: var(--lo-text);
     font-family: inherit;
@@ -380,7 +383,7 @@ body {
     outline-offset: 2px;
 }
 
-/* Stage: the 3D floor. The canvas is transparent, so the sky gradient follows the theme and the hour. */
+/* Stage: the 3D view. The gradient only shows until the first picture is there. */
 .lo-stage {
     position: relative;
     flex: 1;
@@ -412,7 +415,12 @@ body {
 .lo-labels {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     touch-action: none;
+    cursor: grab;
+}
+.lo-labels:active {
+    cursor: grabbing;
 }
 .lo-hud {
     position: absolute;
@@ -434,6 +442,23 @@ body {
     backdrop-filter: blur(6px);
     padding: 7px 10px;
     border-radius: 999px;
+}
+button.lo-pill {
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+}
+button.lo-pill:hover,
+button.lo-pill[aria-pressed='true'] {
+    background: rgb(15 23 42 / 0.92);
+}
+button.lo-pill[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px #f5c542;
+}
+button.lo-pill:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
 }
 .lo-pill.is-hint {
     font-weight: 500;
@@ -486,7 +511,7 @@ body {
     height: 20px;
 }
 
-/* Room signs (clickable) and the plain floor labels */
+/* Room signs: a click flies there */
 .lo-sign {
     display: flex;
     flex-direction: column;
@@ -497,10 +522,6 @@ body {
     background: none;
     font: inherit;
     cursor: pointer;
-}
-.lo-sign.is-plain {
-    cursor: default;
-    pointer-events: none;
 }
 .lo-sign-tag {
     font-size: 10px;
@@ -527,9 +548,39 @@ body {
 .lo-sign:hover .lo-sign-name {
     background: #fff;
 }
-.lo.is-zoomed .lo-sign:not(.is-plain) {
-    flex-direction: row;
-    gap: 0;
+/* What the database says about the room: rooms taken, stock, cars */
+.lo-sign-note {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+    color: #fff;
+    background: rgb(15 23 42 / 0.72);
+    padding: 3px 7px;
+    border-radius: 999px;
+}
+.lo:not(.is-zoomed) .lo-sign-note {
+    display: none;
+}
+/* A room, table or car that is pointed at */
+.lo-tip {
+    pointer-events: none;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #fff;
+    background: rgb(15 23 42 / 0.88);
+    padding: 7px 10px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgb(15 23 42 / 0.3);
+}
+.lo.is-zoomed .lo-sign {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 4px 0;
+    width: max-content;
+    max-width: 260px;
 }
 .lo.is-zoomed .lo-sign-tag {
     font-size: 11px;
@@ -541,12 +592,18 @@ body {
     padding: 4px 8px;
     border-radius: 0 6px 6px 0;
 }
-.lo.is-zoomed .lo-sign.is-plain .lo-sign-name {
+.lo.is-zoomed .lo-sign-name:first-child {
     border-radius: 6px;
 }
+.lo.is-zoomed .lo-sign-note {
+    flex-basis: 100%;
+    width: fit-content;
+    max-width: fit-content;
+    margin-inline: auto;
+    font-size: 11px;
+}
 /* Narrow stage (phone): only the color tags until the user zooms in, so the names do not collide. */
-.lo.is-compact:not(.is-zoomed) .lo-sign:not(.is-plain) .lo-sign-name,
-.lo.is-compact:not(.is-zoomed) .lo-sign.is-plain {
+.lo.is-compact:not(.is-zoomed) .lo-sign-tag + .lo-sign-name {
     display: none;
 }
 

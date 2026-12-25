@@ -1,33 +1,39 @@
+import { t, tc } from './i18n';
 import { screenScope } from './screen-scope';
 /**
- * Live Office: a 3D floor of the whole hotel and restaurant (/shared/executive/live-office.php).
+ * Live Office: the whole hotel and restaurant in 3D (/shared/executive/live-office).
  *
- * Every employee is a small low-poly person. Real work comes from the audit trail through
- * shared/executive/live-office-feed.php (scenes built in app/Shared/Executive/live-office.php) and is marked LIVE.
- * Demo mode plays sample workflows of every department so the floor is busy even with little
- * real activity; those scenes are marked DEMO. A real event always interrupts a demo scene.
+ * Every employee is a person on the floor. Real work comes from the audit trail through the feed
+ * (app/Shared/Executive/LiveOffice.php) and is marked LIVE. Demo mode plays sample workflows of every department so
+ * the floor is busy even with little real activity; those scenes are marked DEMO. A real event always interrupts a
+ * demo scene.
  * VIEWING: the feed also says which page each person has open. After 12 seconds on another department's
  * page they walk to that room and read; LIVE beats it, it beats DEMO, and it never goes in the activity list.
  *
- * Parts of this file, top to bottom:
- *  1. Floor layout: rooms, doors, furniture and named spots per zone
- *  2. Walk grid and A* path finding (people walk around walls and desks)
- *  3. People: the model, animations and the action primitives (walkTo, act, say)
+ * This file is what people do. How the place looks is in live-office/ (see docs/live-office.md):
+ *  1. Set-up: names, time in Manila, the building
+ *  2. Asides: hotel rooms, tables, cars and stock from the database
+ *  3. People: walking, sitting and the action primitives (walkTo, act, say)
  *  4. Jobs: who is busy with what (idle < demo < live)
  *  5. Idle life: coffee, chats, stretching, GM walk-arounds
- *  6. Demo workflows of each department
+ *  6. Demo workflows of each department, and the stories
  *  7. Live events from the feed, and viewing (which page people have open)
- *  8. Scene, camera, picking, panel and the main loop
+ *  8. Camera, picking, panel and the main loop
  */
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { createBuilding } from './live-office/building';
+import { clothOf, outfitFor, Props } from './live-office/crew';
+import { Crowd } from './live-office/crowd';
+import { createDaylight } from './live-office/daylight';
+import { ENTRANCE, ROOMS, STREET } from './live-office/floor-plan';
+import { createHalos } from './live-office/halos';
+import { createStage } from './live-office/stage';
+import { createTraffic } from './live-office/traffic';
 
 export function mountOffice(CONFIG) {
  const scope = screenScope();
  const root = document.getElementById('lo-root');
  let frameId;
- const daylight = new MutationObserver(applyDaylight);
 const ZONES = CONFIG.zones; // key => [label, tag, color]
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -36,9 +42,13 @@ const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 const sleep = (ms) => new Promise((resolve) => scope.later(resolve, ms));
 const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* =====================================================================
+ * 1. Set-up
+ * ===================================================================== */
 /** Short room names for the zoomed-out floor and the activity rows; the full name shows when zoomed in. */
-const SHORT = { core1: 'Front office', core2: 'Restaurant', hr1: 'Recruitment', hr2: 'Training', hr3: 'Time & leave', hr4: 'Payroll', fin: 'Finance', log1: 'Warehouse', log2: 'Fleet', adm: 'Admin', gm: 'Office' };
-const zoneName = (key) => (key === 'gm' ? 'General Manager' : ZONES[key] ? ZONES[key][0].split(' · ').pop() : key);
+const SHORT = { core1: t('Front office'), core2: t('Restaurant'), hr1: t('Recruitment'), hr2: t('Training'), hr3: t('Time & leave'), hr4: t('Payroll'), fin: t('Finance'), log1: t('Warehouse'), log2: t('Fleet'), adm: t('Admin'), gm: t('Office'), pantry: t('Pantry'), meeting: t('Meeting room') };
+const zoneName = (key) => (key === 'gm' ? t('General Manager') : ZONES[key] ? ZONES[key][0].split(' · ').pop() : SHORT[key] || key);
 const zoneShort = (key) => SHORT[key] || zoneName(key);
 /** "Ana Attendant (Demo)" => "AA" */
 function initials(name) {
@@ -47,678 +57,198 @@ function initials(name) {
   return ((words[0][0] || '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
 }
 
+/** Month, day and hour (with minutes as a fraction) in Manila. */
+function manilaNow() {
+  const parts = new Intl.DateTimeFormat('en-US', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Manila' }).formatToParts(new Date());
+  const number = (type) => Number(parts.find((part) => part.type === type).value);
+  return { month: number('month'), day: number('day'), hour: number('hour') + number('minute') / 60 };
+}
+const manilaHour = () => Math.floor(manilaNow().hour);
+function isChristmas() {
+  const { month, day } = manilaNow();
+  return month >= 11 || (month === 1 && day <= 6);
+}
+
+// Filled by start(), once the staff list is here
+let building, stage, day, crowd, props, traffic, ring;
+let zoneSpots = {}; // zone => { name: [{x, z, face, seat}] }
+let homes = {}; // zone => [{x, z, face, seat, tag, taken}]
+let SPOTS = {}; // spots of no department: kiosk, cooler, exit
+let core2Tables = [];
+const { toCell, cellCenter, isFree, nearestFree, findPath } = {
+  toCell: (...a) => building.plan.toCell(...a),
+  cellCenter: (...a) => building.plan.cellCenter(...a),
+  isFree: (...a) => building.plan.isFree(...a),
+  nearestFree: (...a) => building.plan.nearestFree(...a),
+  findPath: (...a) => building.plan.findPath(...a),
+};
+/** Where people come from and go to: the far side of the crossing. */
+const outside = () => ({ x: ENTRANCE.x + rand(-1.4, 1.4), z: ENTRANCE.z + rand(-0.4, 0.6) });
+
 /* =====================================================================
- * 1. Floor layout
- * Floor: x -36..36, z -24..23 inside, plus a street strip z 23..28 in front.
+ * 2. Asides: what the database says about rooms, tables, cars and stock (feed: floor)
  * ===================================================================== */
-const ROOMS = {
-  hr1: { r: [-35, -23, -22, -12], doors: [['S', -28.5]], kind: 'office' },
-  hr2: { r: [-21, -23, -8, -12], doors: [['S', -14.5]], kind: 'office' },
-  hr3: { r: [-7, -23, 6, -12], doors: [['S', -0.5]], kind: 'office' },
-  hr4: { r: [7, -23, 20, -12], doors: [['S', 13.5]], kind: 'office' },
-  fin: { r: [21, -23, 35, -12], doors: [['S', 28]], kind: 'office' },
-  pantry: { r: [-35, -8, -25, 3], doors: [['N', -30], ['E', -2.5]], kind: 'pantry', label: 'Pantry' },
-  meeting: { r: [-23, -8, -11, 3], doors: [['N', -17], ['W', -2.5]], kind: 'meeting', label: 'Meeting room' },
-  adm: { r: [8, -8, 21, 3], doors: [['N', 14.5], ['W', -2.5]], kind: 'office' },
-  gm: { r: [23, -8, 35, 3], doors: [['W', -2.5]], kind: 'gm' },
-  core1: { r: [-35, 7, -15, 23], doors: [['N', -25], ['S', -25, 4]], kind: 'core1' },
-  core2: { r: [-13, 7, 10, 23], doors: [['N', -1], ['W', 15]], kind: 'core2' },
-  log1: { r: [12, 7, 24, 23], doors: [['N', 18], ['S', 18, 3.4]], kind: 'log1' },
-  log2: { r: [26, 7, 35, 23], doors: [['N', 30.5], ['S', 30.5, 5]], kind: 'log2' },
-};
-const ENTRANCE = { x: -25, z: 26.5 };
-const SPOTS = { exit: [{ x: -25, z: 27.5, face: 0 }], kiosk: [{ x: -2, z: 0.6, face: Math.PI }], cooler: [{ x: 3.4, z: -2.8, face: Math.PI / 2 }] };
-const zoneSpots = {}; // zone => { name: [{x, z, face}] }
-const homes = {}; // zone => [{x, z, face, seat}]
+const asides = createAsides();
+function createAsides() {
+  let floor = {};
+  const things = []; // { box, at, text() } that tell what they are when pointed at
+  const roomState = { stay: () => t('Occupied'), empty: () => t('Ready'), dirty: () => t('To be cleaned'), closed: () => t('Out of order') };
+  const carState = { ready: () => t('Available'), trip: () => t('On a trip'), repair: () => t('Under maintenance') };
+  const notes = {}; // zone => text under the room sign
+  const count = (list, state) => list.filter((item) => item.state === state).length;
 
-
-const scene = new THREE.Scene();
-const matCache = new Map();
-const mat = (color, extra = {}) => {
-  const key = color + JSON.stringify(extra);
-  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05, ...extra }));
-  return matCache.get(key);
-};
-const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 16);
-const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
-const world = new THREE.Group();
-scene.add(world);
-
-function box(w, h, d, color, x, y, z, parent = world, options = {}) {
-  const mesh = new THREE.Mesh(boxGeo, mat(color, options.mat));
-  mesh.scale.set(w, h, d);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = options.shadow !== false;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-function cyl(r, h, color, x, y, z, parent = world) {
-  const mesh = new THREE.Mesh(cylGeo, mat(color));
-  mesh.scale.set(r, h, r);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-function addSpot(zone, name, x, z, face) {
-  ((zoneSpots[zone] = zoneSpots[zone] || {})[name] = zoneSpots[zone][name] || []).push({ x, z, face });
-}
-function addHome(zone, x, z, face, seat, tag = null) {
-  (homes[zone] = homes[zone] || []).push({ x, z, face, seat, tag, taken: null });
-}
-
-/* ----- 2. Walk grid (declared here because furniture blocks cells while it is built) ----- */
-const CELL = 0.5, GX0 = -37, GZ0 = -25, GW = 148, GH = 108;
-const blocked = new Uint8Array(GW * GH);
-const toCell = (x, z) => [Math.floor((x - GX0) / CELL), Math.floor((z - GZ0) / CELL)];
-const cellCenter = (cx, cz) => ({ x: GX0 + (cx + 0.5) * CELL, z: GZ0 + (cz + 0.5) * CELL });
-const inGrid = (cx, cz) => cx >= 0 && cz >= 0 && cx < GW && cz < GH;
-const isFree = (cx, cz) => inGrid(cx, cz) && !blocked[cz * GW + cx];
-function blockRect(x0, z0, x1, z1, pad = 0.25) {
-  const [a, b] = toCell(Math.min(x0, x1) - pad, Math.min(z0, z1) - pad);
-  const [c, d] = toCell(Math.max(x0, x1) + pad, Math.max(z0, z1) + pad);
-  for (let cz = Math.max(0, b); cz <= Math.min(GH - 1, d); cz++) {
-    for (let cx = Math.max(0, a); cx <= Math.min(GW - 1, c); cx++) blocked[cz * GW + cx] = 1;
+  function update(next) {
+    if (!next) return;
+    floor = next;
+    const { rooms = [], tables = [], vehicles = [], stock = null } = floor;
+    const stateOf = new Map(rooms.map((room) => [room.no, room.state]));
+    building.windows.show((room) => stateOf.get(room.no) ?? 'empty');
+    notes.wing = rooms.length ? t(':count of :total rooms occupied', { count: count(rooms, 'stay'), total: rooms.length }) + (count(rooms, 'dirty') ? ' · ' + tc(':count to clean|:count to clean', count(rooms, 'dirty')) : '') : '';
+    notes.core2 = tables.length ? t(':count of :total tables taken', { count: count(tables, 'busy'), total: tables.length }) : '';
+    notes.log2 = vehicles.length ? t(':count of :total vehicles here', { count: vehicles.length - count(vehicles, 'trip'), total: vehicles.length }) : '';
+    notes.log1 = stock ? (stock.low ? tc(':count item is low on stock|:count items are low on stock', stock.low) : t('All items in stock')) : '';
+    // Shelves get emptier with every item that runs low
+    if (stock && stock.items) building.fillShelves(1 - Math.min(0.75, (stock.low / stock.items) * 0.9));
+    traffic?.cars.forEach((car, i) => {
+      const own = vehicles[i];
+      if (!own || car.busy) return;
+      car.own = own;
+      traffic.show(car, own.state !== 'trip');
+    });
+    showNotes();
   }
-}
-/** A solid piece of furniture: drawn and blocked for walking. */
-function solid(w, h, d, color, x, y, z, options) {
-  blockRect(x - w / 2, z - d / 2, x + w / 2, z + d / 2, options?.pad ?? 0.2);
-  return box(w, h, d, color, x, y, z, world, options);
-}
 
-const PALETTE = {
-  floor: '#d9d4cb', corridor: '#cfc9bf', wall: '#f3f0ea', wallTop: '#b9b2a6', wood: '#a8794f', woodDark: '#6e4d33',
-  desk: '#e9e4dc', metal: '#8b9199', dark: '#2d3138', screen: '#1b2733', plant: '#3f8f4f', pot: '#b86b3c', sofa: '#56708f',
-  shelf: '#7b8794', carton: '#c49a62', street: '#5e636b', line: '#e9e2c8', carpet: '#b9c4cf', tile: '#e6e6e1', steel: '#c7ccd2',
-};
-
-function buildFloor() {
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(74, 54), mat(PALETTE.corridor));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, 1.5);
-  floor.receiveShadow = true;
-  world.add(floor);
-  // A raised base under the floor so the building reads as a model on a table
-  box(74, 1.2, 54, '#a59d90', 0, -0.65, 1.5, world, { shadow: false });
-  // Street with lane marks in front of the building
-  const street = box(74, 0.02, 5, PALETTE.street, 0, 0.01, 26, world, { shadow: false });
-  street.receiveShadow = true;
-  for (let x = -34; x < 36; x += 4) box(2, 0.03, 0.15, PALETTE.line, x, 0.03, 26.4, world, { shadow: false });
-  // Outer edge: nobody walks off the map
-  blockRect(-38, -26, 38, -24, 0);
-  blockRect(-38, 28.2, 38, 30, 0);
-  blockRect(-38, -26, -36, 30, 0);
-  blockRect(36, -26, 38, 30, 0);
-  // Outer building wall along the front (z = 23.5) except room doors open to the street
-  // (rooms' own south walls are the facade).
-}
-
-function buildWalls(key, room) {
-  const [x0, z0, x1, z1] = room.r;
-  const h = 1.15, t = 0.2;
-  const zoneColor = ZONES[key] ? ZONES[key][2] : '#9aa3ad';
-  // Floor tint per room
-  const tint = room.kind === 'core2' || room.kind === 'pantry' ? PALETTE.tile : room.kind === 'log1' || room.kind === 'log2' ? '#c9c6bf' : PALETTE.floor;
-  const slab = box(x1 - x0, 0.04, z1 - z0, tint, (x0 + x1) / 2, 0.02, (z0 + z1) / 2, world, { shadow: false });
-  slab.receiveShadow = true;
-  // A colored strip at the door side so each department is easy to spot
-  box(x1 - x0, 0.05, 0.35, zoneColor, (x0 + x1) / 2, 0.03, z0 + 0.2, world, { shadow: false });
-
-  const sides = { N: [[x0, z0], [x1, z0]], S: [[x0, z1], [x1, z1]], W: [[x0, z0], [x0, z1]], E: [[x1, z0], [x1, z1]] };
-  for (const [side, [[ax, az], [bx, bz]]] of Object.entries(sides)) {
-    const horizontal = az === bz;
-    const from = horizontal ? ax : az, to = horizontal ? bx : bz;
-    const gaps = room.doors.filter((d) => d[0] === side).map((d) => {
-      const width = d[2] || 2.4;
-      const center = d[1];
-      return [center - width / 2, center + width / 2];
-    }).sort((a, b) => a[0] - b[0]);
-    let cursor = from;
-    const segments = [];
-    for (const [g0, g1] of gaps) {
-      if (g0 > cursor) segments.push([cursor, g0]);
-      cursor = Math.max(cursor, g1);
-    }
-    if (cursor < to) segments.push([cursor, to]);
-    for (const [s0, s1] of segments) {
-      const len = s1 - s0, mid = (s0 + s1) / 2;
-      if (horizontal) {
-        box(len, h, t, PALETTE.wall, mid, h / 2, az);
-        box(len, 0.06, t + 0.04, PALETTE.wallTop, mid, h, az, world, { shadow: false });
-        blockRect(s0, az - t / 2, s1, az + t / 2, 0.3);
-      } else {
-        box(t, h, len, PALETTE.wall, ax, h / 2, mid);
-        box(t + 0.04, 0.06, len, PALETTE.wallTop, ax, h, mid, world, { shadow: false });
-        blockRect(ax - t / 2, s0, ax + t / 2, s1, 0.3);
-      }
-    }
-  }
-}
-
-/* Furniture helpers */
-function plant(x, z, size = 1) {
-  cyl(0.28 * size, 0.45 * size, PALETTE.pot, x, 0.22 * size, z);
-  const leaves = new THREE.Mesh(sphereGeo, mat(PALETTE.plant));
-  leaves.scale.set(0.5 * size, 0.6 * size, 0.5 * size);
-  leaves.position.set(x, 0.85 * size, z);
-  leaves.castShadow = true;
-  world.add(leaves);
-  blockRect(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.15);
-}
-function chair(x, z, face, color = PALETTE.dark) {
-  const g = new THREE.Group();
-  box(0.5, 0.08, 0.5, color, 0, 0.45, 0, g);
-  box(0.5, 0.55, 0.08, color, 0, 0.75, -0.24, g);
-  box(0.06, 0.45, 0.06, PALETTE.metal, 0, 0.22, 0, g);
-  g.position.set(x, 0, z);
-  g.rotation.y = face;
-  world.add(g);
-}
-/** A desk with a computer; the person sits south of it, facing north. */
-function desk(zone, x, z, manager = false) {
-  const w = manager ? 2.2 : 1.6;
-  solid(w, 0.06, 0.8, manager ? PALETTE.wood : PALETTE.desk, x, 0.75, z, { pad: 0.15 });
-  box(0.06, 0.72, 0.7, PALETTE.metal, x - w / 2 + 0.1, 0.37, z);
-  box(0.06, 0.72, 0.7, PALETTE.metal, x + w / 2 - 0.1, 0.37, z);
-  box(0.7, 0.42, 0.04, PALETTE.dark, x, 1.05, z - 0.25);
-  box(0.64, 0.36, 0.01, PALETTE.screen, x, 1.05, z - 0.225, world, { mat: { emissive: '#18324a', emissiveIntensity: 0.6 } });
-  box(0.45, 0.02, 0.15, '#444', x, 0.79, z + 0.1);
-  if (Math.random() < 0.4) cyl(0.05, 0.1, '#fff', x + w / 2 - 0.25, 0.83, z + 0.1);
-  chair(x, z + 0.75, Math.PI);
-  addHome(zone, x, z + 0.75, Math.PI, true);
-}
-function cabinet(zone, x, z, face) {
-  solid(0.9, 1.3, 0.5, PALETTE.metal, x, 0.65, z);
-  for (let i = 0; i < 3; i++) box(0.84, 0.02, 0.02, '#666', x, 0.35 + i * 0.4, z + (face === 0 ? 0.26 : -0.26), world, { shadow: false });
-  addSpot(zone, 'cabinet', x, z + (face === 0 ? 0.9 : -0.9), face === 0 ? Math.PI : 0);
-}
-function printer(zone, x, z) {
-  solid(0.8, 0.9, 0.6, '#e1e3e6', x, 0.45, z);
-  box(0.6, 0.04, 0.4, '#333', x, 0.92, z);
-  addSpot(zone, 'printer', x, z + 0.9, Math.PI);
-}
-/** A board on a north wall: job board (HR1) or whiteboard. */
-function wallBoard(zone, x, z, name, color) {
-  box(2.2, 1.0, 0.06, color, x, 1.5, z + 0.15, world, { shadow: false });
-  box(2.3, 0.06, 0.1, PALETTE.wood, x, 0.98, z + 0.16, world, { shadow: false });
-  if (name === 'board') {
-    for (let i = 0; i < 5; i++) box(0.3, 0.38, 0.01, pickOne(['#fff', '#fde68a', '#bfdbfe']), x - 0.8 + i * 0.4, 1.5 + (i % 2) * 0.1, z + 0.19, world, { shadow: false });
-  }
-  addSpot(zone, name, x, z + 1.1, Math.PI);
-}
-
-function buildOffice(zone, room, count) {
-  const [x0, z0, x1, z1] = room.r;
-  const width = x1 - x0;
-  const isAdm = zone === 'adm';
-  // Manager desk at the back, then rows of staff desks
-  desk(zone, x0 + width / 2, z0 + 1.9, true);
-  const needed = Math.max(4, count - 1);
-  const top = z0 + 4.2, bottom = z1 - (isAdm ? 3.4 : 1.6);
-  const cols = Math.max(2, Math.floor((width - 2.2) / 2.3));
-  const rows = Math.max(1, Math.ceil(needed / cols));
-  const rowGap = Math.min(2.6, (bottom - top) / Math.max(1, rows - 0.4));
-  let made = 0;
-  for (let r = 0; r < rows && made < needed; r++) {
-    for (let c = 0; c < cols && made < needed; c++, made++) {
-      desk(zone, x0 + 1.6 + c * ((width - 3.2) / Math.max(1, cols - 1)), top + r * rowGap);
-    }
-  }
-  cabinet(zone, x0 + 0.8, z0 + 0.6, 0);
-  printer(zone, x1 - 0.9, z0 + 0.7);
-  plant(x1 - 0.7, z1 - 0.7);
-  if (zone === 'hr1') wallBoard(zone, x0 + 3.2, z0, 'board', '#c8a27a');
-  if (zone === 'hr2') wallBoard(zone, x1 - 3.4, z0, 'whiteboard', '#f8fafc');
-  if (zone === 'fin') { solid(0.8, 1.0, 0.8, '#3d4450', x1 - 2.2, 0.5, z0 + 0.7); }
-  if (isAdm) {
-    // Reception counter at the west door: visitors stand outside it
-    solid(0.6, 1.0, 2.6, PALETTE.wood, x0 + 1.6, 0.5, z1 - 2.8);
-    addSpot(zone, 'counter', x0 + 2.4, z1 - 2.8, -Math.PI / 2);
-    addSpot(zone, 'guest', x0 + 0.85, z1 - 2.8, Math.PI / 2);
-  }
-  addSpot(zone, 'desk', x0 + width / 2, z0 + 2.6, Math.PI);
-}
-
-function buildPantry(room) {
-  const [x0, z0, x1, z1] = room.r;
-  solid(5, 0.95, 0.7, PALETTE.wood, x0 + 3, 0.47, z1 - 0.6);
-  box(0.5, 0.5, 0.4, PALETTE.dark, x0 + 1.6, 1.2, z1 - 0.6);
-  box(0.7, 0.9, 0.6, '#e5e7eb', x0 + 4.6, 1.4, z1 - 0.6);
-  for (let i = 0; i < 3; i++) addSpot('pantry', 'coffee', x0 + 1.6 + i * 1.3, z1 - 1.5, 0);
-  [[x0 + 3, z0 + 3], [x0 + 7, z0 + 3], [x0 + 5, z0 + 6.5]].forEach(([x, z]) => {
-    cyl(0.6, 0.05, PALETTE.desk, x, 0.75, z);
-    cyl(0.06, 0.74, PALETTE.metal, x, 0.37, z);
-    blockRect(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 0.1);
-    [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((a) => addSpot('pantry', 'table', x + Math.sin(a) * 1.05, z + Math.cos(a) * 1.05, a + Math.PI));
-  });
-  plant(x1 - 0.7, z0 + 0.7);
-}
-
-function buildMeeting(room) {
-  const [x0, z0, x1, z1] = room.r;
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2 + 0.6;
-  solid(6, 0.08, 2, PALETTE.woodDark, cx, 0.75, cz, { pad: 0.1 });
-  box(0.3, 0.7, 1.4, PALETTE.dark, cx - 2.4, 0.37, cz);
-  box(0.3, 0.7, 1.4, PALETTE.dark, cx + 2.4, 0.37, cz);
-  for (let i = 0; i < 4; i++) {
-    const x = cx - 2.25 + i * 1.5;
-    chair(x, cz - 1.45, 0); addSpot('meeting', 'table', x, cz - 1.45, 0);
-    chair(x, cz + 1.45, Math.PI); addSpot('meeting', 'table', x, cz + 1.45, Math.PI);
-  }
-  wallBoard('meeting', cx - 3.5, z0, 'whiteboard', '#f8fafc');
-  plant(x0 + 0.7, z1 - 0.7);
-}
-
-function buildGm(room, count) {
-  const [x0, z0, x1, z1] = room.r;
-  const cx = (x0 + x1) / 2 + 1;
-  desk('gm', cx, z0 + 3.4, true);
-  for (let i = 1; i < count; i++) desk('gm', x0 + 2 + (i - 1) * 2.4, z1 - 2.2);
-  chair(cx - 0.6, z0 + 2.0, 0, '#7c2d12'); chair(cx + 0.6, z0 + 2.0, 0, '#7c2d12');
-  addSpot('gm', 'visitor', cx - 0.6, z0 + 2.0, 0);
-  addSpot('gm', 'visitor', cx + 0.6, z0 + 2.0, 0);
-  solid(2.6, 0.5, 0.9, PALETTE.sofa, x1 - 1.6, 0.25, z1 - 0.9);
-  // Cabinet on the north wall (face 0 points its doors south)
-  cabinet('gm', x0 + 1, z0 + 0.6, 0);
-  plant(x0 + 0.7, z1 - 0.7, 1.2);
-  addSpot('gm', 'desk', cx - 1.9, z0 + 3.4, Math.PI / 2);
-}
-
-function buildCore1(room, _count) {
-  const [x0, z0, x1, z1] = room.r;
-  // Front desk counter facing the entrance
-  const cx = -25, cz = 13;
-  solid(7, 1.05, 0.7, PALETTE.wood, cx, 0.52, cz);
-  box(7.1, 0.06, 0.8, '#e7dcc7', cx, 1.07, cz);
-  for (let i = 0; i < 4; i++) {
-    const x = cx - 2.6 + i * 1.75;
-    addSpot('core1', 'counter', x, cz - 0.9, 0);
-    addSpot('core1', 'guest', x, cz + 0.95, Math.PI);
-    box(0.5, 0.32, 0.04, PALETTE.dark, x, 1.25, cz - 0.1);
-  }
-  // Guest rooms along the west wall (doors only, the rooms are "behind" the wall)
-  for (let i = 0; i < 6; i++) {
-    const z = z0 + 1.5 + i * 2.4;
-    box(0.08, 1.0, 0.9, i % 2 ? '#8a5a3b' : '#9a6a4b', x0 + 0.15, 0.5, z, world, { shadow: false });
-    box(0.05, 0.18, 0.3, '#f5f5f5', x0 + 0.2, 1.1, z, world, { shadow: false });
-    addSpot('core1', 'rooms', x0 + 0.85, z, -Math.PI / 2);
-  }
-  // Lobby sofas and plants
-  solid(2.8, 0.5, 0.9, PALETTE.sofa, -21, 0.25, 19.5);
-  solid(2.8, 0.5, 0.9, PALETTE.sofa, -29, 0.25, 19.5);
-  solid(1.2, 0.4, 0.8, PALETTE.woodDark, -25, 0.2, 18.2, { pad: 0.1 });
-  addSpot('core1', 'lounge', -21, 18.4, 0); addSpot('core1', 'lounge', -29, 18.4, 0);
-  plant(x1 - 0.8, z0 + 0.8, 1.3); plant(x1 - 0.8, z1 - 0.8, 1.3); plant(-20, z1 - 0.8, 1.1); plant(-30, z1 - 0.8, 1.1);
-  // Linen closet and housekeeping cart
-  solid(1.2, 1.5, 0.6, '#d4d4d8', x0 + 2.4, 0.75, z1 - 0.6);
-  // Homes: front desk staff behind the counter, the rest near the linen closet
-  for (let i = 0; i < 4; i++) addHome('core1', cx - 2.6 + i * 1.75, cz - 0.9, 0, false, 'front');
-  for (let i = 0; i < 6; i++) addHome('core1', x0 + 2.4 + (i % 3) * 0.9, z1 - 1.7 - Math.floor(i / 3) * 0.9, 0, false, 'hk');
-  addSpot('core1', 'desk', cx, cz - 0.9, 0);
-}
-
-function buildCore2(room, _count) {
-  const [x0, z0, x1, z1] = room.r;
-  // Kitchen on the north side behind a pass counter
-  const kz = z0 + 4.4;
-  for (let i = 0; i < 5; i++) {
-    const x = x0 + 2 + i * 2.2;
-    solid(1.6, 0.9, 0.8, PALETTE.steel, x, 0.45, z0 + 0.6);
-    box(1.5, 0.04, 0.7, '#22252b', x, 0.92, z0 + 0.6);
-    cyl(0.2, 0.18, '#555', x - 0.35, 1.03, z0 + 0.6);
-    cyl(0.2, 0.18, '#555', x + 0.35, 1.03, z0 + 0.6);
-    addSpot('core2', 'stove', x, z0 + 1.5, Math.PI);
-  }
-  solid(1.4, 2.0, 0.8, '#e5e7eb', x1 - 1.2, 1.0, z0 + 0.6); // fridge
-  // Pass counter with a gap for staff
-  solid(8, 1.05, 0.6, PALETTE.steel, x0 + 5, 0.52, kz);
-  solid(8, 1.05, 0.6, PALETTE.steel, x1 - 5.5, 0.52, kz);
-  for (let i = 0; i < 3; i++) {
-    addSpot('core2', 'pass', x0 + 3 + i * 2.2, kz + 0.9, Math.PI);
-    addSpot('core2', 'passk', x0 + 3 + i * 2.2, kz - 0.9, 0);
-  }
-  // Dining tables
-  const tables = [];
-  for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 4; c++) {
-      const x = x0 + 3.2 + c * 5.4, z = kz + 4.6 + r * 5.2;
-      cyl(0.85, 0.05, '#f4efe6', x, 0.75, z);
-      cyl(0.07, 0.74, PALETTE.dark, x, 0.37, z);
-      blockRect(x - 0.85, z - 0.85, x + 0.85, z + 0.85, 0.1);
-      const seats = [];
-      [0, Math.PI].forEach((a) => {
-        const sx = x + Math.sin(a) * 1.25, sz = z + Math.cos(a) * 1.25;
-        chair(sx, sz, a + Math.PI, '#7c4a2d');
-        seats.push({ x: sx, z: sz, face: a + Math.PI });
+  /** The things of the building people can point at. Called once, when it stands. */
+  function collect() {
+    const box = (x0, y0, z0, x1, y1, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+    const { list, z, step } = building.windows;
+    for (const bay of list) {
+      if (!bay.room) continue;
+      things.push({
+        box: box(bay.x - step / 2, bay.y, z - 0.3, bay.x + step / 2, bay.y + 2.4, z + 1.1),
+        at: [bay.x, bay.y + 2.5, z + 1.1],
+        text: () => {
+          const room = (floor.rooms || []).find((own) => own.no === bay.room.no) || bay.room;
+          return t('Room :no', { no: room.no }) + ' · ' + (room.type ? room.type + ' · ' : '') + (roomState[room.state] || roomState.empty)();
+        },
       });
-      tables.push({ x, z, seats, busy: false });
-      addSpot('core2', 'tables', x + 1.25, z, -Math.PI / 2);
     }
+    building.tables.forEach((table) => {
+      if (!table.name) return;
+      things.push({
+        box: box(table.x - 0.75, 0, table.z - 0.75, table.x + 0.75, 1, table.z + 0.75),
+        at: [table.x, 1.35, table.z],
+        text: () => {
+          const own = (floor.tables || []).find((item) => item.name === table.name);
+          return table.name + ' · ' + (own?.state === 'busy' ? t('Taken') : t('Free')) + ' · ' + tc(':count seat|:count seats', table.places);
+        },
+      });
+    });
+    traffic.cars.forEach((car) => {
+      things.push({
+        get box() { const { x, z: cz } = car.mesh.position; return car.mesh.visible && car.own ? box(x - 1, 0, cz - 2.3, x + 1, 1.9, cz + 2.3) : null; },
+        get at() { return [car.mesh.position.x, 2.2, car.mesh.position.z]; },
+        text: () => car.own.name + ' · ' + (carState[car.own.state] || carState.ready)(),
+      });
+    });
   }
-  core2Tables.push(...tables);
-  // Cashier / POS at the west door
-  solid(0.7, 1.05, 2.0, PALETTE.wood, x0 + 1.0, 0.52, z1 - 2.6);
-  box(0.4, 0.3, 0.3, PALETTE.dark, x0 + 1.0, 1.2, z1 - 2.6);
-  addSpot('core2', 'pos', x0 + 1.95, z1 - 2.6, -Math.PI / 2);
-  addSpot('core2', 'hall', x1 - 2, z1 - 2, Math.PI);
-  plant(x1 - 0.8, z1 - 0.8, 1.2); plant(x0 + 0.8, z1 - 0.8, 1.2);
-  // Homes: cooks at the stoves, waiters by the pass, cashier at the POS
-  for (let i = 0; i < 5; i++) addHome('core2', x0 + 2 + i * 2.2, z0 + 1.5, Math.PI, false, 'kitchen');
-  for (let i = 0; i < 4; i++) addHome('core2', x1 - 2 - i * 1.6, kz - 1.0, Math.PI, false, 'kitchen');
-  addHome('core2', x0 + 1.95, z1 - 2.6, -Math.PI / 2, false, 'cashier');
-  for (let i = 0; i < 3; i++) addHome('core2', x0 + 3 + i * 2.2, kz + 0.9, Math.PI, false, 'floor');
-  for (let i = 0; i < 16; i++) addHome('core2', x0 + 4.3 + (i % 8) * 2.3, i < 8 ? kz + 2.0 : kz + 7.2, Math.PI, false, 'floor');
-  addSpot('core2', 'desk', x0 + 1.95, z1 - 2.6, -Math.PI / 2);
-}
 
-function buildLog1(room, count) {
-  const [x0, z0, , z1] = room.r;
-  for (let i = 0; i < 4; i++) {
-    const x = x0 + 2 + i * 2.6;
-    solid(0.9, 2.2, 6.5, PALETTE.shelf, x, 1.1, z0 + 7.2, { pad: 0.15 });
-    for (let s = 0; s < 3; s++) {
-      for (let b = 0; b < 4; b++) box(0.7, 0.45, 0.8, PALETTE.carton, x, 0.35 + s * 0.7, z0 + 4.8 + b * 1.6, world, { shadow: false });
+  const hit = new THREE.Vector3();
+  /** What the line of sight meets first, or null. */
+  function at(ray) {
+    let best = null;
+    for (const thing of things) {
+      const { box } = thing;
+      if (!box || !ray.intersectBox(box, hit)) continue;
+      const away = hit.distanceTo(ray.origin);
+      if (!best || away < best.away) best = { thing, away };
     }
-    addSpot('log1', 'shelves', x + 1.25, z0 + 5 + (i % 2) * 3, -Math.PI / 2);
+    return best;
   }
-  // Dock with pallets at the south door
-  solid(1.2, 0.15, 1.2, PALETTE.woodDark, x0 + 3, 0.07, z1 - 1.4, { pad: 0.05 });
-  box(1.0, 0.8, 1.0, PALETTE.carton, x0 + 3, 0.55, z1 - 1.4);
-  addSpot('log1', 'dock', 18, z1 - 1.2, 0);
-  // Purchasing desks near the door
-  const deskX = [x0 + 1.6, x0 + 3.6, x0 + 8.4, x0 + 10.4];
-  const deskCount = Math.max(2, Math.min(4, count));
-  for (let i = 0; i < deskCount; i++) desk('log1', deskX[i], z0 + 1.5);
-  addSpot('log1', 'desk', x0 + 1.6, z0 + 2.4, Math.PI);
-  for (let i = deskCount; i < count; i++) {
-    const n = i - deskCount;
-    addHome('log1', x0 + 3.3 + (n % 3) * 2.6, z0 + 11.8 + Math.floor(n / 3) * 1.0, Math.PI, false);
-  }
-}
-
-function buildLog2(room, count) {
-  const [x0, z0, x1, z1] = room.r;
-  for (let i = 0; i < 2; i++) fleetCars.push(makeCar(x0 + 2.9 + i * 3.2, z1 - 4.5, i));
-  solid(1.6, 0.06, 0.8, PALETTE.desk, x0 + 2, 0.75, z0 + 1.4, { pad: 0.15 });
-  box(0.6, 0.38, 0.04, PALETTE.dark, x0 + 2, 1.02, z0 + 1.15);
-  chair(x0 + 2, z0 + 2.15, Math.PI);
-  addHome('log2', x0 + 2, z0 + 2.15, Math.PI, true);
-  box(0.7, 0.9, 0.1, '#334155', x1 - 1, 1.4, z0 + 0.2); // key box
-  addSpot('log2', 'desk', x0 + 2, z0 + 2.4, Math.PI);
-  addSpot('log2', 'keys', x1 - 1, z0 + 1.0, Math.PI);
-  for (let i = 1; i < count; i++) addHome('log2', x0 + 4 + (i % 3) * 1.4, z0 + 2.6 + Math.floor(i / 3) * 1.2, Math.PI, false);
-  solid(1.6, 1.0, 0.7, '#475569', x1 - 1.2, 0.5, z0 + 5.5); // tool bench
-}
-
-function makeCar(x, z, index) {
-  const g = new THREE.Group();
-  const color = ['#e2e8f0', '#1e3a5f', '#7f1d1d'][index % 3];
-  box(1.8, 0.6, 3.6, color, 0, 0.55, 0, g);
-  box(1.6, 0.5, 2.0, color, 0, 1.08, -0.2, g);
-  box(1.62, 0.36, 1.9, '#9cc3e0', 0, 1.1, -0.2, g, { mat: { roughness: 0.2, metalness: 0.3 } });
-  [[-0.9, 1.1], [0.9, 1.1], [-0.9, -1.1], [0.9, -1.1]].forEach(([wx, wz]) => {
-    const wheel = new THREE.Mesh(cylGeo, mat('#111'));
-    wheel.scale.set(0.35, 0.25, 0.35);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(wx, 0.35, wz);
-    g.add(wheel);
-  });
-  g.position.set(x, 0, z);
-  world.add(g);
-  blockRect(x - 0.9, z - 1.8, x + 0.9, z + 1.8, 0.2);
-  addSpot('log2', 'cars', x - 1.4, z - 0.6, Math.PI / 2);
-  return { group: g, home: { x, z }, busy: false };
-}
-
-function buildLounge() {
-  // Open lobby between the HR rooms and the hotel: attendance kiosk, water cooler, sofas
-  solid(0.6, 1.4, 0.4, '#334155', -2, 0.7, 0, { pad: 0.1 });
-  box(0.4, 0.28, 0.05, '#38bdf8', -2, 1.15, 0.22, world, { mat: { emissive: '#0ea5e9', emissiveIntensity: 0.8 } });
-  solid(0.45, 1.2, 0.45, '#bae6fd', 3.4, 0.6, -3.6, { pad: 0.1 });
-  solid(3, 0.5, 0.9, PALETTE.sofa, -3, 0.25, -4.6);
-  plant(-6, -5, 1.2); plant(5.5, 1.5, 1.1); plant(-9.5, 5, 1); plant(11, 5, 1); plant(22, 5, 1);
-  // Labels on the floor for the commons
-  floorLabel('Attendance kiosk', -2, 1.6);
-}
-
-/** A plain label on the floor (not clickable). */
-function floorLabel(text, x, z) {
-  const div = document.createElement('div');
-  div.className = 'lo-sign is-plain';
-  div.innerHTML = '<span class="lo-sign-name"></span>';
-  div.firstChild.textContent = text;
-  const label = new CSS2DObject(div);
-  label.position.set(x, 0.1, z);
-  world.add(label);
-  return label;
-}
-
-/**
- * A room sign: the department's color tag and a short name; zoomed in it shows the full name.
- * Clicking it flies the camera into the room.
- */
-const signs = []; // { nameEl, short, full }
-function roomSign(key, room, x, z) {
-  const zone = ZONES[key];
-  const full = zone ? zoneName(key) : room.label;
-  const short = zone ? zoneShort(key) : room.label;
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = 'lo-sign';
-  el.innerHTML = (zone ? '<span class="lo-sign-tag"></span>' : '') + '<span class="lo-sign-name"></span>';
-  if (zone) {
-    el.style.setProperty('--zone', zone[2]);
-    el.querySelector('.lo-sign-tag').textContent = zone[1];
-  }
-  const nameEl = el.querySelector('.lo-sign-name');
-  nameEl.textContent = short;
-  el.setAttribute('aria-label', 'Zoom to ' + (zone ? zone[0] : room.label));
-  el.title = zone ? zone[0] : room.label;
-  el.addEventListener('click', () => goToZone(key));
-  const label = new CSS2DObject(el);
-  label.position.set(x, 0.1, z);
-  world.add(label);
-  signs.push({ nameEl, short, full });
-}
-
-/* =====================================================================
- * 2. Path finding: A* on the walk grid, then straightened.
- * ===================================================================== */
-function nearestFree(cx, cz) {
-  if (isFree(cx, cz)) return [cx, cz];
-  for (let r = 1; r < 12; r++) {
-    for (let dz = -r; dz <= r; dz++) {
-      for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) === r && isFree(cx + dx, cz + dz)) return [cx + dx, cz + dz];
-      }
-    }
-  }
-  return [cx, cz];
-}
-function lineFree(a, b) {
-  const dist = Math.hypot(b.x - a.x, b.z - a.z);
-  const steps = Math.ceil(dist / 0.2);
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    const [cx, cz] = toCell(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t);
-    if (!isFree(cx, cz)) return false;
-  }
-  return true;
-}
-function findPath(from, to) {
-  const [sx, sz] = nearestFree(...toCell(from.x, from.z));
-  const [tx, tz] = nearestFree(...toCell(to.x, to.z));
-  const start = sz * GW + sx, goal = tz * GW + tx;
-  const g = new Float32Array(GW * GH).fill(Infinity);
-  const came = new Int32Array(GW * GH).fill(-1);
-  const closed = new Uint8Array(GW * GH);
-  const heap = [[0, start]];
-  const push = (item) => { heap.push(item); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-  const pop = () => { const top = heap[0]; const last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-  const h = (cx, cz) => { const dx = Math.abs(cx - tx), dz = Math.abs(cz - tz); return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz); };
-  g[start] = 0;
-  let found = start === goal;
-  let guard = 0;
-  while (heap.length && !found && guard++ < 40000) {
-    const [, current] = pop();
-    if (closed[current]) continue;
-    closed[current] = 1;
-    if (current === goal) { found = true; break; }
-    const cx = current % GW, cz = (current / GW) | 0;
-    for (let dz = -1; dz <= 1; dz++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dz) continue;
-        const nx = cx + dx, nz = cz + dz;
-        if (!isFree(nx, nz)) continue;
-        if (dx && dz && (!isFree(cx + dx, cz) || !isFree(cx, cz + dz))) continue; // no corner cutting
-        const n = nz * GW + nx;
-        const cost = g[current] + (dx && dz ? Math.SQRT2 : 1);
-        if (cost < g[n]) { g[n] = cost; came[n] = current; push([cost + h(nx, nz), n]); }
-      }
-    }
-  }
-  const points = [];
-  if (found) {
-    for (let n = goal; n !== -1 && n !== start; n = came[n]) points.push(cellCenter(n % GW, (n / GW) | 0));
-    points.reverse();
-  }
-  points.push({ x: to.x, z: to.z });
-  // Straighten: skip every point the person can see past
-  const smooth = [];
-  let anchor = { x: from.x, z: from.z };
-  for (let i = 0; i < points.length; i++) {
-    const next = points[i + 1];
-    if (next && i < points.length - 2 && lineFree(anchor, next)) continue;
-    smooth.push(points[i]);
-    anchor = points[i];
-  }
-  return smooth;
+  return { update, collect, at, notes, get floor() { return floor; } };
 }
 
 /* =====================================================================
  * 3. People
  * ===================================================================== */
-const SKIN = ['#f1c9a5', '#e0ac85', '#c68863', '#a86f4c', '#8d5a3b'];
-const HAIR = ['#1f1a17', '#2e2019', '#3b2a20', '#4a3426', '#14110f'];
-const pickables = [];
 const people = new Map(); // id => Person
 let nextNpc = 1;
 
 class Cancelled extends Error {}
 
+/** anim of a scene => [recorded movement when standing, for the upper body when sitting]. */
+const MOVES = {
+  type: ['work', null], talk: ['talk', 'chat'], laugh: ['laugh', 'laugh'], cook: ['work', null], clean: ['reach', null], stamp: ['note', null],
+  handover: ['give', 'chat'], pin: ['reach', null], present: ['present', 'chat'], scan: ['reach', null], read: ['read', 'read'], file: ['reach', null],
+  print: ['work', null], serve: ['give', null], inspect: ['look', null], wave: ['wave', 'chat'], drink: ['drink', 'drink'], stretch: ['stretch', 'stretch'], cheer: ['clap', 'clap'],
+  phone: ['phone', 'phone'],
+};
+const REST = ['idle', 'sway', 'look'];
+const HELD = new Set(['folder', 'box', 'tray', 'paper', 'tablet']); // carried in front, with both hands
+
 class Person {
   constructor(data) {
     Object.assign(this, data); // id, name, role, zone, department, status, manager, female, npc, user
     this.color = data.color || (ZONES[data.zone] ? ZONES[data.zone][2] : '#64748b');
-    this.group = new THREE.Group();
-    this.parts = {};
-    this.build();
-    this.pos = this.group.position;
-    this.heading = 0;
+    this.pos = new THREE.Vector3();
+    this.heading = 0; // where the body points now
+    this.face = 0; // where it wants to point
+    this.pace = 0; // metres a second
+    this.aside = 0; // step to the right for somebody who comes the other way
+    this.seen = 0; // 0..1: people fade in and out at doors
+    this.rest = pickOne(REST);
     this.anim = 'idle';
-    this.animT = Math.random() * 10;
     this.path = null;
     this.op = null; // { kind, resolve, reject, until }
     this.job = null; // { priority, label }
-    this.activity = 'At work';
+    this.activity = t('At work');
     this.visible = false;
     this.home = null;
+    this.place = null; // the spot this person stands or sits at, or is on the way to
     this.away = false;
     this.seated = false;
+    this.item = null;
     this.liveCount = 0;
     this.nextIdle = performance.now() + rand(1500, 9000);
-  }
-
-  build() {
-    const g = this.group, p = this.parts;
-    const skin = mat(pickOne(SKIN)), hair = mat(pickOne(HAIR));
-    const isChef = /chef|cook|kitchen/i.test(this.role || '');
-    const isGm = this.zone === 'gm' && !this.npc;
-    const shirt = mat(isChef ? '#f8fafc' : isGm ? '#1f2937' : this.color);
-    const pants = mat(isGm ? '#111827' : this.npc ? '#475569' : '#2f3a4a');
-    const make = (geo, material, sx, sy, sz, x, y, z, parent) => {
-      const m = new THREE.Mesh(geo, material);
-      m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true;
-      parent.add(m);
-      return m;
-    };
-    p.body = new THREE.Group(); g.add(p.body);
-    p.hips = new THREE.Group(); p.hips.position.y = 0.85; p.body.add(p.hips);
-    const leg = (side) => {
-      const pivot = new THREE.Group(); pivot.position.set(side * 0.12, 0, 0); p.hips.add(pivot);
-      make(boxGeo, pants, 0.17, 0.8, 0.2, 0, -0.4, 0, pivot);
-      make(boxGeo, mat('#1f2937'), 0.19, 0.08, 0.3, 0, -0.81, 0.05, pivot);
-      return pivot;
-    };
-    p.legL = leg(-1); p.legR = leg(1);
-    p.torso = make(boxGeo, shirt, 0.48, 0.6, 0.28, 0, 0.3, 0, p.hips);
-    if (this.manager || isGm) make(boxGeo, mat(isGm ? '#b91c1c' : '#f8fafc'), 0.08, 0.36, 0.02, 0, 0.36, 0.15, p.hips); // tie / collar
-    const arm = (side) => {
-      const pivot = new THREE.Group(); pivot.position.set(side * 0.31, 0.56, 0); p.hips.add(pivot);
-      make(boxGeo, shirt, 0.13, 0.55, 0.15, 0, -0.27, 0, pivot);
-      make(sphereGeo, skin, 0.07, 0.07, 0.07, 0, -0.58, 0, pivot);
-      return pivot;
-    };
-    p.armL = arm(-1); p.armR = arm(1);
-    p.head = new THREE.Group(); p.head.position.y = 0.87; p.hips.add(p.head);
-    make(sphereGeo, skin, 0.2, 0.22, 0.2, 0, 0, 0, p.head);
-    make(sphereGeo, hair, 0.215, 0.13, 0.215, 0, 0.09, -0.02, p.head);
-    if (this.female) make(boxGeo, hair, 0.36, 0.34, 0.12, 0, -0.08, -0.15, p.head);
-    make(sphereGeo, mat('#111'), 0.025, 0.03, 0.02, -0.07, 0.02, 0.19, p.head);
-    make(sphereGeo, mat('#111'), 0.025, 0.03, 0.02, 0.07, 0.02, 0.19, p.head);
-    if (isChef) { make(cylGeo, mat('#ffffff'), 0.17, 0.22, 0.17, 0, 0.28, 0, p.head); }
-    if (/driver/i.test(this.role || '')) make(cylGeo, mat('#1e3a8a'), 0.22, 0.06, 0.22, 0, 0.17, 0.02, p.head);
-    p.hand = new THREE.Group(); p.hand.position.set(0, 0.12, 0.32); p.hips.add(p.hand);
-    // Selection ring
-    p.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 32), new THREE.MeshBasicMaterial({ color: '#facc15', side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
-    p.ring.rotation.x = -Math.PI / 2; p.ring.position.y = 0.04; p.ring.visible = false; g.add(p.ring);
-    // Click target (invisible, bigger than the body)
-    p.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.9, 8), new THREE.MeshBasicMaterial({ visible: false }));
-    p.hit.position.y = 0.95; p.hit.userData.person = this; g.add(p.hit);
-    pickables.push(p.hit);
-    // Label: name tag and speech bubble
+    this.figure = null;
+    // Name tag and speech bubble
     const el = document.createElement('div');
     el.className = 'lo-tag';
     el.innerHTML = '<div class="lo-bubble" hidden></div><div class="lo-name"></div>';
     el.querySelector('.lo-name').textContent = this.npc ? this.name : this.name.split(' ')[0];
     this.tagEl = el;
     this.bubbleEl = el.querySelector('.lo-bubble');
-    this.label = new CSS2DObject(el);
-    this.label.position.y = 2.2;
-    g.add(this.label);
+    this.label = stage.labels.create(el, (point) => point.set(this.drawnX, this.seated ? 1.45 : 1.98, this.drawnZ), { inside: true });
+    this.drawnX = this.drawnZ = 0;
+    void this.dress();
   }
 
-  setItem(kind) {
-    const hand = this.parts.hand;
-    hand.clear();
-    this.item = kind || null;
-    if (!kind) return;
-    const add = (w, h, d, color, y = 0) => { const m = new THREE.Mesh(boxGeo, mat(color)); m.scale.set(w, h, d); m.position.y = y; m.castShadow = true; hand.add(m); };
-    if (kind === 'folder') { add(0.3, 0.04, 0.24, '#e8b04b'); add(0.27, 0.05, 0.21, '#fff', 0.01); }
-    else if (kind === 'box') { add(0.45, 0.38, 0.4, PALETTE.carton, 0.1); }
-    else if (kind === 'tray') { const t = new THREE.Mesh(cylGeo, mat('#cbd5e1')); t.scale.set(0.26, 0.03, 0.26); hand.add(t); add(0.14, 0.1, 0.14, '#f97316', 0.07); }
-    else if (kind === 'paper') { add(0.22, 0.01, 0.3, '#ffffff'); }
-    else if (kind === 'card') { add(0.12, 0.01, 0.08, '#fde047'); }
-    else if (kind === 'tablet') {
-      add(0.3, 0.02, 0.22, '#1f2937');
-      const screen = new THREE.Mesh(boxGeo, mat('#7dd3fc', { emissive: '#38bdf8', emissiveIntensity: 0.55 }));
-      screen.scale.set(0.26, 0.005, 0.18); screen.position.y = 0.012; hand.add(screen);
-    }
-    else if (kind === 'cup') { const c = new THREE.Mesh(cylGeo, mat('#ffffff')); c.scale.set(0.05, 0.1, 0.05); c.position.set(0.18, 0.05, -0.1); hand.add(c); }
-    else if (kind === 'bag') { add(0.32, 0.42, 0.16, '#334155', -0.3); hand.position.set(0.32, -0.1, 0); return; }
-    hand.position.set(0, 0.12, 0.32);
+  async dress() {
+    const figure = await crowd.add(outfitFor(this), clothOf(this.color));
+    if (!figure) return;
+    if (this.gone || scope.signal.aborted) { figure.remove(); return; }
+    this.figure = figure;
+    this.wear = /chef|cook|kitchen|baker/i.test(this.role || '') && !this.npc ? 'hat' : null;
   }
+
+  setItem(kind) { this.item = kind || null; }
 
   show(at) {
-    if (at) this.pos.set(at.x, 0, at.z);
-    if (!this.visible) { world.add(this.group); this.visible = true; }
+    if (at) { this.pos.set(at.x, 0, at.z); if (at.face !== undefined) this.heading = this.face = at.face; }
+    this.visible = true;
   }
   hide() {
-    if (this.visible) { world.remove(this.group); this.visible = false; }
+    this.visible = false;
+    this.place = null;
     this.say(null);
+  }
+  /** For good: guests who went home. */
+  remove() {
+    this.hide();
+    this.gone = true;
+    this.figure?.remove();
+    this.figure = null;
+    stage.labels.hide(this.label);
   }
 
   /** Stop whatever the person is doing (the running job's next step throws Cancelled). */
@@ -743,7 +273,7 @@ class Person {
     this.seated = false;
     this.path = findPath({ x: this.pos.x, z: this.pos.z }, target);
     this.faceAfter = face;
-    this.anim = this.item === 'tray' || this.item === 'box' || this.item === 'folder' ? 'carry' : 'walk';
+    this.anim = 'walk';
     return this._wait('walk');
   }
 
@@ -756,16 +286,18 @@ class Person {
 
   sitOrStand() {
     if (!this.home) return;
-    this.heading = this.home.face;
+    this.face = this.home.face;
+    this.place = this.home;
     this.seated = !!this.home.seat;
     this.anim = this.seated ? 'type' : 'idle';
   }
 
   async goHome() {
     if (!this.home || !this.visible) return;
+    this.place = this.home;
     await this.walkTo(this.home, this.home.face);
     this.sitOrStand();
-    this.activity = this.seated ? 'Working at the desk' : 'At their post';
+    this.activity = this.seated ? t('Working at the desk') : t('At their post');
   }
 
   say(text, live) {
@@ -773,77 +305,105 @@ class Person {
     if (!text) { el.hidden = true; this.tagEl.classList.remove('is-talking'); return; }
     el.hidden = false;
     el.className = 'lo-bubble' + (live === true ? ' is-live' : live === 'fun' ? ' is-fun' : live === 'view' ? ' is-view' : '');
-    el.innerHTML = (live === true ? '<b>LIVE</b> ' : live === 'view' ? '<b>VIEWING</b> ' : '') + esc(text);
+    el.innerHTML = (live === true ? '<b>' + t('LIVE') + '</b> ' : live === 'view' ? '<b>' + t('VIEWING') + '</b> ' : '') + esc(text);
     this.tagEl.classList.add('is-talking');
+    stage.labels.changed(this.label);
+  }
+
+  /** One step along the path. Returns how far the person went. */
+  walk(seconds) {
+    const { path, pos } = this;
+    // Corners are taken in a curve: the next one counts as soon as this one is near
+    while (path.length > 1 && Math.hypot(path[0].x - pos.x, path[0].z - pos.z) < 0.35) path.shift();
+    const [target] = path;
+    const dx = target.x - pos.x, dz = target.z - pos.z;
+    const left = Math.hypot(dx, dz);
+    const way = left > 0.02 ? Math.atan2(dx, dz) : this.heading;
+    this.heading = turnToward(this.heading, way, seconds * 7 * speed);
+    const ahead = Math.max(0.1, Math.cos(way - this.heading) * 1.15); // turn first, then walk
+    const top = (this.npc ? 1.45 : 1.8) * speed;
+    const wanted = Math.min(top, path.length > 1 ? top : Math.max(0.4 * speed, left * 3)) * Math.min(1, ahead);
+    this.pace += Math.max(-9 * seconds * speed, Math.min(4.5 * seconds * speed, wanted - this.pace));
+    const step = Math.min(left, this.pace * seconds);
+    if (left > 0.02) { pos.x += (dx / left) * step; pos.z += (dz / left) * step; }
+    if (path.length === 1 && left - step < 0.03) {
+      pos.x = target.x; pos.z = target.z;
+      this.path = null;
+      this.pace = 0;
+      this.face = this.faceAfter ?? this.heading;
+      this.anim = 'idle';
+      if (this.op && this.op.kind === 'walk') this._finish();
+    }
+    return step;
   }
 
   update(dt, now) {
-    if (!this.visible) return;
-    this.animT += dt;
-    // Movement along the path
-    if (this.path && this.path.length) {
-      const target = this.path[0];
-      const dx = target.x - this.pos.x, dz = target.z - this.pos.z;
-      const dist = Math.hypot(dx, dz);
-      const step = (this.npc ? 1.9 : 2.3) * dt * speed;
-      if (dist <= step) {
-        this.pos.x = target.x; this.pos.z = target.z; this.path.shift();
-      } else {
-        this.pos.x += (dx / dist) * step; this.pos.z += (dz / dist) * step;
-        this.heading = turnToward(this.heading, Math.atan2(dx, dz), dt * 10);
-      }
-      if (!this.path.length) {
-        this.path = null;
-        if (this.faceAfter !== undefined) this.heading = this.faceAfter;
-        this.anim = ['folder', 'box', 'tray'].includes(this.item) ? 'hold' : 'idle';
-        if (this.op && this.op.kind === 'walk') this._finish();
-      }
+    this.seen = Math.max(0, Math.min(1, this.seen + (this.visible ? dt : -dt) * 2.4));
+    const { figure } = this;
+    let walked = 0;
+    if (this.visible) {
+      if (this.path && this.path.length) walked = this.walk(dt);
+      else this.heading = turnToward(this.heading, this.face, dt * 6);
+      if (this.op && this.op.kind === 'act' && now >= this.op.until) this._finish();
+      if (!this.path) this.stepAside(0, dt);
     }
-    if (this.op && this.op.kind === 'act' && now >= this.op.until) { this._finish(); }
-    this.group.rotation.y = this.heading;
-    this.pose(this.animT);
+    this.drawnX = this.pos.x - Math.cos(this.heading) * this.aside;
+    this.drawnZ = this.pos.z + Math.sin(this.heading) * this.aside;
+    if (!figure) return;
+    figure.visible = this.seen > 0.01;
+    if (!figure.visible) return;
+    figure.x = this.drawnX;
+    figure.z = this.drawnZ;
+    figure.heading = this.heading;
+    figure.seen = this.seen;
+    this.pose(figure, walked > 0);
+    figure.advance(dt * Math.min(2, speed), walked);
+    // What they hold; a mop only while they clean
+    if (this.wear) props.give(this.wear, figure);
+    const thing = this.anim === 'clean' ? 'mop' : this.anim === 'phone' ? 'phone' : this.item;
+    if (thing && this.seen > 0.5) props.give(thing, figure);
   }
 
-  pose(t) {
-    const p = this.parts;
-    let legL = 0, legR = 0, armL = 0, armR = 0, armRz = 0, armLz = 0, bob = 0, headX = 0, headY = 0, lower = 0;
-    const walk = Math.sin(t * 9);
-    switch (this.anim) {
-      case 'walk': legL = walk * 0.6; legR = -walk * 0.6; armL = -walk * 0.5; armR = walk * 0.5; bob = Math.abs(Math.cos(t * 9)) * 0.05; break;
-      case 'carry': legL = walk * 0.6; legR = -walk * 0.6; armL = armR = -1.25; bob = Math.abs(Math.cos(t * 9)) * 0.05; break;
-      case 'hold': armL = armR = -1.2; break;
-      case 'type': armL = -1.15 + Math.sin(t * 14) * 0.08; armR = -1.15 + Math.cos(t * 13) * 0.08; headX = 0.12; break;
-      case 'talk': armR = -0.6 + Math.sin(t * 4) * 0.35; armRz = 0.2; headX = Math.sin(t * 6) * 0.08; headY = Math.sin(t * 1.7) * 0.2; break;
-      case 'laugh': armL = -0.4; armR = -0.4; bob = Math.abs(Math.sin(t * 10)) * 0.07; headX = -0.25 + Math.sin(t * 10) * 0.1; break;
-      case 'cook': armR = -1.1; armRz = Math.sin(t * 6) * 0.35; armL = -0.9; headX = 0.25; break;
-      case 'clean': armR = -1.0 + Math.sin(t * 5) * 0.2; armRz = Math.sin(t * 5) * 0.6; headX = 0.2; break;
-      case 'stamp': armR = -1.0 - Math.max(0, Math.sin(t * 5)) * 0.9; armL = -1.0; headX = 0.2; break;
-      case 'handover': armR = -1.3; armL = -0.2; break;
-      case 'pin': case 'present': armR = -2.6 + Math.sin(t * 3) * 0.15; armL = -0.3; headX = -0.15; break;
-      case 'scan': armR = -1.4; headX = 0.15; break;
-      case 'read': armL = armR = -0.95; armLz = 0.12; armRz = -0.12; headX = 0.38 + Math.sin(t * 0.7) * 0.04; headY = Math.sin(t * 0.45) * 0.12; break;
-      case 'file': armL = armR = -1.4 + Math.sin(t * 3) * 0.15; break;
-      case 'print': armL = armR = -1.0; headX = 0.3; break;
-      case 'serve': armL = armR = -1.25; break;
-      case 'inspect': armL = -0.2; armR = -0.2; armLz = -0.5; armRz = 0.5; headY = Math.sin(t * 1.3) * 0.5; break;
-      case 'wave': armR = -2.7; armRz = Math.sin(t * 8) * 0.4; break;
-      case 'drink': armR = -1.6 - Math.max(0, Math.sin(t * 1.5)) * 0.9; headX = -Math.max(0, Math.sin(t * 1.5)) * 0.2; break;
-      case 'stretch': armL = armR = -3.0; armLz = -0.25; armRz = 0.25; bob = Math.sin(t * 2) * 0.03; break;
-      case 'cheer': armL = armR = -2.9; bob = Math.abs(Math.sin(t * 8)) * 0.12; break;
-      default: armL = Math.sin(t * 1.4) * 0.04; armR = -armL; headY = Math.sin(t * 0.5) * 0.25; break;
+  stepAside(wanted, dt) { this.aside += (wanted - this.aside) * Math.min(1, dt * 4); }
+
+  /** Picks the recorded movement for what the person is doing. */
+  pose(figure, walking) {
+    const holds = HELD.has(this.item);
+    figure.carry = holds ? 'read' : null;
+    figure.typing = this.anim === 'type' && this.seated ? figure.typing || 0.01 : 0;
+    if (walking || (this.path && this.path.length)) { figure.play('walk', 'walk', { fade: 0.22 }); return; }
+    const [stand, sit] = MOVES[this.anim] || [];
+    if (this.anim === 'handover' || this.anim === 'serve') figure.carry = null;
+    if (this.seated) {
+      const legs = this.place && ['lounge', 'visitor'].includes(this.place.name) ? 'sit' : 'desk';
+      figure.play(legs, sit || (this.anim === 'type' || legs === 'sit' ? legs : this.rest === 'look' ? 'think' : legs), { fade: 0.5 });
+      return;
     }
-    if (this.seated) { legL = legR = -1.5; lower = 0.37; if (this.anim === 'idle') { armL = armR = -1.0; } }
-    p.legL.rotation.x = legL; p.legR.rotation.x = legR;
-    p.armL.rotation.x = armL; p.armR.rotation.x = armR;
-    p.armL.rotation.z = armLz; p.armR.rotation.z = armRz;
-    p.head.rotation.x = headX; p.head.rotation.y = headY;
-    p.body.position.y = bob - lower;
+    const move = stand || this.rest;
+    figure.play(move, move, { fade: 0.3 });
   }
 }
 
 function turnToward(current, target, amount) {
   let diff = ((target - current + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   return current + Math.max(-amount, Math.min(amount, diff));
+}
+
+/** People who would walk into each other both step to the right. */
+function keepApart(dt) {
+  const walkers = [...people.values()].filter((p) => p.visible && p.path);
+  for (const a of walkers) {
+    let wanted = 0;
+    const [sin, cos] = [Math.sin(a.heading), Math.cos(a.heading)];
+    for (const b of people.values()) {
+      if (a === b || !b.visible || b.seated) continue;
+      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+      const ahead = dx * sin + dz * cos;
+      const side = Math.abs(dx * cos - dz * sin);
+      if (ahead > 0 && ahead < 1.8 && side < 0.55) wanted = 0.34;
+    }
+    a.stepAside(wanted, dt);
+  }
 }
 
 /* =====================================================================
@@ -907,25 +467,39 @@ const pickAnyStaff = (exceptZones = []) => shuffle([...people.values()].filter((
 function spot(zone, name, index) {
   const list = (zoneSpots[zone] && zoneSpots[zone][name]) || SPOTS[name];
   if (!list || !list.length) return null;
-  return index === undefined ? pickOne(list) : list[index % list.length];
+  if (index !== undefined) return list[index % list.length];
+  const taken = new Set([...people.values()].map((p) => p.place));
+  return pickOne(list.filter((one) => !taken.has(one))) || pickOne(list);
 }
 /** A point just in front of a person, facing them. */
 function meetPoint(person) {
-  const face = person.heading;
+  const face = person.face;
   const x = person.pos.x + Math.sin(face) * (person.seated ? 1.35 : 0.95);
   const z = person.pos.z + Math.cos(face) * (person.seated ? 1.35 : 0.95);
   return { x, z, face: face + Math.PI };
 }
 async function goTo(person, where) {
   if (!where) return;
-  await person.walkTo(where, where.face);
+  person.place = where;
+  await person.walkTo(inLine(person, where), where.face);
+  if (where.seat) person.seated = true;
+}
+/** The spot itself, or a place behind the people who are already there. */
+function inLine(person, where) {
+  if (where.seat || where.x === undefined) return where;
+  const [sin, cos] = [Math.sin(where.face ?? 0), Math.cos(where.face ?? 0)];
+  for (let n = 0; n < 4; n++) {
+    const at = { x: where.x - sin * n * 0.8, z: where.z - cos * n * 0.8, face: where.face };
+    const stands = (p) => p !== person && p.visible && !p.path && Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < 0.5;
+    if (![...people.values()].some(stands)) return at;
+  }
+  return where;
 }
 /** a walks to b, both talk, the item moves from a to b. */
 async function handOff(a, b, item, line, reply, live) {
   a.setItem(item);
   await goTo(a, meetPoint(b));
-  b.heading = Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
-  b.seated = false;
+  if (!b.seated) b.face = Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
   await a.act('handover', 2.2, line, live);
   a.setItem(null);
   b.setItem(item);
@@ -940,16 +514,17 @@ function makeNpc(name, color, role = 'Guest') {
   const id = 'npc-' + nextNpc++;
   const npc = new Person({ id, name, role, zone: 'npc', npc: true, color, female: Math.random() < 0.5, department: 'Visitor' });
   people.set(id, npc);
-  npc.show({ x: ENTRANCE.x + rand(-1.5, 1.5), z: 27.4 });
+  npc.show({ ...outside(), face: Math.PI });
   return npc;
 }
 async function npcLeave(npc) {
   npc.job = { priority: 3, label: 'leave' };
   npc.say(null);
-  if (npc.visible) try { await npc.walkTo({ x: ENTRANCE.x + rand(-1, 1), z: 27.8 }); } catch { /* cancelled */ }
+  npc.seated = false;
+  if (npc.visible) try { await npc.walkTo(outside()); } catch { /* cancelled */ }
   npc.hide();
-  const i = pickables.indexOf(npc.parts.hit);
-  if (i >= 0) pickables.splice(i, 1);
+  await sleep(600); // fade out first
+  npc.remove();
   people.delete(npc.id);
   if (selected === npc) selectPerson(null);
 }
@@ -958,10 +533,6 @@ async function npcLeave(npc) {
  * 5. Idle life
  * ===================================================================== */
 const FUN_LINES = ['Kape muna ☕', 'Haha 😂', 'Lunch tayo mamaya?', 'Grabe, ang daming guests today!', 'Nice work kanina 👏', 'Salamat!', 'Weekend plans?', 'Ang sarap ng adobo ni Chef 😋', 'Game ka mamaya?', 'Push lang! 💪', 'Ayos!', 'Good morning! 🌞'];
-function manilaHour() {
-  return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Manila' }).format(new Date())) % 24;
-}
-
 async function idleTick(person) {
   if (person.npc) return;
   const now = performance.now();
@@ -984,6 +555,7 @@ async function idleTick(person) {
   }
   const lunch = manilaHour() === 12;
   const roll = Math.random();
+  person.rest = pickOne(REST);
   if (person.zone === 'gm' && roll < 0.35) return gmWalkAround(person);
   if (roll < (lunch ? 0.3 : 0.1)) {
     await run([person], PRIORITY.idle, 'coffee', async () => {
@@ -999,9 +571,11 @@ async function idleTick(person) {
     if (!friend) return;
     await run([person, friend], PRIORITY.idle, 'chat', async () => {
       person.activity = friend.activity = 'Chatting';
-      const mid = Math.random() < 0.5 ? SPOTS.cooler[0] : { x: (person.pos.x + friend.pos.x) / 2, z: (person.pos.z + friend.pos.z) / 2 };
-      const a = { x: mid.x, z: mid.z + 0.6 }, b = { x: mid.x, z: mid.z - 0.6 };
-      await Promise.all([person.walkTo(a, Math.PI), friend.walkTo(b, 0)]);
+      // By the water, the tree or in the hall, wherever nobody talks yet
+      const mid = SPOTS.cooler.find((at) => ![...people.values()].some((p) => p.place === at)) || pickOne(SPOTS.cooler);
+      person.place = friend.place = mid;
+      const a = { x: mid.x - 0.48, z: mid.z }, b = { x: mid.x + 0.48, z: mid.z };
+      await Promise.all([person.walkTo(a, Math.PI / 2 - 0.2), friend.walkTo(b, -Math.PI / 2 + 0.2)]);
       for (let i = 0; i < 3; i++) {
         const [talker, listener] = i % 2 ? [friend, person] : [person, friend];
         listener.say(null); listener.anim = 'idle';
@@ -1009,7 +583,12 @@ async function idleTick(person) {
       }
       person.say(null); friend.say(null);
     });
-  } else if (roll < 0.27) {
+  } else if (roll < 0.25) {
+    await run([person], PRIORITY.idle, 'phone', async () => {
+      person.activity = t('On the phone');
+      await person.act('phone', rand(4, 8));
+    });
+  } else if (roll < 0.29) {
     await run([person], PRIORITY.idle, 'stretch', async () => {
       person.seated = false;
       await person.act('stretch', 2.5, Math.random() < 0.4 ? 'Unat muna 🙆' : null, 'fun');
@@ -1025,7 +604,7 @@ async function gmWalkAround(gm) {
       const staff = presentIn(zone, PRIORITY.idle).find((p) => !p.job);
       if (!staff) continue;
       await goTo(gm, meetPoint(staff));
-      staff.heading = Math.atan2(gm.pos.x - staff.pos.x, gm.pos.z - staff.pos.z);
+      if (!staff.seated) staff.face = Math.atan2(gm.pos.x - staff.pos.x, gm.pos.z - staff.pos.z);
       await gm.act('talk', 2.5, pickOne(['Kumusta ang team?', 'Good job today!', 'Any issues?', 'Keep it up!']), 'fun');
       gm.say(null);
       if (!staff.job) { staff.say(pickOne(['Okay po, sir!', 'All good po!', 'Thank you po!']), 'fun'); scope.later(() => { if (!staff.job) staff.say(null); }, 2200); }
@@ -1086,7 +665,7 @@ const WORKFLOWS = {
         await Promise.all(guests.map((g, i) => goTo(g, table.seats[i])));
         guests.forEach((g) => { g.seated = true; g.anim = 'idle'; });
         log('demo', waiter, 'Takes a table order and sends it to the kitchen (POS → kitchen ticket)', 'core2');
-        await goTo(waiter, { x: table.x + 1.25, z: table.z, face: -Math.PI / 2 });
+        await goTo(waiter, table.side);
         guests[0].say('Sinigang and rice, please'); guests[0].anim = 'talk';
         await waiter.act('type', 2.5, 'New order on the POS');
         guests[0].say(null); guests[0].anim = 'idle';
@@ -1101,7 +680,7 @@ const WORKFLOWS = {
         await chef.act('handover', 1, 'Order up!');
         chef.say(null);
         waiter.setItem('tray');
-        await goTo(waiter, { x: table.x + 1.25, z: table.z, face: -Math.PI / 2 });
+        await goTo(waiter, table.side);
         await waiter.act('serve', 1.5, 'Enjoy your meal!');
         waiter.setItem(null); waiter.say(null);
         guests.forEach((g) => { g.say(pickOne(['Salamat!', 'Yum 😋', 'Ang sarap!']), 'fun'); });
@@ -1257,7 +836,7 @@ const WORKFLOWS = {
   async trip() {
     const officer = pick('log2', /fleet|officer|dispatch|manager|staff|coordinator/i);
     const driver = pick('log2', /driver/i) || pick('log2');
-    const car = fleetCars.find((c) => !c.busy);
+    const car = traffic.cars.find((c) => !c.busy && !c.away && c.own?.state !== 'repair');
     const requester = pickAnyStaff(['log2', 'gm']);
     if (!officer || !driver || !car || !requester) return false;
     car.busy = true;
@@ -1269,11 +848,15 @@ const WORKFLOWS = {
         requester.goHome().catch(() => {});
         await goTo(driver, spot('log2', 'keys'));
         await driver.act('scan', 1, 'Got the keys 🔑');
-        await goTo(driver, { x: car.home.x - 1.4, z: car.home.z - 0.6 });
+        const door = { x: car.home.x - 1.3, z: car.home.z - 0.4, face: Math.PI / 2 };
+        await goTo(driver, door);
         driver.hide();
-        await driveCar(car);
+        await sleep(500);
+        await traffic.leave(car);
+        await sleep(rand(6000, 10000) / speed);
+        await traffic.comeHome(car);
         guard('trip', driver);
-        driver.show({ x: car.home.x - 1.4, z: car.home.z - 0.6 });
+        driver.show(door);
         await driver.act('type', 1.2, 'Trip done, mileage logged');
       });
     } finally { car.busy = false; }
@@ -1342,31 +925,6 @@ const WORKFLOWS = {
 };
 function npcLeaveSilently(npc) { if (people.has(npc.id)) void npcLeave(npc); }
 
-async function driveCar(car) {
-  const g = car.group;
-  const { x, z } = car.home;
-  const legs = [[x, 26.2], [37, 26.2]];
-  const move = async (tx, tz) => {
-    for (;;) {
-      const dx = tx - g.position.x, dz = tz - g.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.1) return;
-      g.rotation.y = Math.atan2(dx, dz);
-      const step = Math.min(d, 0.25 * speed);
-      g.position.x += (dx / d) * step; g.position.z += (dz / d) * step;
-      await sleep(16);
-    }
-  };
-  for (const [tx, tz] of legs) await move(tx, tz);
-  g.visible = false;
-  await sleep(rand(6000, 10000) / speed);
-  g.visible = true;
-  g.position.set(37, 0, 25.4);
-  await move(x, 25.4);
-  await move(x, z);
-  g.rotation.y = 0;
-}
-
 let demoOn = CONFIG.demo !== false;
 let demoTimer = null;
 function demoLoop() {
@@ -1402,7 +960,7 @@ async function chapter(story, index, info, cast, scene) {
   if (!storyRunning || storyRunning.token !== token) throw new StoryStopped();
   showCaption(story, index, info);
   const lead = cast.find(Boolean);
-  if (info.zone) flyTo(zoneCenter(info.zone), 19);
+  if (info.zone) { atWhole = false; stage.fly(roomView(info.zone)); }
   if (cast.some((p) => !p)) {
     setCaptionNote('No one free in ' + zoneShort(info.zone) + ' right now, so this step is skipped.');
     await sleep(3200 / speed);
@@ -1455,7 +1013,7 @@ const STORIES = [
           try {
             await goTo(guest, table.seats[0]);
             guest.seated = true;
-            await goTo(waiter, { x: table.x + 1.25, z: table.z, face: -Math.PI / 2 });
+            await goTo(waiter, table.side);
             await guest.act('talk', 2, 'Kare-kare, please. Charge it to 214');
             guest.say(null);
             await waiter.act('type', 2, 'POS order → kitchen ticket');
@@ -1463,7 +1021,7 @@ const STORIES = [
             await chef.act('cook', 3.5, 'Cooking kare-kare 🔥');
             chef.say(null);
             waiter.setItem('tray');
-            await goTo(waiter, { x: table.x + 1.25, z: table.z, face: -Math.PI / 2 });
+            await goTo(waiter, table.side);
             await waiter.act('serve', 1.5, 'Enjoy! Posted to room 214 ✔');
             waiter.setItem(null);
             await guest.act('laugh', 1.5, 'Ang sarap! 😋', 'fun');
@@ -1565,8 +1123,8 @@ const STORIES = [
           await goTo(recruiter, spot('hr1', 'board'));
           await recruiter.act('pin', 2, 'Hiring: Front Desk Agent');
           recruiter.setItem(null); recruiter.say(null);
-          await goTo(applicant, meetPoint(recruiter));
-          recruiter.heading = Math.atan2(applicant.pos.x - recruiter.pos.x, applicant.pos.z - recruiter.pos.z);
+          await goTo(applicant, { x: recruiter.pos.x + 0.9, z: recruiter.pos.z + 0.3, face: -Math.PI / 2 });
+          recruiter.face = Math.PI / 2;
           await applicant.act('talk', 2.2, 'I have 2 years in hotels');
           applicant.say(null);
           await recruiter.act('talk', 2, 'You’re hired! 🎉');
@@ -1721,7 +1279,7 @@ scope.listen(document, 'keydown', (e) => {
 const liveQueue = [];
 let cursor = null;
 let liveRunning = false;
-const statusLabel = { in: 'On duty (clocked in)', break: 'On break', online: 'Signed in to the system (not clocked in)', out: 'Clocked out', leave: 'On leave', none: 'Not clocked in today' };
+const statusLabel = { in: t('On duty (clocked in)'), break: t('On break'), online: t('Signed in to the system (not clocked in)'), out: t('Clocked out'), leave: t('On leave'), none: t('Not clocked in today') };
 
 function personFor(event) {
   if (event.employee && people.has(event.employee)) return people.get(event.employee);
@@ -1738,7 +1296,7 @@ async function playLive(event) {
   const person = event.online ? pick(event.zone, null, PRIORITY.live) : personFor(event);
   if (!person) { log('live', { name: event.name }, event.text, event.zone, event.at); return; }
   person.away = false;
-  if (!person.visible) person.show({ x: ENTRANCE.x + rand(-1, 1), z: 27.4 });
+  if (!person.visible) person.show({ ...outside(), face: Math.PI });
   person.liveCount++;
   log('live', person, event.text, event.zone, event.at);
   announce(person.name + ': ' + event.text);
@@ -1754,7 +1312,7 @@ async function playLive(event) {
     if (event.kind === 'leave') {
       if (event.spot === 'kiosk') { await goTo(person, SPOTS.kiosk[0]); await person.act('scan', 1.6, event.text, true); }
       await person.act('wave', 1.4, event.text, true);
-      await person.walkTo({ x: ENTRANCE.x + rand(-1, 1), z: 27.6 });
+      await person.walkTo(outside());
       // Signed out or clocked out: gone until their next real action, in demo mode too.
       person.away = true;
       person.hide();
@@ -1888,6 +1446,7 @@ async function poll() {
     }
     if (data.status) applyStatus(data.status);
     if (data.viewing) applyViewing(data.viewing);
+    if (data.floor) asides.update(data.floor);
     setConnection(true);
   } catch (error) {
     if(scope.signal.aborted)return;
@@ -1946,7 +1505,7 @@ function leaveFloor(p) {
   if (!p.visible || (p.job && p.job.priority >= PRIORITY.exit)) return;
   void run([p], PRIORITY.exit, 'exit', async () => {
     p.activity = 'Left the floor';
-    await p.walkTo({ x: ENTRANCE.x + rand(-1, 1), z: 27.6 });
+    await p.walkTo(outside());
     p.hide();
   });
 }
@@ -1955,7 +1514,7 @@ function refreshPresence() {
     if (p.npc) continue;
     const want = shouldBePresent(p);
     if (want && !p.visible) {
-      p.show({ x: ENTRANCE.x + rand(-1.5, 1.5), z: 27.4 });
+      p.show({ ...outside(), face: Math.PI });
       void run([p], PRIORITY.idle, 'arrive', () => p.goHome());
     } else if (!want && p.visible) {
       leaveFloor(p);
@@ -1965,168 +1524,193 @@ function refreshPresence() {
 }
 
 /* =====================================================================
- * 8. Scene, camera, panel
+ * 8. Camera, picking, panel
  * ===================================================================== */
-const stage = root.querySelector('[data-lo-stage]');
-// Transparent canvas: the sky behind the floor is a CSS gradient that follows the theme and the hour.
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setClearColor(0x000000, 0);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.domElement.setAttribute('role', 'img');
-renderer.domElement.setAttribute('aria-label', '3D view of the office floor with every department. The activity list next to it describes the same actions as text.');
-stage.prepend(renderer.domElement);
-const labels = new CSS2DRenderer();
-labels.domElement.className = 'lo-labels';
-stage.appendChild(labels.domElement);
+const host = root.querySelector('[data-lo-stage]');
 
-const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
-camera.position.set(0, 62, 58);
-const controls = new OrbitControls(camera, labels.domElement);
-controls.target.set(0, 0, 1);
-controls.enableDamping = true;
-controls.maxPolarAngle = 1.25;
-controls.minDistance = 8;
-controls.maxDistance = 130;
-controls.screenSpacePanning = false;
-
-const hemi = new THREE.HemisphereLight('#ffffff', '#b7a98f', 0.9);
-scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff6e5', 1.6);
-sun.position.set(-30, 60, 25);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 160 });
-scene.add(sun);
-const ambient = new THREE.AmbientLight('#ffffff', 0.25);
-scene.add(ambient);
-
+/* ----- Light of the day: Manila time, or an hour the person picks to look at ----- */
+const PREVIEWS = [null, 10.5, 17.7, 21];
+let preview = null;
 function applyDaylight() {
-  const hour = manilaHour();
-  const night = hour < 6 || hour >= 19;
-  const dusk = hour === 18 || hour === 6;
-  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  scene.background = null;
-  stage.dataset.sky = night ? 'night' : dusk ? 'dusk' : 'day';
-  // A little less light in dark mode so the floor does not glare against the dark page.
-  sun.intensity = night ? 0.35 : dusk ? 0.9 : dark ? 1.35 : 1.6;
-  sun.color.set(night ? '#9fb4ff' : dusk ? '#ffc58a' : '#fff6e5');
-  hemi.intensity = night ? 0.55 : dark ? 0.78 : 0.9;
-  root.querySelector('[data-lo-daylight]').textContent = night ? '🌙 Night shift' : dusk ? '🌇 Shift change' : '☀️ Day shift';
+  const hour = preview ?? manilaNow().hour;
+  day.set(hour);
+  const night = hour < 5.6 || hour >= 18.8;
+  const dusk = !night && (hour < 6.8 || hour >= 17.3);
+  host.dataset.sky = night ? 'night' : dusk ? 'dusk' : 'day';
+  daylightButton.textContent = night ? t('🌙 Night shift') : dusk ? t('🌇 Shift change') : t('☀️ Day shift');
+  daylightButton.setAttribute('aria-pressed', String(preview !== null));
 }
-
-/* Camera moves */
-let flight = null;
-let atWhole = true; // showing the whole floor: refit it when the stage changes size
-// The whole-floor view looks down a little steeper than room views, so the back rooms do not crowd.
-const WHOLE_DIR = new THREE.Vector3(0, Math.sin(1.1), Math.cos(1.1));
-const FLOOR_POINTS = [
-  [-37, 0, -25.5], [37, 0, -25.5], [-37, -1.25, 28.5], [37, -1.25, 28.5], [-35, 1.3, -23.2], [35, 1.3, -23.2],
-].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-/** Closest camera that still shows the whole floor in the current stage size. */
-function wholeView() {
-  const probe = camera.clone();
-  probe.updateProjectionMatrix();
-  const v = new THREE.Vector3(), target = new THREE.Vector3();
-  const fits = (tz, d) => {
-    target.set(0, 0, tz);
-    probe.position.copy(target).addScaledVector(WHOLE_DIR, d);
-    probe.lookAt(target);
-    probe.updateMatrixWorld();
-    return FLOOR_POINTS.every((p) => { v.copy(p).project(probe); return Math.abs(v.x) <= 0.96 && v.y <= 0.9 && v.y >= -0.94; });
-  };
-  let best = null;
-  for (let tz = -3; tz <= 9; tz += 0.5) {
-    let near = 12, far = 400;
-    if (!fits(tz, far)) continue;
-    for (let i = 0; i < 18; i++) { const mid = (near + far) / 2; if (fits(tz, mid)) far = mid; else near = mid; }
-    if (!best || far < best.d) best = { tz, d: far };
+const daylightButton = root.querySelector('[data-lo-daylight]');
+scope.listen(daylightButton, 'click', () => {
+  if (!day) return;
+  // Skip the preview that looks like it does outside right now
+  const now = host.dataset.sky;
+  for (let i = 0; i < PREVIEWS.length; i++) {
+    preview = PREVIEWS[(PREVIEWS.indexOf(preview) + 1) % PREVIEWS.length];
+    applyDaylight();
+    if (host.dataset.sky !== now) break;
   }
-  best = best || { tz: 2, d: 100 };
-  // A narrow stage (phone, half screen) needs the camera further out than the usual zoom limit.
-  controls.maxDistance = Math.max(130, Math.ceil(best.d * 1.15));
-  const t = new THREE.Vector3(0, 0, best.tz);
-  return { target: t, position: t.clone().addScaledVector(WHOLE_DIR, best.d) };
+});
+
+/* ----- Camera moves ----- */
+let atWhole = true; // showing the whole floor: refit it when the stage changes size
+let following = null;
+const corners = (x0, z0, x1, z1, top) => [
+  [x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, top, z0], [x1, top, z0],
+].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+/** The whole building with the hotel wing behind it, from above the street. */
+function wholeView() {
+  const narrow = host.clientWidth < host.clientHeight * 1.1;
+  return stage.fit(narrow ? corners(-35.5, -23, 35.5, 23.5, 2.6) : corners(-36, -27.5, 36, 26.5, 4), { height: narrow ? 1 : 0.88, edge: narrow ? [0.98, 0.95, 0.95] : [0.96, 0.97, 0.97] });
 }
-function flyToView(view) {
-  if (REDUCED_MOTION) { controls.target.copy(view.target); camera.position.copy(view.position); flight = null; return; }
-  flight = { t: 0, fromT: controls.target.clone(), toT: view.target, fromC: camera.position.clone(), toC: view.position };
-}
-function flyTo(target, distance = 26) {
-  const end = new THREE.Vector3(target.x, 0, target.z);
-  atWhole = false;
-  flyToView({ target: end, position: end.clone().add(new THREE.Vector3(0, distance * 0.95, distance * 0.85)) });
+/** Each room from its best side: [turn, how steep] in radians. */
+const ANGLES = {
+  core1: [-0.16, 0.7], core2: [0.12, 0.74], log1: [0.2, 0.78], log2: [-0.2, 0.7], gm: [-0.22, 0.76], adm: [0.14, 0.8],
+  hr1: [0.16, 0.76], hr2: [0.1, 0.76], hr3: [-0.08, 0.76], hr4: [-0.12, 0.76], fin: [-0.18, 0.76], pantry: [0.2, 0.78], meeting: [0.16, 0.76],
+};
+function roomView(key) {
+  if (key === 'wing') return stage.fit(corners(-20, -28, 20, -27, 11), { height: 0.36, edge: [0.98, 0.8, 0.6] });
+  const [x0, z0, x1, z1] = ROOMS[key].r;
+  const [around, height] = ANGLES[key];
+  return stage.fit(corners(x0 + 0.6, z0, x1 - 0.6, z1 - 0.8, 2.7), { height, around, edge: [0.97, 0.84, 0.95] });
 }
 function showWholeFloor(animate = true) {
   following = null;
   selectPerson(null);
   atWhole = true;
   setActiveZone(null);
-  const view = wholeView();
-  if (animate) flyToView(view);
-  else { flight = null; controls.target.copy(view.target); camera.position.copy(view.position); }
+  stage.fly(wholeView(), animate ? 1.6 : 0);
 }
 function zoneCenter(zone) {
   const r = ROOMS[zone] && ROOMS[zone].r;
   return r ? { x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2 } : { x: 0, z: 0 };
 }
+/** Close to a person, or to any other place on the floor. */
+function flyTo(target, distance = 17) {
+  atWhole = false;
+  stage.fly({ target: new THREE.Vector3(target.x, 0, target.z), distance, height: 0.62, around: 0.12 }, 1.3);
+}
 function goToZone(key) {
   following = null;
-  flyTo(zoneCenter(key), 19);
+  atWhole = false;
+  stage.fly(roomView(key));
   setActiveZone(key);
 }
-let following = null;
 
 function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h);
-  labels.setSize(w, h);
-  camera.aspect = w / Math.max(1, h);
-  camera.updateProjectionMatrix();
-  root.classList.toggle('is-compact', w < 620);
-  if (atWhole && !flight) showWholeFloor(false);
+  stage.resize();
+  root.classList.toggle('is-compact', host.clientWidth < 620);
+  if (atWhole && building) stage.fly(wholeView(), 0);
 }
-const observer=new ResizeObserver(resize); observer.observe(stage);
+const observer = new ResizeObserver(resize);
+
+/* ----- Room signs: colour tag and name above the back wall; clicking one flies there ----- */
+const signs = []; // { nameEl, noteEl, key, short, full }
+function roomSign(key, x, y, z) {
+  const zone = ZONES[key];
+  const [full, short] = key === 'wing' ? [t('Hotel rooms'), t('Rooms')] : [zoneName(key), zoneShort(key)];
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'lo-sign';
+  el.innerHTML = (zone ? '<span class="lo-sign-tag"></span>' : '') + '<span class="lo-sign-name"></span><span class="lo-sign-note" hidden></span>';
+  if (zone) {
+    el.style.setProperty('--zone', zone[2]);
+    el.querySelector('.lo-sign-tag').textContent = zone[1];
+  }
+  const nameEl = el.querySelector('.lo-sign-name');
+  nameEl.textContent = short;
+  const label = zone ? zone[0] : full;
+  el.setAttribute('aria-label', t('Zoom to :place', { place: label }));
+  el.title = label;
+  el.addEventListener('click', () => goToZone(key));
+  const sign = stage.labels.create(el, (point) => point.set(x, y, z));
+  stage.labels.show(sign);
+  signs.push({ nameEl, noteEl: el.querySelector('.lo-sign-note'), key, short, full });
+}
+function showNotes() {
+  for (const { key, noteEl } of signs) {
+    const text = asides.notes[key] || '';
+    noteEl.hidden = !text;
+    noteEl.textContent = text;
+  }
+}
 
 /* Hint and camera state: any drag or zoom by the user leaves the whole-floor view */
 const hint = root.querySelector('[data-lo-hint]');
-if (window.matchMedia('(pointer: coarse)').matches) hint.textContent = 'Drag to rotate · Pinch to zoom';
+if (window.matchMedia('(pointer: coarse)').matches) hint.textContent = t('Drag to rotate · Pinch to zoom');
 scope.later(() => { hint.hidden = true; }, 15000);
-controls.addEventListener('start', () => { atWhole = false; flight = null; hint.hidden = true; });
 
-/* Picking */
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
+/* ----- Picking ----- */
 let selected = null;
 let downAt = null;
-scope.listen(labels.domElement, 'pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
-scope.listen(labels.domElement, 'pointerup', (e) => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-  if (e.target.closest && e.target.closest('.lo-sign')) return; // a room sign handles its own click
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(pickables.filter((m) => m.parent && m.parent.parent), false)[0];
-  selectPerson(hit ? hit.object.userData.person : null);
-});
-scope.listen(labels.domElement, 'pointermove', (e) => {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(pickables.filter((m) => m.parent && m.parent.parent), false)[0];
-  labels.domElement.style.cursor = hit ? 'pointer' : '';
-  for (const p of people.values()) p.tagEl.classList.toggle('is-hover', !!hit && hit.object.userData.person === p);
-});
+const [feet, top3] = [new THREE.Vector3(), new THREE.Vector3()];
+/** The person under the pointer, or the room, table or car. */
+function whatIsAt(event) {
+  const ray = stage.rayAt(event);
+  const reach = Math.max(0.34, stage.distance * 0.011);
+  let best = null;
+  for (const p of people.values()) {
+    if (!p.visible) continue;
+    feet.set(p.drawnX, 0.2, p.drawnZ);
+    top3.set(p.drawnX, p.seated ? 1.2 : 1.6, p.drawnZ);
+    if (ray.distanceSqToSegment(feet, top3) > reach * reach) continue;
+    const away = feet.distanceTo(ray.origin);
+    if (!best || away < best.away) best = { person: p, away };
+  }
+  const thing = asides.at(ray);
+  return thing && (!best || thing.away < best.away - 0.6) ? thing : best;
+}
+const tip = document.createElement('div');
+tip.className = 'lo-tip';
+let tipAt = [0, 0, 0];
+let tipTimer = null;
+function showTip(thing) {
+  scope.cancel(tipTimer);
+  if (!thing) { stage.labels.hide(tipLabel); return; }
+  tipAt = thing.at;
+  const text = thing.text();
+  if (tip.textContent !== text) { tip.textContent = text; stage.labels.changed(tipLabel); }
+  stage.labels.show(tipLabel);
+}
+let tipLabel = null;
+let hovered = null;
+function startPicking() {
+  tipLabel = stage.labels.create(tip, (point) => point.fromArray(tipAt), { inside: true });
+  const { layer } = stage.labels;
+  scope.listen(layer, 'pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+  scope.listen(layer, 'pointerup', (e) => {
+    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+    if (e.target.closest && e.target.closest('.lo-sign')) return; // a room sign handles its own click
+    const found = whatIsAt(e);
+    selectPerson(found?.person ?? null);
+    if (found?.thing) {
+      showTip(found.thing);
+      tipTimer = scope.later(() => showTip(null), 4000);
+    } else showTip(null);
+  });
+  // The mouse is looked at once a frame, however often it moves (see frame())
+  scope.listen(layer, 'pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) hovered = e; });
+  scope.listen(layer, 'pointerleave', () => { hovered = null; hover(null); });
+  stage.controls.addEventListener('start', () => { atWhole = false; stage.stopFlight(); hint.hidden = true; });
+}
+let hoverPerson = null;
+function hover(found) {
+  const person = found?.person ?? null;
+  if (hoverPerson !== person) {
+    hoverPerson?.tagEl.classList.remove('is-hover');
+    person?.tagEl.classList.add('is-hover');
+    hoverPerson = person;
+  }
+  showTip(found?.thing ?? null);
+  stage.labels.layer.style.cursor = found ? 'pointer' : '';
+}
 
 const card = root.querySelector('[data-lo-card]');
 function selectPerson(person) {
-  if (selected) { selected.parts.ring.visible = false; selected.tagEl.classList.remove('is-selected'); }
+  selected?.tagEl.classList.remove('is-selected');
   selected = person;
   following = null;
   if (!person) { card.hidden = true; return; }
-  person.parts.ring.visible = true;
   person.tagEl.classList.add('is-selected');
   renderCard();
   card.hidden = false;
@@ -2138,23 +1722,23 @@ function renderCard() {
   card.style.setProperty('--zone', p.color);
   card.querySelector('[data-card-avatar]').textContent = initials(p.name);
   card.querySelector('[data-card-name]').textContent = p.name;
-  card.querySelector('[data-card-role]').textContent = p.npc ? p.role + ' (sample visitor)' : p.role + ' · ' + (zone ? zone[1] + ' ' + zoneShort(p.zone) : p.department);
+  card.querySelector('[data-card-role]').textContent = p.npc ? t(':role (sample visitor)', { role: t(p.role) }) : p.role + ' · ' + (zone ? zone[1] + ' ' + zoneShort(p.zone) : p.department);
   const status = card.querySelector('[data-card-status]');
-  status.textContent = p.npc ? 'Visitor' : statusLabel[p.status] || 'Unknown';
+  status.textContent = p.npc ? t('Visitor') : statusLabel[p.status] || t('Unknown');
   status.dataset.status = p.npc ? 'visitor' : p.status || 'none';
   const kind = p.job ? (p.job.priority === PRIORITY.live ? 'live' : p.job.priority === PRIORITY.view ? 'view' : p.job.priority === D ? 'demo' : '') : '';
   const badge = card.querySelector('[data-card-kind]');
   badge.hidden = !kind;
   badge.className = 'lo-badge' + (kind === 'live' ? ' is-live' : kind === 'view' ? ' is-view' : '');
-  badge.textContent = kind === 'view' ? 'VIEWING' : kind.toUpperCase();
+  badge.textContent = kind === 'view' ? t('VIEWING') : kind === 'live' ? t('LIVE') : t('DEMO');
   card.querySelector('[data-card-now]').textContent = p.activity;
   card.querySelector('[data-card-count]').textContent = p.npc ? '—' : String((CONFIG_COUNTS[p.id] || 0) + p.liveCount);
-  card.querySelector('[data-card-follow]').textContent = following === p ? 'Stop following' : 'Follow';
+  card.querySelector('[data-card-follow]').textContent = following === p ? t('Stop following') : t('Follow');
 }
 scope.listen(card.querySelector('[data-card-close]'), 'click', () => selectPerson(null));
 scope.listen(card.querySelector('[data-card-follow]'), 'click', () => {
   following = following === selected ? null : selected;
-  if (following) { flyTo(following.pos, 14); setActiveZone(null); }
+  if (following) { flyTo(following.pos, 11); setActiveZone(null); }
   renderCard();
 });
 scope.listen(document, 'keydown', (e) => {
@@ -2175,8 +1759,8 @@ function log(kind, person, text, zone, at) {
   li.style.setProperty('--zone', ZONES[zone] ? ZONES[zone][2] : '#64748b');
   const time = at || new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
   li.innerHTML = '<span class="lo-avatar" aria-hidden="true"></span><div><div class="lo-log-head"><strong></strong><time></time></div><p></p>'
-    + '<div class="lo-log-meta"><span class="lo-badge' + (kind === 'live' ? ' is-live' : kind === 'story' ? ' is-story' : '') + '">' + (kind === 'live' ? 'LIVE' : kind === 'story' ? 'STORY' : 'DEMO') + '</span><span data-zone></span></div></div>';
-  const name = person && person.name ? person.name : 'Someone';
+    + '<div class="lo-log-meta"><span class="lo-badge' + (kind === 'live' ? ' is-live' : kind === 'story' ? ' is-story' : '') + '">' + (kind === 'live' ? t('LIVE') : kind === 'story' ? t('STORY') : t('DEMO')) + '</span><span data-zone></span></div></div>';
+  const name = person && person.name ? person.name : t('Someone');
   li.querySelector('.lo-avatar').textContent = initials(name);
   li.querySelector('strong').textContent = name;
   li.querySelector('time').textContent = time;
@@ -2184,8 +1768,8 @@ function log(kind, person, text, zone, at) {
   li.querySelector('[data-zone]').textContent = ZONES[zone] ? ZONES[zone][1] + ' · ' + zoneShort(zone) : '';
   if (person && person.pos) {
     li.tabIndex = 0;
-    li.setAttribute('aria-label', name + ': ' + text + ' (' + time + '). Follow on the floor.');
-    li.addEventListener('click', () => { selectPerson(person); setActiveZone(null); flyTo(person.pos, 16); });
+    li.setAttribute('aria-label', t(':name: :text (:time). Follow on the floor.', { name, text, time }));
+    li.addEventListener('click', () => { selectPerson(person); setActiveZone(null); flyTo(person.pos, 13); });
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } });
   }
   list.prepend(li);
@@ -2205,8 +1789,8 @@ function updateList() {
   emptyState.hidden = shown > 0;
   list.hidden = shown === 0;
   if (!shown) {
-    root.querySelector('[data-lo-empty-title]').textContent = filter === 'live' ? 'No live actions yet' : filter === 'demo' ? 'No demo scenes' : 'No activity yet';
-    root.querySelector('[data-lo-empty-text]').textContent = filter === 'demo' && !demoOn ? 'Turn on Demo workflows to see sample scenes.' : 'Actions show up here as people work in the system.';
+    root.querySelector('[data-lo-empty-title]').textContent = filter === 'live' ? t('No live actions yet') : filter === 'demo' ? t('No demo scenes') : t('No activity yet');
+    root.querySelector('[data-lo-empty-text]').textContent = filter === 'demo' && !demoOn ? t('Turn on Demo workflows to see sample scenes.') : t('Actions show up here as people work in the system.');
   }
 }
 root.querySelectorAll('[data-lo-filter]').forEach((button) => button.addEventListener('click', () => {
@@ -2230,13 +1814,13 @@ function updateCounts() {
     const n = String(perZone[key] || 0);
     if (chip.count.textContent === n) continue;
     chip.count.textContent = n;
-    chip.el.setAttribute('aria-label', 'Go to ' + ZONES[key][0] + ', ' + n + (n === '1' ? ' person' : ' people') + ' there');
+    chip.el.setAttribute('aria-label', tc('Go to :place, :count person there|Go to :place, :count people there', Number(n), { place: ZONES[key][0] }));
   }
 }
 function setConnection(ok) {
   const el = root.querySelector('[data-lo-conn]');
-  el.textContent = ok ? 'Live' : 'Reconnecting…';
-  el.title = ok ? 'Connected to the live feed (checks every few seconds)' : 'The live feed is not answering; trying again';
+  el.textContent = ok ? t('Live') : t('Reconnecting…');
+  el.title = ok ? t('Connected to the live feed (checks every few seconds)') : t('The live feed is not answering; trying again');
   el.classList.remove('is-wait');
   el.classList.toggle('is-off', !ok);
 }
@@ -2275,8 +1859,8 @@ scope.listen(fullButton, 'click', () => {
 scope.listen(document, 'fullscreenchange', () => {
   const on = document.fullscreenElement === root;
   fullButton.setAttribute('aria-pressed', String(on));
-  fullButton.title = on ? 'Exit full screen' : 'Full screen';
-  fullButton.querySelector('[data-lo-full-label]').textContent = on ? 'Exit full screen' : 'Full screen';
+  fullButton.title = on ? t('Exit full screen') : t('Full screen');
+  fullButton.querySelector('[data-lo-full-label]').textContent = on ? t('Exit full screen') : t('Full screen');
 });
 
 /* Department chips: jump to a room; the number is how many people are there now */
@@ -2291,7 +1875,7 @@ for (const [key, [label, tag, color]] of Object.entries(ZONES)) {
   b.innerHTML = '<span class="lo-dot" aria-hidden="true"></span><span></span><span class="lo-chip-count" aria-hidden="true">0</span>';
   b.children[1].textContent = tag;
   b.title = label;
-  b.setAttribute('aria-label', 'Go to ' + label);
+  b.setAttribute('aria-label', t('Go to :place', { place: label }));
   b.addEventListener('click', () => (b.getAttribute('aria-pressed') === 'true' ? showWholeFloor() : goToZone(key)));
   zoneBar.appendChild(b);
   zoneChips.set(key, { el: b, count: b.querySelector('.lo-chip-count') });
@@ -2306,6 +1890,7 @@ function roleTag(person) {
   if (/housekeep|room attendant|laundry|linen/i.test(role)) return 'hk';
   if (/chef|cook|kitchen|steward|baker/i.test(role)) return 'kitchen';
   if (/cashier/i.test(role)) return 'cashier';
+  if (person.manager || person.zone === 'gm') return 'manager';
   if (person.zone === 'core1') return 'front';
   if (person.zone === 'core2') return 'floor';
   return null;
@@ -2327,28 +1912,52 @@ function takeHome(zone, person) {
 }
 
 let CONFIG_COUNTS = {};
-const core2Tables = [];
-const fleetCars = [];
 
-function build(staff) {
-  const perZone = {};
-  staff.forEach((s) => { perZone[s.zone] = (perZone[s.zone] || 0) + 1; });
-  buildFloor();
-  for (const [key, room] of Object.entries(ROOMS)) {
-    buildWalls(key, room);
-    const n = perZone[key] || 0;
-    if (room.kind === 'office') buildOffice(key, room, n);
-    else if (room.kind === 'pantry') buildPantry(room);
-    else if (room.kind === 'meeting') buildMeeting(room);
-    else if (room.kind === 'gm') buildGm(room, Math.max(1, n));
-    else if (room.kind === 'core1') buildCore1(room, n);
-    else if (room.kind === 'core2') buildCore2(room, n);
-    else if (room.kind === 'log1') buildLog1(room, n);
-    else if (room.kind === 'log2') buildLog2(room, n);
-    const [x0, z0, x1] = room.r;
-    roomSign(key, room, (x0 + x1) / 2, z0 + 0.9);
-  }
-  buildLounge();
+/** The building with everybody's desk, then the people. */
+async function build(data) {
+  const staff = data.staff || [];
+  const count = {};
+  staff.forEach((s) => { count[s.zone] = (count[s.zone] || 0) + 1; });
+  const floor = data.floor || {};
+  building = await createBuilding({
+    renderer: stage.renderer,
+    scene: stage.scene,
+    light: stage.light,
+    signal: scope.signal,
+    colors: Object.fromEntries(Object.entries(ZONES).map(([key, zone]) => [key, zone[2]])),
+    count,
+    rooms: floor.rooms || [],
+    tables: floor.tables || [],
+    christmas: isChristmas(),
+  });
+  if (scope.signal.aborted) return;
+  const { finish, plan, site } = building;
+  ({ zoneSpots, homes, common: SPOTS } = plan);
+  core2Tables = building.tables;
+  day = createDaylight({ scene: stage.scene, finish, light: stage.light });
+  const halos = createHalos(building.lamps, finish);
+  stage.scene.add(halos);
+  crowd = new Crowd({ finish, parent: stage.scene, signal: scope.signal, light: stage.light });
+  props = new Props({ finish, parent: stage.scene, light: stage.light });
+  const fleet = [['van', '#e9e4d8'], ['sedan', '#7d2128']];
+  traffic = createTraffic({
+    site,
+    scene: stage.scene,
+    fleet: building.bays.map((bay, i) => ({ bay, kind: fleet[i % 2][0], color: fleet[i % 2][1] })),
+    onCrossing: () => [...people.values()].some((p) => p.visible && p.pos.z > STREET.near - 0.4 && p.pos.z < STREET.far + 0.2 && Math.abs(p.pos.x - ENTRANCE.x) < 2.4),
+  });
+  ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f5c542', transparent: true, opacity: 0.95, toneMapped: false }));
+  ring.visible = false;
+  stage.scene.add(ring);
+  stage.fill({ finish, day, marble: building.marble, hidden: () => [...building.floors, day.sky, halos, building.meshes.glass, building.meshes.far, ring] });
+  asides.collect();
+
+  for (const [key, room] of Object.entries(ROOMS)) roomSign(key, (room.r[0] + room.r[2]) / 2, 2.75, room.r[1]);
+  roomSign('wing', 0, building.windows.top + 0.4, building.windows.z);
+  asides.update(floor);
+
+  await crowd.loadMotion();
+  if (scope.signal.aborted) return;
   for (const s of staff) {
     const person = new Person(s);
     person.home = takeHome(s.zone, person);
@@ -2361,58 +1970,71 @@ function placeEveryone() {
     if (p.npc || !shouldBePresent(p)) continue;
     p.show(p.home);
     p.sitOrStand();
-    p.activity = p.seated ? 'Working at the desk' : 'At their post';
+    p.activity = p.seated ? t('Working at the desk') : t('At their post');
   }
   updateCounts();
 }
 
-/* Main loop */
-const clock = new THREE.Clock();
+/* ----- Main loop ----- */
 let lastZoomed = null;
-function frame() {
-  const dt = Math.min(clock.getDelta(), 0.1);
+let lastTime = 0;
+let nextCar = 9000;
+function frame(time) {
+  frameId = requestAnimationFrame(frame);
+  // A little earlier than due counts too, or a 60 Hz screen would skip every other frame
+  if (time - lastTime < stage.pause) return;
+  const dt = Math.min((time - lastTime) / 1000, 0.1);
+  lastTime = time;
   const now = performance.now();
-  if (flight) {
-    flight.t = Math.min(1, flight.t + dt * 1.2);
-    const e = 1 - Math.pow(1 - flight.t, 3);
-    controls.target.lerpVectors(flight.fromT, flight.toT, e);
-    camera.position.lerpVectors(flight.fromC, flight.toC, e);
-    if (flight.t >= 1) flight = null;
-  } else if (following && following.visible) {
-    const delta = new THREE.Vector3(following.pos.x - controls.target.x, 0, following.pos.z - controls.target.z).multiplyScalar(Math.min(1, dt * 3));
-    controls.target.add(delta); camera.position.add(delta);
-  }
-  controls.update();
+  stage.moveCamera(dt);
+  if (following && following.visible && !stage.flying) stage.follow(following.drawnX, following.drawnZ, dt);
+  keepApart(dt);
+  props.begin();
   for (const p of people.values()) {
     p.update(dt, now);
+    const labelled = p.visible && (!p.bubbleEl.hidden || p === selected || p === hoverPerson);
+    stage.labels[labelled ? 'show' : 'hide'](p.label);
     if (!p.job && !p.npc && p.visible) void idleTick(p);
   }
-  const zoomed = camera.position.distanceTo(controls.target) < 40;
+  props.end();
+  crowd.draw();
+  traffic.update(dt * Math.min(2, speed));
+  if (!REDUCED_MOTION && now > nextCar) {
+    nextCar = now + rand(9000, 26000);
+    void traffic.pass();
+  }
+  ring.visible = !!(selected && selected.visible);
+  if (ring.visible) {
+    ring.position.set(selected.drawnX, 0.035, selected.drawnZ);
+    ring.scale.setScalar(1 + Math.sin(now / 260) * 0.05);
+  }
+  const zoomed = stage.distance < 46;
   if (zoomed !== lastZoomed) {
     lastZoomed = zoomed;
     root.classList.toggle('is-zoomed', zoomed);
     for (const s of signs) s.nameEl.textContent = zoomed ? s.full : s.short;
   }
-  renderer.render(scene, camera);
-  labels.render(scene, camera);
+  if (hovered) { hover(whatIsAt(hovered)); hovered = null; }
+  stage.draw(dt);
   if (selected && Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderCard();
   if (Math.floor(now / 1000) !== Math.floor((now - dt * 1000) / 1000)) updateCounts(); // people walk in and out
-  frameId = requestAnimationFrame(frame);
 }
 
 async function start() {
   try {
     try { const saved = localStorage.getItem('lo-demo'); if (saved !== null) demoOn = saved === '1'; } catch { /* private mode */ }
     const data = await fetchFeed('');
-    if(scope.signal.aborted)return;
+    if (scope.signal.aborted) return;
     cursor = data.cursor;
     CONFIG_COUNTS = data.counts || {};
-    build(data.staff || []);
-    resize();
-    showWholeFloor(false);
+    stage.resize();
+    await build(data);
+    if (scope.signal.aborted) return;
+    startPicking();
     applyDaylight();
     scope.repeat(applyDaylight, 60000);
-    daylight.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    observer.observe(host);
+    showWholeFloor(false);
     placeEveryone();
     (data.recent || []).forEach((event) => {
       const person = event.employee ? people.get(event.employee) : null;
@@ -2423,13 +2045,13 @@ async function start() {
     applyViewing(data.viewing || {});
     setConnection(true);
     started = true;
-    frame();
+    frameId = requestAnimationFrame(frame);
     pollTimer = scope.later(poll, 3000);
   } catch (error) {
-    if(scope.signal.aborted)return;
+    if (scope.signal.aborted) return;
     if (error.session) return endSession();
     console.error(error);
-    showLoadingError('The Live Office could not start: ' + error.message);
+    showLoadingError(t('The Live Office could not start: :reason', { reason: error.message }));
   }
 }
 function showLoadingError(text) {
@@ -2438,29 +2060,24 @@ function showLoadingError(text) {
   loading.querySelector('[data-lo-loading-text]').textContent = text;
 }
 
-if (!window.WebGLRenderingContext) {
-  showLoadingError('This browser cannot show 3D graphics (WebGL is off). The activity list still works on the GM dashboard.');
-} else {
-  void start();
+try {
+  stage = createStage({ host, calm: REDUCED_MOTION, description: t('3D view of the hotel with every department. The activity list next to it describes the same actions as text.') });
+} catch {
+  showLoadingError(t('This browser cannot show 3D graphics (WebGL is off). The activity list still works on the GM dashboard.'));
 }
+if (stage) void start();
 
+// Leaving the page stops everything and gives the memory of the graphics card back
 return () => {
     scope.dispose();
     cancelAnimationFrame(frameId);
     observer.disconnect();
-    daylight.disconnect();
-    controls.dispose();
-    scene.traverse(object=>{
-        object.geometry?.dispose();
-        const materials=Array.isArray(object.material)?object.material:[object.material];
-        for (const material of materials) {
-            material?.map?.dispose();
-            material?.dispose();
-        }
-    });
-    renderer.dispose();
-    renderer.domElement.remove();
-    labels.domElement.remove();
+    for (const p of people.values()) p.gone = true;
+    crowd?.dispose();
+    props?.dispose();
+    day?.dispose();
+    building?.dispose();
+    stage?.dispose();
     storyMenu.replaceChildren();
     zoneBar.querySelectorAll('button').forEach(button=>button.remove());
 };
