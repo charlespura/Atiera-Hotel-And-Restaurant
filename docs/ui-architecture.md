@@ -37,7 +37,7 @@ the ATIERAbot panel are React too, but they do not sit inside the staff shell. E
 `resources/views/` (`auth/root`, `booking/root`, `standalone/*`) and its own layout (`layouts/auth-layout.tsx`,
 `layouts/guest-layout.tsx`). The kiosk is drawn by React (`pages/kiosk/guest.tsx`, `components/kiosk/`).
 The time clock and Live Office render their markup once and start their camera or 3D code from `resources/js/lib/`
-(`face-clock-python.js`, `live-office.js`), which returns a cleanup function React calls when the page closes; ATIERAbot's
+(`face-clock-python.js`, `live-office.js`, see [live-office.md](live-office.md)), which returns a cleanup function React calls when the page closes; ATIERAbot's
 behaviour is `resources/js/lib/chatbot-controller.ts`. These pages use `App\Http\Controllers\StandalonePage`. Only the export download (`exports/ready`) is still plain Blade.
 The few pages that load the shared theme scripts list them in `resources/data/page-assets.php`.
 

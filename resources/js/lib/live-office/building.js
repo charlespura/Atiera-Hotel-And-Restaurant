@@ -59,7 +59,11 @@ export async function createBuilding({
     const show = (name, kit, material) => {
         const mesh = new THREE.Mesh(kit.geometry(), material);
         mesh.name = name;
-        mesh.castShadow = material !== finish.glass && name !== 'far';
+        // Weak devices leave out the shadows of what stands outside
+        mesh.castShadow =
+            material !== finish.glass &&
+            name !== 'far' &&
+            !(light && ['garden', 'street'].includes(name));
         mesh.receiveShadow = true;
         meshes[name] = mesh;
         world.add(mesh);

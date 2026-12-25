@@ -546,7 +546,7 @@ async function idleTick(person) {
   }
   if (person.status === 'break') {
     await run([person], PRIORITY.idle, 'break', async () => {
-      person.activity = 'On break';
+      person.activity = t('On break');
       await goTo(person, spot('pantry', 'table'));
       person.setItem('cup');
       await person.act('drink', 25);
@@ -559,7 +559,7 @@ async function idleTick(person) {
   if (person.zone === 'gm' && roll < 0.35) return gmWalkAround(person);
   if (roll < (lunch ? 0.3 : 0.1)) {
     await run([person], PRIORITY.idle, 'coffee', async () => {
-      person.activity = lunch ? 'Lunch break' : 'Coffee break';
+      person.activity = lunch ? t('Lunch break') : t('Coffee break');
       await goTo(person, spot('pantry', Math.random() < 0.5 ? 'coffee' : 'table'));
       person.setItem('cup');
       await person.act('drink', rand(5, 9));
@@ -570,7 +570,7 @@ async function idleTick(person) {
       && Math.hypot(p.pos.x - person.pos.x, p.pos.z - person.pos.z) < 18))[0];
     if (!friend) return;
     await run([person, friend], PRIORITY.idle, 'chat', async () => {
-      person.activity = friend.activity = 'Chatting';
+      person.activity = friend.activity = t('Chatting');
       // By the water, the tree or in the hall, wherever nobody talks yet
       const mid = SPOTS.cooler.find((at) => ![...people.values()].some((p) => p.place === at)) || pickOne(SPOTS.cooler);
       person.place = friend.place = mid;
@@ -599,7 +599,7 @@ async function idleTick(person) {
 async function gmWalkAround(gm) {
   const zones = shuffle(Object.keys(ZONES).filter((z) => z !== 'gm')).slice(0, 2);
   await run([gm], PRIORITY.idle, 'walkaround', async () => {
-    gm.activity = 'Walking around the floor';
+    gm.activity = t('Walking around the floor');
     for (const zone of zones) {
       const staff = presentIn(zone, PRIORITY.idle).find((p) => !p.job);
       if (!staff) continue;
@@ -628,7 +628,7 @@ const WORKFLOWS = {
     return run([clerk, guest], D, 'checkin', async () => {
       const i = Math.floor(Math.random() * 4);
       await Promise.all([goTo(clerk, spot('core1', 'counter', i)), goTo(guest, spot('core1', 'guest', i))]);
-      log('demo', clerk, 'Checks in a walk-in guest at the front desk', 'core1');
+      log('demo', clerk, t('Checks in a walk-in guest at the front desk'), 'core1');
       await guest.act('talk', 2, 'Hi, check-in please');
       guest.say(null);
       await clerk.act('type', 2.5, 'Front desk check-in');
@@ -646,7 +646,7 @@ const WORKFLOWS = {
     if (!hk) return false;
     return run([hk], D, 'hk', async () => {
       const door = spot('core1', 'rooms');
-      log('demo', hk, 'Cleans a room and marks it ready (Housekeeping board)', 'core1');
+      log('demo', hk, t('Cleans a room and marks it ready (Housekeeping board)'), 'core1');
       await goTo(hk, door);
       await hk.act('clean', 5, 'Cleaning room ' + (200 + Math.floor(Math.random() * 20)));
       await hk.act('type', 1.5, 'Room status → Clean');
@@ -664,7 +664,7 @@ const WORKFLOWS = {
       await run([waiter, chef, ...guests], D, 'dine', async () => {
         await Promise.all(guests.map((g, i) => goTo(g, table.seats[i])));
         guests.forEach((g) => { g.seated = true; g.anim = 'idle'; });
-        log('demo', waiter, 'Takes a table order and sends it to the kitchen (POS → kitchen ticket)', 'core2');
+        log('demo', waiter, t('Takes a table order and sends it to the kitchen (POS → kitchen ticket)'), 'core2');
         await goTo(waiter, table.side);
         guests[0].say('Sinigang and rice, please'); guests[0].anim = 'talk';
         await waiter.act('type', 2.5, 'New order on the POS');
@@ -699,7 +699,7 @@ const WORKFLOWS = {
     if (!coord) return false;
     const client = makeNpc('Event client', '#c084fc', 'Client');
     return run([coord, client], D, 'banquet', async () => {
-      log('demo', coord, 'Meets a client to book a banquet (Banquets & events)', 'core2');
+      log('demo', coord, t('Meets a client to book a banquet (Banquets & events)'), 'core2');
       await Promise.all([goTo(coord, spot('meeting', 'table', 0)), goTo(client, spot('meeting', 'table', 1))]);
       coord.seated = client.seated = true;
       await client.act('talk', 2.5, 'Wedding for 150 pax 💍');
@@ -714,7 +714,7 @@ const WORKFLOWS = {
     if (!recruiter) return false;
     const applicant = makeNpc('Applicant', '#38bdf8', 'Applicant');
     return run([recruiter, applicant], D, 'hire', async () => {
-      log('demo', recruiter, 'Posts a job opening, then interviews an applicant (Recruitment → Applicants)', 'hr1');
+      log('demo', recruiter, t('Posts a job opening, then interviews an applicant (Recruitment → Applicants)'), 'hr1');
       recruiter.setItem('paper');
       await goTo(recruiter, spot('hr1', 'board'));
       await recruiter.act('pin', 2.2, 'Posting: Front Desk Agent');
@@ -735,9 +735,9 @@ const WORKFLOWS = {
     const attendees = shuffle([...people.values()].filter((p) => !p.npc && p !== trainer && p.zone !== 'gm' && available(p, D))).slice(0, 4);
     if (attendees.length < 2) return false;
     return run([trainer, ...attendees], D, 'training', async () => {
-      log('demo', trainer, 'Runs a training session in the meeting room (Training → Sessions)', 'hr2');
+      log('demo', trainer, t('Runs a training session in the meeting room (Training → Sessions)'), 'hr2');
       await Promise.all([goTo(trainer, spot('meeting', 'whiteboard')), ...attendees.map((a, i) => goTo(a, spot('meeting', 'table', 4 + i)))]);
-      attendees.forEach((a) => { a.seated = true; a.anim = 'idle'; a.activity = 'In training'; });
+      attendees.forEach((a) => { a.seated = true; a.anim = 'idle'; a.activity = t('In training'); });
       await trainer.act('present', 4, 'Guest service excellence 101');
       await trainer.act('present', 3, 'Any questions?');
       trainer.say(null);
@@ -754,7 +754,7 @@ const WORKFLOWS = {
     const employee = pickAnyStaff(['hr3', 'gm']);
     if (!officer || !employee) return false;
     return run([officer, employee], D, 'leave', async () => {
-      log('demo', employee, 'Files a leave request; HR3 checks the balance and approves it (Leave)', 'hr3');
+      log('demo', employee, t('Files a leave request; HR3 checks the balance and approves it (Leave)'), 'hr3');
       await handOff(employee, officer, 'folder', 'Leave request po, 2 days', 'Got it, checking your balance');
       await officer.act('stamp', 2, 'Leave approved ✔');
       officer.setItem(null);
@@ -767,7 +767,7 @@ const WORKFLOWS = {
     const person = pickAnyStaff(['gm']);
     if (!person) return false;
     return run([person], D, 'kiosk', async () => {
-      log('demo', person, 'Scans in at the attendance kiosk (Time & attendance)', 'hr3');
+      log('demo', person, t('Scans in at the attendance kiosk (Time & attendance)'), 'hr3');
       await goTo(person, SPOTS.kiosk[0]);
       await person.act('scan', 1.8, 'Clock in ✔ face match');
     });
@@ -779,7 +779,7 @@ const WORKFLOWS = {
     const gm = pick('gm') || pick('fin', /manager/i);
     if (!hr4 || !fin || !gm || gm === fin) return false;
     return run([hr4, fin, gm], D, 'payroll', async () => {
-      log('demo', hr4, 'Computes payroll, gets approval, then creates the Finance voucher for release (Payroll periods)', 'hr4');
+      log('demo', hr4, t('Computes payroll, gets approval, then creates the Finance voucher for release (Payroll periods)'), 'hr4');
       hr4.seated = true;
       await hr4.act('type', 3, 'Computing payroll: SSS, PhilHealth, Pag-IBIG');
       hr4.say(null);
@@ -797,7 +797,7 @@ const WORKFLOWS = {
     const gm = pick('gm') || pick('fin', /manager/i);
     if (!fin || !gm || fin === gm) return false;
     return run([fin, gm], D, 'voucher', async () => {
-      log('demo', fin, 'Prepares a supplier voucher and gets it approved (Payables)', 'fin');
+      log('demo', fin, t('Prepares a supplier voucher and gets it approved (Payables)'), 'fin');
       await fin.act('type', 2.5, 'Voucher for the supplier invoice');
       fin.say(null);
       await handOff(fin, gm, 'folder', 'Voucher for approval po', 'Approved, release it');
@@ -812,7 +812,7 @@ const WORKFLOWS = {
     const fin = pick('fin', /analyst|budget|accountant|financial/i);
     if (!chef || !buyer || !fin) return false;
     return run([chef, buyer, fin], D, 'purchase', async () => {
-      log('demo', chef, 'Kitchen asks for stock → purchase request → Finance budget check → goods received', 'log1');
+      log('demo', chef, t('Kitchen asks for stock → purchase request → Finance budget check → goods received'), 'log1');
       await handOff(chef, buyer, 'paper', 'Ubos na ang bigas, Chef needs 10 sacks', 'Creating the purchase request');
       chef.goHome().catch(() => {});
       buyer.seated = false;
@@ -842,7 +842,7 @@ const WORKFLOWS = {
     car.busy = true;
     try {
       return await run(officer === driver ? [officer, requester] : [officer, driver, requester], D, 'trip', async () => {
-        log('demo', requester, 'Requests a vehicle; Fleet approves and dispatches a driver (Trips)', 'log2');
+        log('demo', requester, t('Requests a vehicle; Fleet approves and dispatches a driver (Trips)'), 'log2');
         await handOff(requester, officer, 'folder', 'Need a van for the market run', 'Trip approved ✔');
         officer.setItem(null); officer.say(null);
         requester.goHome().catch(() => {});
@@ -868,7 +868,7 @@ const WORKFLOWS = {
     if (!admin) return false;
     const visitor = makeNpc('Visitor', '#f59e0b', 'Visitor');
     return run(gm ? [admin, visitor, gm] : [admin, visitor], D, 'visitor', async () => {
-      log('demo', admin, 'Logs a visitor and gives a badge (Visitors)', 'adm');
+      log('demo', admin, t('Logs a visitor and gives a badge (Visitors)'), 'adm');
       await Promise.all([goTo(admin, spot('adm', 'counter')), goTo(visitor, spot('adm', 'guest'))]);
       await visitor.act('talk', 2, 'I have a meeting with the GM');
       visitor.say(null);
@@ -889,7 +889,7 @@ const WORKFLOWS = {
     const admin = pick('adm') || pick('hr3');
     if (!admin) return false;
     return run([admin], D, 'records', async () => {
-      log('demo', admin, 'Files a signed contract in the records cabinet (Documents & Records)', admin.zone);
+      log('demo', admin, t('Files a signed contract in the records cabinet (Documents & Records)'), admin.zone);
       admin.setItem('folder');
       await goTo(admin, spot(admin.zone, 'cabinet'));
       await admin.act('file', 2.5, 'Filed: contract & ID copies');
@@ -901,7 +901,7 @@ const WORKFLOWS = {
     const staff = pickAnyStaff(['gm', 'hr1']);
     if (!manager || !staff) return false;
     return run([manager, staff], D, 'appraisal', async () => {
-      log('demo', manager, 'Probation review with an employee (Performance)', 'hr1');
+      log('demo', manager, t('Probation review with an employee (Performance)'), 'hr1');
       await Promise.all([goTo(manager, spot('meeting', 'table', 6)), goTo(staff, spot('meeting', 'table', 7))]);
       manager.seated = staff.seated = true;
       await manager.act('talk', 3, 'Great job this quarter!');
@@ -915,7 +915,7 @@ const WORKFLOWS = {
     const person = pickAnyStaff(['core2', 'core1']);
     if (!person) return false;
     return run([person], D, 'report', async () => {
-      log('demo', person, 'Prints a report (PDF / Excel export)', person.zone);
+      log('demo', person, t('Prints a report (PDF / Excel export)'), person.zone);
       await goTo(person, spot(person.zone, 'printer'));
       await person.act('print', 2, 'Printing report…');
       person.setItem('paper');
@@ -962,29 +962,60 @@ async function chapter(story, index, info, cast, scene) {
   const lead = cast.find(Boolean);
   if (info.zone) { atWhole = false; stage.fly(roomView(info.zone)); }
   if (cast.some((p) => !p)) {
-    setCaptionNote('No one free in ' + zoneShort(info.zone) + ' right now, so this step is skipped.');
+    setCaptionNote(t('No one is free in :place right now, so this step is skipped.', { place: zoneShort(info.zone) }));
     await sleep(3200 / speed);
     return false;
   }
   log('story', lead, info.text, info.zone);
   following = lead;
   const ok = await run(cast, S, 'story', scene);
-  if (!ok) { setCaptionNote('Someone in this step is busy with a live action, so it is skipped.'); await sleep(2500 / speed); }
+  if (!ok) { setCaptionNote(t('Someone in this step is busy with a live action, so it is skipped.')); await sleep(2500 / speed); }
   if (!storyRunning || storyRunning.token !== token) throw new StoryStopped();
   await sleep(900 / speed);
   return ok;
 }
 
+/** The tour: one look into every part of the hotel, without waiting for anybody. */
+const TOUR = [
+  { zone: 'core1', title: t('Lobby and front desk'), text: t('Guests check in and out here. Housekeeping starts from the linen cart by the doors.') },
+  { zone: 'wing', title: t('Hotel rooms'), text: t('Every window is a real room. Light means a guest stays in it; bed sheets on the balcony mean it waits for cleaning.') },
+  { zone: 'core2', title: t('Restaurant and kitchen'), text: t('Orders go from the table to the kitchen and back. Point at a table to see if it is taken.') },
+  { zone: 'log1', title: t('Warehouse'), text: t('Deliveries come in through the dock. The shelves get emptier when items run low on stock.') },
+  { zone: 'log2', title: t('Garage'), text: t('The hotel’s vehicles. A car that is on a trip leaves its place empty.') },
+  { zone: 'hr3', title: t('HR offices'), text: t('Recruitment, training, time and leave, and payroll work side by side at the back.') },
+  { zone: 'fin', title: t('Finance'), text: t('Sales, payroll and supplier payments all end up in the ledger here.') },
+  { zone: 'gm', title: t('General Manager'), text: t('Approvals come to this desk, and the day ends with a report.') },
+];
 const STORIES = [
   {
+    id: 'tour',
+    steps: TOUR.length,
+    zones: 0,
+    title: t('Tour of the hotel'),
+    summary: t('A look into every part of the building'),
+    async play(story) {
+      const token = storyToken;
+      for (const [index, stop] of TOUR.entries()) {
+        showCaption(story, index, stop);
+        atWhole = false;
+        stage.fly(roomView(stop.zone), 2.4);
+        stage.drift(0.022);
+        await sleep(7600 / Math.min(speed, 2));
+        if (!storyRunning || storyRunning.token !== token) throw new StoryStopped();
+      }
+    },
+  },
+  {
     id: 'stay',
-    title: 'A guest’s stay',
-    summary: 'Check-in, housekeeping, dinner, check-out, night audit, GM report',
+    steps: 6,
+    zones: 4,
+    title: t('A guest’s stay'),
+    summary: t('Check-in, housekeeping, dinner, check-out, night audit, GM report'),
     async play(story) {
       const guest = makeNpc('Guest (story)', '#0ea5e9');
       try {
         const clerk = storyPick('core1', /front|recept|desk|clerk|agent|officer|supervisor/i);
-        await chapter(story, 0, { zone: 'core1', title: 'Check-in', module: 'CORE1 › Front desk › Check-in', text: 'The front desk checks the guest in and gives the room key.' }, [clerk, guest], async () => {
+        await chapter(story, 0, { zone: 'core1', title: t('Check-in'), module: 'CORE1 › Front desk › Check-in', text: t('The front desk checks the guest in and gives the room key.') }, [clerk, guest], async () => {
           guest.setItem('bag');
           await Promise.all([goTo(clerk, spot('core1', 'counter', 0)), goTo(guest, spot('core1', 'guest', 0))]);
           await guest.act('talk', 2.2, 'Hi, I booked online: 2 nights');
@@ -997,7 +1028,7 @@ const STORIES = [
           guest.hide();
         });
         const hk = storyPick('core1', /housekeep|attendant|room/i);
-        await chapter(story, 1, { zone: 'core1', title: 'Housekeeping', module: 'CORE1 › Housekeeping board', text: 'Housekeeping gets the room task, cleans and marks the room clean.' }, [hk], async () => {
+        await chapter(story, 1, { zone: 'core1', title: t('Housekeeping'), module: 'CORE1 › Housekeeping board', text: t('Housekeeping gets the room task, cleans and marks the room clean.') }, [hk], async () => {
           await hk.act('type', 1.5, 'Task: turndown, room 214');
           await goTo(hk, spot('core1', 'rooms'));
           await hk.act('clean', 4, 'Cleaning room 214');
@@ -1007,7 +1038,7 @@ const STORIES = [
         showGuest();
         const waiter = storyPick('core2', /waiter|server|crew|staff|captain|host|reservation/i);
         const chef = storyPick('core2', /chef|cook|kitchen/i);
-        await chapter(story, 2, { zone: 'core2', title: 'Dinner charged to the room', module: 'CORE2 › POS › Charge to room', text: 'The guest eats at the restaurant; the bill goes on the room folio, not cash.' }, [waiter, chef !== waiter ? chef : null, guest], async () => {
+        await chapter(story, 2, { zone: 'core2', title: t('Dinner charged to the room'), module: 'CORE2 › POS › Charge to room', text: t('The guest eats at the restaurant; the bill goes on the room folio, not cash.') }, [waiter, chef !== waiter ? chef : null, guest], async () => {
           const table = shuffle(core2Tables.filter((t) => !t.busy))[0] || core2Tables[0];
           table.busy = true;
           try {
@@ -1029,7 +1060,7 @@ const STORIES = [
         });
         showGuest();
         const clerk2 = storyPick('core1', /front|recept|desk|clerk|agent|officer|supervisor/i);
-        await chapter(story, 3, { zone: 'core1', title: 'Check-out', module: 'CORE1 › Folio › Check-out', text: 'At check-out the folio shows room nights plus the dinner; the guest pays once.' }, [clerk2, guest], async () => {
+        await chapter(story, 3, { zone: 'core1', title: t('Check-out'), module: 'CORE1 › Folio › Check-out', text: t('At check-out the folio shows room nights plus the dinner; the guest pays once.') }, [clerk2, guest], async () => {
           guest.setItem('bag');
           await Promise.all([goTo(clerk2, spot('core1', 'counter', 1)), goTo(guest, spot('core1', 'guest', 1))]);
           await guest.act('talk', 1.8, 'Checking out, room 214');
@@ -1044,7 +1075,7 @@ const STORIES = [
         });
         const audit = storyPick('core1', /front|night|audit|supervisor|manager|clerk|agent/i);
         const fin = storyPick('fin', /accountant|financial|finance|analyst/i);
-        await chapter(story, 4, { zone: 'fin', title: 'Night audit to Finance', module: 'FIN › General ledger › Revenue', text: 'The day’s room and restaurant sales are posted to the ledger by Finance.' }, [audit, fin], async () => {
+        await chapter(story, 4, { zone: 'fin', title: t('Night audit to Finance'), module: 'FIN › General ledger › Revenue', text: t('The day’s room and restaurant sales are posted to the ledger by Finance.') }, [audit, fin], async () => {
           await handOff(audit, fin, 'folder', 'Night audit: rooms + F&B sales', 'Posting to the ledger');
           audit.goHome().catch(() => {});
           await fin.act('type', 3, 'Journal entry: revenue posted ✔');
@@ -1052,7 +1083,7 @@ const STORIES = [
         });
         const fin2 = storyPick('fin', /accountant|financial|finance|analyst|manager/i);
         const gm = storyPick('gm');
-        await chapter(story, 5, { zone: 'gm', title: 'GM daily report', module: 'Executive › GM dashboard', text: 'The GM sees occupancy and revenue for the day on the dashboard.' }, [fin2, gm], async () => {
+        await chapter(story, 5, { zone: 'gm', title: t('GM daily report'), module: 'Executive › GM dashboard', text: t('The GM sees occupancy and revenue for the day on the dashboard.') }, [fin2, gm], async () => {
           await handOff(fin2, gm, 'paper', 'Daily revenue report po', 'Occupancy is up, good work!');
           await gm.act('type', 2, 'GM dashboard updated ✔');
           gm.setItem(null);
@@ -1062,12 +1093,14 @@ const STORIES = [
   },
   {
     id: 'supply',
-    title: 'Empty shelf to paid supplier',
-    summary: 'Kitchen request, purchase, budget, delivery, stock-in, voucher, payment',
+    steps: 5,
+    zones: 4,
+    title: t('Empty shelf to paid supplier'),
+    summary: t('Kitchen request, purchase, budget, delivery, stock-in, voucher, payment'),
     async play(story) {
       const chef = storyPick('core2', /chef|cook|kitchen/i);
       const buyer = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory/i);
-      await chapter(story, 0, { zone: 'core2', title: 'Kitchen runs low', module: 'CORE2 › Kitchen › Stock request', text: 'The kitchen sees rice is low and asks the warehouse for stock.' }, [chef, buyer], async () => {
+      await chapter(story, 0, { zone: 'core2', title: t('Kitchen runs low'), module: 'CORE2 › Kitchen › Stock request', text: t('The kitchen sees rice is low and asks the warehouse for stock.') }, [chef, buyer], async () => {
         await chef.act('type', 2, 'Rice: 1 sack left ⚠');
         chef.say(null);
         await handOff(chef, buyer, 'paper', 'Chef needs 10 sacks of rice', 'I’ll make the purchase request');
@@ -1075,7 +1108,7 @@ const STORIES = [
       });
       const buyer2 = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory/i);
       const fin = storyPick('fin', /analyst|budget|accountant|financial/i);
-      await chapter(story, 1, { zone: 'log1', title: 'Purchase request and budget', module: 'LOG1 › Purchase requests → FIN › Budget check', text: 'LOG1 makes a purchase request; Finance checks it against the budget.' }, [buyer2, fin], async () => {
+      await chapter(story, 1, { zone: 'log1', title: t('Purchase request and budget'), module: 'LOG1 › Purchase requests → FIN › Budget check', text: t('LOG1 makes a purchase request; Finance checks it against the budget.') }, [buyer2, fin], async () => {
         await buyer2.act('type', 2.5, 'PR-' + (1000 + Math.floor(Math.random() * 9000)) + ': 10 sacks rice');
         buyer2.say(null);
         await handOff(buyer2, fin, 'folder', 'Budget check please', 'Within the F&B budget ✔');
@@ -1085,7 +1118,7 @@ const STORIES = [
         await buyer2.act('type', 2, 'PO sent to supplier ✔');
       });
       const buyer3 = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory|warehouse/i);
-      await chapter(story, 2, { zone: 'log1', title: 'Delivery and stock-in', module: 'LOG1 › Goods received › Inventory', text: 'The delivery arrives at the dock, is checked against the PO and put on the shelf.' }, [buyer3], async () => {
+      await chapter(story, 2, { zone: 'log1', title: t('Delivery and stock-in'), module: 'LOG1 › Goods received › Inventory', text: t('The delivery arrives at the dock, is checked against the PO and put on the shelf.') }, [buyer3], async () => {
         await goTo(buyer3, spot('log1', 'dock'));
         buyer3.setItem('box');
         await buyer3.act('hold', 1.5, 'Received: 10 of 10 ✔');
@@ -1095,13 +1128,13 @@ const STORIES = [
       });
       const runner = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory|warehouse/i);
       const chef2 = storyPick('core2', /chef|cook|kitchen/i);
-      await chapter(story, 3, { zone: 'core2', title: 'Issued to the kitchen', module: 'LOG1 › Stock issue', text: 'The warehouse issues the rice to the kitchen; the stock card goes down.' }, [runner, chef2], async () => {
+      await chapter(story, 3, { zone: 'core2', title: t('Issued to the kitchen'), module: 'LOG1 › Stock issue', text: t('The warehouse issues the rice to the kitchen; the stock card goes down.') }, [runner, chef2], async () => {
         await handOff(runner, chef2, 'box', 'Your 10 sacks, Chef', 'Salamat! Back in business');
         chef2.setItem(null);
       });
       const ap = storyPick('fin', /accountant|assistant|finance|payable/i);
       const gm = storyPick('gm');
-      await chapter(story, 4, { zone: 'gm', title: 'Voucher and payment', module: 'FIN › Payables › Voucher → GM approval', text: 'Finance makes a voucher from the supplier invoice; the GM approves the payment.' }, [ap, gm], async () => {
+      await chapter(story, 4, { zone: 'gm', title: t('Voucher and payment'), module: 'FIN › Payables › Voucher → GM approval', text: t('Finance makes a voucher from the supplier invoice; the GM approves the payment.') }, [ap, gm], async () => {
         await ap.act('type', 2.5, 'Voucher: invoice + PO + receipt match');
         ap.say(null);
         await handOff(ap, gm, 'folder', 'Supplier payment for approval po', 'Approved, release it');
@@ -1112,13 +1145,15 @@ const STORIES = [
   },
   {
     id: 'hire',
-    title: 'Hire to first payslip',
-    summary: 'Job post, interview, contract, onboarding, clock-in, payroll, approval',
+    steps: 6,
+    zones: 7,
+    title: t('Hire to first payslip'),
+    summary: t('Job post, interview, contract, onboarding, clock-in, payroll, approval'),
     async play(story) {
       const applicant = makeNpc('New hire (story)', '#38bdf8', 'Applicant');
       try {
         const recruiter = storyPick('hr1', /staff|recruit|officer|specialist|manager/i);
-        await chapter(story, 0, { zone: 'hr1', title: 'Job post and interview', module: 'HR1 › Job openings › Applicants', text: 'HR1 posts the opening and interviews the applicant.' }, [recruiter, applicant], async () => {
+        await chapter(story, 0, { zone: 'hr1', title: t('Job post and interview'), module: 'HR1 › Job openings › Applicants', text: t('HR1 posts the opening and interviews the applicant.') }, [recruiter, applicant], async () => {
           recruiter.setItem('paper');
           await goTo(recruiter, spot('hr1', 'board'));
           await recruiter.act('pin', 2, 'Hiring: Front Desk Agent');
@@ -1131,7 +1166,7 @@ const STORIES = [
           await recruiter.act('type', 1.5, 'Applicant → Hired ✔');
         });
         const admin = storyPick('adm', /admin|clerk|officer|staff|assistant/i) || storyPick('hr3');
-        await chapter(story, 1, { zone: 'adm', title: 'Contract and 201 file', module: 'ADM › Documents & Records', text: 'The contract is signed and filed with the ID copies in the 201 file.' }, [admin, applicant], async () => {
+        await chapter(story, 1, { zone: 'adm', title: t('Contract and 201 file'), module: 'ADM › Documents & Records', text: t('The contract is signed and filed with the ID copies in the 201 file.') }, [admin, applicant], async () => {
           await goTo(applicant, meetPoint(admin));
           admin.setItem('paper');
           await admin.act('handover', 2, 'Sign here po');
@@ -1143,7 +1178,7 @@ const STORIES = [
           await admin.act('file', 2, 'Filed: 201 file ✔');
         });
         const trainer = storyPick('hr2', /trainer|training|coordinator|manager/i) || storyPick('hr2');
-        await chapter(story, 2, { zone: 'hr2', title: 'Orientation training', module: 'HR2 › Training', text: 'HR2 runs orientation and records the new hire’s attendance.' }, [trainer, applicant], async () => {
+        await chapter(story, 2, { zone: 'hr2', title: t('Orientation training'), module: 'HR2 › Training', text: t('HR2 runs orientation and records the new hire’s attendance.') }, [trainer, applicant], async () => {
           await Promise.all([goTo(trainer, spot('meeting', 'whiteboard')), goTo(applicant, spot('meeting', 'table', 0))]);
           applicant.seated = true;
           await trainer.act('present', 3, 'Welcome to ATIERA! House rules');
@@ -1152,7 +1187,7 @@ const STORIES = [
           await trainer.act('type', 1.5, 'Onboarding complete ✔');
           applicant.seated = false;
         });
-        await chapter(story, 3, { zone: 'hr3', title: 'First day: clock in', module: 'HR3 › Time & attendance › Kiosk', text: 'On the first shift the new hire clocks in at the kiosk with a face scan.' }, [applicant], async () => {
+        await chapter(story, 3, { zone: 'hr3', title: t('First day: clock in'), module: 'HR3 › Time & attendance › Kiosk', text: t('On the first shift the new hire clocks in at the kiosk with a face scan.') }, [applicant], async () => {
           await goTo(applicant, SPOTS.kiosk[0]);
           await applicant.act('scan', 2, 'Clock in ✔ face match');
           applicant.say(null);
@@ -1160,7 +1195,7 @@ const STORIES = [
         });
         const hr4 = storyPick('hr4', /payroll|specialist|manager|assistant/i);
         const fin = storyPick('fin', /accountant|financial|finance|analyst/i);
-        await chapter(story, 4, { zone: 'hr4', title: 'Payroll cut-off', module: 'HR3 cut-off → HR4 › Payroll periods', text: 'HR4 computes pay from the attendance, with SSS, PhilHealth and Pag-IBIG, and sends it to Finance.' }, [hr4, fin], async () => {
+        await chapter(story, 4, { zone: 'hr4', title: t('Payroll cut-off'), module: 'HR3 cut-off → HR4 › Payroll periods', text: t('HR4 computes pay from the attendance, with SSS, PhilHealth and Pag-IBIG, and sends it to Finance.') }, [hr4, fin], async () => {
           hr4.seated = true;
           await hr4.act('type', 3, 'Payroll: hours from HR3 cut-off');
           hr4.say(null);
@@ -1171,7 +1206,7 @@ const STORIES = [
         });
         const fin2 = storyPick('fin', /accountant|financial|finance|analyst|manager/i);
         const gm = storyPick('gm');
-        await chapter(story, 5, { zone: 'gm', title: 'Approval and payslip', module: 'Approvals inbox → ESS › Payslips', text: 'The GM approves payroll; the payslip appears in the new hire’s self-service.' }, [fin2, gm], async () => {
+        await chapter(story, 5, { zone: 'gm', title: t('Approval and payslip'), module: 'Approvals inbox → ESS › Payslips', text: t('The GM approves payroll; the payslip appears in the new hire’s self-service.') }, [fin2, gm], async () => {
           await handOff(fin2, gm, 'folder', 'Payroll ready for approval', 'Signing it now');
           await gm.act('stamp', 2, 'Payroll approved ✔ Payslips out');
           gm.setItem(null);
@@ -1189,7 +1224,7 @@ function showCaption(story, index, info) {
   captionEl.hidden = false;
   captionEl.style.setProperty('--zone', ZONES[info.zone] ? ZONES[info.zone][2] : '#64748b');
   captionEl.querySelector('[data-cap-story]').textContent = story.title;
-  captionEl.querySelector('[data-cap-step]').textContent = 'Step ' + (index + 1) + ' of ' + story.steps;
+  captionEl.querySelector('[data-cap-step]').textContent = t('Step :step of :total', { step: index + 1, total: story.steps });
   captionEl.querySelector('[data-cap-title]').textContent = info.title;
   captionEl.querySelector('[data-cap-text]').textContent = info.text;
   captionEl.querySelector('[data-cap-module]').textContent = info.module || '';
@@ -1201,7 +1236,7 @@ function showCaption(story, index, info) {
     d.className = i < index ? 'is-done' : i === index ? 'is-now' : '';
     dots.append(d);
   }
-  liveRegion.textContent = story.title + ', step ' + (index + 1) + ': ' + info.title + '. ' + info.text;
+  liveRegion.textContent = t(':story, step :step: :title. :text', { story: story.title, step: index + 1, title: info.title, text: info.text });
 }
 function setCaptionNote(text) {
   const note = captionEl.querySelector('[data-cap-note]');
@@ -1210,6 +1245,7 @@ function setCaptionNote(text) {
 }
 function stopStory() {
   if (!storyRunning) return;
+  stage.drift(0);
   storyRunning = null;
   storyToken++;
   for (const p of people.values()) if (p.job && p.job.label === 'story') p.interrupt();
@@ -1232,8 +1268,8 @@ async function playStory(story) {
   try {
     await story.play(story);
     if (storyRunning && storyRunning.token === token) {
-      captionEl.querySelector('[data-cap-title]').textContent = 'The end';
-      captionEl.querySelector('[data-cap-text]').textContent = 'That is the whole ' + story.title.toLowerCase() + ' process, across ' + story.zones + ' departments.';
+      captionEl.querySelector('[data-cap-title]').textContent = t('The end');
+      captionEl.querySelector('[data-cap-text]').textContent = story.zones ? t('That was “:story”, from start to end, across :count departments.', { story: story.title, count: story.zones }) : t('That was the whole hotel. Click a department to look around by yourself.');
       captionEl.querySelector('[data-cap-module]').textContent = '';
       captionEl.querySelectorAll('[data-cap-dots] span').forEach((d) => { d.className = 'is-done'; });
       await sleep(4500);
@@ -1244,17 +1280,13 @@ async function playStory(story) {
     if (storyRunning && storyRunning.token === token) { stopStory(); showWholeFloor(); }
   }
 }
-// Steps and departments per story, counted from the source so the caption stays right when a story changes.
 for (const story of STORIES) {
-  const src = story.play.toString();
-  story.steps = (src.match(/await chapter\(/g) || []).length;
-  story.zones = new Set([...src.matchAll(/zone: '([a-z0-9]+)'/g)].map((m) => m[1])).size;
   const item = document.createElement('button');
   item.type = 'button';
   item.setAttribute('role', 'menuitem');
   item.innerHTML = '<strong></strong><span></span>';
   item.querySelector('strong').textContent = story.title;
-  item.querySelector('span').textContent = story.steps + ' steps · ' + story.summary;
+  item.querySelector('span').textContent = tc(':count step · :summary|:count steps · :summary', story.steps, { summary: story.summary });
   item.addEventListener('click', () => playStory(story));
   storyMenu.append(item);
 }
@@ -1432,12 +1464,14 @@ function applyViewing(map) {
 }
 
 let pollTimer = null;
+let polls = 1;
 let sessionEnded = false;
 async function poll() {
   scope.cancel(pollTimer);
   if (sessionEnded) return;
   try {
-    const data = await fetchFeed('?cursor=' + encodeURIComponent(cursor));
+    // Rooms, tables, cars and stock change slowly: ask for them every fifth time
+    const data = await fetchFeed('?cursor=' + encodeURIComponent(cursor) + (polls++ % 5 === 0 ? '&floor=1' : ''));
     if(scope.signal.aborted)return;
     cursor = data.cursor;
     if (Array.isArray(data.events) && data.events.length) {
@@ -1504,7 +1538,7 @@ function settle(p) {
 function leaveFloor(p) {
   if (!p.visible || (p.job && p.job.priority >= PRIORITY.exit)) return;
   void run([p], PRIORITY.exit, 'exit', async () => {
-    p.activity = 'Left the floor';
+    p.activity = t('Left the floor');
     await p.walkTo(outside());
     p.hide();
   });
@@ -1558,10 +1592,11 @@ let following = null;
 const corners = (x0, z0, x1, z1, top) => [
   [x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, top, z0], [x1, top, z0],
 ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-/** The whole building with the hotel wing behind it, from above the street. */
+/** The whole building with the hotel wing behind it, from across the street. Narrow screens look down more steeply. */
 function wholeView() {
   const narrow = host.clientWidth < host.clientHeight * 1.1;
-  return stage.fit(narrow ? corners(-35.5, -23, 35.5, 23.5, 2.6) : corners(-36, -27.5, 36, 26.5, 4), { height: narrow ? 1 : 0.88, edge: narrow ? [0.98, 0.95, 0.95] : [0.96, 0.97, 0.97] });
+  if (narrow) return stage.fit(corners(-35.5, -23, 35.5, 23.5, 2.6), { height: 1, edge: [0.98, 0.95, 0.95] });
+  return stage.fit(corners(-35.5, -28, 35.5, 25, 11.8), { height: 0.74, around: -0.2, edge: [0.98, 0.96, 0.97] });
 }
 /** Each room from its best side: [turn, how steep] in radians. */
 const ANGLES = {
@@ -1939,11 +1974,13 @@ async function build(data) {
   stage.scene.add(halos);
   crowd = new Crowd({ finish, parent: stage.scene, signal: scope.signal, light: stage.light });
   props = new Props({ finish, parent: stage.scene, light: stage.light });
-  const fleet = [['van', '#e9e4d8'], ['sedan', '#7d2128']];
+  // The two parking places hold the first two vehicles of the fleet
+  const shapes = { Van: 'van', Bus: 'van', Truck: 'truck', Pickup: 'truck' };
+  const vehicles = floor.vehicles?.length ? floor.vehicles : [{ type: 'Van' }, { type: 'Car' }];
   traffic = createTraffic({
     site,
     scene: stage.scene,
-    fleet: building.bays.map((bay, i) => ({ bay, kind: fleet[i % 2][0], color: fleet[i % 2][1] })),
+    fleet: building.bays.slice(0, vehicles.length).map((bay, i) => ({ bay, kind: shapes[vehicles[i].type] || 'sedan', color: ['#e9e4d8', '#7d2128'][i] })),
     onCrossing: () => [...people.values()].some((p) => p.visible && p.pos.z > STREET.near - 0.4 && p.pos.z < STREET.far + 0.2 && Math.abs(p.pos.x - ENTRANCE.x) < 2.4),
   });
   ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f5c542', transparent: true, opacity: 0.95, toneMapped: false }));
@@ -1953,7 +1990,7 @@ async function build(data) {
   asides.collect();
 
   for (const [key, room] of Object.entries(ROOMS)) roomSign(key, (room.r[0] + room.r[2]) / 2, 2.75, room.r[1]);
-  roomSign('wing', 0, building.windows.top + 0.4, building.windows.z);
+  roomSign('wing', 16, 9.2, building.windows.z + 1.2);
   asides.update(floor);
 
   await crowd.loadMotion();

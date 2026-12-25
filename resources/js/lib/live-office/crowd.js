@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 
-const files = import.meta.glob('./models/*', {
+const files = import.meta.glob('./models/*.{webp,bin}', {
     query: '?url',
     import: 'default',
     eager: true,

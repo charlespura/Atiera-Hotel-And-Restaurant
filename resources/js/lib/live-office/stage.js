@@ -179,6 +179,7 @@ export function createStage({ host, calm, description }) {
     }
 
     let flight = null;
+    let turning = 0; // radians a second the view circles by itself (the tour)
     /** Moves the view there, in a curve; at once when `calm` people asked for less motion. */
     function fly(view, seconds = 1.5) {
         controls.maxDistance = Math.max(130, Math.ceil(view.distance * 1.15));
@@ -220,6 +221,10 @@ export function createStage({ host, calm, description }) {
             });
             touch();
             if (flight.t >= 1) flight = null;
+        } else if (turning && !calm) {
+            const view = nowView();
+            put({ ...view, around: view.around + turning * seconds });
+            touch();
         }
         controls.update();
         // The view stays over the hotel and its street
@@ -342,8 +347,13 @@ export function createStage({ host, calm, description }) {
         get flying() {
             return flight !== null;
         },
+        /** Ends every movement the camera makes by itself. */
         stopFlight() {
             flight = null;
+            turning = 0;
+        },
+        drift(speed) {
+            turning = speed;
         },
         /** Phones draw every second frame while nobody moves the view: that saves battery. */
         get pause() {

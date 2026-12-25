@@ -14,7 +14,7 @@ is in [docs/archive/Laravel13.md](docs/archive/Laravel13.md).
 | ![Sign-in page](docs/screenshots/sign-in.png) | ![GM dashboard](docs/screenshots/gm-dashboard.png) |
 | Sign-in page | GM dashboard: all departments on one screen |
 | ![Room status board](docs/screenshots/room-status.png) | ![Live Office](docs/screenshots/live-office.png) |
-| Room status board (CORE1) | Live Office: who is working, on a 3D office floor |
+| Room status board (CORE1) | Live Office: the whole hotel in 3D, with what everyone is doing now |
 
 <details>
 <summary>More screenshots</summary>

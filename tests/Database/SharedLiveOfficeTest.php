@@ -2,6 +2,7 @@
 
 namespace Tests\Database;
 
+use App\Shared\Executive\FloorBoard;
 use App\Shared\Executive\LiveOffice;
 use App\Shared\Executive\Presence;
 use App\Support\Db;
@@ -59,5 +60,21 @@ final class SharedLiveOfficeTest extends TestCase
         $this->assertSame($expected['last'], $last);
         $this->assertSame($expected['counts'], $office->todayCounts());
         $this->assertSame($expected['scenes'], array_map(static fn ($r) => LiveOffice::scene($r, 'adm'), Db::all('SELECT action, action_group, module, status FROM user_audit_logs ORDER BY created_at DESC LIMIT 200')));
+    }
+
+    public function test_the_board_reads_every_part_from_mariadb(): void
+    {
+        $board = app(FloorBoard::class)->now();
+        $count = static fn (string $from): int => (int) Db::val("SELECT COUNT(*) FROM $from");
+
+        $this->assertCount($count('hotel_rooms WHERE is_active = 1'), $board['rooms']);
+        $this->assertCount(min(12, $count('rest_tables t JOIN rest_outlets u ON u.outlet_id = t.outlet_id WHERE t.is_active = 1 AND u.is_active = 1')), $board['tables']);
+        $this->assertCount(min(2, $count('fleet_vehicles')), $board['vehicles']);
+        $this->assertSame($count('inventory_items WHERE is_active = 1 AND reorder_level > 0'), $board['stock']['items'] ?? null);
+        $taken = Db::all("SELECT DISTINCT r.room_no FROM hotel_rooms r JOIN hotel_reservations s ON s.room_id = r.room_id
+            WHERE r.is_active = 1 AND s.status = 'Checked in' ORDER BY r.room_no");
+        $stays = array_column(array_filter($board['rooms'], static fn (array $room): bool => $room['state'] === 'stay'), 'no');
+        sort($stays);
+        $this->assertSame(array_column($taken, 'room_no'), $stays);
     }
 }

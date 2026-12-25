@@ -1010,6 +1010,29 @@ function lobby(site, key) {
     for (const x of [-33, -28.4, -21.6, -17])
         site.hang(key, 'N', x, (w) => F.sconce(w));
 
+    for (const side of [-1, 1]) {
+        stand(
+            site,
+            k,
+            cx + side * 4.75,
+            z0 + 3.55,
+            0,
+            () => F.column(k),
+            [0.6, 0.6],
+            0.05,
+        );
+        stand(
+            site,
+            k,
+            cx + side * 2.05,
+            16,
+            0,
+            () => F.ropeLine(k, 2.6),
+            [0.2, 2.6],
+            0,
+        );
+    }
+
     // Bell desk and housekeeping
     stand(site, k, -21.4, 21.3, 0.25, () => F.luggageCart(k), [1.1, 0.7]);
     const linen = x0 + 3;
@@ -1186,7 +1209,7 @@ function restaurant(site, key) {
     });
 
     // The bar along the east wall
-    const bz = z1 - 5;
+    const bz = z0 + 9.6;
     stand(site, k, x1 - 2.1, bz, -HALF, () => F.bar(k, 6.4), [6.4, 0.6], 0.1);
     stand(
         site,
@@ -1249,6 +1272,33 @@ function restaurant(site, key) {
         () => F.fig(k, 1.2, 'white'),
         [0.5, 0.5],
     );
+    stand(
+        site,
+        k,
+        x0 + 1.5,
+        z0 + 10.35,
+        HALF,
+        () => F.hostStand(k),
+        [0.62, 0.44],
+        0.05,
+    );
+    // A grand piano by the window
+    k.at(x1 - 4.9, 0, z1 - 1.9, 0, () =>
+        k.lathe(
+            [
+                [1.75, 0],
+                [1.75, 0.02],
+                [0, 0.021],
+            ],
+            0,
+            0,
+            0,
+            '#5d1b25',
+            'rug',
+            { sides: 48, ground: false },
+        ),
+    );
+    stand(site, k, x1 - 5, z1 - 2.1, 0.5, () => F.piano(k), [1.7, 2], 0);
     site.hang(key, 'W', kz + 1.5, (w) => F.framed(w, 1, 0.75, 1.3, 2));
     site.hang(key, 'W', z1 - 2.7, (w) => F.framed(w, 1.5, 0.95, 1.25, 1));
     for (const z of [kz + 0.7, z1 - 4.4, z1 - 1.2])

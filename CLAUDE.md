@@ -139,4 +139,6 @@ run raw SQL, so keep it portable between SQLite and MariaDB, or add the matching
 
 - `python/face_service/`: local face-recognition service for camera clock-in (YuNet, SFace and MediaPipe; no
   external face API). `php artisan face:switch` turns it on and off.
+- `resources/js/lib/live-office/`: the 3D hotel of the Live Office page (three.js). Only that page may import it
+  (`tests/js/live-office.test.cjs`). `docs/live-office.md` says how it is built; `tools/live-office/` makes its files.
 - `docs/`: one guide per department and topic (`folder-map.md`, `architecture.md`, `ui-architecture.md`, `login-security.md`, ...).

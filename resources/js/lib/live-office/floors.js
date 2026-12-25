@@ -46,7 +46,10 @@ export function createFloors(finish) {
                     map.anisotropy = anisotropy;
                     const mesh = new THREE.Mesh(
                         sheet(list, metres),
-                        finish.floor(map, roughness, bump, kind === 'marble'),
+                        finish.floor(map, roughness, bump, {
+                            polished: kind === 'marble',
+                            wild: kind === 'grass',
+                        }),
                     );
                     mesh.receiveShadow = true;
                     mesh.name = `floor-${kind}`;

@@ -292,15 +292,20 @@ export function createFinish() {
                 clipping_planes_fragment: 'if (vOffice.y > 1.25) discard;',
             },
         }),
-        /** Floors: a repeating picture tinted by the vertex colour. */
-        floor: (map, roughness, bump, polished = false) =>
+        /** Floors: a repeating picture tinted by the vertex colour. Marble is `polished`, a lawn is `wild`. */
+        floor: (
+            map,
+            roughness,
+            bump,
+            { polished = false, wild = false } = {},
+        ) =>
             teach(
                 new THREE.MeshStandardMaterial({
                     map,
                     roughness,
                     vertexColors: true,
                 }),
-                `office-floor-${bump}-${polished}`,
+                `office-floor-${bump}-${polished}-${wild}`,
                 {
                     vertex: {
                         common: LIGHT_VERTEX_HEAD,
@@ -309,6 +314,11 @@ export function createFinish() {
                     fragment: {
                         common:
                             LIGHT_FRAGMENT_HEAD + (polished ? MIRROR_HEAD : ''),
+                        // A lawn is read at two sizes, so nobody sees it repeat
+                        ...(wild && {
+                            map_fragment:
+                                'diffuseColor.rgb = (sampledDiffuseColor.rgb + texture2D(map, vMapUv.yx * 0.23 + 0.37).rgb) * 0.5;',
+                        }),
                         normal_pars_fragment: BUMP,
                         normal_fragment_maps: `normal = officeBump(normal, sampledDiffuseColor.g, ${bump.toFixed(3)});`,
                         '=roughnessmap_fragment':

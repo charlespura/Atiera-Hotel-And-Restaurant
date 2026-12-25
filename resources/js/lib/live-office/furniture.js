@@ -3022,3 +3022,185 @@ export function christmasTree(k, height = 2.5) {
         halo: 0.7,
     });
 }
+
+/* ----- For the lobby and the restaurant ----- */
+
+/** A marble column with brass rings. */
+export function column(k, height = 2.56) {
+    k.box(0.62, 0.1, 0.62, 0, 0, 0, '#d9cfbe', 'marble', { bevel: 0.012 });
+    k.lathe(
+        [
+            [0.27, 0],
+            [0.27, 0.05],
+            [0.235, 0.1],
+        ],
+        0,
+        0.1,
+        0,
+        BRASS,
+        'brass',
+        { sides: 28, ground: false },
+    );
+    k.lathe(
+        [
+            [0.225, 0],
+            [0.205, height - 0.42],
+        ],
+        0,
+        0.2,
+        0,
+        '#f3ece0',
+        'marble',
+        { sides: 28, ground: false },
+    );
+    k.lathe(
+        [
+            [0.21, 0],
+            [0.25, 0.05],
+            [0.25, 0.09],
+        ],
+        0,
+        height - 0.22,
+        0,
+        BRASS,
+        'brass',
+        { sides: 28 },
+    );
+    k.box(0.58, 0.12, 0.58, 0, height - 0.12, 0, '#efe6d8', 'marble', {
+        bevel: 0.012,
+    });
+}
+
+/** Brass posts with a velvet rope, along z. */
+export function ropeLine(k, length) {
+    const posts = Math.max(2, Math.round(length / 1.3) + 1);
+    const step = length / (posts - 1);
+    for (let i = 0; i < posts; i++) {
+        const z = -length / 2 + step * i;
+        k.lathe(
+            [
+                [0.15, 0],
+                [0.15, 0.015],
+                [0.03, 0.04],
+            ],
+            0,
+            0,
+            z,
+            BRASS,
+            'brass',
+            { sides: 22 },
+        );
+        k.tube(0.02, 0.88, 0, 0.03, z, BRASS, 'brass', {
+            sides: 10,
+            ground: false,
+        });
+        k.ball(0.036, 0.036, 0.036, 0, 0.93, z, BRASS, 'brass', {
+            sides: 10,
+            rings: 7,
+        });
+        if (!i) continue;
+        const parts = 7;
+        for (let n = 0; n < parts; n++) {
+            const drop = (t) => 0.85 - 0.62 * t * (1 - t);
+            const [a, b] = [n / parts, (n + 1) / parts];
+            const [y0, y1] = [drop(a), drop(b)];
+            const run = step / parts;
+            k.box(
+                0.034,
+                0.034,
+                Math.hypot(run, y1 - y0) + 0.012,
+                0,
+                (y0 + y1) / 2 - 0.017,
+                z - step + (a + b) * 0.5 * step,
+                '#8c2430',
+                'cloth',
+                { tilt: Math.atan2(y0 - y1, run), bevel: 0.012 },
+            );
+        }
+    }
+}
+
+/** A grand piano; the player sits on the south side (+z). */
+export function piano(k) {
+    const shape = [
+        [-0.74, -0.68],
+        [0.74, -0.68],
+        [0.74, 0.1],
+        [0.66, 0.42],
+        [0.44, 0.7],
+        [0.3, 0.98],
+        [0.06, 1.14],
+        [-0.24, 1.12],
+        [-0.5, 0.98],
+        [-0.74, 0.7],
+    ];
+    const black = '#141416';
+    k.plate(shape, 0.3, 0, 0.98, 0, black, 'gloss', { tilt: Math.PI / 2 });
+    k.plate(
+        shape.map(([x, y]) => [x * 0.94, y * 0.94]),
+        0.012,
+        0,
+        0.99,
+        0,
+        '#b98a45',
+        'brass',
+        { tilt: Math.PI / 2 },
+    );
+    // The lid stands open towards the room
+    k.plate(shape, 0.022, 0.34, 1.5, -0.03, black, 'gloss', {
+        tilt: Math.PI / 2,
+        lean: -0.72,
+    });
+    k.box(0.02, 0.62, 0.02, 0.42, 0.98, -0.1, '#c9a35a', 'brass', {
+        lean: 0.25,
+    });
+    k.box(1.42, 0.05, 0.24, 0, 0.68, 0.76, black, 'gloss', { bevel: 0.012 });
+    k.box(1.24, 0.024, 0.15, 0, 0.73, 0.78, '#fbfaf4', 'gloss', {
+        bevel: 0.002,
+    });
+    for (let i = 0; i < 24; i++)
+        if (![2, 6].includes(i % 7))
+            k.box(
+                0.022,
+                0.018,
+                0.09,
+                -0.6 + i * 0.052,
+                0.753,
+                0.75,
+                black,
+                'gloss',
+                { bevel: 0 },
+            );
+    k.box(0.7, 0.24, 0.02, 0, 1, 0.5, black, 'gloss', { tilt: -0.3 });
+    for (const [x, z] of [
+        [-0.6, 0.55],
+        [0.6, 0.55],
+        [-0.12, -0.95],
+    ])
+        k.tube(0.05, 0.68, x, 0, z, black, 'gloss', { sides: 12, top: 0.075 });
+    k.ground(0, -0.15, 1.5, 1.8, 0, 0.8);
+    k.box(0.74, 0.09, 0.34, 0, 0.4, 1.32, '#2a2320', 'leather', {
+        bevel: 0.03,
+    });
+    for (const x of [-0.3, 0.3])
+        for (const z of [1.2, 1.44])
+            k.box(0.035, 0.4, 0.035, x, 0, z, black, 'gloss', {
+                ground: false,
+            });
+    k.ground(0, 1.32, 0.74, 0.34, 0, 0.7);
+}
+
+/** Where guests are welcomed: a slim desk with a lamp and the menu. */
+export function hostStand(k) {
+    k.box(0.62, 1.02, 0.42, 0, 0, 0, WOOD.walnut, 'wood', { bevel: 0.012 });
+    k.box(0.64, 0.06, 0.44, 0, 0.03, 0, BRASS, 'brass', { bevel: 0.006 });
+    k.box(0.72, 0.04, 0.52, 0, 1.04, 0.02, WOOD.dark, 'lacquer', {
+        tilt: 0.14,
+    });
+    k.box(0.24, 0.012, 0.33, -0.08, 1.09, 0.03, '#7c2430', 'leather', {
+        tilt: 0.14,
+        bevel: 0.003,
+    });
+    k.at(0.24, 1.07, -0.1, 0.5, () => deskLamp(k));
+    k.add(logo('flame', 0.3, 0.02), 0, 0.42, 0.212, BRASS, 'sign');
+}

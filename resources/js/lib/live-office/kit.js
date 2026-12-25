@@ -41,6 +41,7 @@ export const SURFACE = {
     screen: [0.22, 0, 0.75, 0.55, grain('plain')],
     window: [0.08, 0, 0.3, 0.01, grain('plain')],
     lamp: [0.6, 0, 0.3, 1, grain('plain')],
+    water: [0.05, 0, 0.1, 0.5, grain('plain')],
     sign: [0.35, 0.35, 0.12, 0.9, grain('metal')],
 };
 

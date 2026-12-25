@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { STREET } from './floor-plan';
 import { BRASS, luck, parol, planter, standingSign, WOOD } from './furniture';
 import { Kit } from './kit';
-import { mix } from './site';
 
 const LEAVES = ['#4d7a3a', '#5c8a45', '#416b34', '#6b9650'];
 const choose = (list, seed) => list[Math.floor(luck(seed) * list.length)];
@@ -106,14 +105,15 @@ export function tree(k, size, seed, leaves = k.light ? 150 : 380) {
             ground: false,
         });
     const count = leaves;
-    const big = count < 200;
+    // Fewer leaves are bigger, so the crown stays closed
+    const length = Math.min(0.95, 6.4 / Math.sqrt(count));
     for (let i = 0; i < count; i++) {
         const a = i * 2.39996;
         const v = 1 - (2 * (i + 0.5)) / count;
         const out = Math.sqrt(1 - v * v) * (0.72 + 0.34 * luck(i + seed));
         k.leaf(
-            (count < 60 ? 0.95 : big ? 0.5 : 0.34) * size,
-            (count < 60 ? 0.42 : big ? 0.15 : 0.1) * size,
+            length * size,
+            length * (count < 100 ? 0.4 : 0.3) * size,
             Math.sin(a) * out * 1.25 * size,
             (2.45 + v * 0.95) * size,
             Math.cos(a) * out * 1.25 * size,
@@ -122,7 +122,7 @@ export function tree(k, size, seed, leaves = k.light ? 150 : 380) {
                 turn: a + luck(i) - 0.5,
                 rise: 0.4 + v * 0.6,
                 bend: 0.9,
-                steps: 2,
+                steps: count < 100 ? 1 : 2,
             },
         );
     }
@@ -341,6 +341,18 @@ function wing(site, rooms) {
             'matte',
             { bevel: 0.015, ground: false },
         );
+        // A line of light under every balcony
+        k.box(
+            width,
+            0.012,
+            0.05,
+            cx,
+            base + i * floor - 0.243,
+            z + 1.08,
+            '#ffe2b0',
+            'lamp',
+            { bevel: 0, ground: false },
+        );
         k.box(
             width + 0.32,
             0.04,
@@ -415,23 +427,50 @@ function wing(site, rooms) {
     k.box(width + 0.4, 0.5, 0.2, cx, top, z + 1.05, '#f5efe3', 'matte', {
         bevel: 0.02,
     });
-    k.box(width, 0.06, depth, cx, top, z - depth / 2, '#9a6a42', 'wood', {
+    k.box(width, 0.06, depth, cx, top, z - depth / 2, '#c4a582', 'wood', {
         bevel: 0,
     });
     k.at(cx, top + 0.1, z - 1.2, 0, () =>
         standingSign(k, 2.4, { plinth: false }),
     );
-    k.lamp(cx, top + 1, z - 0.6, { reach: 8, power: 0.4, halo: 0.8 });
-    for (let i = 0; i < 6; i++) {
-        const x = i < 3 ? x0 + 2.5 + i * 5.6 : x1 - 2.5 - (i - 3) * 5.6;
+    for (let x = x0 + 2.5; x < x1; x += 5)
+        k.lamp(x, 1.6, z + 1.6, { reach: 5.5, power: 0.75, halo: 0 });
+    // Pool on the left, sun beds on the right of the name
+    const poolX = x0 + 9;
+    k.box(12.4, 0.22, 3.6, poolX, top, z - 3.5, '#f1ece1', 'marble', {
+        bevel: 0.02,
+        ground: false,
+    });
+    k.box(11.8, 0.02, 3, poolX, top + 0.215, z - 3.5, '#2fa9c4', 'water', {
+        bevel: 0,
+        ground: false,
+    });
+    for (let i = 0; i < 5; i++) {
+        const x = i < 2 ? x0 + 3.4 + i * 5.6 : x1 - 3 - (i - 2) * 5.4;
         k.at(x, top + 0.06, z - 0.7, i, () =>
             shrub(k, 1.5, i, ['#d95f6e', '#f2e2d2']),
         );
-        k.at(x + 2, top + 0.06, z - 1.4, i, () =>
+        k.at(x + 1.9, top + 0.06, z - 1.1, i, () =>
             parasol(k, i % 2 ? '#c9573c' : '#22355a'),
         );
+        if (i > 1)
+            for (const dx of [-0.6, 0.9])
+                k.at(x + dx, top + 0.06, z - 3, 0, () => sunBed(k));
     }
     site.wing = { list, z, step, top: top + 3.2 };
+}
+
+function sunBed(k) {
+    k.box(0.62, 0.08, 1.35, 0, 0.26, 0.28, '#f5efe3', 'cloth', { bevel: 0.03 });
+    k.box(0.62, 0.08, 0.75, 0, 0.42, -0.66, '#f5efe3', 'cloth', {
+        bevel: 0.03,
+        tilt: 0.75,
+    });
+    for (const x of [-0.26, 0.26])
+        for (const z of [-0.3, 0.85])
+            k.box(0.05, 0.26, 0.05, x, 0, z, WOOD.teak, 'wood', {
+                ground: false,
+            });
 }
 
 function parasol(k, color) {
@@ -623,35 +662,112 @@ export function buildOutdoors(site, rooms) {
         g.at(x, 0, -25.4, i, () => coconut(g, 4.6 + luck(i) * 0.8, i + 60));
 
     wing(site, rooms);
-    // The neighbourhood, far enough away to be only shapes
-    const far1 = site.kit('far');
-    far1.light = true;
-    for (let i = 0; i < 46; i++) {
-        const a = (i / 46) * Math.PI * 2;
-        const r = 92 + luck(i) * 46;
-        const [w, h, d] = [
-            9 + luck(i + 1) * 10,
-            5 + luck(i + 2) * 19,
-            9 + luck(i + 3) * 9,
-        ];
-        far1.box(
-            w,
-            h,
-            d,
-            Math.sin(a) * r,
-            -0.1,
-            Math.cos(a) * r,
-            mix('#d9d2c5', choose(['#b9a893', '#c9b59b', '#a9b0b5'], i), 0.6),
-            'matte',
-            { turn: a, bevel: 0, ground: false },
+    neighbourhood(site.kit('far'));
+}
+
+/** Low houses and trees around the hotel, and a few taller buildings behind them. Only shapes: they are far away. */
+function neighbourhood(k) {
+    k.light = true;
+    const plaster = ['#d8c8b0', '#cfd3d2', '#e2d6c4', '#c9b8a2', '#d9cdbd'];
+    const place = (seed, a, r, storeys, w, d) => {
+        k.at(Math.sin(a) * r, 0, Math.cos(a) * r, a + Math.PI, () => {
+            const h = storeys * 3.1 + 0.6;
+            const flat = { bevel: 0, ground: false };
+            k.box(w, h, d, 0, -0.1, 0, choose(plaster, seed), 'matte', flat);
+            for (let n = 0; n < storeys; n++) {
+                k.box(
+                    w - 1.4,
+                    1.35,
+                    d + 0.08,
+                    0,
+                    1.05 + n * 3.1,
+                    0,
+                    '#4d5f6d',
+                    'window',
+                    flat,
+                );
+                k.box(
+                    w + 0.08,
+                    1.35,
+                    d - 1.4,
+                    0,
+                    1.05 + n * 3.1,
+                    0,
+                    '#4d5f6d',
+                    'window',
+                    flat,
+                );
+                for (let c = 0; c < 3; c++) {
+                    if (luck(seed * 7 + n * 3 + c) > 0.72)
+                        k.box(
+                            1.6,
+                            1.35,
+                            0.1,
+                            (luck(seed + n + c) - 0.5) * (w - 4),
+                            1.05 + n * 3.1,
+                            d / 2 + 0.03,
+                            '#e8b670',
+                            'lamp',
+                            flat,
+                        );
+                }
+            }
+            if (storeys < 4)
+                k.box(
+                    w + 1.2,
+                    0.28,
+                    d + 1.2,
+                    0,
+                    h - 0.1,
+                    0,
+                    choose(['#9c5a42', '#7d6a5b', '#8c4a3a'], seed),
+                    'matte',
+                    flat,
+                );
+            else
+                k.box(
+                    w * 0.4,
+                    1.6,
+                    d * 0.4,
+                    w * 0.14,
+                    h - 0.1,
+                    0,
+                    '#b9b2a6',
+                    'matte',
+                    flat,
+                );
+        });
+    };
+    for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        place(
+            i,
+            a,
+            74 + luck(i) * 16,
+            1 + Math.floor(luck(i + 1) * 2.6),
+            9 + luck(i + 2) * 5,
+            8 + luck(i + 3) * 4,
         );
-        if (luck(i + 9) > 0.35)
-            far1.at(
-                Math.sin(a + 0.06) * (r - 12),
+        place(
+            i + 60,
+            a + 0.08,
+            112 + luck(i + 4) * 26,
+            3 + Math.floor(luck(i + 5) * 6),
+            12 + luck(i + 6) * 7,
+            11 + luck(i + 7) * 5,
+        );
+        for (const [n, r] of [
+            [0, 62],
+            [1, 98],
+        ]) {
+            const b = a + luck(i * 2 + n) * 0.14;
+            k.at(
+                Math.sin(b) * (r + luck(i + n) * 7),
                 0,
-                Math.cos(a + 0.06) * (r - 12),
+                Math.cos(b) * (r + luck(i + n) * 7),
                 i,
-                () => tree(far1, 1.7 + luck(i), i, 34),
+                () => tree(k, 1.5 + luck(i + n), i + n, 40),
             );
+        }
     }
 }

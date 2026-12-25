@@ -107,13 +107,17 @@ final class LiveOfficeTest extends TestCase
             ->assertJsonPath('recent.0.text', 'Create order · CORE2 Restaurant')->assertJsonPath('recent.0.name', 'Annie Cruz')
             ->assertJsonPath('recent.1.online', true)->assertJsonPath('recent.1.name', 'Website')
             ->assertJsonPath('viewing.e-ana.zone', 'fin')->assertJsonPath('counts.e-ana', 1)->json();
+        // Rooms, tables, vehicles and stock come with the first load; what cannot be read is empty (FloorBoardTest)
+        $this->assertSame(['rooms' => [], 'tables' => [], 'vehicles' => [], 'stock' => null], $first['floor']);
         $ana = collect($first['staff'])->firstWhere('id', 'e-ana');
         $this->assertEquals(['zone' => 'core2', 'status' => 'in', 'female' => true, 'role' => 'Line Cook'], array_intersect_key($ana, array_flip(['zone', 'status', 'female', 'role'])));
         $this->assertEquals(['zone' => 'fin', 'status' => 'none'], array_intersect_key(collect($first['staff'])->firstWhere('id', 'e-ben'), array_flip(['zone', 'status'])));
 
         DB::table('user_audit_logs')->insert(['audit_id' => 'a3', 'actor_user_id' => 'u-ana', 'action' => 'leave.request.create', 'module' => 'leave', 'details' => '{}', 'created_at' => '2026-12-12 09:45:00']);
         $this->getJson('/shared/executive/live-office-feed.php?cursor='.rawurlencode('2026-12-12 09:30:00|a2'))->assertOk()
-            ->assertJsonPath('cursor', '2026-12-12 09:45:00|a3')->assertJsonCount(1, 'events')->assertJsonPath('events.0.handoff', 'hr3')->assertJsonPath('status.e-ana', 'in');
+            ->assertJsonPath('cursor', '2026-12-12 09:45:00|a3')->assertJsonCount(1, 'events')->assertJsonPath('events.0.handoff', 'hr3')->assertJsonPath('status.e-ana', 'in')
+            ->assertJsonMissingPath('floor');
+        $this->getJson('/shared/executive/live-office/feed?floor=1&cursor='.rawurlencode('2026-12-12 09:45:00|a3'))->assertOk()->assertJsonPath('floor.rooms', []);
 
         // Opening the Live Office page itself notes it (executive pages keep the person at their desk).
         $this->withoutVite();

@@ -34,6 +34,7 @@ export function createTraffic({ site, scene, fleet, onCrossing }) {
     ) {
         return new Promise((done) => {
             const { curve, length } = road(points);
+            mesh.position.set(points[0][0], 0, points[0][1]);
             moving.add({
                 mesh,
                 curve,

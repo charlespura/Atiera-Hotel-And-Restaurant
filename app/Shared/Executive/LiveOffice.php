@@ -52,7 +52,7 @@ final class LiveOffice
     /** @var list<array<string, mixed>>|null */
     private ?array $presence = null;
 
-    public function __construct(private Presence $pages) {}
+    public function __construct(private Presence $pages, private FloorBoard $board) {}
 
     /** lo_department_zone(): the zone a department sits in, from its name or code (Logistics 2 before Logistics 1). */
     public static function departmentZone(?string $name, ?string $code = null): string
@@ -385,8 +385,11 @@ final class LiveOffice
         return $counts;
     }
 
-    /** The whole feed answer: first load (no cursor) or the scenes after a cursor. */
-    public function feed(string $cursor): array
+    /**
+     * The whole feed answer: first load (no cursor) or the scenes after a cursor. The state of rooms, tables, vehicles
+     * and stock (`floor`) comes with the first load and whenever the page asks for it.
+     */
+    public function feed(string $cursor, bool $withBoard = false): array
     {
         $staff = $this->staff();
         $byUser = [];
@@ -397,10 +400,12 @@ final class LiveOffice
         }
         if ($cursor === '') {
             return ['ok' => true, 'cursor' => $this->cursorNow(), 'staff' => $staff, 'recent' => $this->events('', $byUser, 25, true)[0],
-                'counts' => $this->todayCounts(), 'viewing' => $this->viewing($staff)];
+                'counts' => $this->todayCounts(), 'viewing' => $this->viewing($staff), 'floor' => $this->board->now()];
         }
         [$events, $next] = $this->events($cursor, $byUser, 40);
 
-        return ['ok' => true, 'cursor' => $next, 'events' => $events, 'status' => array_column($staff, 'status', 'id'), 'viewing' => $this->viewing($staff)];
+        $answer = ['ok' => true, 'cursor' => $next, 'events' => $events, 'status' => array_column($staff, 'status', 'id'), 'viewing' => $this->viewing($staff)];
+
+        return $withBoard ? $answer + ['floor' => $this->board->now()] : $answer;
     }
 }

@@ -29,11 +29,14 @@ final class LiveOfficeController
         ]);
     }
 
-    /** ?cursor=<created_at|audit_id>: new scenes after it; no cursor: who is in today, the latest activity and a cursor. */
+    /**
+     * ?cursor=<created_at|audit_id>: new scenes after it, with ?floor=1 also the state of rooms, tables, vehicles and
+     * stock; no cursor: who is in today, the latest activity and a cursor.
+     */
     public function feed(Request $request, LiveOffice $office): JsonResponse
     {
         try {
-            return response()->json($office->feed(is_string($c = $request->query('cursor')) ? $c : ''), 200, ['Cache-Control' => 'no-store'],
+            return response()->json($office->feed(is_string($c = $request->query('cursor')) ? $c : '', $request->boolean('floor')), 200, ['Cache-Control' => 'no-store'],
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         } catch (Throwable $error) {
             Log::error('Live Office feed failed: '.$error->getMessage());

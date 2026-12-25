@@ -215,12 +215,13 @@ body {
 .lo-btn {
     flex: 0 0 auto;
 }
+.lo-full-enter,
+.lo:fullscreen .lo-full-exit {
+    display: grid;
+}
 .lo-full-exit,
 .lo:fullscreen .lo-full-enter {
     display: none;
-}
-.lo:fullscreen .lo-full-exit {
-    display: block;
 }
 .lo-switch {
     display: inline-flex;
@@ -415,6 +416,8 @@ body {
 .lo-labels {
     position: absolute;
     inset: 0;
+    z-index: 1;
+    isolation: isolate;
     overflow: hidden;
     touch-action: none;
     cursor: grab;

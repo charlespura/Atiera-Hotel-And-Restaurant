@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 
-const FILES = import.meta.glob('./surfaces/*', {
+const FILES = import.meta.glob('./surfaces/*.{webp,bin}', {
     query: '?url',
     import: 'default',
     eager: true,
