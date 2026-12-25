@@ -1913,7 +1913,7 @@ scope.listen(root.querySelector('[data-lo-reset]'), 'click', () => showWholeFloo
 const fullButton = root.querySelector('[data-lo-full]');
 if (!root.requestFullscreen) fullButton.hidden = true; // e.g. iPhone Safari
 scope.listen(fullButton, 'click', () => {
-  if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen();
+  if (document.fullscreenElement) void document.exitFullscreen(); else root.requestFullscreen().catch(() => { /* the browser said no */ });
 });
 scope.listen(document, 'fullscreenchange', () => {
   const on = document.fullscreenElement === root;

@@ -6,6 +6,7 @@
  * into one little picture that the graphics card reads, so 100 people cost about as many draw calls as 20.
  */
 import * as THREE from 'three';
+import { loadPicture } from './surfaces';
 
 const files = import.meta.glob('./models/*.{webp,bin}', {
     query: '?url',
@@ -486,21 +487,11 @@ export class Crowd {
         return outfit;
     }
 
-    loadPicture(name) {
-        const url = fileOf(name);
-        return new Promise((resolve, reject) => {
-            new THREE.TextureLoader().load(
-                url,
-                (texture) => {
-                    texture.colorSpace = THREE.SRGBColorSpace;
-                    texture.flipY = false;
-                    texture.anisotropy = this.light ? 1 : 4;
-                    resolve(texture);
-                },
-                undefined,
-                () => reject(new Error(name)),
-            );
-        });
+    async loadPicture(name) {
+        const texture = await loadPicture(fileOf(name), this.light);
+        texture.flipY = false;
+        texture.anisotropy = this.light ? 1 : 4;
+        return texture;
     }
 
     /** Makes sure an outfit can be worn by this many people at once. */

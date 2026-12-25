@@ -11,6 +11,24 @@ const FILES = import.meta.glob('./surfaces/*.{webp,bin}', {
 });
 export const surfaceUrl = (name) => FILES[`./surfaces/${name}`];
 
+/** A picture as a texture. Weak devices get it at half the size, which takes a quarter of the memory. */
+export async function loadPicture(url, light) {
+    const image = await new THREE.ImageLoader().loadAsync(url);
+    let source = image;
+    if (light) {
+        source = document.createElement('canvas');
+        source.width = image.width >> 1;
+        source.height = image.height >> 1;
+        const pen = source.getContext('2d');
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(image, 0, 0, source.width, source.height);
+    }
+    const texture = new THREE.Texture(source);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+}
+
 const LAYERS = 10; // grain.webp: ten square pictures below each other
 
 /** The grains as one texture with a layer for each (kit.js GRAINS). `light` keeps them small for a phone. */

@@ -414,19 +414,16 @@ function managersOffice(site, key, count) {
     site.panel(key, 'N', {
         to: 0.95,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
     site.panel(key, 'W', {
         to: 0.95,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
     site.panel(key, 'E', {
         to: 0.95,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
     site.skirting(key, WOOD.dark);
@@ -838,7 +835,6 @@ function lobby(site, key) {
     site.panel(key, 'N', {
         to: 1.05,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
     site.panel(key, 'W', { color: '#e8dcc6', surface: 'matte' });
@@ -846,7 +842,6 @@ function lobby(site, key) {
     site.panel(key, 'E', {
         to: 1.05,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
     site.skirting(key, WOOD.dark, 0.14);
@@ -1090,13 +1085,11 @@ function restaurant(site, key) {
     site.panel(key, 'E', {
         to: 0.95,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
     site.panel(key, 'W', {
         to: 0.95,
         color: WOOD.walnut,
-        depth: 0.036,
         surface: 'wood',
     });
 
@@ -1334,13 +1327,11 @@ function warehouse(site, key, count) {
     site.panel(key, 'N', {
         to: 1.1,
         color: '#4c6b8f',
-        depth: 0.036,
         surface: 'satin',
     });
     site.panel(key, 'W', {
         to: 1.1,
         color: '#4c6b8f',
-        depth: 0.036,
         surface: 'satin',
     });
     const stripe = (ax, az, bx, bz) =>
@@ -1512,13 +1503,11 @@ function garage(site, key, count) {
     site.panel(key, 'N', {
         to: 1.1,
         color: '#c0573a',
-        depth: 0.036,
         surface: 'satin',
     });
     site.panel(key, 'E', {
         to: 1.1,
         color: '#c0573a',
-        depth: 0.036,
         surface: 'satin',
     });
     const stripe = (ax, az, bx, bz, tint = '#f4f1ea') =>

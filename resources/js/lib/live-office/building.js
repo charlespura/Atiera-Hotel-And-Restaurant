@@ -79,7 +79,7 @@ export async function createBuilding({
     const [grains, roomLight] = await Promise.all([
         loadGrains({ light, anisotropy }),
         loadRoomLight(renderer, signal),
-        site.floors.build(world, anisotropy),
+        site.floors.build(world, { anisotropy, light }),
     ]);
     finish.uniforms.officeGrain.value = grains;
     scene.environment = roomLight.texture;

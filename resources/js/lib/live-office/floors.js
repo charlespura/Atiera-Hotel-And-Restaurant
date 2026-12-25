@@ -4,7 +4,7 @@
  * carpet serves every department.
  */
 import * as THREE from 'three';
-import { surfaceUrl } from './surfaces';
+import { loadPicture, surfaceUrl } from './surfaces';
 
 /** kind => [metres one picture covers, roughness, height of the joints and the grain]. */
 const KINDS = {
@@ -32,17 +32,16 @@ export function createFloors(finish) {
             list.push({ x0, z0, x1, z1, y, tint: new THREE.Color(tint), turn });
         },
         /** Loads the pictures and puts the floors in `parent`; resolves when every picture is there. */
-        async build(parent, anisotropy) {
-            const loader = new THREE.TextureLoader();
+        async build(parent, { anisotropy, light }) {
             await Promise.all(
                 [...areas].map(async ([kind, list]) => {
                     const [metres, roughness, bump] = KINDS[kind];
-                    const map = await loader.loadAsync(
+                    const map = await loadPicture(
                         surfaceUrl(`floor-${kind}.webp`),
+                        light,
                     );
                     map.wrapS = THREE.RepeatWrapping;
                     map.wrapT = THREE.RepeatWrapping;
-                    map.colorSpace = THREE.SRGBColorSpace;
                     map.anisotropy = anisotropy;
                     const mesh = new THREE.Mesh(
                         sheet(list, metres),

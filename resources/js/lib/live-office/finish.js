@@ -228,8 +228,11 @@ export function createFinish() {
             '=roughnessmap_fragment':
                 'float roughnessFactor = clamp(vSurface.x + (0.5 - grainLight) * 0.4, 0.04, 1.0);',
             '=metalnessmap_fragment': 'float metalnessFactor = vSurface.y;',
-            normal_fragment_maps:
-                'normal = officeBump(normal, grainLight, 1.6);',
+            // From far away the bumps are smaller than a pixel and would only flicker
+            normal_fragment_maps: `{
+                float fine = length(fwidth(vGrain)) * 512.0;
+                normal = officeBump(normal, grainLight, (vLayer < 0.5 ? 0.6 : 1.6) * (1.0 - smoothstep(2.0, 9.0, fine)));
+            }`,
             '=emissivemap_fragment':
                 'totalEmissiveRadiance = diffuseColor.rgb * mix(vSurface.z, vSurface.w, officeLamp) * 1.5;',
             lights_fragment_end: LIGHT_FRAGMENT,
@@ -275,6 +278,7 @@ export function createFinish() {
             new THREE.MeshStandardMaterial({
                 vertexColors: true,
                 side: THREE.DoubleSide,
+                shadowSide: THREE.BackSide, // a wall must not shade its own front
             }),
             'office-wall',
             cutPieces(

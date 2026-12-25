@@ -200,11 +200,9 @@ export function createSite({ finish, light }) {
     }
 
     /** Covers the inside of one wall with panelling or colour, doors left out. */
-    function panel(
-        key,
-        side,
-        { from = 0, to = WALL.height, color, surface, depth = 0.02 },
-    ) {
+    function panel(key, side, { from = 0, to = WALL.height, color, surface }) {
+        // Panelling that does not reach the top lies on the paint behind it, never in it
+        const depth = from === 0 && to === WALL.height ? 0.02 : 0.036;
         for (const [a, b] of spans(key, side).list) {
             hang(key, side, (a + b) / 2, (k) =>
                 k.box(

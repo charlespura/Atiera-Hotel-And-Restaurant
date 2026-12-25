@@ -605,8 +605,8 @@ button.lo-pill:focus-visible {
     margin-inline: auto;
     font-size: 11px;
 }
-/* Narrow stage (phone): only the color tags until the user zooms in, so the names do not collide. */
-.lo.is-compact:not(.is-zoomed) .lo-sign-tag + .lo-sign-name {
+/* Narrow stage (phone): only the colour tags until the user zooms in, so the names do not collide. */
+.lo.is-compact:not(.is-zoomed) .lo-sign-name {
     display: none;
 }
 
