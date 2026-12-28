@@ -253,4 +253,4 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
 
 ---
 
-Built by [Charles Pura](https://charlespuraportfolio.vercel.app) · [GitHub](https://github.com/charlespura)
+Built by [Charles Pura](https://charlespura.vercel.app) · [GitHub](https://github.com/charlespura)
