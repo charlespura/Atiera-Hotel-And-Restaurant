@@ -13,10 +13,7 @@ use App\Support\Lookups;
 use App\Support\ManagerOverride;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Throwable;
 
 /**
  * CORE1 Front desk: check-in, folio charges/discounts/payments/refunds, city ledger, check-out, night audit.
@@ -535,18 +532,6 @@ final class FrontDeskService
         }
 
         $link = url('/booking/feedback.php?t='.$token);
-        if (! empty($res['guest_email']) && ! app()->isLocal()) {
-            try {
-                $html = '<p>Thank you for your stay. Tell us how it went; it takes a minute.</p>'
-                    .'<p><a href="'.e($link).'">Rate your stay</a></p>';
-                Mail::html($html, static function ($message) use ($res): void {
-                    $message->to((string) $res['guest_email'])->subject('Thank you for staying at ATIERA');
-                });
-            } catch (Throwable $exception) {
-                Log::warning('Checkout feedback email failed; request will continue.', ['exception' => $exception]);
-            }
-        }
-
         $this->audit->log('core1.checkout', ['res_no' => $res['res_no'], 'room' => $res['room_no']] + ($points > 0 ? ['loyalty_points' => $points] : []));
 
         return ['link' => $link, 'points' => $points];

@@ -80,6 +80,7 @@ Route::middleware(['auth', 'session.checks', 'permission:frontdesk.manage'])
         Route::post('/{reservation}/payment', 'payment')->name('payment');
         Route::post('/{reservation}/bill', 'printBill')->name('bill.print');
         Route::get('/{reservation}/bill/{print}', 'bill')->name('bill');
+        Route::post('/{reservation}/bill-email', 'emailBill')->name('bill.email');
         Route::post('/{reservation}/city-ledger', 'cityLedger')->name('city-ledger');
         Route::post('/{reservation}/checkout', 'checkOut')->name('checkout');
         Route::post('/{reservation}/settle', 'settle')->name('settle');

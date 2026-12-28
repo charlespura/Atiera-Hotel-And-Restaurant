@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     BadgePercent,
@@ -60,6 +60,58 @@ type Tool = {
 function useAskedToCheckIn(): boolean {
     const { url } = usePage();
     return new URLSearchParams(url.split('?')[1]).get('open') === 'check-in';
+}
+
+/** What became of the email with the final bill. */
+function BillEmailNote({
+    stay,
+    state: { email, status, late },
+}: {
+    stay: string;
+    state: NonNullable<StayView['billEmail']>;
+}) {
+    const [busy, setBusy] = useState(false);
+    if (status === 'Failed') {
+        return (
+            <Notice>
+                {t('The final bill could not be emailed to :email.', { email })}{' '}
+                <button
+                    type="button"
+                    className="ui-action"
+                    disabled={busy}
+                    onClick={() =>
+                        router.post(
+                            `${base}/${stay}/bill-email`,
+                            {},
+                            {
+                                onStart: () => setBusy(true),
+                                onFinish: () => setBusy(false),
+                            },
+                        )
+                    }
+                >
+                    {t('Email it again')}
+                </button>
+            </Notice>
+        );
+    }
+    if (late) {
+        return (
+            <Notice>
+                {t(
+                    'The final bill is still waiting to be emailed to :email. Ask IT to check that the queue worker is running.',
+                    { email },
+                )}
+            </Notice>
+        );
+    }
+    return status === '' ? null : (
+        <p className="hr-muted">
+            {status === 'Sent'
+                ? t('The final bill was emailed to :email.', { email })
+                : t('The final bill is being emailed to :email.', { email })}
+        </p>
+    );
 }
 
 /** One stay: what the guest owes, one main button for what comes next, and everything else one tap away. */
@@ -227,6 +279,12 @@ export function StayScreen({ view, tab }: { view: StayView; tab: string }) {
                             {view.feedbackLink}
                         </a>
                     </p>
+                )}
+                {view.billEmail && (
+                    <BillEmailNote
+                        stay={stay.reservation_id}
+                        state={view.billEmail}
+                    />
                 )}
                 <div className="hr-tools">
                     {inHouse && (

@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
  * @phpstan-type BillRow array{date: string, text: string, amount: float}
  * @phpstan-type Bill array{charges: list<BillRow>, off: list<array{text: string, amount: float}>, payments: list<BillRow>, charged: float, vat: float, paid: float,
  *     balance: float, nights: int, nights_amount: float, transfers: list<BillRow>, total: float, due: float}
+ * @phpstan-type Paper array{paper: string, emailed: bool, copy: int, printed_at: string, printed_by: string, hotel: array{name: string, address: string, tin: string},
+ *     stay: array<string, mixed>, nights: int, people: array<int, array<string, mixed>>, bill: Bill}
  */
 final class StayBill
 {
@@ -61,8 +63,7 @@ final class StayBill
      * Everything on one printed copy. When the bill changed after it was printed, this copy cannot be opened again: it
      * would show other amounts than the paper the guest has.
      *
-     * @return array{paper: string, copy: int, printed_at: string, printed_by: string, hotel: array{name: string, address: string, tin: string}, stay: array<string, mixed>,
-     *     nights: int, people: array<int, array<string, mixed>>, bill: Bill}
+     * @return Paper
      */
     public function paper(string $reservationId, string $printId): array
     {
@@ -77,11 +78,41 @@ final class StayBill
             throw new RuleViolation(__('The bill changed after this copy. Print it again.'));
         }
 
+        return $this->layOut($res, $paper, $bill, (int) $print['copy_no'], (string) $print['printed_at'], $this->queries->staffName((string) $print['printed_by']));
+    }
+
+    /**
+     * The final bill as it is now, for the email after check-out. It is not a printed copy, so the first one the desk
+     * prints is still the original.
+     *
+     * @return Paper
+     */
+    public function emailCopy(string $reservationId): array
+    {
+        $res = $this->hotel->findReservation($reservationId);
+        if ($res === null || $res['status'] !== 'Checked out') {
+            throw new RuleViolation(__('Only the final bill of a stay that checked out is emailed.'));
+        }
+        $now = date('Y-m-d H:i:s');
+
+        return ['emailed' => true] + $this->layOut($res, self::FINAL, $this->bill($res, self::FINAL, substr($now, 0, 10)), 1, $now, '');
+    }
+
+    /**
+     * @param  array<string, mixed>  $res
+     * @param  Bill  $bill
+     * @return Paper
+     */
+    private function layOut(array $res, string $paper, array $bill, int $copy, string $at, string $by): array
+    {
+        $reservationId = (string) $res['reservation_id'];
+
         return [
             'paper' => $paper,
-            'copy' => (int) $print['copy_no'],
-            'printed_at' => (string) $print['printed_at'],
-            'printed_by' => $this->queries->staffName((string) $print['printed_by']),
+            'emailed' => false,
+            'copy' => $copy,
+            'printed_at' => $at,
+            'printed_by' => $by,
             'hotel' => $this->details->forPaper(),
             'stay' => $res,
             'nights' => $this->hotel->nights((string) $res['arrival'], (string) $res['departure']),

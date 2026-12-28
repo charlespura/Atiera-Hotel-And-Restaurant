@@ -56,8 +56,8 @@
         <td class="label">{{ __('Departure') }}</td><td class="fact">{{ Format::date($stay['departure']) }} ({{ trans_choice(':count night|:count nights', $nights) }})</td>
     </tr>
     <tr>
-        <td class="label">{{ __('Printed') }}</td><td class="fact">{{ $printed }}</td>
-        <td class="label">{{ __('Printed by') }}</td><td class="fact">{{ $printed_by }}</td>
+        <td class="label">{{ $emailed ? __('Emailed') : __('Printed') }}</td><td class="fact">{{ $printed }}</td>
+        <td class="label">{{ $emailed ? '' : __('Printed by') }}</td><td class="fact">{{ $printed_by }}</td>
     </tr>
     @foreach ($people as $person)
         <tr>

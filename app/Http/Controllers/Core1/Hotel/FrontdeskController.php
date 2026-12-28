@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Core1\Hotel;
 
+use App\Core1\Hotel\BillEmail;
 use App\Core1\Hotel\Folio;
 use App\Core1\Hotel\FrontDeskService;
 use App\Core1\Hotel\GuestService;
@@ -46,6 +47,7 @@ final class FrontdeskController
         private RoomMoves $moves,
         private StayBill $bills,
         private StayBillPdf $billPdf,
+        private BillEmail $billEmail,
     ) {}
 
     public function legacy(Request $request): RedirectResponse
@@ -329,10 +331,22 @@ final class FrontdeskController
             return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])->with($tone, $message);
         }
 
+        $emailed = $this->billEmail->queue($res);
+
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
             ->with('success', __(':value1 checked out. Room :value2 is sent to housekeeping.', ['value1' => $res['guest_name'], 'value2' => $res['room_no'] ?? ''])
+                .($emailed ? ' '.__('The final bill is being emailed to :email.', ['email' => $res['guest_email']]) : '')
                 .(($out['points'] ?? 0) > 0 ? ' '.__('The guest earned :points loyalty points.', ['points' => number_format($out['points'])]) : ''))
             ->with('info', __('Guest feedback link: :value1', ['value1' => $out['link']]));
+    }
+
+    /** Try the email with the final bill again after it could not be sent. */
+    public function emailBill(string $reservation): RedirectResponse
+    {
+        $sent = $this->billEmail->again($reservation);
+
+        return redirect()->route('core1.frontdesk.index', ['id' => $reservation])
+            ->with($sent ? 'success' : 'danger', $sent ? __('The final bill is being emailed again.') : __('The bill could not be emailed. Print it for the guest instead.'));
     }
 
     public function refundBalance(Request $request, string $reservation): RedirectResponse
@@ -427,6 +441,7 @@ final class FrontdeskController
             'feedbackLink' => $res['status'] === 'Checked out' && ! empty($res['feedback_token'])
                 ? url('/booking/feedback.php?t='.$res['feedback_token'])
                 : null,
+            'billEmail' => $res['status'] === 'Checked out' ? $this->billEmail->state($stay) : null,
             'today' => $today,
             'loyalty' => $this->loyaltyData($res),
         ];

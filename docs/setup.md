@@ -101,8 +101,8 @@ answers (without it nobody is asked, and face clock-in recognizes nobody). `2027
 program; without it the front desk, the POS and the guest account page show an error. The front desk and the POS also need
 `20270113_senior_pwd_discount.sql` and `20270114_room_moves.sql`, and every page that writes to the ledger needs
 `20270115_month_closing.sql`. Printing a bill or receipt at the POS needs `20270116_bill_prints.sql`, and printing
-a hotel bill at the front desk needs `20270117_stay_bill_prints.sql`. Payment slips need
-`20270118_payment_slips_and_bill_emails.sql`.
+a hotel bill at the front desk needs `20270117_stay_bill_prints.sql`. The front desk also needs
+`20270118_payment_slips_and_bill_emails.sql`, for the payment slips and the bill emailed at check-out.
 
 **c. Laravel's own migrations:** `php artisan migrate`.
 
@@ -136,7 +136,7 @@ approval escalation do not happen.
 
 | Job          | What it does                                                                                                                                                                 | Command                                                      |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Queue worker | Sends each notification email within seconds of the event.                                                                                                                   | `php artisan queue:work`                                     |
+| Queue worker | Sends each notification email, and the final bill of a guest who checked out, within seconds.                                                                                | `php artisan queue:work`                                     |
 | Scheduler    | Runs the timed jobs in `routes/console.php`: daily backups, reminders, approval escalation, the helpdesk SLA check, and a catch-up email run for anything the worker missed. | `php artisan schedule:work` (local) or a cron entry (server) |
 
 **On your own computer (XAMPP):** open two terminals in the project folder and leave them running while you use the

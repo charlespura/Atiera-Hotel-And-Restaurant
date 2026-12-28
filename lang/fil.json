@@ -7953,5 +7953,18 @@
     "This deposit is taken off your bill.": "Ibabawas ang depositong ito sa iyong bill.",
     "This payment is on your bill.": "Nasa iyong bill na ang bayad na ito.",
     "This payment slip was not found.": "Hindi nahanap ang slip ng bayad na ito.",
-    "A slip is printed for a deposit or a payment. Choose one on the bill.": "Ang slip ay para sa deposito o bayad. Pumili ng isa sa bill."
+    "A slip is printed for a deposit or a payment. Choose one on the bill.": "Ang slip ay para sa deposito o bayad. Pumili ng isa sa bill.",
+    "Emailed": "Na-email",
+    "Thank you for staying at ATIERA": "Salamat sa pananatili sa ATIERA",
+    "Thank you for your stay. Your final bill is attached.": "Salamat sa iyong pananatili. Nakalakip ang iyong huling bill.",
+    "Tell us how it went; it takes a minute.": "Sabihin sa amin kung kumusta ito; isang minuto lang.",
+    "The final bill is being emailed to :email.": "Ine-email na ang huling bill sa :email.",
+    "The final bill was emailed to :email.": "Na-email na ang huling bill sa :email.",
+    "The final bill could not be emailed to :email.": "Hindi na-email ang huling bill sa :email.",
+    "The final bill is still waiting to be emailed to :email. Ask IT to check that the queue worker is running.": "Naghihintay pa ring ma-email ang huling bill sa :email. Hilingin sa IT na tingnan kung tumatakbo ang queue worker.",
+    "Email it again": "I-email muli",
+    "The final bill is being emailed again.": "Ine-email muli ang huling bill.",
+    "The bill could not be emailed. Print it for the guest instead.": "Hindi na-email ang bill. I-print na lang ito para sa bisita.",
+    "Only a bill email that was not sent can be sent again.": "Ang email ng bill na hindi naipadala lang ang maaaring ipadala muli.",
+    "Only the final bill of a stay that checked out is emailed.": "Ang huling bill lang ng panunuluyang naka-check-out ang ine-email."
 }

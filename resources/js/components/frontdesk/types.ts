@@ -104,6 +104,8 @@ export type StayView = {
     discountLimitAmount: number;
     discountLimitPercent: number;
     feedbackLink: string | null;
+    /** The email with the final bill; status is empty when there was none. */
+    billEmail: { email: string; status: string; late: boolean } | null;
     today: string;
     loyalty: LoyaltyData;
 };
