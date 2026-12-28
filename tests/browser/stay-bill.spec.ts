@@ -1,25 +1,29 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-/** Presses Print bill and gives back the address of the PDF that the new tab opened. */
-async function printBill(page: Page): Promise<string> {
+/** Presses a print button and gives back the address of the PDF that the new tab opened. */
+async function print(
+    page: Page,
+    button: 'Print bill' | 'Print slip',
+): Promise<string> {
     const tab = page.waitForEvent('popup');
     const answer = page
         .context()
         .waitForEvent(
             'response',
             (response) =>
-                /\/bill\/[0-9a-f-]{36}$/.test(response.url()) &&
-                response.status() === 200,
+                /\/(bill|payment-slips\/[0-9a-f-]{36})\/[0-9a-f-]{36}$/.test(
+                    response.url(),
+                ) && response.status() === 200,
         );
-    await page.getByRole('button', { name: 'Print bill', exact: true }).click();
+    await page.getByRole('button', { name: button, exact: true }).click();
     await tab;
     const pdf = await answer;
     expect(pdf.headers()['content-type']).toContain('application/pdf');
     return pdf.url();
 }
 
-test('the front desk prints the bill so far, and the final bill after check-out', async ({
+test('the front desk prints the bill so far, and the final bill and the payment slip after check-out', async ({
     page,
 }) => {
     test.setTimeout(120_000);
@@ -52,7 +56,7 @@ test('the front desk prints the bill so far, and the final bill after check-out'
         expect(mine?.width).toBeCloseTo(next?.width ?? 0, 0);
     }
 
-    const soFar = await printBill(page);
+    const soFar = await print(page, 'Print bill');
     await page.getByRole('button', { name: 'Check out', exact: true }).click();
     await page
         .getByRole('button', { name: /^Take ₱.* and check out$/ })
@@ -60,10 +64,13 @@ test('the front desk prints the bill so far, and the final bill after check-out'
     await expect(
         page.getByRole('button', { name: 'Check out', exact: true }),
     ).toBeHidden();
-    expect(await printBill(page)).not.toBe(soFar);
+    expect(await print(page, 'Print bill')).not.toBe(soFar);
+    // Only the payment has a slip, not the charges above it.
+    expect(await print(page, 'Print slip')).toContain('/payment-slips/');
 
-    // Days later the stay is only in Reservations, so the bill prints from there too.
+    // Days later the stay is only in Reservations, so both print from there too.
     await page.getByRole('link', { name: 'Open the reservation' }).click();
     await expect(page).toHaveURL(/\/core1\/hotel\/reservations/);
-    await printBill(page);
+    await print(page, 'Print bill');
+    await print(page, 'Print slip');
 });
