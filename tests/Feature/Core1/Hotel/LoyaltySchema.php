@@ -123,7 +123,7 @@ final class LoyaltySchema
                 total decimal(12,2) NULL, balance decimal(12,2) NULL, printed_by char(36) NULL, printed_at datetime NULL, UNIQUE (reservation_id, paper, copy_no));
             CREATE TABLE hotel_hk_tasks (task_id char(36) NOT NULL PRIMARY KEY, room_id char(36) NULL, task_date date NULL, kind varchar(100) NULL, notes varchar(255) NULL,
                 UNIQUE (room_id, task_date, kind));
-            CREATE TABLE fleet_trips (trip_id char(36) NOT NULL PRIMARY KEY, trip_no varchar(20) NULL, trip_type varchar(100) NULL, reservation_id char(36) NULL, depart_at datetime NULL,
+            CREATE TABLE fleet_trips (trip_id char(36) NOT NULL PRIMARY KEY, trip_no varchar(20) NULL, trip_type varchar(100) NULL, reservation_id char(36) NULL, pickup varchar(160) NULL, destination varchar(160) NULL, depart_at datetime NULL,
                 charge_amount decimal(10,2) NULL DEFAULT 0,
                 status enum('Requested','Approved','Dispatched','Completed','Rejected','Cancelled') NULL);
             CREATE TABLE rest_outlets (outlet_id char(36) NOT NULL PRIMARY KEY, name varchar(80) NULL, storeroom_id char(36) NULL, department_id char(36) NULL,

@@ -6,7 +6,6 @@ use App\Exceptions\RuleViolation;
 use App\Fin\Financials\JournalPoster;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
-use App\Support\Lookups;
 use Illuminate\Support\Str;
 
 /**
@@ -15,7 +14,7 @@ use Illuminate\Support\Str;
  *
  * @phpstan-type BillRow array{date: string, text: string, amount: float}
  * @phpstan-type Bill array{charges: list<BillRow>, off: list<array{text: string, amount: float}>, payments: list<BillRow>, charged: float, vat: float, paid: float,
- *     balance: float, nights: int, nights_amount: float, total: float, due: float, trips: list<BillRow>}
+ *     balance: float, nights: int, nights_amount: float, transfers: list<BillRow>, total: float, due: float}
  */
 final class StayBill
 {
@@ -133,12 +132,13 @@ final class StayBill
         $balance = JournalPoster::round($charged - $paid);
         $soFar = $paper === self::SO_FAR;
         // The same sum the front desk screen shows as "To pay when leaving".
-        $due = $soFar ? $this->frontDesk->due(['balance' => $balance, 'nights_charged' => implode(',', $nights)] + $res, $day) : ['nights' => 0, 'amount' => 0.0, 'total' => $balance];
+        $due = $soFar ? $this->frontDesk->due(['balance' => $balance, 'nights_charged' => implode(',', $nights)] + $res, $day) : ['nights' => 0, 'amount' => 0.0, 'transfers' => [], 'total' => $balance];
+        $transfers = array_map(static fn (array $trip): array => ['date' => $trip['depart_at'], 'text' => __('Transfer :number', ['number' => $trip['trip_no']]), 'amount' => $trip['amount']], $due['transfers']);
 
         return [
             'charges' => $charges, 'off' => $off, 'payments' => $payments, 'charged' => $charged, 'vat' => $this->vat($id), 'paid' => $paid, 'balance' => $balance,
-            'nights' => $due['nights'], 'nights_amount' => $due['amount'], 'total' => JournalPoster::round($charged + $due['amount']), 'due' => $due['total'],
-            'trips' => $soFar ? $this->openTrips($id) : [],
+            'nights' => $due['nights'], 'nights_amount' => $due['amount'], 'transfers' => $transfers,
+            'total' => JournalPoster::round($charged + $due['total'] - $balance), 'due' => $due['total'],
         ];
     }
 
@@ -150,19 +150,6 @@ final class StayBill
               WHERE f.reservation_id = ? AND l.account_code = '2200'",
             [$reservationId],
         ));
-    }
-
-    /** @return list<BillRow> transfers with a fee that goes on the bill only when the trip is finished */
-    private function openTrips(string $reservationId): array
-    {
-        $trips = array_filter(
-            Db::all("SELECT trip_no, trip_type, depart_at, charge_amount FROM fleet_trips WHERE reservation_id = ? AND charge_amount > 0 AND status IN ('Requested', 'Approved', 'Dispatched') ORDER BY depart_at", [$reservationId]),
-            static fn (array $trip): bool => Lookups::typeBehavior('fleet_trip_type', (string) $trip['trip_type']) === 'guest_transfer',
-        );
-
-        return array_values(array_map(static fn (array $trip): array => [
-            'date' => (string) $trip['depart_at'], 'text' => __('Transfer :number', ['number' => (string) $trip['trip_no']]), 'amount' => (float) $trip['charge_amount'],
-        ], $trips));
     }
 
     /** @param array<string, mixed> $item */

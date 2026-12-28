@@ -198,6 +198,14 @@ export function StayScreen({ view, tab }: { view: StayView; tab: string }) {
                                 )}
                             </span>
                         )}
+                        {view.due && view.due.transfers.length > 0 && (
+                            <span className="hr-muted">
+                                {tc(
+                                    'with :count transfer not finished yet|with :count transfers not finished yet',
+                                    view.due.transfers.length,
+                                )}
+                            </span>
+                        )}
                     </div>
                 </header>
                 {stay.special_requests && (

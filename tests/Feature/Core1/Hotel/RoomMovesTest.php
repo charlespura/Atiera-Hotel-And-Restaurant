@@ -97,7 +97,7 @@ it('takes the payment and checks out in one step', function (): void {
     DB::table('hotel_reservations')->where('reservation_id', '1')->update(['arrival' => date('Y-m-d', strtotime('-2 days')), 'departure' => date('Y-m-d')]);
 
     // One night of the two is not on the bill yet: the desk sees 6,000.
-    $this->get('/core1/hotel/frontdesk?tab=departures')->assertInertia(fn (AssertableInertia $page) => $page->where('data.reservations.0.due', ['nights' => 1, 'amount' => 3000, 'total' => 6000]));
+    $this->get('/core1/hotel/frontdesk?tab=departures')->assertInertia(fn (AssertableInertia $page) => $page->where('data.reservations.0.due', ['nights' => 1, 'amount' => 3000, 'transfers' => [], 'total' => 6000]));
     $settle(5000)->assertSessionHas('danger', 'The bill just changed to ₱6,000.00. Check it with the guest, then try again.');
     $settle(6000, ['method' => 'Card'])->assertSessionHas('danger', 'Enter the card approval or transfer reference.');
     expect(stayOf()['status'])->toBe('Checked in')->and(app(Folio::class)->balance('1'))->toBe(6000.0);

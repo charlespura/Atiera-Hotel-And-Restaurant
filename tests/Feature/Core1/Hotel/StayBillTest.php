@@ -44,7 +44,7 @@ function rowsAddUp(array $bill): void
     expect(round($sum('charges') + $sum('off'), 2))->toBe($bill['charged'])
         ->and($sum('payments'))->toBe($bill['paid'])
         ->and(round($bill['charged'] - $bill['paid'], 2))->toBe($bill['balance'])
-        ->and(round($bill['balance'] + $bill['nights_amount'], 2))->toBe($bill['due']);
+        ->and(round($bill['balance'] + $bill['nights_amount'] + $sum('transfers'), 2))->toBe($bill['due']);
 }
 
 /** The output VAT of every journal entry (each test has one stay). */
@@ -120,7 +120,7 @@ it('shows a deposit, a refund, a company and used points where they belong', fun
     rowsAddUp($bill);
 });
 
-it('names a transfer that is not finished yet, without adding its fee', function (): void {
+it('adds a transfer that is not finished yet to what the guest pays when leaving', function (): void {
     $trip = fn (string $no, string $status, float $fee, string $type = 'Guest transfer') => DB::table('fleet_trips')->insert(['trip_id' => $no, 'trip_no' => $no, 'trip_type' => $type, 'reservation_id' => '1',
         'depart_at' => '2026-12-30 14:00:00', 'status' => $status, 'charge_amount' => $fee]);
     $trip('TRP-1', 'Approved', 1500);
@@ -129,8 +129,10 @@ it('names a transfer that is not finished yet, without adding its fee', function
     $trip('TRP-4', 'Requested', 900, 'Delivery');
 
     $paper = printedBill($this->url);
-    expect(array_column($paper['bill']['trips'], 'text'))->toBe(['Transfer TRP-1'])->and($paper['bill']['due'])->toBe(9000.0)
-        ->and(view('pdf.stay-bill', $paper)->render())->toContain('Not on this bill yet: Transfer TRP-1');
+    expect(array_column($paper['bill']['transfers'], 'amount', 'text'))->toBe(['Transfer TRP-1' => 1500.0])
+        ->and($paper['bill'])->toMatchArray(['charged' => 0.0, 'nights_amount' => 9000.0, 'total' => 10500.0, 'due' => 10500.0])
+        ->and(view('pdf.stay-bill', $paper)->render())->toContain('Transfer TRP-1 on Dec 30, 2:00 PM, not finished yet');
+    rowsAddUp($paper['bill']);
 });
 
 it('opens a copy as a PDF, until the bill is no longer what was printed', function (): void {

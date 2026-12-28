@@ -18,7 +18,13 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 
-/** CORE1 Front desk: check-in, folio charges/discounts/payments/refunds, city ledger, check-out, night audit. */
+/**
+ * CORE1 Front desk: check-in, folio charges/discounts/payments/refunds, city ledger, check-out, night audit.
+ *
+ * @phpstan-import-type Transfer from StayTransfers
+ *
+ * @phpstan-type Due array{nights: int, amount: float, transfers: list<array{trip_no: string, depart_at: string, amount: float}>, total: float}
+ */
 final class FrontDeskService
 {
     public function __construct(
@@ -33,6 +39,7 @@ final class FrontDeskService
         private LoyaltyPoints $loyalty,
         private LoyaltyCodes $codes,
         private SeniorPwdDiscount $seniorPwd,
+        private StayTransfers $transfers,
     ) {}
 
     /** @return array{0: int, 1: float} */
@@ -384,13 +391,15 @@ final class FrontDeskService
     }
 
     /**
-     * What a guest in house pays when they leave today: the balance, plus the nights not on the bill yet.
+     * What a guest in house pays when they leave today: the balance, plus the nights and transfers not on the bill yet.
      *
      * @param  array<string, mixed>  $res  a stay with its balance and nights_charged (HotelQueries::frontDeskList)
-     * @return array{nights: int, amount: float, total: float}
+     * @param  ?list<Transfer>  $open  its open transfers, when the caller already read them
+     * @return Due
      */
-    public function due(array $res, string $today): array
+    public function due(array $res, string $today, ?array $open = null): array
     {
+        $open ??= $this->transfers->open([(string) $res['reservation_id']])[(string) $res['reservation_id']] ?? [];
         $charged = array_flip(array_filter(explode(',', (string) ($res['nights_charged'] ?? ''))));
         $until = self::chargedUntil($res, $today);
         $nights = 0;
@@ -401,7 +410,45 @@ final class FrontDeskService
         $off = $this->seniorPwd->split(SeniorPwdDiscount::share($rate, (int) ($res['benefit_count'] ?? 0), (int) ($res['benefit_sharing'] ?? 0)));
         $amount = JournalPoster::round($nights * ($rate - $off['vat'] - $off['discount']));
 
-        return ['nights' => $nights, 'amount' => $amount, 'total' => JournalPoster::round((float) $res['balance'] + $amount)];
+        $transfers = array_map(static fn (array $trip): array => ['trip_no' => $trip['trip_no'], 'depart_at' => $trip['depart_at'], 'amount' => (float) $trip['charge_amount']], $open);
+
+        return ['nights' => $nights, 'amount' => $amount, 'transfers' => $transfers,
+            'total' => JournalPoster::round((float) $res['balance'] + $amount + array_sum(array_column($transfers, 'amount')))];
+    }
+
+    /**
+     * Each stay of a front desk list with what it pays when leaving today.
+     *
+     * @param  array<int, array<string, mixed>>  $stays
+     * @return list<array<string, mixed>>
+     */
+    public function withDue(array $stays, string $today): array
+    {
+        $open = $this->transfers->open(array_map(strval(...), array_column($stays, 'reservation_id')));
+
+        return array_values(array_map(fn (array $stay): array => ['due' => $this->due($stay, $today, $open[(string) $stay['reservation_id']] ?? [])] + $stay, $stays));
+    }
+
+    /**
+     * Charge what is still missing when the guest leaves: the nights, and the transfers that did not finish yet. The
+     * guest pays for the ride to the airport before it starts, because nobody can collect the fee afterwards.
+     *
+     * @param  array<string, mixed>  $res
+     * @return array{0: ?array<string, mixed>, 1: int, 2: int} the stay (null when it is not in house any more), the nights and the transfers posted
+     */
+    private function postRest(array $res, string $today): array
+    {
+        $id = (string) $res['reservation_id'];
+
+        return Db::tx(function () use ($res, $id, $today): array {
+            [$now, $nights] = $this->postNights($id, self::chargedUntil($res, $today));
+            $open = $now === null ? [] : $this->transfers->open([$id])[$id] ?? [];
+            foreach ($open as $trip) {
+                $this->transfers->charge($now, $trip);
+            }
+
+            return [$now, $nights, count($open)];
+        });
     }
 
     /**
@@ -410,7 +457,7 @@ final class FrontDeskService
      *
      * @param  array<string, mixed>  $res
      * @param  array{method: string, reference: string, cash_account: string, form_key: ?string}  $in
-     * @return array{paid: float, link?: string, points?: int, posted?: int, balance?: float}
+     * @return array{paid: float, link?: string, points?: int, posted?: int, transfers?: int, balance?: float}
      */
     public function settle(array $res, float $expected, array $in, string $today): array
     {
@@ -419,7 +466,7 @@ final class FrontDeskService
             throw new RuleViolation(__('This guest is not in house.'));
         }
         if (! $this->folio->hasFormKey($id, $in['form_key'])) {
-            [$now] = $this->postNights($id, self::chargedUntil($res, $today));
+            [$now] = $this->postRest($res, $today);
             $balance = $this->folio->balance($id);
             if ($now === null || abs($balance - $expected) >= 0.01) {
                 throw new RuleViolation(__('The bill just changed to :amount. Check it with the guest, then try again.', ['amount' => Format::money($balance)]));
@@ -434,7 +481,7 @@ final class FrontDeskService
 
     /**
      * @param array<string, mixed> $res
-     * @return array{posted?: int, balance?: float, link?: string, points?: int} points: loyalty points the stay earned
+     * @return array{posted?: int, transfers?: int, balance?: float, link?: string, points?: int} points: loyalty points the stay earned
      */
     public function checkOut(array $res, string $today): array
     {
@@ -442,14 +489,14 @@ final class FrontDeskService
             throw new RuleViolation(__('This guest is not in house.'));
         }
         $until = self::chargedUntil($res, $today);
-        [$now, $posted] = $this->postNights((string) $res['reservation_id'], $until);
+        [$now, $posted, $transfers] = $this->postRest($res, $today);
         if ($now === null) {
             throw new RuleViolation(__('This guest is not in house.'));
         }
         $res = $now;
         $balance = $this->folio->balance((string) $res['reservation_id']);
         if (abs($balance) >= 0.01) {
-            return ['posted' => $posted, 'balance' => $balance];
+            return ['posted' => $posted, 'transfers' => $transfers, 'balance' => $balance];
         }
 
         $token = bin2hex(random_bytes(16));
@@ -460,7 +507,7 @@ final class FrontDeskService
             if ($now['status'] !== 'Checked in') {
                 throw new RuleViolation(__('This guest is not in house.'));
             }
-            if (abs($this->folio->balance((string) $res['reservation_id'])) >= 0.01) {
+            if (abs($this->folio->balance((string) $res['reservation_id'])) >= 0.01 || $this->transfers->open([(string) $res['reservation_id']]) !== []) {
                 throw new RuleViolation(__('The balance just changed. Open the stay again.'));
             }
             Db::exec(

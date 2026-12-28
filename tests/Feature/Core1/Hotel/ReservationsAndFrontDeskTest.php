@@ -196,6 +196,17 @@ function core1StayTables(): void
         $table->string('approved_by')->nullable();
         $table->dateTime('created_at')->useCurrent();
     });
+    Schema::create('fleet_trips', function (Blueprint $table): void {
+        $table->string('trip_id', 36)->primary();
+        $table->string('trip_no', 20)->nullable();
+        $table->string('trip_type', 100)->nullable();
+        $table->string('reservation_id', 36)->nullable();
+        $table->string('pickup', 160)->nullable();
+        $table->string('destination', 160)->nullable();
+        $table->dateTime('depart_at')->nullable();
+        $table->decimal('charge_amount', 10, 2)->default(0);
+        $table->string('status', 20)->nullable();
+    });
     Schema::create('hotel_hk_tasks', function (Blueprint $table): void {
         $table->string('task_id')->primary();
         $table->string('room_id');

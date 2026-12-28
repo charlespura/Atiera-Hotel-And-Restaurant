@@ -9,8 +9,13 @@ import type { Amount } from '@/lib/format';
 
 type Flag = boolean | number;
 
-/** What a guest in house pays to leave today: the balance and the nights not on the bill yet. */
-export type Due = { nights: number; amount: number; total: number };
+/** What a guest in house pays to leave today: the balance, and the nights and transfers not on the bill yet. */
+export type Due = {
+    nights: number;
+    amount: number;
+    transfers: { trip_no: string; depart_at: string; amount: number }[];
+    total: number;
+};
 
 export type Stay = {
     reservation_id: string;

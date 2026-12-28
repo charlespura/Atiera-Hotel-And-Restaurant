@@ -2,7 +2,7 @@
 
 namespace App\Log2\Fleet;
 
-use App\Core1\Hotel\Folio;
+use App\Core1\Hotel\StayTransfers;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Fin\Financials\JournalPoster;
@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 
 /**
  * LOG2 Trips: request → approve with a vehicle and driver → dispatch → complete.
- * A finished guest transfer adds its fee to the guest's CORE1 folio. A driver on approved HR3 leave cannot be
+ * A finished guest transfer adds its fee to the guest's CORE1 folio (App\Core1\Hotel\StayTransfers). A driver on approved HR3 leave cannot be
  * assigned; a driver with no HR3 shift gets a warning.
  */
 final class TripService
@@ -29,7 +29,7 @@ final class TripService
         private Settings $settings,
         private Availability $availability,
         private FuelService $fuel,
-        private Folio $folio,
+        private StayTransfers $transfers,
     ) {}
 
     /** @return array<string, mixed>|null */
@@ -225,7 +225,10 @@ final class TripService
         if ($trip['status'] !== 'Requested' || $note === '') {
             throw new RuleViolation(__('Write why the trip is rejected.'));
         }
-        Db::exec("UPDATE fleet_trips SET status = 'Rejected', review_note = ?, approved_by = ?, approved_at = ? WHERE trip_id = ?", [mb_substr($note, 0, 255), $userId, date('Y-m-d H:i:s'), $trip['trip_id']]);
+        Db::tx(function () use ($trip, $note, $userId): void {
+            Db::exec("UPDATE fleet_trips SET status = 'Rejected', review_note = ?, approved_by = ?, approved_at = ? WHERE trip_id = ?", [mb_substr($note, 0, 255), $userId, date('Y-m-d H:i:s'), $trip['trip_id']]);
+            $this->transfers->calledOff($trip);
+        });
         if ($trip['requester_user_id']) {
             $this->notifier->user('employee', $trip['requester_user_id'], null, 'fleet_trips', $trip['trip_id'], $trip['trip_no'].' rejected', $note);
         }
@@ -275,17 +278,8 @@ final class TripService
                 $this->fuel->post($vehicle, $trip['trip_id'], date('Y-m-d'), (float) $fuel['liters'], (float) $fuel['amount'], $odoEnd,
                     (string) $fuel['station'], (string) $fuel['receipt_no'], (string) (($fuel['paid_from'] ?? '') ?: '1020'), $trip['department_id'], $actor);
             }
-            if (Lookups::typeBehavior('fleet_trip_type', $trip['trip_type']) === 'guest_transfer' && $trip['reservation_id'] && (float) $trip['charge_amount'] > 0) {
-                $res = self::reservation($trip['reservation_id']);
-                if ($res && in_array($res['status'], ['Confirmed', 'Checked in'], true)) {
-                    $this->folio->post($res, 'Transport', 'Transfer '.$trip['trip_no'].': '.$trip['pickup'].' → '.$trip['destination'],
-                        (float) $trip['charge_amount'], ['source' => 'fleet_trips', 'source_id' => $trip['trip_id']]);
 
-                    return true;
-                }
-            }
-
-            return false;
+            return $this->transfers->finished($trip);
         });
         $this->audit->log('log2.trip.complete', ['trip_no' => $trip['trip_no'], 'km' => $odoEnd - (int) $trip['odometer_start']]);
 
@@ -303,6 +297,9 @@ final class TripService
         if (! in_array($trip['status'], ['Requested', 'Approved'], true)) {
             throw new RuleViolation(__('Only a trip that has not started can be cancelled.'));
         }
-        Db::exec("UPDATE fleet_trips SET status = 'Cancelled', review_note = COALESCE(NULLIF(?, ''), review_note) WHERE trip_id = ?", [mb_substr($note, 0, 255), $trip['trip_id']]);
+        Db::tx(function () use ($trip, $note): void {
+            Db::exec("UPDATE fleet_trips SET status = 'Cancelled', review_note = COALESCE(NULLIF(?, ''), review_note) WHERE trip_id = ?", [mb_substr($note, 0, 255), $trip['trip_id']]);
+            $this->transfers->calledOff($trip);
+        });
     }
 }

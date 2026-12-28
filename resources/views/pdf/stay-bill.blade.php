@@ -102,17 +102,15 @@
         @if ($bill['nights'] > 0)
             <tr><td>{{ trans_choice(':count night not charged yet|:count nights not charged yet', $bill['nights']) }}</td><td class="money">{{ $minus($bill['nights_amount']) }}</td></tr>
         @endif
+        @foreach ($bill['transfers'] as $trip)
+            <tr><td>{{ __(':transfer on :date, not finished yet', ['transfer' => $trip['text'], 'date' => Format::date($trip['date'], 'M j, g:i A')]) }}</td><td class="money">{{ $minus($trip['amount']) }}</td></tr>
+        @endforeach
         <tr class="grand"><td>{{ __('To pay if leaving on :date', ['date' => Format::date($printed_at)]) }}</td><td class="money">{{ $minus($bill['due']) }}</td></tr>
     @else
         <tr class="grand"><td>{{ __('Balance') }}</td><td class="money">{{ $minus($bill['balance']) }}</td></tr>
     @endif
 </table>
 
-@foreach ($bill['trips'] as $trip)
-    <div class="note">{{ __('Not on this bill yet: :transfer on :date, :amount. It is added when the trip is finished.', [
-        'transfer' => $trip['text'], 'date' => Format::date($trip['date'], 'M j, g:i A'), 'amount' => Format::money($trip['amount']),
-    ]) }}</div>
-@endforeach
 <div class="note" style="text-align: center;">
     {{ $soFar ? __('This bill can still change until check-out.') : __('Thank you for staying with us!') }}
 </div>

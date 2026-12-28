@@ -3,7 +3,7 @@ import { FormModal, ModalFooter, Notice, wasRefused } from '@/components/erp';
 import { PaymentFields, newPayment } from '@/components/erp/payment-fields';
 import type { Account } from '@/components/erp/payment-fields';
 import { newFormKey } from '@/lib/form-key';
-import { money } from '@/lib/format';
+import { dateTime, money } from '@/lib/format';
 import { t, tc } from '@/lib/i18n';
 import { base } from './types';
 import type { Due, Stay } from './types';
@@ -28,6 +28,7 @@ export function SettleWindow({
     });
     const early = due.nights === 0 ? null : due;
     const guest = stay.guest_name;
+    const rides = due.transfers.reduce((sum, trip) => sum + trip.amount, 0);
     const submit = () => {
         form.transform((data) => ({ ...data, total: due.total }));
         form.post(`${base}/${stay.reservation_id}/settle`, {
@@ -50,7 +51,7 @@ export function SettleWindow({
                 <dl className="hr-sum">
                     <div>
                         <dt>{t('On the bill now')}</dt>
-                        <dd>{money(due.total - due.amount)}</dd>
+                        <dd>{money(due.total - due.amount - rides)}</dd>
                     </div>
                     {early && (
                         <div>
@@ -63,7 +64,27 @@ export function SettleWindow({
                             <dd>{money(early.amount)}</dd>
                         </div>
                     )}
+                    {due.transfers.map((trip) => (
+                        <div key={trip.trip_no}>
+                            <dt>
+                                {t(':transfer on :date, not finished yet', {
+                                    transfer: t('Transfer :number', {
+                                        number: trip.trip_no,
+                                    }),
+                                    date: dateTime(trip.depart_at),
+                                })}
+                            </dt>
+                            <dd>{money(trip.amount)}</dd>
+                        </div>
+                    ))}
                 </dl>
+                {due.transfers.length > 0 && (
+                    <Notice tone="info">
+                        {t(
+                            'The guest pays the transfer now. If they will not take it, cancel it in Trips first.',
+                        )}
+                    </Notice>
+                )}
                 <p className="hr-due">
                     <span>{t('To pay')}</span>
                     <strong>{money(due.total)}</strong>

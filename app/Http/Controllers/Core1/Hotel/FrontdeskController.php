@@ -107,7 +107,7 @@ final class FrontdeskController
                 $stays = $this->hotelQueries->frontDeskList($tab);
                 $data = $tab === 'arrivals'
                     ? ['reservations' => $stays, 'rooms' => $this->hotelQueries->checkInRooms($stays, $today)]
-                    : ['reservations' => array_map(fn (array $stay): array => ['due' => $this->frontDesk->due($stay, $today)] + $stay, $stays),
+                    : ['reservations' => $this->frontDesk->withDue($stays, $today),
                         'cashAccounts' => $this->hotel->cashAccounts(), 'payMethods' => HotelOperations::PAY_METHODS];
             }
         }
@@ -319,8 +319,10 @@ final class FrontdeskController
         if (! isset($out['link'])) {
             $posted = $out['posted'] ?? 0;
             $balance = $out['balance'] ?? 0.0;
-            $tone = $posted > 0 ? 'info' : 'warning';
+            $transfers = $out['transfers'] ?? 0;
+            $tone = $posted + $transfers > 0 ? 'info' : 'warning';
             $message = ($posted > 0 ? "$posted room night(s) were posted. " : '')
+                .($transfers > 0 ? "$transfers airport transfer(s) were posted. " : '')
                 .'Balance '.Format::money($balance).': record the payment'
                 .($balance < 0 ? ' refund' : '').' or move it to the city ledger, then check out.';
 
