@@ -109,4 +109,5 @@ test('a server prints the bill, the receipt, a reprint and a room slip', async (
     const slip = await printed(page, info, 'Print room slip');
     expect(slip).toContain("Guest's signature");
     expect(slip).toContain('D102');
+    expect(slip).toContain('John Miller');
 });

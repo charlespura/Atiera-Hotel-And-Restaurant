@@ -121,7 +121,7 @@ it('prints a slip to sign when the bill goes on a room', function (): void {
 
     $slip = printed($this->url);
     expect($slip)->toMatchArray(['paper' => 'Room slip', 'copy' => 1, 'payments' => []])
-        ->and($slip['order']['room_no'])->toBe('101')
+        ->and($slip['order'])->toMatchArray(['room_no' => '101', 'guest_name' => 'Ana Reyes'])
         ->and(addedUp($slip))->toBe((float) DB::table('hotel_folio_items')->where('kind', 'Restaurant')->value('amount'))
         ->and($slip['vat'])->toBe(outputVat())->toBeGreaterThan(0.0);
 });

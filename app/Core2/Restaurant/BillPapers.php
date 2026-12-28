@@ -59,6 +59,9 @@ final class BillPapers
             return null;
         }
         $id = (string) $order['order_id'];
+        if ($print['paper'] === 'Room slip') { // the guest of the room signs, whatever name the table was opened with
+            $order['guest_name'] = Db::val("SELECT CONCAT(g.first_name, ' ', g.last_name) FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id WHERE r.reservation_id = ?", [$order['reservation_id']]) ?: $order['guest_name'];
+        }
 
         return [
             'print_id' => $print['print_id'],
