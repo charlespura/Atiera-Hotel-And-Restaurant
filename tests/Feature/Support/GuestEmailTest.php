@@ -41,10 +41,10 @@ function guestEmailJobs(): int
     return LaravelDB::table('jobs')->where('payload', 'like', '%SendGuestEmail%')->count();
 }
 
-/** Run the worker over every guest email that is due. */
+/** Run the worker over every guest email that is due (the whole test process counts as its memory, so raise the limit). */
 function workGuestEmails(): void
 {
-    test()->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--quiet' => true]);
+    test()->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 4096, '--quiet' => true]);
 }
 
 /** @return list<string> who was told that an email did not go out */
