@@ -70,7 +70,8 @@ ledger), or on banquets. Stays and bills from before a guest joined earn nothing
    restart the expiry clock.
 
 A manager can add or take away points by hand: one person asks with a reason, and a different manager approves with
-their PIN. Changing a membership's email also needs a manager's PIN, and the old address is told.
+their PIN. Changing a membership's email also needs a manager's PIN, and the old address is told. The welcome email and this one go out from the queue; if one cannot be sent, everyone who enrolls
+members gets a notification. The code for using points is sent while the desk waits, so they know at once whether it went out.
 
 ## Money and accounts
 

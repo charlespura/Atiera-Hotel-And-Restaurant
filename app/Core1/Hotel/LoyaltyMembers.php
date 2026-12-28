@@ -208,11 +208,11 @@ final class LoyaltyMembers
         });
         $member = $this->need($memberId);
         $this->audit->log('core1.loyalty.enroll', ['member_no' => $member['member_no'], 'guest_id' => $member['guest_id'], 'from' => $member['join_source']]);
-        $this->mail->send($email, 'Welcome to ATIERA Loyalty', [
+        $this->mail->later(['email' => $email] + $member, 'Welcome to ATIERA Loyalty', [
             'Hi '.$member['first_name'].', you are now a loyalty member. Your member number is '.$member['member_no'].'.',
             'Give this number, your email or your phone at the restaurant, and use the same email when you book a room, so your points are counted.',
             'If you did not ask to join, reply to this email or tell the front desk.',
-        ]);
+        ], 'The welcome email with the member number could not be sent to '.$member['guest_name'].' ('.$email.'). Please check the email address with the member.');
 
         return $member;
     }
@@ -286,9 +286,9 @@ final class LoyaltyMembers
         Db::exec('UPDATE loyalty_members SET email = ? WHERE member_id = ?', [$email, $memberId]);
         $this->audit->log('core1.loyalty.email', ['member_no' => $member['member_no'], 'approved_by' => $manager['username']],
             ['before' => ['email' => $member['email']], 'after' => ['email' => $email]]);
-        $this->mail->send((string) $member['email'], 'Your ATIERA Loyalty email was changed', [
+        $this->mail->later($member, 'Your ATIERA Loyalty email was changed', [
             'The email of your membership '.$member['member_no'].' was changed to '.self::maskEmail($email).'. If you did not ask for this, tell the front desk.',
-        ]);
+        ], 'The email telling '.$member['guest_name'].' that the membership email was changed could not be sent to the old address, '.$member['email'].'. Please call the member to check that they asked for it.');
     }
 
     /**

@@ -139,3 +139,21 @@ it('shows on System status when no worker picks the emails up', function (): voi
     $this->travel(11)->minutes();
     expect(app(SystemStatus::class)->email()['jobs_late'])->toBe(1);
 });
+
+it('drops an old claim code when a newer one was sent or the match was undone', function (): void {
+    $note = new StaffNote('lostfound.manage', null, 'lost_inquiries', 'q1', 'x', 'y');
+    foreach (['Old code', 'New code'] as $subject) {
+        SendGuestEmail::later('ana@example.com', $subject, '<p>x</p>', $note, topic: 'claim-code:i1');
+    }
+    SendGuestEmail::later('ana@example.com', 'Other item', '<p>x</p>', $note, topic: 'claim-code:i2');
+    SendGuestEmail::later('ana@example.com', 'Undone', '<p>x</p>', $note, topic: 'claim-code:i3');
+    SendGuestEmail::cancel('claim-code:i3');
+    workGuestEmails();
+    expect(array_map(fn ($email) => $email->getSubject(), sentEmails()))->toBe(['New code', 'Other item'])->and(guestEmailJobs())->toBe(0);
+
+    // A code still goes out when the cache was cleared while it waited.
+    SendGuestEmail::later('ana@example.com', 'After a clear', '<p>x</p>', $note, topic: 'claim-code:i4');
+    cache()->flush();
+    workGuestEmails();
+    expect(sentEmails()[2]->getSubject())->toBe('After a clear');
+});

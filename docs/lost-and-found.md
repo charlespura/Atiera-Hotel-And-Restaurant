@@ -49,7 +49,8 @@ Found ──► Reported ──► In storage ──► Matched ──► Claime
    inquiry** makes an inquiry from the hotel record.
 4. **Match.** The item page lists open inquiries that may be about it, and the inquiry page lists items that may be
    theirs (same category, same room, near the same day). **Match** sends the guest a 6-character claim code by email.
-   When the guest has no email the code is shown once to the desk to tell by phone. A wrong match can be undone.
+   When the guest has no email the code is shown once to the desk to tell by phone. A wrong match can be undone. Every email to the guest goes out from the queue; if
+   one cannot be sent, everyone who manages Lost & Found gets a notification (never with the claim code in it).
 5. **Release.**
    - *Pickup*: the claim code, the name of the person, the type of ID shown (never the ID number). Someone other than
      the owner needs a signed authorization letter (uploaded).

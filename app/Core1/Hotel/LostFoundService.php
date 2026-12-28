@@ -9,13 +9,12 @@ use App\Support\Db;
 use App\Support\Files\UploadStore;
 use App\Support\Format;
 use App\Support\Lookups;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Throwable;
 
 /** CORE1 Lost & Found: found items, storage custody, guest inquiries, matching, release, and disposal. */
 final class LostFoundService
@@ -505,11 +504,11 @@ final class LostFoundService
             $this->notifier->permission('lostfound.manage', null, 'lost_inquiries', $id, 'Guest lost an item: '.$ref, $name.': '.mb_substr($description, 0, 160));
         }
         if ($email !== '') {
-            $this->mailGuest($email, "We received your report ($ref)", [
+            $this->mailGuest(['inquiry_id' => $id, 'ref_no' => $ref, 'guest_name' => $name, 'email' => $email], "We received your report ($ref)", [
                 "Hi $name, we received your report about a lost item: \"$description\".",
                 "Your reference number is $ref. Our Lost & Found desk checks the items we find and will contact you if we find it.",
                 'You can check the status any time on our website under "Lost something?" with this reference number and your email address.',
-            ]);
+            ], 'that we received the lost item report', 'Please check the email address with the guest.');
         }
 
         return $this->findInquiry($id) ?? [];
@@ -576,11 +575,11 @@ final class LostFoundService
             $inquiry['guest_name']."'s report ".$inquiry['ref_no'].' was matched to found item '.$item['tag_no'].' ('.$item['category'].'). The guest gets a claim code to pick it up.');
 
         if (! empty($inquiry['email'])) {
-            $this->mailGuest((string) $inquiry['email'], 'We found your item ('.$inquiry['ref_no'].')', [
+            $this->mailGuest($inquiry, 'We found your item ('.$inquiry['ref_no'].')', [
                 'Hi '.$inquiry['guest_name'].', good news: we think we found your item ("'.$item['description'].'").',
                 'Your claim code is '.$code.'. Bring it with a valid ID to the front desk, or reply to this email if you want us to send the item by courier (cash on delivery: you pay the courier).',
                 'If someone else will pick it up for you, give them the claim code, a signed authorization letter and a copy of your ID.',
-            ]);
+            ], 'that we found the item, with the claim code,', 'Please open the item and send a new claim code, or call the guest.', self::codeTopic($item));
 
             return null;
         }
@@ -603,6 +602,7 @@ final class LostFoundService
             Db::exec("UPDATE lost_items SET status = 'In storage', inquiry_id = NULL, claim_code_hash = NULL WHERE item_id = ?", [$item['item_id']]);
             $this->event((string) $item['item_id'], 'Unmatched', mb_substr(trim($reason), 0, 400), (string) $me['user_id']);
         });
+        SendGuestEmail::cancel(self::codeTopic((array) $item));
         $inquiry = $this->findInquiry((string) $item['inquiry_id']);
         if ($inquiry) {
             $this->tellInquirer($inquiry, 'Lost item claim not matched: '.$inquiry['ref_no'],
@@ -623,9 +623,9 @@ final class LostFoundService
         $this->event((string) $item['item_id'], 'New claim code', null, (string) $me['user_id']);
 
         if ($inquiry && ! empty($inquiry['email'])) {
-            $this->mailGuest((string) $inquiry['email'], 'Your new claim code ('.$inquiry['ref_no'].')', [
+            $this->mailGuest($inquiry, 'Your new claim code ('.$inquiry['ref_no'].')', [
                 'Hi '.$inquiry['guest_name'].', your new claim code for "'.$item['description'].'" is '.$code.'. The old code no longer works.',
-            ]);
+            ], 'the new claim code', 'Please open the item and send a new claim code, or call the guest.', self::codeTopic($item));
 
             return null;
         }
@@ -647,10 +647,10 @@ final class LostFoundService
         $this->tellInquirer($inquiry, 'Lost item claim closed: '.$inquiry['ref_no'],
             $inquiry['guest_name']."'s report ".$inquiry['ref_no'].' was closed: the item was not found.'.(trim($note) !== '' ? ' Note: '.mb_substr(trim($note), 0, 200) : ''));
         if (! empty($inquiry['email'])) {
-            $this->mailGuest((string) $inquiry['email'], 'About your lost item ('.$inquiry['ref_no'].')', [
+            $this->mailGuest($inquiry, 'About your lost item ('.$inquiry['ref_no'].')', [
                 'Hi '.$inquiry['guest_name'].', we are sorry: we could not find "'.$inquiry['description'].'" among the items found at ATIERA.',
                 'If you remember more details, reply to this email or call the front desk and we will look again.',
-            ]);
+            ], 'that the item was not found', 'Please call or message the guest.');
         }
     }
 
@@ -719,10 +719,10 @@ final class LostFoundService
         });
 
         if ($method === 'Courier' && $inquiry && ! empty($inquiry['email'])) {
-            $this->mailGuest((string) $inquiry['email'], 'Your item is on its way ('.$inquiry['ref_no'].')', [
+            $this->mailGuest($inquiry, 'Your item is on its way ('.$inquiry['ref_no'].')', [
                 'Hi '.$inquiry['guest_name'].', we sent "'.$item['description'].'" by '.$in['courier'].', tracking number '.trim((string) $in['tracking_no']).'.',
                 'The courier fee is cash on delivery: please pay the courier when it arrives.',
-            ]);
+            ], 'that the item was sent by courier, with the tracking number,', 'Please call or message the guest.');
         }
         $this->tellFinder($item, $me, 'The item you found was returned', $item['tag_no'].' ('.$item['category'].') is back with its owner. Thank you for your honesty!');
 
@@ -887,20 +887,29 @@ final class LostFoundService
         }
     }
 
-    /** @param list<string> $paragraphs */
-    private function mailGuest(string $to, string $subject, array $paragraphs): void
+    /** @param array<string, mixed> $item */
+    private static function codeTopic(array $item): string
+    {
+        return 'claim-code:'.$item['item_id'];
+    }
+
+    /**
+     * Email the guest in the background. If it never goes out, the Lost & Found team is told: "The email telling (guest)
+     * $news could not be sent", and $then, what to do. A claim code is never in that message.
+     *
+     * @param array<string, mixed> $inquiry
+     * @param list<string> $paragraphs
+     */
+    private function mailGuest(array $inquiry, string $subject, array $paragraphs, string $news, string $then, ?string $topic = null): void
     {
         if (app()->isLocal()) {
             return;
         }
         $html = implode('', array_map(static fn (string $p): string => '<p>'.e($p).'</p>', $paragraphs))
             .'<p style="color:#68758b;font-size:13px">ATIÉRA Hotel &amp; Restaurant · Lost &amp; Found</p>';
-        try {
-            Mail::html($html, static function ($message) use ($to, $subject): void {
-                $message->to($to)->subject($subject);
-            });
-        } catch (Throwable $exception) {
-            Log::warning('Lost & Found guest email failed; request will continue.', ['exception' => $exception]);
-        }
+        SendGuestEmail::later((string) $inquiry['email'], $subject, $html, new StaffNote(
+            'lostfound.manage', null, 'lost_inquiries', (string) $inquiry['inquiry_id'], 'Guest email not sent: '.$inquiry['ref_no'],
+            'The email telling '.$inquiry['guest_name'].' '.$news.' could not be sent to '.$inquiry['email'].'. '.$then,
+        ), topic: $topic);
     }
 }

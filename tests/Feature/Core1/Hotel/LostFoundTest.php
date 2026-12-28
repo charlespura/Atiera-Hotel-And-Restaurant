@@ -2,8 +2,10 @@
 
 use App\Core1\Hotel\LostFoundService;
 use App\Exceptions\RuleViolation;
+use App\Support\Mail\SendGuestEmail;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
 function lostFoundTables(): void
@@ -286,4 +288,31 @@ it('tells the Lost & Found team about new reports, claim decisions and holds abo
     expect($service->warnExpiring())->toBe(1);
     expect($service->warnExpiring())->toBe(0);
     expect($notices('Hold ends soon'))->toBe(['desk-1']);
+});
+
+it('emails the guest from the queue at every step, and never puts a claim code in a staff note', function (): void {
+    lostFoundTables();
+    Queue::fake([SendGuestEmail::class]);
+    $service = app(LostFoundService::class);
+    $me = ['user_id' => 'desk-1', 'employee_id' => 'emp-1', 'name' => 'Desk Clerk'];
+    $item = $service->report($me, true, ['category' => 'Jewelry', 'description' => 'Gold watch', 'found_area' => 'Other', 'found_place' => 'Lobby', 'found_at' => date('Y-m-d\TH:i', strtotime('-1 hour'))], null);
+    $service->receive($item, $me, ['storage_location' => 'Main Safe', 'seal_no' => 'SEAL-09', 'second_custodian' => 'Ana Supervisor']);
+    $file = fn (string $lost) => $service->createInquiry(['guest_name' => 'Elena Cruz', 'phone' => '09171234567', 'email' => 'elena@example.com', 'category' => 'Jewelry', 'description' => $lost], 'Phone', $me);
+    $inquiry = $file('Gold watch');
+    expect($service->match($service->find((string) $item['item_id']), $inquiry, $me))->toBeNull() // null: the code is on its way by email
+        ->and($service->resendCode($service->find((string) $item['item_id']), $me))->toBeNull();
+    $service->release($service->find((string) $item['item_id']), $me, ['method' => 'Courier', 'courier' => 'LBC', 'tracking_no' => 'T-1', 'ship_address' => 'Quezon City'], null);
+    $service->closeInquiry($file('Silver ring'), 'Not here');
+
+    $emails = Queue::pushed(SendGuestEmail::class);
+    $ref = $inquiry['ref_no'];
+    expect($emails->take(4)->pluck('subject')->all())->toBe(["We received your report ($ref)", "We found your item ($ref)", "Your new claim code ($ref)", "Your item is on its way ($ref)"])
+        ->and($emails->last()->subject)->toStartWith('About your lost item')->and($emails->pluck('to')->unique()->all())->toBe(['elena@example.com'])
+        ->and($emails->pluck('topic')->all())->toBe([null, 'claim-code:'.$item['item_id'], 'claim-code:'.$item['item_id'], null, null, null]);
+    foreach ($emails as $email) {
+        expect($email->ifNotSent->permission)->toBe('lostfound.manage')->and($email->ifNotSent->title)->toStartWith('Guest email not sent: LQ-');
+        if (preg_match('/ is ([A-Z2-9]{6})\./', $email->html, $code)) {
+            expect($email->ifNotSent->message)->not->toContain($code[1])->toContain('send a new claim code');
+        }
+    }
 });

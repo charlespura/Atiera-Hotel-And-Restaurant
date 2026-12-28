@@ -9,8 +9,11 @@ use App\Core1\Hotel\LoyaltyRules;
 use App\Core2\Restaurant\PosService;
 use App\Exceptions\RuleViolation;
 use App\Models\User;
+use App\Shared\Notifications\NotificationRoutes;
+use App\Support\Mail\SendGuestEmail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Tests\Feature\Core1\Hotel\LoyaltySchema;
 use Tests\Feature\Hr4\Hr4Schema;
@@ -234,4 +237,19 @@ it('shows the membership on the stay and the guest profile', function (): void {
     $this->get('/core1/hotel/frontdesk?id=2')->assertInertia(fn (AssertableInertia $page) => $page->where('view.loyalty.member', null)
         ->where('view.loyalty.enroll', '/core1/hotel/loyalty?tab=enroll&guest=g9'));
     expect(app(Folio::class)->balance('1'))->toBe(3000.0)->and(app(HotelOperations::class)->findReservation('1')['guest_name'])->toBe('Ana Reyes');
+});
+
+it('emails a new member and an old address from the queue, and names who to call when that fails', function (): void {
+    Queue::fake([SendGuestEmail::class]);
+    $member = LoyaltySchema::member();
+    app(LoyaltyMembers::class)->changeEmail($member['member_id'], 'new@example.com', LoyaltySchema::pin(), 'clerk');
+    [$welcome, $changed] = Queue::pushed(SendGuestEmail::class)->all();
+    expect([$welcome->to, $welcome->subject])->toBe(['ana@example.com', 'Welcome to ATIERA Loyalty'])->and($welcome->html)->toContain($member['member_no'], 'Hi Ana', '· Loyalty</p>')
+        ->and([$changed->to, $changed->subject])->toBe(['ana@example.com', 'Your ATIERA Loyalty email was changed'])
+        ->and([$welcome->ifNotSent->permission, $welcome->ifNotSent->source, $welcome->ifNotSent->sourceId])->toBe(['loyalty.enroll', 'loyalty_members', $member['member_id']]);
+
+    $changed->failed(new RuntimeException('Mail server is down'));
+    $note = (array) DB::table('notifications')->where('title', 'Loyalty email not sent: '.$member['member_no'])->first();
+    expect($note['message'])->toContain('Ana Reyes', 'old address, ana@example.com')
+        ->and(app(NotificationRoutes::class)->link($this->clerk, $note))->toBe('/core1/hotel/loyalty.php');
 });

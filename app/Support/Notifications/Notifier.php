@@ -220,7 +220,7 @@ final class Notifier
             'Announcements' => ['announcements'],
             'LOG1' => ['purchase_requests', 'suppliers', 'purchase_orders', 'stock_requests', 'receiving_reports', 'maintenance_orders', 'assets'],
             'FIN' => ['fin_vouchers', 'fin_journal'],
-            'CORE1' => ['hotel_reservations', 'hotel_hk_tasks', 'lost_items', 'lost_inquiries', 'hotel_feedback'],
+            'CORE1' => ['hotel_reservations', 'hotel_hk_tasks', 'lost_items', 'lost_inquiries', 'hotel_feedback', 'loyalty_members'],
             'CORE2' => ['rest_orders', 'rest_table_bookings', 'rest_events', 'rest_qr_orders'],
             'LOG2' => ['fleet_trips'],
         ];
