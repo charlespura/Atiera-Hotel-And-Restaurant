@@ -8,13 +8,16 @@ async function printed(page: Page, info: TestInfo, button: string) {
     await page.waitForFunction(
         () => (window as unknown as { prints: number }).prints === 1,
     );
+    await page.emulateMedia({ media: 'print' }); // only what is really on the paper
     const words = await page.locator('.pos-print-receipt').innerText();
+    expect(words).toContain('ATIERA');
     const pdf = await page.pdf({
         preferCSSPageSize: true,
         printBackground: true,
     });
     await writeFile(info.outputPath(`${info.attachments.length}.pdf`), pdf);
     info.attachments.push({ name: button, contentType: 'application/pdf' });
+    await page.emulateMedia({ media: null });
     const text = pdf.toString('latin1');
     expect(text.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
     // The browser takes the paper off the page once it is printed, so the next one is a new copy.
@@ -50,6 +53,7 @@ test('a server prints the bill, the receipt, a reprint and a room slip', async (
     page,
 }, info) => {
     test.setTimeout(120_000);
+    page.setDefaultTimeout(15_000);
     await page.addInitScript(() => {
         const shared = window as unknown as { prints: number };
         shared.prints = 0;
@@ -64,7 +68,13 @@ test('a server prints the bill, the receipt, a reprint and a room slip', async (
     await page.locator('#submitBtn').click();
     await expect(page).toHaveURL(/\/shared\/dashboard\/?$/);
 
-    await openTable(page, 'T1');
+    // The privacy notice every new account answers once.
+    await page.getByLabel('I have read this privacy notice.').check();
+    await page.getByLabel('No, do not use face recognition for me.').check();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Your privacy at ATIERA')).toBeHidden();
+
+    await openTable(page, 'B1');
     await page.getByRole('button', { name: 'Senior / PWD' }).click();
     await page.getByLabel('Name on the ID').fill('Lola Santos');
     await page.getByLabel('ID number').fill('QC-2020-12345');
@@ -89,9 +99,9 @@ test('a server prints the bill, the receipt, a reprint and a room slip', async (
     );
     await page.screenshot({ path: info.outputPath('receipt-screen.png') });
 
-    await openTable(page, 'T2');
+    await openTable(page, 'B2');
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
-    await page.getByText('Charge to room', { exact: true }).click();
+    await page.getByRole('radio', { name: 'Charge to room' }).check();
     await page
         .getByLabel('In-house guest')
         .selectOption({ label: 'Room D102 · John Miller' });

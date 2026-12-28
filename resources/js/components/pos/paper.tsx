@@ -57,7 +57,8 @@ export function PaperSheet({ paper }: { paper: Paper }) {
     }[paper.paper];
     return (
         <>
-            <header className="pos-receipt-head">
+            {/* Not a <header>: hr-modules.css hides those on paper. */}
+            <div className="pos-receipt-head">
                 <strong>{hotel.name}</strong>
                 {hotel.address && <span>{hotel.address}</span>}
                 {hotel.tin && (
@@ -70,7 +71,7 @@ export function PaperSheet({ paper }: { paper: Paper }) {
                         {t('Reprint · copy :number', { number: paper.copy })}
                     </b>
                 )}
-            </header>
+            </div>
             <section className="pos-receipt-meta">
                 <Row label={t('Bill number')}>{order.order_no}</Row>
                 <Row label={t('Date')}>
