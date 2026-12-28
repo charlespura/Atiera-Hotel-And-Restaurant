@@ -16,7 +16,7 @@ days). Line references can move after edits.
 | 4. Code style and type checks in CI | Fixed. Older files are still not formatted |
 | 5. Most lists load every row | Partly fixed: 7 lists load page by page |
 | 6. Guest emails sent during the request | Fixed for guests. Account emails and Docker are still open |
-| 7. Confirm the old secrets were changed | Open: only the owner can confirm it |
+| 7. Confirm the old secrets were changed | Done, confirmed by the owner on 29 December 2026 |
 
 ## 1. Money actions that can post twice
 
@@ -80,9 +80,7 @@ days). Line references can move after edits.
 
 ## 7. Confirm the old secrets were changed
 
-- **What is wrong:** the [archived security audit](archive/security-audit.md) found live passwords and API keys in
-  the old code and in git history. Its checklist still shows "Rotate every secret" as not done.
-- **Why it matters:** moving a secret into `.env` does not hide it from git history. Only a new value protects it.
-- **What to do:** confirm the database password, reCAPTCHA keys, camera password and Google keys were replaced, then
-  tick it off here.
-- **Size:** small.
+- **Done (29 December):** the owner confirmed that all the old passwords and keys were replaced. This is on the owner's
+  word; it cannot be checked from the code.
+- **Why it mattered:** the [archived security audit](archive/security-audit.md) found live passwords and API keys in the
+  old code and in git history. Moving a secret into `.env` does not hide it from git history. Only a new value protects it.
