@@ -250,3 +250,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
 - `public/`: the web root. `python/face_service/`: the face clock-in service.
 - `docs/`: one guide per department and feature. `docs/archive/` keeps finished plans and records.
 - [CLAUDE.md](CLAUDE.md): the coding conventions.
+
+---
+
+Built by [Charles Pura](https://charlespuraportfolio.vercel.app) · [GitHub](https://github.com/charlespura)
