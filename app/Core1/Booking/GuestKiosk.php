@@ -9,6 +9,8 @@ use App\Fin\Financials\BudgetGuard;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
 use DateTime;
@@ -284,9 +286,11 @@ final class GuestKiosk
         $no = $saved['no'];
         $this->audit->log('core1.kiosk_room.request', ['res_no' => $no, 'kiosk' => $kiosk['name'], 'type' => $type['name'], 'total' => $saved['total']]);
         if ($email !== '' && ! app()->environment('local')) {
-            BookingSite::mail($email, "We received your room request $no",
+            SendGuestEmail::later($email, "We received your room request $no",
                 '<p>Dear '.e($first).',</p><p>Thank you. We received your request for a '.e($type['name']).' from '.Format::date($arrival).' to '.Format::date($departure)
-                .' ('.Format::money($saved['total']).', VAT included). Please see our front desk to confirm it and pay the deposit.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                .' ('.Format::money($saved['total']).', VAT included). Please see our front desk to confirm it and pay the deposit.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>',
+                new StaffNote('reservation.manage', null, 'hotel_reservations', $saved['id'], 'Guest email not sent: '.$no,
+                    'The email telling '.$first.' '.$last.' that we received the room request could not be sent to '.$email.'. Please check the email address with the guest.'));
         }
         $this->request->session()->forget('kiosk_room_draft');
 

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Booking;
 
+use App\Support\Mail\SendGuestEmail;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 final class HomePageTest extends TestCase
@@ -109,5 +111,24 @@ final class HomePageTest extends TestCase
         $this->assertSame(['Sorry, Suite was just booked for those dates. Please choose another room.'], $this->flashes($this->get($this->url)));
         $this->assertSame(1, DB::table('hotel_reservations')->count());
         $this->assertSame(0, DB::table('hotel_guests')->count());
+    }
+
+    public function test_the_thank_you_emails_wait_for_the_queue_and_say_who_to_tell_when_they_fail(): void
+    {
+        Queue::fake([SendGuestEmail::class]);
+        $guest = ['email' => 'lia@example.test', 'phone' => '09171234567', 'consent' => '1'];
+        $this->post($this->url, ['action' => 'request', 'type_id' => 'ste', 'arrival' => date('Y-m-d', strtotime('+10 days')), 'departure' => date('Y-m-d', strtotime('+12 days')),
+            'guests' => 2, 'first_name' => 'Lia', 'last_name' => 'Tan'] + $guest)->assertRedirect($this->url.'?done=1');
+        $this->post($this->url, ['action' => 'table', 'outlet_id' => 'o1', 'table_date' => date('Y-m-d', strtotime('+5 days')), 'table_time' => '19:00', 'party_size' => 4,
+            'guest_name' => 'Lia Tan'] + $guest)->assertRedirect($this->url.'?table_done=1');
+
+        $this->assertCount(0, app('mailer')->getSymfonyTransport()->messages());
+        $res = (array) DB::table('hotel_reservations')->first();
+        $booking = (array) DB::table('rest_table_bookings')->first();
+        $about = Queue::pushed(SendGuestEmail::class)->map(fn (SendGuestEmail $email): array => [$email->subject, $email->ifNotSent->permission, $email->ifNotSent->sourceId])->all();
+        $this->assertSame([
+            ['We received your booking request '.$res['res_no'], 'reservation.manage', $res['reservation_id']],
+            ['We received your table request '.$booking['booking_no'], 'table.manage', $booking['booking_id']],
+        ], $about);
     }
 }

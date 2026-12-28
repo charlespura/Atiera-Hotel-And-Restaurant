@@ -8,12 +8,11 @@ use App\Fin\Financials\JournalPoster;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Throwable;
 
 /** CORE1 Reservations: creation, request confirmation/decline, room assignment, changes, deposits, cancellation/no-show. */
 final class ReservationService
@@ -122,11 +121,12 @@ final class ReservationService
         });
 
         if (! empty($res['guest_email']) && ! app()->isLocal()) {
-            $this->sendGuestMail(
-                (string) $res['guest_email'],
+            $this->emailGuest(
+                $res,
                 'Your ATIERA booking '.$res['res_no'].' is confirmed',
                 '<p>Dear '.e((string) $res['guest_name']).',</p><p>Your '.e((string) $res['type_name']).' from '.e(Format::date((string) $res['arrival'])).' to '.e(Format::date((string) $res['departure']))
                 .' is confirmed (reference '.e((string) $res['res_no']).'). Check-in is from '.e((string) $this->settings->get('hotel_checkin_time', '14:00')).'.</p><p>ATIERA Hotel &amp; Restaurant</p>',
+                'the booking is confirmed',
             );
         }
 
@@ -143,10 +143,11 @@ final class ReservationService
         Db::exec("UPDATE hotel_reservations SET status = 'Cancelled', cancel_reason = ? WHERE reservation_id = ?", [$note, $res['reservation_id']]);
 
         if (! empty($res['guest_email']) && ! app()->isLocal()) {
-            $this->sendGuestMail(
-                (string) $res['guest_email'],
+            $this->emailGuest(
+                $res,
                 'About your ATIERA booking request '.$res['res_no'],
                 '<p>Dear '.e((string) $res['guest_name']).',</p><p>We are sorry, we cannot confirm your request: '.e($note).'.</p><p>ATIERA Hotel &amp; Restaurant</p>',
+                'the request was declined',
             );
         }
     }
@@ -410,14 +411,16 @@ final class ReservationService
         ];
     }
 
-    private function sendGuestMail(string $to, string $subject, string $html): void
+    /**
+     * Email the guest in the background. $news says in the staff note what the guest does not know yet.
+     *
+     * @param array<string, mixed> $res
+     */
+    private function emailGuest(array $res, string $subject, string $html, string $news): void
     {
-        try {
-            Mail::html($html, static function ($message) use ($to, $subject): void {
-                $message->to($to)->subject($subject);
-            });
-        } catch (Throwable $exception) {
-            Log::warning('Reservation guest email failed; request will continue.', ['exception' => $exception]);
-        }
+        SendGuestEmail::later((string) $res['guest_email'], $subject, $html, new StaffNote(
+            'reservation.manage', null, 'hotel_reservations', (string) $res['reservation_id'], 'Guest email not sent: '.$res['res_no'],
+            'The email telling '.$res['guest_name'].' that '.$news.' could not be sent to '.$res['guest_email'].'. Please call or message the guest.',
+        ));
     }
 }

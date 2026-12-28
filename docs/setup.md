@@ -136,7 +136,7 @@ approval escalation do not happen.
 
 | Job          | What it does                                                                                                                                                                 | Command                                                      |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Queue worker | Sends each notification email, and the final bill of a guest who checked out, within seconds.                                                                                | `php artisan queue:work`                                     |
+| Queue worker | Sends each notification email, the final bill of a guest who checked out, and the booking, table, job offer and welcome emails, within seconds.                              | `php artisan queue:work`                                     |
 | Scheduler    | Runs the timed jobs in `routes/console.php`: daily backups, reminders, approval escalation, the helpdesk SLA check, and a catch-up email run for anything the worker missed. | `php artisan schedule:work` (local) or a cron entry (server) |
 
 **On your own computer (XAMPP):** open two terminals in the project folder and leave them running while you use the

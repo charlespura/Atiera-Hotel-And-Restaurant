@@ -7963,6 +7963,7 @@
     "The final bill could not be emailed to :email.": "Hindi na-email ang huling bill sa :email.",
     "The final bill is still waiting to be emailed to :email. Ask IT to check that the queue worker is running.": "Naghihintay pa ring ma-email ang huling bill sa :email. Hilingin sa IT na tingnan kung tumatakbo ang queue worker.",
     "Email it again": "I-email muli",
+    "Emails waiting more than 10 minutes to be sent: :value1. The queue worker is probably not running. Start it with php artisan queue:work.": "Mga email na mahigit 10 minuto nang naghihintay na maipadala: :value1. Malamang na hindi tumatakbo ang queue worker. Simulan ito gamit ang php artisan queue:work.",
     "The final bill is being emailed again.": "Ine-email muli ang huling bill.",
     "The bill could not be emailed. Print it for the guest instead.": "Hindi na-email ang bill. I-print na lang ito para sa bisita.",
     "Only a bill email that was not sent can be sent again.": "Ang email ng bill na hindi naipadala lang ang maaaring ipadala muli.",

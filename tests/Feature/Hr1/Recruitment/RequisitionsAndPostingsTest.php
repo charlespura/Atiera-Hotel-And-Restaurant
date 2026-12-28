@@ -3,9 +3,11 @@
 use App\Hr1\Recruitment\HireService;
 use App\Models\User;
 use App\Support\FieldCrypto;
+use App\Support\Mail\SendGuestEmail;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
 function hr1RecruitmentTables(): void
@@ -955,6 +957,7 @@ it('lets a different authorized person approve and send an offer', function (): 
         'recruitment.offer.approve' => 'department',
     ]);
     hr1RecruitmentApplication('offer-approval-app');
+    Queue::fake([SendGuestEmail::class]);
 
     $this->actingAs($recruiter)->post('/hr1/applicants/application/actions', [
         'application_id' => 'offer-approval-app',
@@ -973,6 +976,14 @@ it('lets a different authorized person approve and send an offer', function (): 
         'action' => 'approve_offer',
         'offer_id' => $offerId,
     ])->assertRedirect()->assertSessionHas('success', 'Offer approved and sent to the applicant.');
+    // The email waits for the queue worker. When it cannot be sent, the recruiter hears of it.
+    Queue::assertPushed(SendGuestEmail::class, function (SendGuestEmail $email) use ($offerId): bool {
+        $email->failed(new RuntimeException('Mail server is down'));
+
+        return $email->subject === 'You have a job offer from ATIERA' && str_contains($email->html, 'Review and answer your offer')
+            && str_starts_with((string) $email->text, 'Congratulations! Review your job offer at http') && $email->ifNotSent->sourceId === $offerId;
+    });
+    expect(DB::table('notifications')->where('title', 'Job offer email not sent')->pluck('recipient_id')->all())->toBe(['offer-creator']);
 
     expect(DB::table('job_offers')->where('offer_id', $offerId)->value('status'))->toBe('Sent')
         ->and(DB::table('job_offers')->where('offer_id', $offerId)->value('approved_by'))->toBe('offer-approver')
@@ -1154,6 +1165,7 @@ it('blocks hiring until an accepted offer and every required document is complet
 
 it('hires in one transaction, builds the employee setup, and safely accepts a retry', function (): void {
     Mail::fake();
+    Queue::fake([SendGuestEmail::class]);
     config(['atiera.data_key' => 'base64:'.base64_encode(str_repeat('k', 32))]);
     $recruiter = hr1RecruitmentUser('hire-recruiter', 'd1', [
         'recruitment.application.view' => 'all',
@@ -1244,6 +1256,10 @@ it('hires in one transaction, builds the employee setup, and safely accepts a re
         ->and(DB::table('job_postings')->where('posting_id', 'post-hire-complete-app')->value('status'))->toBe('Filled')
         ->and(DB::table('password_resets')->where('user_id', $user->user_id)->count())->toBe(1)
         ->and(strlen((string) DB::table('password_resets')->where('user_id', $user->user_id)->value('token')))->toBe(64);
+    Queue::assertPushed(SendGuestEmail::class, fn (SendGuestEmail $email): bool => $email->to === 'ari@example.test' && $email->ifNotSent->sourceId === $employee->employee_id
+        && ! str_contains($email->ifNotSent->message, 'token=')
+        && preg_match('/token=([a-f0-9]{64})/', $email->html, $link) === 1 && str_contains((string) $email->text, $link[1])
+        && hash('sha256', $link[1]) === DB::table('password_resets')->where('user_id', $user->user_id)->value('token'));
 
     $this->post('/hr1/applicants/application/actions', [
         'application_id' => 'hire-complete-app', 'action' => 'hire',

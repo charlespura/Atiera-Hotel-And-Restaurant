@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Support\Mail;
+
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+/**
+ * One email to a guest or an applicant, sent by the queue worker (php artisan queue:work), so the page that asks for it
+ * never waits for the mail server and never fails with it. A failed send is tried again after 30 seconds, 2 minutes and
+ * 10 minutes; when the last try fails, staff get the StaffNote in their bell.
+ *
+ * The email may hold a private link, so it is encrypted while it waits, and it is not left in failed_jobs: the last
+ * failure ends the job. With QUEUE_CONNECTION=sync it runs inside the request, with one try.
+ */
+final class SendGuestEmail implements ShouldBeEncrypted, ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 4;
+
+    public function __construct(
+        public string $to,
+        public string $subject,
+        public string $html,
+        public StaffNote $ifNotSent,
+        public ?string $text = null,
+    ) {}
+
+    /** Queue the email once the data it is about is saved. An open transaction that is undone sends nothing. */
+    public static function later(string $to, string $subject, string $html, StaffNote $ifNotSent, ?string $text = null): void
+    {
+        $email = new self($to, $subject, $html, $ifNotSent, $text);
+        DB::afterCommit(static function () use ($email): void {
+            try {
+                app(Dispatcher::class)->dispatch($email);
+            } catch (Throwable $error) {
+                $email->failed($error);
+            }
+        });
+    }
+
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return [30, 120, 600];
+    }
+
+    public function handle(): void
+    {
+        try {
+            Mail::html($this->html, function ($message): void {
+                $message->to($this->to)->subject($this->subject);
+                if ($this->text !== null) {
+                    $message->text($this->text);
+                }
+            });
+        } catch (Throwable $error) {
+            $inline = ($this->job?->getConnectionName() ?? config('queue.default')) === 'sync';
+            if (! $inline && $this->attempts() < $this->tries) {
+                throw $error;
+            }
+            $this->failed($error);
+        }
+    }
+
+    /** Not sent, and not tried again: tell staff, who can reach the person another way. */
+    public function failed(?Throwable $error): void
+    {
+        Log::warning('An email to a guest or applicant was not sent; the action itself is saved.',
+            ['about' => $this->ifNotSent->source, 'id' => $this->ifNotSent->sourceId, 'exception' => $error]);
+        $this->ifNotSent->send();
+    }
+}

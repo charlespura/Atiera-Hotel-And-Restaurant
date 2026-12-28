@@ -6,15 +6,14 @@ use App\Exceptions\RuleViolation;
 use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use App\Support\Me;
 use App\Support\Notifications\Notifier;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB as LaravelDB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Throwable;
 
 /** HR1 applicant detail, stage history, and interview scheduling. */
 final class ApplicationService
@@ -402,15 +401,15 @@ final class ApplicationService
             $url = url('/careers/my-applications.php?id='.rawurlencode($applicationId));
             $body = '<p>Congratulations! We would like to offer you the '.e((string) $application['posting_title'])
                 .' position.</p><p><a href="'.e($url).'">Review and answer your offer</a> on the ATIERA careers portal.</p>';
-            try {
-                Mail::html($body, static function ($message) use ($application, $url): void {
-                    $message->to((string) $application['email'])
-                        ->subject('You have a job offer from ATIERA')
-                        ->text('Congratulations! Review your job offer at '.$url);
-                });
-            } catch (Throwable $exception) {
-                Log::warning('HR1 offer email could not be sent.', ['exception' => $exception, 'application_id' => $applicationId]);
-            }
+            SendGuestEmail::later(
+                (string) $application['email'],
+                'You have a job offer from ATIERA',
+                $body,
+                new StaffNote('recruitment.offer.create', (string) $application['department_id'], 'job_offers', (string) $offer['offer_id'], 'Job offer email not sent',
+                    'The email telling '.$application['first_name'].' '.$application['last_name'].' about the offer for '.$application['posting_title'].' could not be sent to '.$application['email']
+                    .'. The offer is on their careers page. Please call or message them.'),
+                'Congratulations! Review your job offer at '.$url,
+            );
         }
 
         return $approve

@@ -6,10 +6,9 @@ use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use Illuminate\Support\Str;
-use Throwable;
 
 /** CORE2 Tables and table reservations: 2-hour conflict guard, online requests, seating to POS, table setup. */
 final class TableService
@@ -252,13 +251,13 @@ final class TableService
     {
         $this->audit->log('core2.table_request.'.$action, ['booking_no' => $b['booking_no']]);
         if (! empty($b['email']) && ! app()->isLocal()) {
-            try {
-                Mail::html($body.'<p>Reference: <strong>'.e((string) $b['booking_no']).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>', static function ($message) use ($b, $subject): void {
-                    $message->to((string) $b['email'])->subject($subject);
-                });
-            } catch (Throwable $exception) {
-                Log::warning('Table booking email failed; request will continue.', ['exception' => $exception]);
-            }
+            SendGuestEmail::later(
+                (string) $b['email'],
+                $subject,
+                $body.'<p>Reference: <strong>'.e((string) $b['booking_no']).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>',
+                new StaffNote('table.manage', null, 'rest_table_bookings', (string) $b['booking_id'], 'Guest email not sent: '.$b['booking_no'],
+                    'The email telling '.$b['guest_name'].' that the table request was '.($action === 'confirm' ? 'confirmed' : 'declined').' could not be sent to '.$b['email'].'. Please call or message the guest.'),
+            );
         }
     }
 }

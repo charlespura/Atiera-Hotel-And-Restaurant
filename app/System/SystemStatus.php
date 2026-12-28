@@ -157,7 +157,7 @@ final class SystemStatus
     }
 
     /**
-     * Email delivery: state ok | warning | off, missing settings, waiting (stuck after an hour), sent and failed (7 days), last attempt.
+     * Email delivery: state ok | warning | off, missing settings, waiting (stuck after an hour), jobs_late (queued emails no worker picked up), sent and failed (7 days), last attempt.
      *
      * @return array<string, mixed>
      */
@@ -165,7 +165,7 @@ final class SystemStatus
     {
         $missing = array_keys(array_filter(['MAIL_HOST' => config('mail.mailers.smtp.host'), 'MAIL_PORT' => config('mail.mailers.smtp.port'),
             'MAIL_USERNAME' => config('mail.mailers.smtp.username'), 'MAIL_PASSWORD' => config('mail.mailers.smtp.password')], static fn ($v): bool => trim((string) $v) === ''));
-        $status = ['missing' => $missing, 'waiting' => 0, 'oldest_waiting' => null, 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'last_error' => null, 'error' => null];
+        $status = ['missing' => $missing, 'waiting' => 0, 'oldest_waiting' => null, 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'last_error' => null, 'error' => null, 'jobs_late' => 0];
         $now = now()->getTimestamp(); // follows the test clock (travelTo) as well as the real one
         try {
             $queue = Db::one("SELECT COUNT(*) AS waiting, MIN(n.created_at) AS oldest FROM notifications n
@@ -186,8 +186,14 @@ final class SystemStatus
             Log::warning('System status: email log unavailable: '.$exception->getMessage());
             $status['error'] = 'The email log could not be read.';
         }
+        try {
+            // Emails due for ten minutes or more that no queue worker has picked up.
+            $status['jobs_late'] = (int) Db::val('SELECT COUNT(*) FROM jobs WHERE reserved_at IS NULL AND available_at < ?', [$now - 600]);
+        } catch (Throwable $exception) {
+            Log::warning('System status: queue unavailable: '.$exception->getMessage());
+        }
         $status['stuck'] = $status['oldest_waiting'] !== null && $status['oldest_waiting'] > 3600;
-        $status['state'] = $missing ? 'off' : (($status['failed'] > 0 || $status['stuck'] || $status['error']) ? 'warning' : 'ok');
+        $status['state'] = $missing ? 'off' : (($status['failed'] > 0 || $status['stuck'] || $status['jobs_late'] > 0 || $status['error']) ? 'warning' : 'ok');
 
         return $status;
     }

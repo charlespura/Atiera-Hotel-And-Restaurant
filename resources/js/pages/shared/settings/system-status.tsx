@@ -36,6 +36,7 @@ type Props = {
         sent: number;
         failed: number;
         stuck: boolean;
+        jobs_late: number;
         last_error: string | null;
         last_ago: string;
         stuck_for: string | null;
@@ -224,6 +225,14 @@ export default function SystemStatus(props: Props) {
                                     .
                                 </Notice>
                             )
+                        )}
+                        {email.jobs_late > 0 && (
+                            <Notice>
+                                {translate(
+                                    "Emails waiting more than 10 minutes to be sent: :value1. The queue worker is probably not running. Start it with php artisan queue:work.",
+                                    { value1: email.jobs_late },
+                                )}
+                            </Notice>
                         )}
                         <dl className={`${kv} mt-2`}>
                             <dt>{translate("Waiting")}</dt>

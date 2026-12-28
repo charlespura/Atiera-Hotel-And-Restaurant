@@ -7,14 +7,13 @@ use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\FieldCrypto;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Throwable;
 
 /** Converts an accepted applicant into a complete employee record in one transaction. */
 final class HireService
@@ -393,7 +392,7 @@ final class HireService
                 $result['name'].' ('.$result['employee_code'].') was hired. Enroll their face for the time clock and assign a first shift.',
             );
             $this->notifyOnboardingTasks($result['employee_id'], $result['department_id'], $result['name']);
-            $this->sendWelcomeEmail($result['email'], $result['reset_url']);
+            $this->sendWelcomeEmail($result);
         }
 
         return [
@@ -483,18 +482,18 @@ final class HireService
         }
     }
 
-    private function sendWelcomeEmail(string $email, string $url): void
+    /** @param array<string, mixed> $hired */
+    private function sendWelcomeEmail(array $hired): void
     {
         $body = '<p>Welcome to the team! Set your password to sign in to the ATIERA staff portal. '
-            .'The link expires in 3 days.</p><p><a href="'.e($url).'">Set my password</a></p>';
-        try {
-            Mail::html($body, static function ($message) use ($email, $url): void {
-                $message->to($email)
-                    ->subject('Welcome to ATIERA: set your password')
-                    ->text('Welcome to the team! Set your password here: '.$url.'. The link expires in 3 days.');
-            });
-        } catch (Throwable $exception) {
-            Log::warning('HR1 hire password setup email could not be sent.', ['exception' => $exception]);
-        }
+            .'The link expires in 3 days.</p><p><a href="'.e($hired['reset_url']).'">Set my password</a></p>';
+        SendGuestEmail::later(
+            (string) $hired['email'],
+            'Welcome to ATIERA: set your password',
+            $body,
+            new StaffNote('recruitment.hire', (string) $hired['department_id'], 'employees', (string) $hired['employee_id'], 'Welcome email not sent',
+                'The email with the link to set a password could not be sent to '.$hired['name'].' ('.$hired['email'].'). Ask an administrator to use Resend invite in User accounts.'),
+            'Welcome to the team! Set your password here: '.$hired['reset_url'].'. The link expires in 3 days.',
+        );
     }
 }

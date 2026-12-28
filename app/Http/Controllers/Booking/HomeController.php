@@ -10,6 +10,8 @@ use App\Core2\Restaurant\QrGuestService;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Support\Format;
+use App\Support\Mail\SendGuestEmail;
+use App\Support\Mail\StaffNote;
 use App\Support\Notifications\Notifier;
 use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -230,9 +232,11 @@ final class HomeController
         }
         $no = $saved['no'];
         if (! app()->environment('local')) {
-            BookingSite::mail($email, "We received your booking request $no",
+            SendGuestEmail::later($email, "We received your booking request $no",
                 '<p>Dear '.e($first).',</p><p>Thank you. We received your request for a '.e($type['name']).' from '.Format::date($arrival).' to '.Format::date($departure)
-                .' ('.Format::money($saved['total']).', VAT included). Our front desk will confirm it and send the deposit details.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                .' ('.Format::money($saved['total']).', VAT included). Our front desk will confirm it and send the deposit details.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>',
+                new StaffNote('reservation.manage', null, 'hotel_reservations', $saved['id'], 'Guest email not sent: '.$no,
+                    'The email telling '.$first.' '.$last.' that we received the booking request could not be sent to '.$email.'. Please check the email address with the guest.'));
         }
         $request->session()->put('booking_done', ['no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'total' => $saved['total'], 'email' => $email]);
 
@@ -292,9 +296,11 @@ final class HomeController
         $notifier->permission('table.manage', null, 'rest_table_bookings', $id, 'Online table request '.$no,
             "$name, $party guest(s), ".date('D M j, g:i A', (int) strtotime($at)).' at '.$outlet['name'].'.');
         if (! app()->environment('local')) {
-            BookingSite::mail($email, "We received your table request $no",
+            SendGuestEmail::later($email, "We received your table request $no",
                 '<p>Dear '.e($name).',</p><p>Thank you. We received your request for a table for '.$party.' at '.e($outlet['name']).' on '
-                .date('l, F j \a\t g:i A', (int) strtotime($at)).'. We will confirm it by email.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                .date('l, F j \a\t g:i A', (int) strtotime($at)).'. We will confirm it by email.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>',
+                new StaffNote('table.manage', null, 'rest_table_bookings', $id, 'Guest email not sent: '.$no,
+                    'The email telling '.$name.' that we received the table request could not be sent to '.$email.'. Please check the email address with the guest.'));
         }
         $request->session()->put('table_done', ['no' => $no, 'outlet' => $outlet['name'], 'at' => $at, 'party' => $party, 'email' => $email]);
 

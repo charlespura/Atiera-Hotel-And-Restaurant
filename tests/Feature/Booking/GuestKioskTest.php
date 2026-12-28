@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Booking;
 
+use App\Support\Mail\SendGuestEmail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -85,6 +87,7 @@ final class GuestKioskTest extends TestCase
 
     public function test_rooms_and_room_request(): void
     {
+        Queue::fake([SendGuestEmail::class]);
         [$token] = $this->state();
         $arrival = date('Y-m-d', strtotime('+3 days'));
         $departure = date('Y-m-d', strtotime('+5 days'));
@@ -93,12 +96,14 @@ final class GuestKioskTest extends TestCase
         $this->send($token, ['action' => 'rooms', 'arrival' => $arrival, 'departure' => $departure, 'guests' => 2])->assertOk()
             ->assertJsonPath('rooms.rooms.0.name', 'Suite')->assertJsonPath('rooms.rooms.0.state', 'open')->assertJsonPath('rooms.rooms.0.total', 12000);
         $form = ['action' => 'room', 'type_id' => 'ste', 'arrival' => $arrival, 'departure' => $departure, 'guests' => 2, 'first_name' => 'Lia', 'last_name' => 'Tan',
-            'phone' => '09171234567', 'consent' => '1', 'requests' => 'High floor'];
+            'email' => 'lia@example.test', 'phone' => '09171234567', 'consent' => '1', 'requests' => 'High floor'];
         $this->send($token, ['phone' => 'x'] + $form)->assertStatus(422)->assertJsonPath('error', 'Type a mobile number such as 09171234567, or + and the country code for a number abroad.');
         $done = $this->send($token, $form)->assertOk()->json('request');
         $this->assertSame(['Suite', 2, 12000], [$done['room'], (int) $done['nights'], (int) $done['total']]);
         $this->assertDatabaseHas('hotel_reservations', ['res_no' => $done['res_no'], 'source' => 'Kiosk', 'status' => 'Request', 'special_requests' => 'Sent from Lobby kiosk: High floor']);
         $this->assertDatabaseHas('user_audit_logs', ['action' => 'core1.kiosk_room.request']);
+        Queue::assertPushed(SendGuestEmail::class, fn (SendGuestEmail $email): bool => $email->to === 'lia@example.test' && $email->subject === 'We received your room request '.$done['res_no']
+            && $email->ifNotSent->sourceId === DB::table('hotel_reservations')->value('reservation_id'));
     }
 
     public function test_the_ai_helper_needs_its_key(): void
