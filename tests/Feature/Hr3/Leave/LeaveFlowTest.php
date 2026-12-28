@@ -139,8 +139,10 @@ final class LeaveFlowTest extends TestCase
             ['leave_type_id' => 6, 'leave_name' => 'Bereavement Leave', 'max_days_per_year' => 3, 'gender' => 'Both', 'is_paid' => 1, 'balance_rule' => 'yearly', 'count_rule' => 'work_days', 'max_events' => null],
         ]);
         DB::table('employee_leave_balance')->insert(['employee_id' => 'emp-ana', 'leave_type_id' => 6, 'year' => $this->year, 'total_days' => 3, 'used_days' => 3]);
+        // In the other half of the year than the leave Ana files below, so the two never overlap, whatever today is.
+        $month = $this->year.(substr($this->start, 5, 2) > '06' ? '-02' : '-11');
         DB::table('leave_requests')->insert([
-            'employee_id' => 'emp-ana', 'leave_type_id' => 4, 'start_date' => $this->year.'-01-05', 'end_date' => $this->year.'-01-06',
+            'employee_id' => 'emp-ana', 'leave_type_id' => 4, 'start_date' => $month.'-05', 'end_date' => $month.'-06',
             'total_days' => 2, 'balance_year' => $this->year, 'status' => 'Approved',
         ]);
         $this->fileAsAna();
