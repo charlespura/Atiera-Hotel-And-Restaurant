@@ -2,11 +2,11 @@
 
 namespace App\Core2\Restaurant;
 
+use App\Core1\Hotel\HotelDetails;
 use App\Core1\Hotel\SeniorPwdDiscount;
 use App\Exceptions\RuleViolation;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
-use App\Support\Settings;
 use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Str;
 
@@ -23,7 +23,7 @@ final class BillPapers
     public function __construct(
         private PosService $pos,
         private SeniorPwdDiscount $seniorPwd,
-        private Settings $settings,
+        private HotelDetails $hotel,
         private AuditTrail $audit,
     ) {}
 
@@ -68,11 +68,7 @@ final class BillPapers
             'paper' => $print['paper'],
             'copy' => (int) $print['copy_no'],
             'printed_at' => $print['printed_at'],
-            'hotel' => [
-                'name' => (string) $this->settings->get('employer_name', 'ATIERA Hotel & Restaurant'),
-                'address' => (string) $this->settings->get('employer_address', ''),
-                'tin' => (string) $this->settings->get('employer_tin', ''),
-            ],
+            'hotel' => $this->hotel->forPaper(),
             'cashier' => $this->nameOf((string) ($order['closed_by'] ?? '') ?: (string) $print['printed_by']),
             'dishes' => $this->dishes($id),
             'people' => (int) $order['benefit_count'] > 0

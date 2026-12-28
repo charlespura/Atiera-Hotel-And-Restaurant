@@ -27,6 +27,7 @@ import { date, dateRange, dateTime, money } from '@/lib/format';
 import { t, tc } from '@/lib/i18n';
 import { CheckInWindow } from './check-in';
 import { Folio } from './folio';
+import { PrintBill } from './print-bill';
 import { SettleWindow } from './settle';
 import { base } from './types';
 import type { StayView } from './types';
@@ -239,6 +240,9 @@ export function StayScreen({ view, tab }: { view: StayView; tab: string }) {
                                 {t('Check in')}
                             </button>
                         )}
+                    {(inHouse || stay.status === 'Checked out') && (
+                        <PrintBill stay={stay.reservation_id} />
+                    )}
                     {tools
                         .filter((tool) => tool.shown)
                         .map(({ name, icon: Icon, label }) => (

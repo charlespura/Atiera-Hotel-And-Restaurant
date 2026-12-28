@@ -21,6 +21,7 @@ import {
     StatusBadge,
     query,
 } from '@/components/erp';
+import { PrintBill } from '@/components/frontdesk/print-bill';
 import { date, dateRange, dateTime, money } from '@/lib/format';
 import { t, tc } from '@/lib/i18n';
 import { base } from './types';
@@ -220,6 +221,9 @@ export function ReservationScreen({
                                     : t('Check in')}
                             </Link>
                         )}
+                    {view.canOpenFrontdesk && res.status === 'Checked out' && (
+                        <PrintBill stay={res.reservation_id} />
+                    )}
                     {request &&
                         tool('decline', <X aria-hidden="true" />, t('Decline'))}
                     {confirmed && (

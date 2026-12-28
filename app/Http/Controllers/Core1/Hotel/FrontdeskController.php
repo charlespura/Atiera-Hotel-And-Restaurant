@@ -13,6 +13,8 @@ use App\Core1\Hotel\LoyaltyPoints;
 use App\Core1\Hotel\LoyaltyRules;
 use App\Core1\Hotel\RoomMoves;
 use App\Core1\Hotel\SeniorPwdDiscount;
+use App\Core1\Hotel\StayBill;
+use App\Core1\Hotel\StayBillPdf;
 use App\Exceptions\RuleViolation;
 use App\Http\Requests\Core1\Hotel\SeniorPwdPeople;
 use App\Models\User;
@@ -21,6 +23,7 @@ use App\Support\Format;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as FileResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -41,6 +44,8 @@ final class FrontdeskController
         private LoyaltyCodes $codes,
         private SeniorPwdDiscount $seniorPwd,
         private RoomMoves $moves,
+        private StayBill $bills,
+        private StayBillPdf $billPdf,
     ) {}
 
     public function legacy(Request $request): RedirectResponse
@@ -195,7 +200,32 @@ final class FrontdeskController
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', __('Payment of :value1 recorded. Official receipt: issue from FIN if the guest asks.', ['value1' => Format::money($amount)]));
+            ->with('success', __('Payment of :value1 recorded. Print the bill if the guest wants it on paper.', ['value1' => Format::money($amount)]));
+    }
+
+    /** Print the bill so far, or the final bill after check-out. The button opens it in a new tab. */
+    public function printBill(Request $request, string $reservation): RedirectResponse
+    {
+        $print = $this->bills->print($reservation, (string) User::signedIn($request)->getAuthIdentifier());
+
+        return redirect()->route('core1.frontdesk.bill', ['reservation' => $reservation, 'print' => $print]);
+    }
+
+    /** The PDF of one printed copy. */
+    public function bill(string $reservation, string $print): FileResponse|RedirectResponse
+    {
+        try {
+            $paper = $this->bills->paper($reservation, $print);
+        } catch (RuleViolation $exception) {
+            return redirect()->route('core1.frontdesk.index', ['id' => $reservation])->with('danger', $exception->getMessage());
+        }
+
+        return response($this->billPdf->make($paper), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Bill-'.preg_replace('/[^A-Za-z0-9-]+/', '-', (string) $paper['stay']['res_no']).'.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function cityLedger(Request $request, string $reservation): RedirectResponse
