@@ -251,6 +251,12 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
 - `docs/`: one guide per department and feature. `docs/archive/` keeps finished plans and records.
 - [CLAUDE.md](CLAUDE.md): the coding conventions.
 
+## License
+
+Copyright © 2025-2026 Charles Pura. All rights reserved. The code is public so people can read it. Copying, changing,
+selling or running it needs written permission. See [LICENSE](LICENSE). Third-party packages, fonts, photos and 3D models
+keep their own licenses.
+
 ---
 
 Built by [Charles Pura](https://charlespura.vercel.app) · [GitHub](https://github.com/charlespura)

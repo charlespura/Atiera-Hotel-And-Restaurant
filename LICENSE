@@ -1,0 +1,20 @@
+Copyright (c) 2025-2026 Charles Pura. All rights reserved.
+
+This repository is public so that people can read the code. No license to use
+it is given. Without written permission from the copyright holder, you may not
+copy, change, publish, distribute, sell, host or run this software, or any part
+of it, except where the law or GitHub's Terms of Service allow it (for example,
+viewing it on GitHub and forking it within GitHub).
+
+Third-party material is not covered by this notice and keeps its own license.
+This includes the packages installed by Composer, npm and pip, code that came
+with Laravel and its starter kit, the libraries in public/assets/vendor/, the
+fonts and sample photos listed in docs/booking-site.md, and the 3D figures,
+movements and surfaces in resources/js/lib/live-office/ (see the LICENSE.md
+files there).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+To ask for permission: https://github.com/charlespura
