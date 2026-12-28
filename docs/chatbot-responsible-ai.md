@@ -70,7 +70,8 @@ Three measures are built in:
 
 ### Latest evaluation results
 
-EVAL_RESULTS_PLACEHOLDER
+Not run yet. Running it needs a Groq key (`GROQ_API_CHATBOT` in `.env`): `php artisan chatbot:eval` prints the scores and
+saves a full report in `storage/reports/`. Write the date, the model and the range over several runs here.
 
 ## Known limits
 
