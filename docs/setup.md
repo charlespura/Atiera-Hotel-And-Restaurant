@@ -100,7 +100,7 @@ Use your own port, and add `-p` after `-u root` if your MariaDB account has a pa
 answers (without it nobody is asked, and face clock-in recognizes nobody). `20270112_guest_loyalty.sql` adds the loyalty
 program; without it the front desk, the POS and the guest account page show an error. The front desk and the POS also need
 `20270113_senior_pwd_discount.sql` and `20270114_room_moves.sql`, and every page that writes to the ledger needs
-`20270115_month_closing.sql`.
+`20270115_month_closing.sql`. Printing a bill or receipt at the POS needs `20270116_bill_prints.sql`.
 
 **c. Laravel's own migrations:** `php artisan migrate`.
 

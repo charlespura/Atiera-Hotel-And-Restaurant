@@ -142,6 +142,8 @@ final class LoyaltySchema
                 qty smallint(6) NULL, unit_price decimal(10,2) NULL, notes varchar(255) NULL, sent_at datetime NULL,
                 kitchen_status enum('New','Preparing','Ready','Served','Void') NULL DEFAULT 'New', ready_at datetime NULL, void_reason varchar(255) NULL,
                 void_requested_by char(36) NULL, void_approved_by char(36) NULL, void_requested_at datetime NULL, created_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE rest_bill_prints (print_id char(36) NOT NULL PRIMARY KEY, order_id char(36) NULL, paper enum('Bill','Receipt','Room slip') NULL, copy_no smallint(5) unsigned NULL,
+                total decimal(12,2) NULL, printed_by char(36) NULL, printed_at datetime NULL, UNIQUE (order_id, paper, copy_no));
             CREATE TABLE site_photos (photo_id char(36) NOT NULL PRIMARY KEY, owner_type enum('room_type','outlet','site','menu_item') NULL, owner_id varchar(64) NULL,
                 file varchar(255) NULL, caption varchar(160) NULL, sort_order int(11) NULL DEFAULT 0, created_at datetime NULL);
         ");

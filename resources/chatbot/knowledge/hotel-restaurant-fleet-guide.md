@@ -30,7 +30,7 @@ To use points: open the stay in Front desk or the bill in POS, choose how many p
 
 ## Restaurant orders and billing / order, bill, charge to room, POS
 
-CORE2 → POS (/core2/restaurant/pos.php): seat a table or open a take-out or room-service order, add dishes, and send them to the kitchen. The kitchen marks dishes ready on the kitchen display. The bill is paid by cash, card or e-wallet, or charged to an in-house guest's room. Discounts and voids need a supervisor and a reason. Each sale takes the recipe ingredients out of the storeroom automatically.
+CORE2 → POS (/core2/restaurant/pos.php): seat a table or open a take-out or room-service order, add dishes, and send them to the kitchen. The kitchen marks dishes ready on the kitchen display. The bill is paid by cash, card or e-wallet, or charged to an in-house guest's room. Open the bill and press Print bill before payment, Print receipt after it, or Print room slip for the guest to sign; a supervisor finds an older bill under Sales, and a second copy says Reprint. Discounts and voids need a supervisor and a reason. Each sale takes the recipe ingredients out of the storeroom automatically.
 
 ## Banquets and events / kasal, debut, event, function hall
 

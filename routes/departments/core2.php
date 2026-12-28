@@ -44,6 +44,7 @@ Route::middleware(['auth', 'session.checks', 'permission:pos.use,pos.supervise']
     ->prefix('core2/restaurant/pos')->name('core2.pos.')
     ->controller(PosController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
+        Route::post('/{order}/print', 'printPaper')->name('print');
         Route::middleware('permission:pos.use')->group(function (): void {
             Route::post('/open', 'open')->name('open');
             Route::post('/{order}/lines', 'add')->name('lines.add');

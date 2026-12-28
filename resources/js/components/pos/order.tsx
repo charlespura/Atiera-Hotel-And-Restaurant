@@ -1,5 +1,13 @@
 import { Link, router } from '@inertiajs/react';
-import { BadgePercent, Ban, ChefHat, IdCard, Star, Wallet } from 'lucide-react';
+import {
+    BadgePercent,
+    Ban,
+    ChefHat,
+    IdCard,
+    Printer,
+    Star,
+    Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
 import { query } from '@/components/erp';
 import { SeniorPwdForm } from '@/components/erp/senior-pwd';
@@ -9,6 +17,7 @@ import { t, tc } from '@/lib/i18n';
 import { BillPanel } from './bill-panel';
 import { DishMenu } from './dish-menu';
 import type { ShownLine } from './order-lines';
+import { usePaper } from './paper';
 import { PayWindow } from './pay';
 import { BILL, base } from './types';
 import type { Bill, Dish, Till } from './types';
@@ -40,6 +49,7 @@ export function OrderScreen({
     const { order, loyalty } = bill;
     const canChange = canUse && order.status === 'Open';
     const taps = useTaps(bill);
+    const { paper, printing, print } = usePaper(order.order_id);
     const [open, setOpen] = useState<Window | null>(null);
     const [side, setSide] = useState<'menu' | 'bill'>(
         canChange && bill.lines.length === 0 ? 'menu' : 'bill',
@@ -83,9 +93,26 @@ export function OrderScreen({
         },
         { name: 'void', icon: Ban, label: t('Void order'), shown: true },
     ] as const;
+    const printLabel = {
+        Open: t('Print bill'),
+        Paid: t('Print receipt'),
+        'Charged to room': t('Print room slip'),
+    }[order.status];
+    const printButton = printLabel && (
+        <button
+            type="button"
+            className="ui-button ui-button-secondary"
+            disabled={printing || Number(order.total) <= 0}
+            onClick={() => taps.whenSaved(print)}
+        >
+            <Printer aria-hidden="true" />
+            {printLabel}
+        </button>
+    );
 
     return (
         <>
+            {paper}
             <div className="pos-order" data-side={canChange ? side : 'closed'}>
                 <div className="pos-columns">
                     {canChange && (
@@ -141,6 +168,7 @@ export function OrderScreen({
                                         {t('Pay')}
                                     </button>
                                 </div>
+                                {printButton}
                                 <div className="hr-tools pos-tools">
                                     {tools
                                         .filter((tool) => tool.shown)
@@ -157,6 +185,7 @@ export function OrderScreen({
                                 </div>
                             </>
                         )}
+                        {!canChange && printButton}
                         {order.status !== 'Open' && (
                             <Link
                                 className="ui-button ui-button-primary"

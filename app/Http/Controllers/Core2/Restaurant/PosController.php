@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core1\Hotel\HotelOperations;
 use App\Core1\Hotel\HotelQueries;
+use App\Core2\Restaurant\BillPapers;
 use App\Core2\Restaurant\MenuService;
 use App\Core2\Restaurant\PosService;
 use App\Core2\Restaurant\RestaurantQueries;
@@ -24,6 +25,7 @@ final class PosController
 {
     public function __construct(
         private PosService $pos,
+        private BillPapers $papers,
         private MenuService $menuService,
         private HotelOperations $hotel,
         private HotelQueries $hotelQueries,
@@ -96,6 +98,8 @@ final class PosController
                 'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
             ],
             'data' => $data,
+            // The copy just printed (printPaper), once: the page sends it to the printer.
+            'paper' => fn (): ?array => ($print = (string) $request->session()->get('pos_print', '')) === '' ? null : $this->papers->paper($print),
         ]);
     }
 
@@ -324,6 +328,14 @@ final class PosController
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
             ->with('success', __(':value1 charged to room :value2: :value3.', ['value1' => $closed['order_no'], 'value2' => $closed['room_no'] ?? '', 'value3' => Format::money($closed['total'])]));
+    }
+
+    /** Print the bill, the receipt or the room slip, whichever this order is at. Whoever can open the bill can print it. */
+    public function printPaper(Request $request, string $order): RedirectResponse
+    {
+        $print = $this->papers->print($order, (string) User::signedIn($request)->getAuthIdentifier());
+
+        return redirect()->route('core2.pos.index', ['order' => $order])->with('pos_print', $print);
     }
 
     public function voidOrder(Request $request, string $order): RedirectResponse

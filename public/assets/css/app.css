@@ -391,33 +391,36 @@ main :is(h2, h3) { letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-.pos-print-receipt { display: none; }
+/* The bill, receipt and room slip of the POS (resources/js/components/pos/paper.tsx): off screen until it prints. */
+.pos-print-receipt { position: absolute; top: 0; left: -200mm; box-sizing: border-box; width: 72mm; padding: 0; color: #000; background: #fff; font: 9pt/1.35 Arial, sans-serif; }
+.pos-receipt-head { display: grid; justify-items: center; gap: 1mm; padding: 0 0 3mm; margin-bottom: 2mm; border-bottom: 1px dashed #000; text-align: center; }
+.pos-receipt-head strong { font: 700 13pt/1.2 Georgia, serif; }
+.pos-receipt-head b { margin-top: 1mm; font-size: 11pt; letter-spacing: .12em; text-transform: uppercase; }
+.pos-receipt-head .pos-receipt-reprint { padding: .6mm 2mm; border: 1px solid #000; font-size: 9pt; letter-spacing: .06em; }
+.pos-receipt-meta { padding-bottom: 2mm; border-bottom: 1px dashed #000; }
+:is(.pos-receipt-meta, .pos-receipt-totals, .pos-receipt-payment) p { display: flex; justify-content: space-between; gap: 3mm; margin: 1.2mm 0; }
+:is(.pos-receipt-meta, .pos-receipt-totals, .pos-receipt-payment) p strong { text-align: right; overflow-wrap: anywhere; }
+.pos-receipt-items { width: 100%; margin: 2mm 0; border-collapse: collapse; table-layout: fixed; }
+.pos-receipt-items :is(th, td) { padding: 1.2mm 0; vertical-align: top; }
+.pos-receipt-items th { border-bottom: 1px solid #000; font-size: 8pt; }
+.pos-receipt-items :is(th, td):first-child { width: 57%; text-align: left; overflow-wrap: anywhere; }
+.pos-receipt-items :is(th, td):nth-child(2) { width: 11%; text-align: center; }
+.pos-receipt-items :is(th, td):last-child { width: 32%; text-align: right; white-space: nowrap; }
+.pos-receipt-items small { display: block; font-size: 7.5pt; }
+.pos-receipt-totals { padding: 1mm 0 2mm; border-top: 1px dashed #000; border-bottom: 1px dashed #000; }
+.pos-receipt-totals .pos-receipt-grand { padding-top: 1.5mm; margin-top: 2mm; border-top: 1px solid #000; font-size: 12pt; font-weight: 700; }
+.pos-receipt-payment { padding: 1mm 0; border-bottom: 1px dashed #000; }
+.pos-receipt-sign { padding-top: 2mm; }
+.pos-receipt-sign p { margin: 0; font-weight: 700; text-align: center; }
+.pos-receipt-sign div { margin-top: 14mm; padding-top: 1mm; border-top: 1px solid #000; text-align: center; }
+.pos-print-receipt footer { padding-top: 3mm; text-align: center; font-size: 8pt; }
+.pos-print-receipt footer p { margin: .8mm 0; }
 @media print {
   #headerContainer, .module-nav { display: none !important; }
   body { font-size: 11pt; }
   @page { margin: 5mm; }
-  body.pos-receipt-page { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; color: #111 !important; font: 9pt/1.35 Arial, sans-serif !important; }
-  body.pos-receipt-page > .pos-app { display: none !important; }
-  body.pos-receipt-page > .pos-print-receipt { display: block !important; width: 72mm; max-width: 100%; margin: 0 auto; padding: 0; color: #111 !important; background: #fff !important; }
-  .pos-receipt-head { display: grid; justify-items: center; gap: 1mm; padding: 0 0 3mm; margin-bottom: 3mm; border-bottom: 1px dashed #555; text-align: center; }
-  .pos-receipt-head strong { font: 700 18pt/1.1 Georgia, serif; letter-spacing: .16em; }
-  .pos-receipt-head span { font-size: 9pt; }
-  .pos-receipt-head b { margin-top: 1mm; font-size: 8pt; letter-spacing: .12em; }
-  .pos-receipt-meta { padding-bottom: 2mm; border-bottom: 1px dashed #888; }
-  .pos-receipt-meta p, .pos-receipt-totals p, .pos-receipt-payment p { display: flex; justify-content: space-between; gap: 3mm; margin: 1.2mm 0; }
-  .pos-receipt-meta p span, .pos-receipt-totals p span, .pos-receipt-payment p span { color: #444; }
-  .pos-receipt-meta strong, .pos-receipt-totals strong, .pos-receipt-payment strong { text-align: right; overflow-wrap: anywhere; }
-  .pos-receipt-items { width: 100%; margin: 3mm 0; border-collapse: collapse; table-layout: fixed; }
-  .pos-receipt-items th, .pos-receipt-items td { padding: 1.7mm 0; border-bottom: 1px dotted #aaa; vertical-align: top; }
-  .pos-receipt-items th { font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; }
-  .pos-receipt-items th:first-child, .pos-receipt-items td:first-child { width: 58%; text-align: left; overflow-wrap: anywhere; }
-  .pos-receipt-items th:nth-child(2), .pos-receipt-items td:nth-child(2) { width: 12%; text-align: center; }
-  .pos-receipt-items th:last-child, .pos-receipt-items td:last-child { width: 30%; text-align: right; white-space: nowrap; }
-  .pos-receipt-items small { display: block; color: #555; font-size: 7.5pt; }
-  .pos-receipt-items .is-void { color: #666; text-decoration: line-through; }
-  .pos-receipt-totals { padding-bottom: 2mm; border-bottom: 1px dashed #888; }
-  .pos-receipt-totals .pos-receipt-grand { padding-top: 1.5mm; margin-top: 2mm; border-top: 1px solid #333; font-size: 11pt; font-weight: 700; }
-  .pos-receipt-payment { padding: 2mm 0; border-bottom: 1px dashed #888; }
-  .pos-print-receipt footer { padding-top: 3mm; text-align: center; font-size: 8pt; }
-  .pos-receipt-head, .pos-receipt-meta, .pos-receipt-items tr, .pos-receipt-totals, .pos-receipt-payment { break-inside: avoid; }
+  html:has(> body.pos-receipt-page) { background: #fff !important; }
+  body.pos-receipt-page { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; background: #fff !important; }
+  body.pos-receipt-page > :not(.pos-print-receipt) { display: none !important; }
+  body.pos-receipt-page > .pos-print-receipt { position: static; margin: 0 auto; }
 }
