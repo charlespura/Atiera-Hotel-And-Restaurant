@@ -200,7 +200,7 @@ final class FrontdeskController
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', __('Payment of :value1 recorded. Print the bill if the guest wants it on paper.', ['value1' => Format::money($amount)]));
+            ->with('success', __('Payment of :value1 recorded. Press Print slip beside it on the bill if the guest wants it on paper.', ['value1' => Format::money($amount)]));
     }
 
     /** Print the bill so far, or the final bill after check-out. The button opens it in a new tab. */

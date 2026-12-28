@@ -163,7 +163,7 @@ it('prints nothing before check-in or for a stay that is not there', function ()
     expect(DB::table('hotel_bill_prints')->count())->toBe(0);
 });
 
-it('sends the desk to the printed bill after a payment, not to a second receipt in FIN', function (): void {
+it('sends the desk to the payment slip after a payment, not to a second receipt in FIN', function (): void {
     $this->post("$this->url/payment", ['amount' => 100, 'method' => 'Cash'])
-        ->assertSessionHas('success', 'Payment of ₱100.00 recorded. Print the bill if the guest wants it on paper.');
+        ->assertSessionHas('success', 'Payment of ₱100.00 recorded. Press Print slip beside it on the bill if the guest wants it on paper.');
 });

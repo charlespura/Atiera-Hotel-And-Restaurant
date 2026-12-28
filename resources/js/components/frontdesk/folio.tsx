@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { DataTable, Panel } from '@/components/erp';
 import { date, money } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { PrintSlip } from './print-bill';
 import { base } from './types';
 import type { FolioItem, StayView } from './types';
 
@@ -74,6 +75,7 @@ export function Folio({ view }: { view: StayView }) {
                                     ].join(' · ')}
                                 </div>
                                 <OwnUse view={view} item={item} />
+                                <PrintSlip item={item} />
                             </>
                         ),
                     },

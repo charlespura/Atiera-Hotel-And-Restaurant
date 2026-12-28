@@ -21,7 +21,7 @@ import {
     StatusBadge,
     query,
 } from '@/components/erp';
-import { PrintBill } from '@/components/frontdesk/print-bill';
+import { PrintBill, PrintSlip } from '@/components/frontdesk/print-bill';
 import { date, dateRange, dateTime, money } from '@/lib/format';
 import { t, tc } from '@/lib/i18n';
 import { base } from './types';
@@ -318,6 +318,7 @@ export function ReservationScreen({
                                         <div className="hr-muted">
                                             {t(item.kind, undefined, 'status')}
                                         </div>
+                                        <PrintSlip item={item} />
                                     </>
                                 ),
                             },

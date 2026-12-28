@@ -116,6 +116,14 @@ final class HotelQueries
         );
     }
 
+    /** The name of a staff member as printed on a guest's paper. */
+    public function staffName(string $userId): string
+    {
+        $row = Db::one('SELECT u.username, e.first_name, e.last_name FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.user_id = ?', [$userId]);
+
+        return $row === null ? '' : (trim($row['first_name'].' '.$row['last_name']) ?: (string) $row['username']);
+    }
+
     /** @return array<int, array<string, mixed>> airport and other trips booked for a stay */
     public function trips(string $reservationId): array
     {

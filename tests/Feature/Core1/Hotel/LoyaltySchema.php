@@ -121,6 +121,8 @@ final class LoyaltySchema
                 moved_at datetime NULL DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE hotel_bill_prints (print_id char(36) NOT NULL PRIMARY KEY, reservation_id char(36) NULL, paper enum('Bill so far','Final bill') NULL, copy_no smallint(5) unsigned NULL,
                 total decimal(12,2) NULL, balance decimal(12,2) NULL, printed_by char(36) NULL, printed_at datetime NULL, UNIQUE (reservation_id, paper, copy_no));
+            CREATE TABLE hotel_payment_slips (print_id char(36) NOT NULL PRIMARY KEY, item_id char(36) NULL, slip_no varchar(20) NULL, copy_no smallint(5) unsigned NULL, printed_by char(36) NULL,
+                printed_at datetime NULL, UNIQUE (item_id, copy_no), UNIQUE (slip_no, copy_no));
             CREATE TABLE hotel_hk_tasks (task_id char(36) NOT NULL PRIMARY KEY, room_id char(36) NULL, task_date date NULL, kind varchar(100) NULL, notes varchar(255) NULL,
                 UNIQUE (room_id, task_date, kind));
             CREATE TABLE fleet_trips (trip_id char(36) NOT NULL PRIMARY KEY, trip_no varchar(20) NULL, trip_type varchar(100) NULL, reservation_id char(36) NULL, pickup varchar(160) NULL, destination varchar(160) NULL, depart_at datetime NULL,

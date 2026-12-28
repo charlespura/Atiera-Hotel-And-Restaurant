@@ -81,7 +81,7 @@ final class StayBill
             'paper' => $paper,
             'copy' => (int) $print['copy_no'],
             'printed_at' => (string) $print['printed_at'],
-            'printed_by' => $this->nameOf((string) $print['printed_by']),
+            'printed_by' => $this->queries->staffName((string) $print['printed_by']),
             'hotel' => $this->details->forPaper(),
             'stay' => $res,
             'nights' => $this->hotel->nights((string) $res['arrival'], (string) $res['departure']),
@@ -170,12 +170,5 @@ final class StayBill
         }
 
         return implode(' · ', array_filter([__((string) $item['kind']), $item['method'] ? __((string) $item['method']) : null, $item['reference_no']]));
-    }
-
-    private function nameOf(string $userId): string
-    {
-        $row = Db::one('SELECT u.username, e.first_name, e.last_name FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.user_id = ?', [$userId]);
-
-        return $row === null ? '' : (trim($row['first_name'].' '.$row['last_name']) ?: (string) $row['username']);
     }
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Core1\Hotel\GuestsController;
 use App\Http\Controllers\Core1\Hotel\HousekeepingController;
 use App\Http\Controllers\Core1\Hotel\LostFoundController;
 use App\Http\Controllers\Core1\Hotel\LoyaltyController;
+use App\Http\Controllers\Core1\Hotel\PaymentSlipsController;
 use App\Http\Controllers\Core1\Hotel\ReservationsController;
 use App\Http\Controllers\Core1\Hotel\RoomsController;
 use App\Http\Controllers\Core1\Hotel\WebsiteController;
@@ -89,6 +90,14 @@ Route::middleware(['auth', 'session.checks', 'permission:frontdesk.manage'])
         Route::post('/{reservation}/points-code', 'pointsCode')->name('points.code');
         Route::post('/{reservation}/points', 'usePoints')->name('points.use');
         Route::delete('/{reservation}/points', 'returnPoints')->name('points.return');
+    });
+
+// The slip of a deposit (taken on the reservation) or a payment (taken at the front desk).
+Route::middleware(['auth', 'session.checks', 'permission:frontdesk.manage,reservation.manage'])
+    ->prefix('core1/hotel/payment-slips')->name('core1.payment-slips.')
+    ->controller(PaymentSlipsController::class)->group(function (): void {
+        Route::post('/{item}', 'print')->name('print');
+        Route::get('/{item}/{print}', 'show')->name('show');
     });
 
 Route::get('/core1/hotel/housekeeping.php', [HousekeepingController::class, 'legacy'])->name('core1.housekeeping.legacy');

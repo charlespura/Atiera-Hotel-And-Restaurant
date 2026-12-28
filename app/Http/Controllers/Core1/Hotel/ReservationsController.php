@@ -220,7 +220,7 @@ final class ReservationsController
         );
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])
-            ->with('success', __('Deposit of :value1 recorded and held in 2300 Guest deposits until check-in.', ['value1' => Format::money($amount)]));
+            ->with('success', __('Deposit of :value1 recorded and held in 2300 Guest deposits until check-in. Press Print slip beside it on the bill if the guest wants it on paper.', ['value1' => Format::money($amount)]));
     }
 
     public function cancel(Request $request, string $reservation): RedirectResponse
