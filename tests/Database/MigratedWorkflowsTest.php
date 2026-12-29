@@ -515,7 +515,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->actingAs(User::findOrFail('user-manager'));
         $this->get($base.'?type=maintenance_orders&id=wo-1')->assertInertia(fn (AssertableInertia $page) => $page->where('view', null));
         $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/documents')->where('allDepartments', false)
-            ->where('docs', fn ($docs) => collect($docs)->every(fn ($d) => $d['department_id'] === 'dept-kitchen')));
+            ->where('docs.rows', fn ($docs) => collect($docs)->every(fn ($d) => $d['department_id'] === 'dept-kitchen')));
         $this->post($base, ['doc_type' => 'maintenance_orders', 'doc_id' => 'wo-1', 'title' => 'x'])->assertNotFound();
 
         $this->actingAs(User::findOrFail('user-procurement'));
@@ -660,7 +660,7 @@ final class MigratedWorkflowsTest extends TestCase
 
         // A department head sees only their department's orders.
         $this->actingAs(User::findOrFail('user-manager'));
-        $this->get($base.'?tab=all')->assertInertia(fn (AssertableInertia $page) => $page->where('orders', fn ($orders) => collect($orders)->every(fn ($o) => $o['department_id'] === 'dept-kitchen')));
+        $this->get($base.'?tab=all')->assertInertia(fn (AssertableInertia $page) => $page->where('orders.rows', fn ($orders) => collect($orders)->every(fn ($o) => $o['department_id'] === 'dept-kitchen')));
         $other = DB::table('purchase_orders')->where('department_id', '<>', 'dept-kitchen')->value('po_id');
         if ($other) {
             $this->get($base.'?id='.$other)->assertForbidden();
@@ -782,9 +782,9 @@ final class MigratedWorkflowsTest extends TestCase
         $this->actingAs(User::findOrFail('user-frontdesk'));
         $this->get($base.'?q=john.miller')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('core1/hotel/guests')
-            ->has('guests', 1)
-            ->where('guests.0.guest_id', $guest)
-            ->missing('guests.0.id_number'));
+            ->has('guests.rows', 1)
+            ->where('guests.rows.0.guest_id', $guest)
+            ->missing('guests.rows.0.id_number'));
         $this->get($base.'?id='.$guest)->assertInertia(fn (AssertableInertia $page) => $page
             ->component('core1/hotel/guests')
             ->where('guest.masked_id', str_repeat("\u{2022}", strlen($idNumber) - 4).'4832')
@@ -822,7 +822,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->assertSame('Staff', $row->source);
         $this->get($base.'?tab=feedback')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('core1/hotel/guests')->where('tab', 'feedback')
-            ->where('feedback', fn ($rows) => collect($rows)->contains('feedback_id', $row->feedback_id)));
+            ->where('feedback.rows', fn ($rows) => collect($rows)->contains('feedback_id', $row->feedback_id)));
     }
 
     public function test_core1_rooms_show_occupancy_and_enforce_room_and_rate_permissions(): void
