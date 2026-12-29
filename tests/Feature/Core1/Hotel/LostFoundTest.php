@@ -2,6 +2,7 @@
 
 use App\Core1\Hotel\LostFoundService;
 use App\Exceptions\RuleViolation;
+use App\Support\ListPage;
 use App\Support\Mail\SendGuestEmail;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -315,4 +316,28 @@ it('emails the guest from the queue at every step, and never puts a claim code i
             expect($email->ifNotSent->message)->not->toContain($code[1])->toContain('send a new claim code');
         }
     }
+});
+
+it('shows all finished items and inquiries closed as not found, by status, page and search', function (): void {
+    lostFoundTables();
+    foreach (range(1, 55) as $n) {
+        DB::table('lost_items')->insert([
+            'item_id' => "i-$n", 'tag_no' => sprintf('LF-%04d', $n), 'category' => 'Umbrella', 'description' => $n === 1 ? 'Red umbrella' : 'Umbrella', 'found_area' => 'Lobby',
+            'found_at' => '2023-01-01 08:00:00', 'reported_by' => 'u-1', 'status' => $n === 55 ? 'In storage' : ($n % 2 ? 'Claimed' : 'Disposed'),
+            'updated_at' => now()->subYears(3)->addMinutes($n),
+        ]);
+    }
+    foreach (['Open', 'Not found', 'Not found'] as $n => $status) {
+        DB::table('lost_inquiries')->insert(['inquiry_id' => "q-$n", 'ref_no' => "LQ-$n", 'source' => 'Front desk', 'guest_name' => "Guest $n", 'description' => 'Wallet', 'status' => $status, 'created_at' => now()->addMinutes($n)]);
+    }
+    $lostFound = app(LostFoundService::class);
+
+    $second = $lostFound->history('', new ListPage(page: 2));
+    expect([$second['total'], $second['pages'], array_column($second['rows'], 'tag_no')])->toBe([54, 2, ['LF-0004', 'LF-0003', 'LF-0002', 'LF-0001']])
+        ->and($lostFound->historyCounts())->toBe(['Claimed' => 27, 'Disposed' => 27])
+        ->and($lostFound->history('Disposed', new ListPage)['total'])->toBe(27)
+        ->and(array_column($lostFound->history('', new ListPage('red'))['rows'], 'tag_no'))->toBe(['LF-0001'])
+        ->and($lostFound->history('In storage', new ListPage)['total'])->toBe(54);
+    expect(array_column($lostFound->closedInquiries(new ListPage)['rows'], 'ref_no'))->toBe(['LQ-2', 'LQ-1'])
+        ->and(array_column($lostFound->inquiries(), 'ref_no'))->toBe(['LQ-0']);
 });

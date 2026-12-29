@@ -6,6 +6,7 @@ use App\Fin\Financials\LedgerService;
 use App\Log1\Logistics\DocumentService;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\ListPage;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,17 +40,16 @@ final class DocumentsController
     {
         $documents = $this->scoped($request);
         $type = isset(DocumentService::TYPES[$request->string('type')->toString()]) ? $request->string('type')->toString() : '';
-        $q = mb_substr(trim($request->string('q')->toString()), 0, 80);
+        $list = ListPage::from($request);
         $view = $type !== '' && $request->filled('id') ? $documents->find($type, $request->string('id')->toString()) : null;
-        if (! $view && $q !== '') {
+        if (! $view && $list->q !== '') {
             // An exact document number opens it straight away (links from PR and PO pages).
-            $view = $documents->findByNo($q);
+            $view = $documents->findByNo($list->q);
         }
 
         return Inertia::render('log1/logistics/documents', [
             'types' => DocumentService::TYPES,
             'type' => $type,
-            'q' => $q,
             'allDepartments' => $this->access->scope(User::signedIn($request), 'logistics.documents.view') === 'all',
             'view' => $view ? [
                 'doc' => $view,
@@ -59,7 +59,7 @@ final class DocumentsController
                     DocumentService::attachments($view['doc_type'], $view['doc_id'])),
                 'canViewRecords' => Gate::allows('records.view'),
             ] : null,
-            'docs' => $view ? [] : $documents->list($type, $q),
+            'docs' => $view ? null : $documents->list($type, $list),
         ]);
     }
 

@@ -157,7 +157,7 @@ final class DiagnosticsTest extends TestCase
 
         $this->actingAs($hr);
         $this->get('/hr4/diagnostics/requests')->assertInertia(fn (AssertableInertia $page) => $page->where('view', null)->where('counts', ['For Approval' => 1])
-            ->has('rows', 1));
+            ->has('list.rows', 1));
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('canApprove', true)->where('autoPackage.name', 'Package C')
             ->where('tier', 'Staff')->has('packages', 2));
         $this->post('/hr4/diagnostics/requests', ['request_id' => $id, 'action' => 'return'])->assertSessionHas('danger', 'Add remarks so the employee knows what to fix.');

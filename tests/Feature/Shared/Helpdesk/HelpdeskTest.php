@@ -120,7 +120,7 @@ final class HelpdeskTest extends TestCase
         $url = '/shared/helpdesk/ticket?id='.$ticket['ticket_id'];
 
         // A handler without assignment permission may only pick up the ticket for themselves.
-        $this->actingAs($tech)->get('/shared/helpdesk/queue')->assertInertia(fn (AssertableInertia $page) => $page->has('tickets', 1));
+        $this->actingAs($tech)->get('/shared/helpdesk/queue')->assertInertia(fn (AssertableInertia $page) => $page->has('tickets.rows', 1));
         $this->post($url, ['action' => 'assign', 'employee_id' => 'e-head'])->assertSessionHas('danger', 'You need assignment permission to choose another staff member.');
         $this->post($url, ['action' => 'assign', 'employee_id' => ''])->assertSessionHas('success', 'Ticket assignment updated.');
         $this->assertDatabaseHas('helpdesk_tickets', ['ticket_id' => $ticket['ticket_id'], 'status' => 'Assigned', 'assigned_employee_id' => 'e-tech']);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\LostFoundService;
 use App\Models\User;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Settings;
@@ -123,16 +124,18 @@ final class LostFoundController
                 'holdDays' => (int) $this->settings->get('lostfound_hold_days', '180'),
             ];
         } elseif ($tab === 'history') {
+            $counts = $this->lostFound->historyCounts();
+            $status = $request->string('status')->toString();
+            $status = isset($counts[$status]) ? $status : '';
+            $history = $this->lostFound->history($status, ListPage::from($request));
             $data = [
-                'rows' => $this->lostFound->history(),
-                'closedInquiries' => array_values(array_filter(
-                    $this->lostFound->inquiries(false),
-                    static fn (array $q): bool => $q['status'] === 'Not found',
-                )),
+                'rows' => $history['rows'],
+                'history' => ['status' => $status, 'counts' => $counts] + array_diff_key($history, ['rows' => true]),
+                'closedInquiries' => $this->lostFound->closedInquiries(ListPage::from($request, 'closed_')),
             ];
         } elseif ($tab === 'inquiries') {
             $data = [
-                'rows' => $this->lostFound->inquiries(true),
+                'rows' => $this->lostFound->inquiries(),
                 'categories' => Lookups::types('lost_item_category'),
                 'sources' => LostFoundService::INQUIRY_SOURCES,
             ];

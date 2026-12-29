@@ -1,3 +1,5 @@
+import type { Paged } from '@/lib/paged';
+
 export type MemberRow = {
     member_id: string;
     member_no: string;
@@ -40,8 +42,7 @@ export type Guest = {
     phone: string | null;
 };
 export type MembersData = {
-    search: string;
-    members: MemberRow[];
+    members: Paged<MemberRow>;
     counts: { members: number; active: number; owed: number };
     pointValue: number;
 };

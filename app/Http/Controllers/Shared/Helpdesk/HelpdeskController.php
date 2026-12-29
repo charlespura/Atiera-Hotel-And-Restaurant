@@ -9,6 +9,7 @@ use App\Shared\Helpdesk\HelpdeskReportService;
 use App\Shared\Helpdesk\SlaService;
 use App\Shared\Helpdesk\TicketService;
 use App\Support\Access;
+use App\Support\ListPage;
 use App\Support\Me;
 use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +84,7 @@ final class HelpdeskController
 
     public function queue(Request $request, TicketService $helpdesk): Response
     {
-        return Inertia::render('shared/helpdesk/queue', ['tickets' => $helpdesk->queue(User::signedIn($request))]);
+        return Inertia::render('shared/helpdesk/queue', ['tickets' => $helpdesk->queue(User::signedIn($request), ListPage::from($request))]);
     }
 
     public function ticket(Request $request, TicketService $helpdesk, Access $access): Response|RedirectResponse|BinaryFileResponse

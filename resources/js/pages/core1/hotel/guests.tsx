@@ -1,16 +1,18 @@
 import { tk, t as translate  } from '@/lib/i18n';
 import { FlashMessage, DataTable, selectClass, linkClass, muted, Field } from '@/components/erp';
+import type { ServerPages } from '@/components/erp';
 import { LoyaltyCard } from '@/components/erp/loyalty-card';
 import type { LoyaltyMember } from '@/components/erp/loyalty-card';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
-import { formText } from '@/lib/form-post';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Flag = number | boolean;
 type Guest = {
@@ -56,13 +58,14 @@ type Feedback = {
 type Props = {
     tabs: Record<string, string>;
     tab: string;
-    search: string;
-    guests: (Guest & { stays: number; last_arrival: string | null })[];
+    /** Each list is only sent for its own tab, and not while one guest is open. */
+    guests: Paged<Guest & { stays: number; last_arrival: string | null }> | null;
     guest: Profile | null;
     stays: Stay[];
     stats: { stays: number; nights: number; spent: number; rating: number | null } | null;
     customers: { customer_id: string; name: string }[];
-    feedback: Feedback[];
+    feedback: Paged<Feedback> | null;
+    feedbackTotals: { count: number; average: number; high: number; low: number } | null;
     loyalty: LoyaltyMember | null;
     canOpenLoyalty: boolean;
 };
@@ -80,12 +83,13 @@ function Status({ guest }: { guest: Guest }) {
     </span>;
 }
 
-function Table({ headers, rows, empty }: {
+function Table({ headers, rows, empty, server }: {
     headers: string[];
     rows: { id: string; cells: ReactNode[] }[];
     empty: string;
+    server?: ServerPages;
 }) {
-    return <DataTable label={headers[0] ?? translate("Records")} rows={rows} rowKey={(row) => row.id} empty={empty}
+    return <DataTable label={headers[0] ?? translate("Records")} rows={rows} rowKey={(row) => row.id} empty={empty} server={server}
         columns={headers.map((label, index) => ({ label, cell: (row: { id: string; cells: ReactNode[] }) => row.cells[index] }))} />;
 }
 
@@ -218,36 +222,25 @@ function ProfilePanel({ guest, stats, stays, customers, loyalty, canOpenLoyalty 
     </>;
 }
 
-function GuestList({ search, guests }: Pick<Props, 'search' | 'guests'>) {
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const query = formText(new FormData(event.currentTarget), 'q');
-        router.get(base, query ? { q: query } : {});
-    }
-
-    return <>
-        <form onSubmit={submit} className="flex max-w-lg gap-2">
-            <Input key={search} type="search" name="q" aria-label={translate("Search guests")} placeholder={translate("Name, email or phone")} defaultValue={search} maxLength={80} />
-            <Button type="submit">{translate("Search")}</Button>
-        </form>
-        <Table headers={['Guest', 'Contact', 'Stays', 'Last arrival']} empty={search ? translate("No guests match this search.") : translate("No guests yet.")}
-            rows={guests.map((guest) => ({ id: guest.guest_id, cells: [
-                <div className="flex flex-wrap items-center gap-2"><Link href={guestUrl(guest.guest_id)} className={linkClass}>{name(guest)}</Link><Status guest={guest} /></div>,
-                <>{guest.email}<p className={muted}>{guest.phone}</p></>, guest.stays, guest.last_arrival ?? '-',
-            ] }))}
-        />
-    </>;
+function GuestList({ guests }: { guests: NonNullable<Props['guests']> }) {
+    return <Table headers={['Guest', 'Contact', 'Stays', 'Last arrival']} empty={nothing(guests.q, translate("No guests yet."))}
+        server={paging(base, guests, {}, translate("Name, email or phone"), ['guests'])}
+        rows={guests.rows.map((guest) => ({ id: guest.guest_id, cells: [
+            <div className="flex flex-wrap items-center gap-2"><Link href={guestUrl(guest.guest_id)} className={linkClass}>{name(guest)}</Link><Status guest={guest} /></div>,
+            <>{guest.email}<p className={muted}>{guest.phone}</p></>, guest.stays, guest.last_arrival ?? '-',
+        ] }))}
+    />;
 }
 
-function FeedbackList({ feedback }: { feedback: Feedback[] }) {
-    const count = feedback.length;
-    const average = count ? (feedback.reduce((total, row) => total + row.rating, 0) / count).toFixed(2) + ' / 5' : '-';
-    const high = count ? Math.round(feedback.filter((row) => row.rating >= 4).length * 100 / count) + '%' : '-';
+function FeedbackList({ feedback, totals }: { feedback: NonNullable<Props['feedback']>; totals: NonNullable<Props['feedbackTotals']> }) {
+    const average = totals.count ? totals.average.toFixed(2) + ' / 5' : '-';
+    const high = totals.count ? Math.round(totals.high * 100 / totals.count) + '%' : '-';
 
     return <>
-        <Stats items={[['Average rating', average], ['Responses', count], ['Rated 4 or 5', high], ['Rated 1 or 2', feedback.filter((row) => row.rating <= 2).length]]} />
-        <Table headers={['Guest', 'Rating', 'Comments', 'When']} empty={translate("No feedback yet. Guests get a feedback link at check-out.")}
-            rows={feedback.map((row) => ({ id: row.feedback_id, cells: [
+        <Stats items={[['Average rating', average], ['Responses', totals.count], ['Rated 4 or 5', high], ['Rated 1 or 2', totals.low]]} />
+        <Table headers={['Guest', 'Rating', 'Comments', 'When']} empty={nothing(feedback.q, translate("No feedback yet. Guests get a feedback link at check-out."))}
+            server={paging(base, feedback, { tab: 'feedback' }, translate("Guest, reservation or comment"), ['feedback'])}
+            rows={feedback.rows.map((row) => ({ id: row.feedback_id, cells: [
                 <><Link href={guestUrl(row.guest_id)} className={linkClass}>{row.guest_name}</Link><p className={muted}>{row.res_no} / {row.source}</p></>,
                 row.rating + ' / 5', row.comments ?? '', row.created_at,
             ] }))}
@@ -255,7 +248,7 @@ function FeedbackList({ feedback }: { feedback: Feedback[] }) {
     </>;
 }
 
-export default function Guests({ tab, search, guests, guest, stays, stats, customers, feedback, loyalty, canOpenLoyalty }: Props) {
+export default function Guests({ guests, guest, stays, stats, customers, feedback, feedbackTotals, loyalty, canOpenLoyalty }: Props) {
 
     return <AppLayout breadcrumbs={[{ title: translate("Guests & feedback"), href: base }]}>
         <Head title={guest ? name(guest) + ' | Guests & feedback' : translate("Guests & feedback")} />
@@ -265,7 +258,7 @@ export default function Guests({ tab, search, guests, guest, stays, stats, custo
             <FlashMessage />
             {guest && stats
                 ? <ProfilePanel guest={guest} stays={stays} stats={stats} customers={customers} loyalty={loyalty} canOpenLoyalty={canOpenLoyalty} />
-                : tab === 'feedback' ? <FeedbackList feedback={feedback} /> : <GuestList search={search} guests={guests} />}
+                : feedback && feedbackTotals ? <FeedbackList feedback={feedback} totals={feedbackTotals} /> : guests && <GuestList guests={guests} />}
         </div>
     </AppLayout>;
 }

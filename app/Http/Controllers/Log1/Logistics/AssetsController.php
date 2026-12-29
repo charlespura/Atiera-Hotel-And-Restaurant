@@ -10,6 +10,7 @@ use App\Log1\Logistics\StockLedger;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -173,7 +174,7 @@ final class AssetsController
 
         return [
             'view' => null,
-            'orders' => $this->queries->workOrders($where, $params),
+            'orders' => $this->queries->workOrders($where, $params, ListPage::from($request)),
         ];
     }
 

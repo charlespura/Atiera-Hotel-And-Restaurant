@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money, qty } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 import { formText } from '@/lib/form-post';
 
 type Asset = {
@@ -77,7 +79,7 @@ type MaintenanceData = {
         items: Option[];
         storerooms: Option[];
     } | null;
-    orders?: WorkOrder[];
+    orders?: Paged<WorkOrder>;
 };
 type PreventiveData = {
     today: string;
@@ -230,9 +232,9 @@ function WorkOrderPanel({ view, priorities }: { view: NonNullable<MaintenanceDat
     </Panel>;
 }
 
-function WorkOrderList({ orders }: { orders: WorkOrder[] }) {
+function WorkOrderList({ orders }: { orders: Paged<WorkOrder> }) {
     return <Panel title={translate("Assets and maintenance")}>
-        <DataTable label={translate("Work orders")} rows={orders} rowKey={(o) => o.wo_id} empty={translate("No work orders.")} columns={[
+        <DataTable label={translate("Work orders")} rows={orders.rows} rowKey={(o) => o.wo_id} empty={nothing(orders.q, translate("No work orders."))} server={paging(base, orders, { tab: 'maintenance' }, translate("Work order, asset, place or technician"), ['data'])} columns={[
             { label: translate("Work order"), cell: (o) => <><Link className={linkClass} href={base + query({ tab: 'maintenance', id: o.wo_id })}><strong>{o.wo_no}</strong></Link><br /><small className="text-muted-foreground">{date(o.created_at)}  {translate("·")} {o.type}</small></> },
             { label: translate("What"), cell: (o) => <>{o.asset_tag ? o.asset_tag + ' ' + o.asset_name : ''}<br /><small className="text-muted-foreground">{o.location ?? ''}</small></> },
             { label: translate("Problem"), cell: (o) => o.issue },
@@ -381,7 +383,7 @@ export default function Assets(props: Props) {
             <div className="hr-split hr-split-form">
                 <div className="min-w-0 space-y-4">
                     {register && (register.view ? <AssetView view={register.view} /> : <AssetList data={register} canManage={canManage} />)}
-                    {maintenance && (maintenance.view ? <WorkOrderPanel view={maintenance.view} priorities={props.priorities} /> : <WorkOrderList orders={maintenance.orders ?? []} />)}
+                    {maintenance && (maintenance.view ? <WorkOrderPanel view={maintenance.view} priorities={props.priorities} /> : maintenance.orders && <WorkOrderList orders={maintenance.orders} />)}
                     {tab === 'preventive' && <Preventive data={props.data as PreventiveData} />}
                 </div>
                 {side && <div>{side}</div>}

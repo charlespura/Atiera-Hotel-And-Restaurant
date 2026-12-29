@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\GuestService;
 use App\Core1\Hotel\LoyaltyMembers;
+use App\Support\ListPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,18 +32,18 @@ final class GuestsController
         $id = $request->string('id')->trim()->toString();
         $guest = $id !== '' ? $this->guests->find($id) : null;
         $stays = $guest ? $this->guests->stays($id) : [];
-        $search = mb_substr($request->string('q')->trim()->toString(), 0, 80);
+        $list = ListPage::from($request);
 
         return Inertia::render('core1/hotel/guests', [
             'tabs' => $tabs,
             'tab' => $tab,
-            'search' => $search,
-            'guests' => $guest === null && $tab === 'guests' ? $this->guests->listing($search) : [],
+            'guests' => $guest === null && $tab === 'guests' ? $this->guests->listing($list) : null,
             'guest' => $guest ? $this->guests->profile($guest) : null,
             'stays' => $stays,
             'stats' => $guest ? $this->guests->statistics($stays) : null,
             'customers' => $guest ? $this->guests->customers() : [],
-            'feedback' => $guest === null && $tab === 'feedback' ? $this->guests->feedback() : [],
+            'feedback' => $guest === null && $tab === 'feedback' ? $this->guests->feedback($list) : null,
+            'feedbackTotals' => $guest === null && $tab === 'feedback' ? $this->guests->feedbackTotals() : null,
             'loyalty' => ($member = $guest ? $this->members->ofGuest($id) : null) ? $this->members->card($member) : null,
             'canOpenLoyalty' => Gate::any(['loyalty.enroll', 'loyalty.manage']),
         ]);

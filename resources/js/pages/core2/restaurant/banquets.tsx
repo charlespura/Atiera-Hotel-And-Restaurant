@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Money = string | number;
 type Option = { value: string; label: string };
@@ -52,7 +54,8 @@ type Props = {
     depositMethods: string[];
     cashAccounts: Option[];
     view: EventRow | null;
-    events: EventRow[];
+    /** Not sent on the New event tab or while one event is open. */
+    events: Paged<EventRow> | null;
 };
 
 const base = '/core2/restaurant/banquets';
@@ -711,7 +714,7 @@ export default function Banquets({ tabs, tab, today, halls, customers, eventType
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label={translate("Records")} rows={events} rowKey={(evt) => String(evt.event_id)} empty={translate("No banquet events here.")} columns={[
+                            {events && <DataTable label={translate("Records")} rows={events.rows} rowKey={(evt) => String(evt.event_id)} empty={nothing(events.q, translate("No banquet events here."))} server={paging(base, events, { tab }, translate("Event, customer or hall"), ['events'])} columns={[
     { label: translate("Event"), cell: (evt) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(evt.event_id)}`}>
                                                         <strong>{evt.event_no}</strong>  {translate("·")} {evt.event_name}
                                                     </Link>
@@ -722,7 +725,7 @@ export default function Banquets({ tabs, tab, today, halls, customers, eventType
     { label: translate("Total"), numeric: true, cell: (evt) => <>{money(evt.total)}
                                                     <div className={muted}>{translate("Dep.")} {money(evt.deposit_paid)}</div></> },
     { label: translate("Status"), cell: (evt) => <><Badge variant="outline">{evt.status}</Badge></> },
-]} />
+]} />}
                         </CardContent>
                     </Card>
                 )}

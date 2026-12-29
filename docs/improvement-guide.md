@@ -14,7 +14,7 @@ days). Line references can move after edits.
 | 2. Scheduled jobs need the scheduler running | Fixed for local work (`php artisan dev`). Still a step to do on each server |
 | 3. Hotel stay and restaurant sale tests | Fixed |
 | 4. Code style and type checks in CI | Fixed. Older files are still not formatted |
-| 5. Most lists load every row | Partly fixed: 7 lists load page by page |
+| 5. Most lists load every row | Fixed for the lists that keep growing |
 | 6. Guest emails sent during the request | Fixed. The Docker worker has not been run yet |
 | 7. Confirm the old secrets were changed | Done, confirmed by the owner on 29 December 2026 |
 
@@ -51,15 +51,21 @@ days). Line references can move after edits.
 - **Left as it is on purpose:** older files were never formatted, so `vendor/bin/pint --test` and `npm run check` over
   the whole repo still report them.
 
-## 5. Most lists load every row
+## 5. Most lists load every row — fixed
 
-- **Fixed:** reservations, the general ledger's journals, the attendance log, stock movements, the audit trail, the
-  user log and the notification list load one page at a time. The POS screen loads open orders only.
-- **Still open:** most other lists load every row, for example the collections in FIN receivables
-  (`ReceivablesQueries::collections()`).
-- **Why it matters:** fine with demo data, slow after a year of real use.
-- **What to do:** add server paging to the lists that grow every day first, starting with collections.
-- **Size:** medium.
+- **Fixed:** the lists that keep growing for the whole hotel load one page at a time, with a search on the server:
+  - FIN invoices, collections, customers, supplier bills and past payments, and the general ledger's journals
+  - LOG1 purchase orders, purchase requests, documents, stock requests, work orders and stock movements; LOG2 trips
+  - HR3 attendance log and shift requests; HR4 check-up requests
+  - CORE1 reservations, guests, feedback, loyalty members and lost and found history; CORE2 banquets
+  - the helpdesk queue, ADM records, the audit trail, the user log and the notification list
+
+  The POS screen loads open orders only.
+- **Left as it is on purpose:** lists that stay short (settings, types, suppliers, rooms), waiting lists (payments to
+  approve) and lists of one person or one day still load every row.
+- **For a new long list:** `App\Support\ListPage` in the service and `paging()` from `resources/js/lib/paged.ts` in the
+  page. Add the list to `tests/Database/LongListsTest.php`.
+- **Good to know:** clicking a column heading sorts only the page on screen.
 
 ## 6. Guest emails are sent during the request
 

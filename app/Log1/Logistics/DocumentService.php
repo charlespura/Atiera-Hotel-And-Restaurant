@@ -6,6 +6,7 @@ use App\Exceptions\RuleViolation;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Files\UploadStore;
+use App\Support\ListPage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,6 +16,8 @@ use Throwable;
  * LOG1 Logistics documents: one register of every logistics document, the purchasing chain from purchase
  * request to payment voucher, and file attachments (optionally filed in ADM Documents and records).
  * forDepartment() limits what is seen to one department (null: every department).
+ *
+ * @phpstan-import-type Listed from ListPage
  */
 final class DocumentService
 {
@@ -219,26 +222,22 @@ final class DocumentService
     }
 
     /**
-     * The register, filtered by type ('' all) and search text, newest first.
+     * One page of the register, filtered by type ('' all), newest first.
      *
-     * @return list<array<string, mixed>>
+     * @return Listed
      */
-    public function list(string $type, string $q): array
+    public function list(string $type, ListPage $list): array
     {
         [$where, $params] = $this->scope();
-        $filters = [$where];
-        $filterParams = $params;
         if ($type !== '') {
-            $filters[] = 'd.doc_type = ?';
-            $filterParams[] = $type;
-        }
-        if ($q !== '') {
-            $filters[] = '(d.doc_no LIKE ? OR d.about LIKE ?)';
-            array_push($filterParams, "%$q%", "%$q%");
+            $where = "($where) AND d.doc_type = ?";
+            $params[] = $type;
         }
 
-        return Db::all('SELECT d.*, dep.name AS department_name, (SELECT COUNT(*) FROM log_attachments a WHERE a.ref_type = d.doc_type AND a.ref_id = d.doc_id) AS files
-                          FROM ('.self::union().') d LEFT JOIN departments dep ON dep.department_id = d.department_id
-                         WHERE '.implode(' AND ', $filters).' ORDER BY d.doc_date DESC', $filterParams);
+        return $list->read(
+            'd.*, dep.name AS department_name, (SELECT COUNT(*) FROM log_attachments a WHERE a.ref_type = d.doc_type AND a.ref_id = d.doc_id) AS files',
+            '('.self::union().') d LEFT JOIN departments dep ON dep.department_id = d.department_id',
+            $where, $params, 'd.doc_date DESC, d.doc_no DESC', ['d.doc_no', 'd.about', 'dep.name', 'd.status'],
+        );
     }
 }

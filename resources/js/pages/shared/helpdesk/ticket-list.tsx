@@ -1,6 +1,7 @@
 import { t as translate } from '@/lib/i18n';
 import { Link } from "@inertiajs/react";
 import { DataTable, linkClass, StatusBadge } from "@/components/erp";
+import type { ServerPages } from "@/components/erp";
 import { dateTime } from "@/lib/format";
 
 export type TicketRow = {
@@ -22,16 +23,22 @@ export type TicketRow = {
 export function TicketTable({
     tickets,
     showPeople,
+    server,
+    empty,
 }: {
     tickets: TicketRow[];
     showPeople: boolean;
+    /** The queue comes page by page; My requests is one person's and comes whole. */
+    server?: ServerPages;
+    empty?: string;
 }) {
     return (
         <DataTable
             label={translate("Tickets")}
             rows={tickets}
             rowKey={(t) => t.ticket_id}
-            empty={translate("No tickets.")}
+            empty={empty ?? translate("No tickets.")}
+            server={server}
             columns={[
                 {
                     label: translate("Ticket"),

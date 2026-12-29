@@ -6,12 +6,16 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\ListPage;
 use App\Support\Notifications\Notifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
+/**
+ * @phpstan-import-type Listed from ListPage
+ */
 final class ShiftRequestService
 {
     public const TYPE_LABELS = [
@@ -20,17 +24,18 @@ final class ShiftRequestService
         'extra_shift' => 'Extra shift',
     ];
 
-    private const SELECT = "SELECT r.*, rt.type_name AS request_type, rt.behavior_key AS request_behavior,
+    private const COLUMNS = "r.*, rt.type_name AS request_type, rt.behavior_key AS request_behavior,
                    rs.status_name AS status, s.shift_code, s.name AS shift_name, s.start_time, s.end_time,
                    CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department, e.department_id,
-                   CONCAT(w.first_name, ' ', w.last_name) AS swap_name
-              FROM employee_shift_requests r
+                   CONCAT(w.first_name, ' ', w.last_name) AS swap_name";
+
+    private const FROM = 'employee_shift_requests r
               JOIN employees e ON e.employee_id = r.employee_id
               LEFT JOIN departments d ON d.department_id = e.department_id
               LEFT JOIN employees w ON w.employee_id = r.swap_employee_id
               LEFT JOIN shifts s ON s.shift_id = r.shift_id
               LEFT JOIN request_types rt ON rt.type_id = r.request_type_id
-              LEFT JOIN request_statuses rs ON rs.status_id = r.status_id";
+              LEFT JOIN request_statuses rs ON rs.status_id = r.status_id';
 
     public function __construct(
         private Access $access,
@@ -39,27 +44,51 @@ final class ShiftRequestService
         private RosterService $roster,
     ) {}
 
-    /** @return array<int, array<string, mixed>> */
-    public function mine(string $employeeId): array
+    /**
+     * One page of a tab, newest first: the person's own requests ('mine'), the pending ones of others they decide on
+     * ('approve') or every request in their scope ('all').
+     *
+     * @return Listed
+     */
+    public function list(string $tab, User $user, string $employeeId, ListPage $list): array
     {
-        return Db::all(
-            self::SELECT.' WHERE r.employee_id = ? OR r.swap_employee_id = ? ORDER BY r.created_at DESC',
-            [$employeeId, $employeeId],
+        [$where, $params] = $this->tab($tab, $user, $employeeId);
+
+        return $list->read(
+            self::COLUMNS, self::FROM, $where, $params, 'r.created_at DESC, r.request_id',
+            ["CONCAT(e.first_name, ' ', e.last_name)", 'd.name', 'rt.type_name', 's.name', 's.shift_code', "CONCAT(w.first_name, ' ', w.last_name)", 'r.notes', 'rs.status_name'],
         );
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function scoped(User $user): array
+    /** @return array<string, int> how many requests a tab holds per status, in small letters */
+    public function counts(string $tab, User $user, string $employeeId): array
     {
+        [$where, $params] = $this->tab($tab, $user, $employeeId);
+        $counts = [];
+        foreach (Db::all('SELECT rs.status_name AS status, COUNT(*) AS n FROM '.self::FROM." WHERE $where GROUP BY rs.status_name", $params) as $row) {
+            $counts[strtolower((string) $row['status'])] = (int) $row['n'];
+        }
+
+        return $counts;
+    }
+
+    /** @return array{string, list<mixed>} */
+    private function tab(string $tab, User $user, string $employeeId): array
+    {
+        if ($tab === 'mine') {
+            return ['(r.employee_id = ? OR r.swap_employee_id = ?)', [$employeeId, $employeeId]];
+        }
         [$where, $params] = $this->access->scopeWhere($user, 'schedule.manage', 'e');
 
-        return Db::all(self::SELECT." WHERE $where ORDER BY r.created_at DESC", $params);
+        return $tab === 'approve'
+            ? ["($where) AND rs.status_name = 'Pending' AND r.employee_id <> ?", [...$params, $employeeId]]
+            : ["($where)", $params];
     }
 
     /** @return array<string, mixed>|null */
     public function find(string $requestId): ?array
     {
-        return Db::one(self::SELECT.' WHERE r.request_id = ?', [$requestId]);
+        return Db::one('SELECT '.self::COLUMNS.' FROM '.self::FROM.' WHERE r.request_id = ?', [$requestId]);
     }
 
     /** @param array<string, mixed> $request */

@@ -10,10 +10,15 @@ use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Str;
 
-/** LOG1 purchase requests: department approval, FIN budget check, then procurement. */
+/**
+ * LOG1 purchase requests: department approval, FIN budget check, then procurement.
+ *
+ * @phpstan-import-type Listed from ListPage
+ */
 final class RequestService
 {
     public function __construct(
@@ -348,8 +353,8 @@ final class RequestService
         return $tabs;
     }
 
-    /** @return list<array<string, mixed>> */
-    public function listForTab(string $tab, User $user): array
+    /** @return Listed one page of a tab's purchase requests, newest first */
+    public function listForTab(string $tab, User $user, ListPage $list): array
     {
         [$where, $params] = match ($tab) {
             'approve' => (function () use ($user): array {
@@ -371,7 +376,14 @@ final class RequestService
             default => $this->access->scopeWhere($user, 'purchase.request', 'pr'),
         };
 
-        return $this->list($where, $params);
+        $name = $this->fullNameSql();
+        $order = "(SELECT po_no FROM purchase_orders po WHERE po.pr_id = pr.pr_id AND po.status <> 'Cancelled' ORDER BY po.created_at DESC LIMIT 1)";
+
+        return $list->read(
+            "pr.*, d.name AS department_name, {$name} AS requester, {$order} AS po_no",
+            'purchase_requests pr LEFT JOIN departments d ON d.department_id = pr.department_id LEFT JOIN employees e ON e.employee_id = pr.employee_id',
+            $where, $params, 'pr.created_at DESC, pr.pr_no DESC', ['pr.pr_no', 'd.name', 'pr.purpose', 'pr.status', $name, $order],
+        );
     }
 
     public function count(string $status): int
@@ -380,7 +392,7 @@ final class RequestService
     }
 
     /**
-     * @param list<array<string, mixed>> $requests @return array<string, array<string, mixed>>
+     * @param  array<int, array<string, mixed>>  $requests
      * @return array<array-key, array<string, mixed>>
      */
     public function checksFor(array $requests, int $year): array
@@ -423,21 +435,6 @@ final class RequestService
     public function items(): array
     {
         return Db::all('SELECT item_id, sku, name, unit, category FROM inventory_items WHERE is_active = 1 ORDER BY name');
-    }
-
-    /**
-     * @param array<int, string> $params
-     * @return list<array<string, mixed>>
-     */
-    private function list(string $where, array $params): array
-    {
-        $name = $this->fullNameSql();
-
-        return Db::all("SELECT pr.*, d.name AS department_name, {$name} AS requester,
-                               (SELECT po_no FROM purchase_orders po WHERE po.pr_id = pr.pr_id AND po.status <> 'Cancelled' ORDER BY po.created_at DESC LIMIT 1) AS po_no
-                          FROM purchase_requests pr LEFT JOIN departments d ON d.department_id = pr.department_id
-                          LEFT JOIN employees e ON e.employee_id = pr.employee_id
-                         WHERE {$where} ORDER BY pr.created_at DESC", $params);
     }
 
     private function number(string|int|float $value): float

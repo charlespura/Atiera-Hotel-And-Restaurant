@@ -1,6 +1,6 @@
 import { t as translate } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     BadgeCheck,
@@ -40,6 +40,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { postForm } from '@/lib/form-post';
 import { dateTime, money } from '@/lib/format';
+import { paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type View = {
     request_id: string;
@@ -119,12 +121,11 @@ type DetailProps = {
 type ListProps = {
     view: null;
     canRequest: boolean;
-    search: string;
     status: string;
     statuses: string[];
     statusHelp: string;
     counts: Record<string, number>;
-    rows: Row[];
+    list: Paged<Row>;
 };
 type Props = DetailProps | ListProps;
 
@@ -849,33 +850,26 @@ function Detail(props: DetailProps) {
 
 function List(props: ListProps) {
     const total = Object.values(props.counts).reduce((sum, n) => sum + n, 0);
-    const filtered = props.search !== '' || props.status !== '';
+    const filtered = props.list.q !== '' || props.status !== '';
     return (
         <>
             <Head title={translate("Diagnostic scheduling")} />
             <PageTitle title={translate("Digital Diagnostic Scheduling")} fallback />
             <FlashMessage />
             <Panel title={translate("Schedule requests")}>
-                <form
-                    method="get"
-                    className="flex flex-wrap items-end gap-3"
-                    role="search"
-                >
-                    <Field label={translate("Search")}>
-                        <Input
-                            type="search"
-                            name="q"
-                            defaultValue={props.search}
-                            placeholder={translate("Ref #, name, position, branch or status…")}
-                        />
-                    </Field>
+                <div className="flex flex-wrap items-end gap-3">
                     <Field label={translate("Status")}>
                         <select
                             className={selectClass}
-                            name="status"
-                            defaultValue={props.status}
+                            value={props.status}
                             onChange={(event) =>
-                                event.currentTarget.form?.requestSubmit()
+                                router.get(
+                                    BASE +
+                                        query({
+                                            q: props.list.q,
+                                            status: event.target.value,
+                                        }),
+                                )
                             }
                         >
                             <option value="">{translate("All statuses (")}{total})</option>
@@ -886,15 +880,13 @@ function List(props: ListProps) {
                             ))}
                         </select>
                     </Field>
-                    <Button type="submit" variant="outline">
-                        {translate("Search")}</Button>
                     {props.canRequest && (
                         <Button asChild>
                             <Link href="/hr4/diagnostics/new">
                                 <Plus className="size-4" />  {translate("Create schedule request")}</Link>
                         </Button>
                     )}
-                </form>
+                </div>
                 {props.statusHelp !== '' && (
                     <p className="text-sm text-muted-foreground">
                         {props.statusHelp}
@@ -902,7 +894,14 @@ function List(props: ListProps) {
                 )}
                 <DataTable<Row>
                     label={translate("Schedule requests")}
-                    rows={props.rows}
+                    rows={props.list.rows}
+                    server={paging(
+                        BASE,
+                        props.list,
+                        { status: props.status },
+                        translate("Ref #, name, position or branch"),
+                        ['list'],
+                    )}
                     rowKey={(row) => row.request_id}
                     empty={
                         filtered

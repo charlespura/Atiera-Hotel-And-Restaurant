@@ -2,7 +2,8 @@ import { Link } from '@inertiajs/react';
 import { DataTable, Panel, Stat, Stats, StatusBadge } from '@/components/erp';
 import { date, money, whole } from '@/lib/format';
 import { t as translate } from '@/lib/i18n';
-import { LevelBadge, SearchForm } from './fields';
+import { nothing, paging } from '@/lib/paged';
+import { LevelBadge } from './fields';
 import { base, memberUrl } from './types';
 import type { MembersData } from './types';
 
@@ -44,25 +45,21 @@ export function MemberList({
                     )
                 }
             >
-                <SearchForm
-                    search={data.search}
-                    tab="members"
-                    label={translate('Search members')}
-                    placeholder={translate(
-                        'Name, member number, email or phone',
-                    )}
-                />
                 <DataTable
                     label={translate('Loyalty members')}
-                    rows={data.members}
+                    rows={data.members.rows}
                     rowKey={(row) => row.member_id}
-                    empty={
-                        data.search
-                            ? translate('No members match this search.')
-                            : translate(
-                                  'No members yet. Enroll a guest to start.',
-                              )
-                    }
+                    empty={nothing(
+                        data.members.q,
+                        translate('No members yet. Enroll a guest to start.'),
+                    )}
+                    server={paging(
+                        base,
+                        data.members,
+                        { tab: 'members' },
+                        translate('Name, member number, email or phone'),
+                        ['data'],
+                    )}
                     columns={[
                         {
                             label: translate('Member'),

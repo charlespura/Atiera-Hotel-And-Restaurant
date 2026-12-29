@@ -3,8 +3,13 @@
 namespace App\Fin\Financials;
 
 use App\Support\Db;
+use App\Support\ListPage;
 
-/** The lists the FIN Payables page reads. Saving, approving and releasing stay in PayablesService and VoucherRelease. */
+/**
+ * The lists the FIN Payables page reads. Saving, approving and releasing stay in PayablesService and VoucherRelease.
+ *
+ * @phpstan-import-type Listed from ListPage
+ */
 final class PayablesQueries
 {
     /** @return array<int, array<string, mixed>> active cash and bank accounts */
@@ -45,13 +50,21 @@ final class PayablesQueries
         return (float) Db::val('SELECT COALESCE(SUM(total_value), 0) FROM receiving_reports WHERE po_id = ? AND bill_id IS NULL', [$poId]);
     }
 
-    /** @return array<int, array<string, mixed>> open bills and those recorded since $since, with their voucher status */
-    public function bills(string $since): array
+    /**
+     * One page of the supplier bills with their voucher status: open ones first by due date, then the newest.
+     *
+     * @return Listed
+     */
+    public function bills(ListPage $list): array
     {
-        return Db::all("SELECT b.bill_id, b.bill_no, b.supplier_invoice_no, b.match_status, b.due_date, b.gross_amount, b.ewt_amount, b.status, s.name AS supplier,
-                               (SELECT status FROM fin_vouchers v WHERE v.source_type = 'fin_bills' AND v.source_id = b.bill_id) AS voucher_status
-                          FROM fin_bills b JOIN suppliers s ON s.supplier_id = b.supplier_id WHERE b.status = 'Open' OR b.created_at >= ?
-                         ORDER BY CASE WHEN b.status = 'Open' THEN 0 ELSE 1 END, b.due_date", [$since]);
+        return $list->read(
+            "b.bill_id, b.bill_no, b.supplier_invoice_no, b.match_status, b.due_date, b.gross_amount, b.ewt_amount, b.status, s.name AS supplier,
+             (SELECT status FROM fin_vouchers v WHERE v.source_type = 'fin_bills' AND v.source_id = b.bill_id) AS voucher_status",
+            'fin_bills b JOIN suppliers s ON s.supplier_id = b.supplier_id',
+            '1 = 1', [],
+            "CASE WHEN b.status = 'Open' THEN 0 ELSE 1 END, CASE WHEN b.status = 'Open' THEN b.due_date END, b.due_date DESC, b.bill_no DESC",
+            ['b.bill_no', 'b.supplier_invoice_no', 's.name', 'b.match_status', 'b.status'],
+        );
     }
 
     /** @return array<int, array<string, mixed>> suppliers that are not blacklisted */
@@ -86,9 +99,16 @@ final class PayablesQueries
                          ORDER BY CASE payee_type WHEN 'Payroll' THEN 1 WHEN 'Final pay' THEN 2 WHEN 'Employee claim' THEN 3 WHEN 'Supplier' THEN 4 ELSE 0 END, created_at");
     }
 
-    /** @return array<int, array<string, mixed>> the 40 vouchers most recently released or rejected */
-    public function recentVouchers(): array
+    /**
+     * One page of the released and rejected vouchers, newest first.
+     *
+     * @return Listed
+     */
+    public function pastVouchers(ListPage $list): array
     {
-        return Db::all("SELECT * FROM fin_vouchers WHERE status IN ('Released', 'Rejected') ORDER BY COALESCE(released_at, created_at) DESC LIMIT 40");
+        return $list->read(
+            '*', 'fin_vouchers', "status IN ('Released', 'Rejected')", [], 'COALESCE(released_at, created_at) DESC, voucher_no DESC',
+            ['voucher_no', 'payee_name', 'payee_type', 'description', 'reference_no', 'method', 'status'],
+        );
     }
 }

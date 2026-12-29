@@ -6,16 +6,24 @@ use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\ListPage;
 use App\Support\ManagerOverride;
 use Illuminate\Support\Str;
 
-/** Loyalty members: enrolling guests, finding a member, their points history, and changes a manager approves. */
+/**
+ * Loyalty members: enrolling guests, finding a member, their points history, and changes a manager approves.
+ *
+ * @phpstan-import-type Listed from ListPage
+ */
 final class LoyaltyMembers
 {
     /** The member with the guest's name and the balance, for lists and single records. */
-    private const SELECT = "SELECT m.*, g.first_name, g.last_name, g.phone, CONCAT(g.first_name, ' ', g.last_name) AS guest_name,
-            (SELECT COALESCE(SUM(p.points), 0) FROM loyalty_points p WHERE p.member_id = m.member_id) AS balance
-       FROM loyalty_members m JOIN hotel_guests g ON g.guest_id = m.guest_id";
+    private const COLUMNS = "m.*, g.first_name, g.last_name, g.phone, CONCAT(g.first_name, ' ', g.last_name) AS guest_name,
+            (SELECT COALESCE(SUM(p.points), 0) FROM loyalty_points p WHERE p.member_id = m.member_id) AS balance";
+
+    private const FROM = 'loyalty_members m JOIN hotel_guests g ON g.guest_id = m.guest_id';
+
+    private const SELECT = 'SELECT '.self::COLUMNS.' FROM '.self::FROM;
 
     /** A phone number without spaces and signs, so 0917 123 4567 and +639171234567 are found by the same last digits. */
     private const PHONE = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(g.phone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '')";
@@ -30,19 +38,21 @@ final class LoyaltyMembers
         private AuditTrail $audit,
     ) {}
 
-    /** @return array<int, array<string, mixed>> */
-    public function listing(string $search): array
+    /** @return Listed one page of the members, the latest activity first */
+    public function listing(ListPage $list): array
     {
-        $where = $search === '' ? '' : ' WHERE m.member_no LIKE ? OR m.email LIKE ? OR g.first_name LIKE ? OR g.last_name LIKE ? OR g.phone LIKE ?';
-        $rows = Db::all(self::SELECT.$where.' ORDER BY m.last_activity_at DESC, m.member_no DESC LIMIT 1000', $search === '' ? [] : array_fill(0, 5, "%$search%"));
-        $spent = array_column(Db::all("SELECT member_id, SUM(amount) AS spent FROM loyalty_points WHERE kind = 'Earned' AND created_at >= ? GROUP BY member_id",
-            [now()->subMonths(12)->format('Y-m-d H:i:s')]), 'spent', 'member_id');
-
-        return array_map(fn (array $row): array => [
+        $members = $list->read(self::COLUMNS, self::FROM, '1 = 1', [], 'm.last_activity_at DESC, m.member_no DESC',
+            ['m.member_no', 'm.email', "CONCAT(g.first_name, ' ', g.last_name)", 'g.phone', 'm.status']);
+        $ids = array_column($members['rows'], 'member_id');
+        $spent = $ids === [] ? [] : array_column(Db::all("SELECT member_id, SUM(amount) AS spent FROM loyalty_points WHERE kind = 'Earned' AND created_at >= ? AND member_id IN (".implode(', ', array_fill(0, count($ids), '?')).') GROUP BY member_id',
+            [now()->subMonths(12)->format('Y-m-d H:i:s'), ...$ids]), 'spent', 'member_id');
+        $members['rows'] = array_map(fn (array $row): array => [
             'member_id' => $row['member_id'], 'member_no' => $row['member_no'], 'guest_name' => $row['guest_name'], 'email' => $row['email'],
             'phone' => $row['phone'], 'status' => $row['status'], 'balance' => (int) $row['balance'], 'level' => $this->rules->level((float) ($spent[$row['member_id']] ?? 0)),
             'last_activity_at' => $row['last_activity_at'],
-        ], $rows);
+        ], $members['rows']);
+
+        return $members;
     }
 
     /** @return array{members: int, active: int, owed: int} */

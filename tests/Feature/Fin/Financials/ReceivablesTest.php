@@ -5,6 +5,8 @@ use App\Fin\Financials\ReceivablesService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia;
+use Tests\Feature\Hr4\Hr4Schema;
 
 function receivablesTables(): void
 {
@@ -54,6 +56,9 @@ function receivablesTables(): void
         $table->string('name');
         $table->string('tin')->nullable();
         $table->string('address')->nullable();
+        $table->string('type')->default('Corporate');
+        $table->string('contact_person')->nullable();
+        $table->decimal('credit_limit', 14, 2)->default(0);
         $table->integer('terms_days')->default(30);
         $table->boolean('is_active')->default(true);
     });
@@ -93,6 +98,7 @@ function receivablesTables(): void
         $table->string('deposit_account');
         $table->string('notes')->nullable();
         $table->string('received_by');
+        $table->dateTime('created_at')->useCurrent();
     });
 
     DB::table('fin_accounts')->insert([
@@ -104,6 +110,18 @@ function receivablesTables(): void
         ['account_code' => '4300', 'name' => 'Other hotel revenue', 'type' => 'Revenue', 'is_active' => 1, 'is_cash' => 0],
     ]);
     DB::table('fin_customers')->insert(['customer_id' => 'cust-1', 'code' => 'C-001', 'name' => 'Acme Travel', 'terms_days' => 30, 'is_active' => 1]);
+}
+
+/** @return array<string, mixed> one page of a list, as the Receivables page gets it */
+function receivablesList(string $tab, array $query): array
+{
+    $found = [];
+    test()->get('/fin/financials/receivables?'.http_build_query(['tab' => $tab] + $query))->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$found, $tab): void {
+            $found = $page->toArray()['props']['data'][$tab];
+        });
+
+    return $found;
 }
 
 /** Debit minus credit on one account, across every journal entry. */
@@ -178,4 +196,71 @@ test('a manual invoice with no payment is voided by a reversing entry', function
     expect(DB::table('fin_invoices')->where('invoice_id', $invoiceId)->value('status'))->toBe('Void');
     expect(receivablesBalance('1110'))->toBe(0.0);
     expect(receivablesBalance('4300'))->toBe(0.0);
+});
+
+test('the collections load one page at a time and the search looks through all of them', function () {
+    $this->withoutVite();
+    Hr4Schema::access();
+    receivablesTables();
+    $this->actingAs(Hr4Schema::user('cashier', ['receivables.manage' => 'all']));
+    DB::table('fin_customers')->insert(['customer_id' => 'cust-2', 'code' => 'C-002', 'name' => '100% Events', 'terms_days' => 30, 'is_active' => 1]);
+    DB::table('fin_invoices')->insert(['invoice_id' => 'inv-1', 'invoice_no' => 'INV-77', 'customer_id' => 'cust-1', 'invoice_date' => '2026-01-01', 'due_date' => '2026-01-31',
+        'description' => 'Rooms', 'net_amount' => 100, 'total' => 100, 'created_by' => 'cashier']);
+    // All saved in the same second, so the receipt number decides the order and no receipt is on two pages.
+    DB::table('fin_collections')->insert(array_map(static fn (int $n): array => [
+        'collection_id' => "col-$n", 'receipt_no' => sprintf('OR-%04d', $n), 'customer_id' => $n === 3 ? 'cust-2' : 'cust-1', 'invoice_id' => $n === 1 ? 'inv-1' : null,
+        'received_date' => '2026-01-02', 'amount' => 100, 'method' => 'Cash', 'reference_no' => $n === 2 ? 'BPI-9' : null, 'deposit_account' => '1000',
+        'received_by' => 'cashier', 'created_at' => '2026-01-02 08:00:00',
+    ], range(1, 60)));
+    $list = fn (array $query): array => receivablesList('collections', $query);
+
+    $first = $list([]);
+    $second = $list(['page' => 2]);
+    expect([$first['page'], $first['pages'], $first['total'], count($first['rows']), count($second['rows'])])->toBe([1, 2, 60, 50, 10])
+        ->and($first['rows'][0]['receipt_no'])->toBe('OR-0060')->and($first['rows'][0]['username'])->toBe('cashier')
+        ->and(array_unique(array_column([...$first['rows'], ...$second['rows']], 'receipt_no')))->toHaveCount(60)
+        ->and($list(['page' => 99])['page'])->toBe(2);
+
+    // Each search finds a receipt that is not on the first page; "%" is only a character.
+    foreach (['OR-0004' => 'OR-0004', 'INV-77' => 'OR-0001', 'BPI-9' => 'OR-0002', '100%' => 'OR-0003'] as $q => $receipt) {
+        expect(array_column($list(['q' => $q])['rows'], 'receipt_no'))->toBe([$receipt]);
+    }
+    expect($list(['q' => 'nothing like this'])['total'])->toBe(0);
+});
+
+test('the invoices and the customers load one page at a time, and a search keeps the chosen status', function () {
+    $this->withoutVite();
+    Hr4Schema::access();
+    receivablesTables();
+    Schema::create('departments', function (Blueprint $table): void {
+        $table->string('department_id')->primary();
+        $table->string('name');
+        $table->string('code')->nullable();
+    });
+    Schema::create('hr_configurable_types', function (Blueprint $table): void {
+        $table->string('group_key');
+        $table->string('name');
+        $table->boolean('is_active')->default(true);
+        $table->integer('sort_order')->default(0);
+    });
+    $this->actingAs(Hr4Schema::user('cashier', ['receivables.manage' => 'all']));
+    DB::table('fin_customers')->insert(array_map(static fn (int $n): array => ['customer_id' => "c$n", 'code' => sprintf('X-%03d', $n), 'name' => sprintf('Client %03d', $n),
+        'contact_person' => $n === 55 ? 'Lia Ramos' : null, 'terms_days' => 30, 'is_active' => $n === 1 ? 0 : 1], range(1, 55)));
+    DB::table('fin_invoices')->insert(array_map(static fn (int $n): array => ['invoice_id' => "i$n", 'invoice_no' => sprintf('INV-%04d', $n), 'customer_id' => $n === 1 ? 'c55' : 'c2',
+        'invoice_date' => '2020-01-01', 'due_date' => '2020-01-31', 'description' => 'Rooms', 'net_amount' => 100, 'total' => 100, 'paid_amount' => $n > 52 ? 100 : 0,
+        'status' => $n > 52 ? 'Paid' : 'Unpaid', 'created_by' => 'cashier'], range(1, 60)));
+
+    // Old paid invoices are not "open and recent".
+    $open = receivablesList('invoices', []);
+    expect([$open['pages'], $open['total'], count($open['rows']), $open['rows'][0]['invoice_no']])->toBe([2, 52, 50, 'INV-0052'])
+        ->and(array_column(receivablesList('invoices', ['page' => 2])['rows'], 'invoice_no'))->toBe(['INV-0002', 'INV-0001'])
+        ->and(receivablesList('invoices', ['status' => 'Paid'])['total'])->toBe(8)
+        ->and(array_column(receivablesList('invoices', ['q' => 'Client 055'])['rows'], 'invoice_no'))->toBe(['INV-0001'])
+        ->and(receivablesList('invoices', ['status' => 'Paid', 'q' => 'Client 055'])['total'])->toBe(0);
+
+    // 55 and Acme Travel; the inactive one is last.
+    $second = receivablesList('customers', ['page' => 2]);
+    expect([$second['pages'], $second['total'], count($second['rows']), $second['rows'][5]['name']])->toBe([2, 56, 6, 'Client 001']);
+    $found = receivablesList('customers', ['q' => 'lia ramos'])['rows'];
+    expect(array_column($found, 'name'))->toBe(['Client 055'])->and((float) $found[0]['balance'])->toBe(100.0);
 });

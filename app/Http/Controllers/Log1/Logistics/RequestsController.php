@@ -9,6 +9,7 @@ use App\Log1\Logistics\RequestService;
 use App\Log1\Logistics\StockLedger;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\ListPage;
 use App\Support\Me;
 use App\Support\Target;
 use Illuminate\Http\RedirectResponse;
@@ -49,13 +50,13 @@ final class RequestsController extends Controller
         if (! array_key_exists($tab, $tabs) || $tab === 'new') {
             $tab = array_key_first($tabs) ?? 'list';
         }
-        $rows = $this->requests->listForTab($tab, $user);
+        $requests = $this->requests->listForTab($tab, $user, ListPage::from($request));
 
         return Inertia::render('log1/logistics/requests/index', [
             'tab' => $tab,
             'tabs' => $tabs,
-            'requests' => $rows,
-            'checks' => $tab === 'budget' ? $this->requests->checksFor($rows, (int) date('Y')) : [],
+            'requests' => $requests,
+            'checks' => $tab === 'budget' ? $this->requests->checksFor($requests['rows'], (int) date('Y')) : [],
         ]);
     }
 

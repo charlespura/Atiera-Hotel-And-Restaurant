@@ -7,6 +7,7 @@ use App\Core2\Restaurant\BanquetService;
 use App\Exceptions\RuleViolation;
 use App\Models\User;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -56,7 +57,7 @@ final class BanquetsController
             'depositMethods' => BanquetService::DEPOSIT_METHODS,
             'cashAccounts' => $this->hotel->cashAccounts(),
             'view' => $view,
-            'events' => $view === null && $tab !== 'new' ? $this->banquets->list($tab) : [],
+            'events' => $view === null && $tab !== 'new' ? $this->banquets->list($tab, ListPage::from($request)) : null,
         ]);
     }
 

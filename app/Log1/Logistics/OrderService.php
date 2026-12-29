@@ -9,6 +9,7 @@ use App\Fin\Financials\PayablesService;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,8 @@ use Illuminate\Support\Str;
  * three_quotes_from amount), the PO itself (Finance Manager approval from po_approval_from), cancelling
  * (the PR goes back to Ready to order with its budget committed again), and receiving deliveries into a
  * storeroom (stock and the FIN journal: Dr inventory or expense, Cr 2010 goods received not invoiced).
+ *
+ * @phpstan-import-type Listed from ListPage
  */
 final class OrderService
 {
@@ -388,19 +391,25 @@ final class OrderService
     }
 
     /**
-     * Purchase orders for a tab, newest first, limited to $departmentId when given.
+     * One page of the purchase orders for a tab, newest first, limited to $departmentId when given.
      *
-     * @return list<array<string, mixed>>
+     * @return Listed
      */
-    public function list(string $tab, ?string $departmentId = null): array
+    public function list(string $tab, ?string $departmentId, ListPage $list): array
     {
-        return Db::all('SELECT po.*, s.name AS supplier, d.name AS department_name FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id
-                          LEFT JOIN departments d ON d.department_id = po.department_id WHERE '.match ($tab) {
+        $where = match ($tab) {
             'approve' => "po.status = 'Pending approval'",
             'receive' => "po.status IN ('Issued', 'Partially received')",
             'all' => '1 = 1',
             default => "po.status IN ('Pending approval', 'Issued', 'Partially received')",
-        }.($departmentId !== null ? ' AND po.department_id = ?' : '').' ORDER BY po.created_at DESC', $departmentId !== null ? [$departmentId] : []);
+        };
+
+        return $list->read(
+            'po.*, s.name AS supplier, d.name AS department_name',
+            'purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id LEFT JOIN departments d ON d.department_id = po.department_id',
+            $where.($departmentId !== null ? ' AND po.department_id = ?' : ''), $departmentId !== null ? [$departmentId] : [],
+            'po.created_at DESC, po.po_no DESC', ['po.po_no', 's.name', 'd.name', 'po.status'],
+        );
     }
 
     /**

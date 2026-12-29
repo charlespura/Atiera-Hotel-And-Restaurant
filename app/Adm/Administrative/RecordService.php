@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Files\UploadStore;
+use App\Support\ListPage;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -21,14 +22,18 @@ final class RecordService
 
     public function __construct(private Access $access, private AuditTrail $audit, private UploadStore $uploads) {}
 
-    /** @return array<int, \stdClass> */
-    public function list(User $user, string $status, string $category, string $search): array
+    /** @return array{rows: array<int, \stdClass>, q: string, page: int, pages: int, total: int} one page of the register, the latest change first */
+    public function list(User $user, string $status, string $category, ListPage $list): array
     {
-        return $this->visible($user)->where('d.status', $status)
+        $like = '%'.addcslashes($list->q, '%_\\').'%';
+        $query = $this->visible($user)->where('d.status', $status)
             ->when($category !== '', fn (Builder $query) => $query->where('d.category', $category))
-            ->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search): void {
-                $query->where('d.title', 'like', '%'.$search.'%')->orWhere('d.description', 'like', '%'.$search.'%');
-            }))->orderByDesc('d.updated_at')->get(['d.*', 'dp.name as department_name'])->all();
+            ->when($list->q !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($like): void {
+                $query->where('d.title', 'like', $like)->orWhere('d.description', 'like', $like);
+            }));
+        $at = $list->at($query->count());
+
+        return ['rows' => $query->orderByDesc('d.updated_at')->orderBy('d.document_id')->forPage($at['page'], $list->size)->get(['d.*', 'dp.name as department_name'])->all()] + $at;
     }
 
     public function find(User $user, string $id): ?\stdClass

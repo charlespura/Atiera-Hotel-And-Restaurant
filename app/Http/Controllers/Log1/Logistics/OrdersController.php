@@ -8,6 +8,7 @@ use App\Log1\Logistics\OrderService;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,7 +95,7 @@ final class OrdersController
             'quotesFrom' => $quotesFrom,
             'view' => $detail,
             'prView' => $prDetail,
-            'orders' => $view || $prView || $tab === 'ready' ? [] : $this->orders->list($tab, $department),
+            'orders' => $view || $prView || $tab === 'ready' ? null : $this->orders->list($tab, $department, ListPage::from($request)),
             'ready' => ! $prView && $tab === 'ready' ? $this->orders->ready() : [],
             'storerooms' => array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']],
                 $this->queries->storerooms()),

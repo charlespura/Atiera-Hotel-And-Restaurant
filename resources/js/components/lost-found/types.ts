@@ -1,3 +1,5 @@
+import type { Paged } from '@/lib/paged';
+
 export type LostItem = {
     item_id: string;
     tag_no: string;
@@ -95,7 +97,15 @@ export type InquiriesData = {
     sources: string[];
 };
 
-export type ItemsData = { rows: LostItem[]; closedInquiries?: Inquiry[] };
+export type ItemsData = {
+    rows: LostItem[];
+    /** Only on the History tab, whose rows and closed inquiries come page by page. */
+    history?: Omit<Paged<LostItem>, 'rows'> & {
+        status: string;
+        counts: Record<string, number>;
+    };
+    closedInquiries?: Paged<Inquiry>;
+};
 
 /** What the person may do here; the server checks it again on every action. */
 export type Rights = {

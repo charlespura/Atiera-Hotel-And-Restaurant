@@ -8,6 +8,7 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Files\UploadStore;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -17,6 +18,8 @@ use Illuminate\Support\Str;
  * step after it (approve or return, confirm the clinic's endorsement, reschedule, change the clinic, cancel, complete
  * with the routing slip, bill the SOA). Each step throws RuleViolation with the message to show; the permission
  * checks are the caller's.
+ *
+ * @phpstan-import-type Listed from ListPage
  */
 final class RequestService
 {
@@ -475,29 +478,26 @@ final class RequestService
     }
 
     /**
-     * The requests list the user may see: [counts by status, rows]. Approvers see "For Approval" first,
+     * The requests list the user may see: [counts by status, one page of rows]. Approvers see "For Approval" first,
      * everyone else their "Returned" ones.
      *
-     * @return array{array<array-key, int>, list<array<string, mixed>>}
+     * @return array{array<array-key, int>, Listed}
      */
-    public function list(User $user, string $status, string $search, bool $approver): array
+    public function list(User $user, string $status, ListPage $list, bool $approver): array
     {
         [$scope, $params] = $this->diagnostics->listScope($user);
-        $where = [$scope];
         $counts = array_map('intval', array_column(Db::all("SELECT r.status, COUNT(*) AS n FROM diag_requests r WHERE $scope GROUP BY r.status", $params), 'n', 'status'));
+        $where = $scope;
         if ($status !== '') {
-            $where[] = 'r.status = ?';
+            $where = "($scope) AND r.status = ?";
             $params[] = $status;
         }
-        if ($search !== '') {
-            $where[] = '(r.ref_no LIKE ? OR r.patient_name LIKE ? OR r.position_title LIKE ? OR b.name LIKE ? OR b.code LIKE ? OR r.status LIKE ? OR r.cost_center LIKE ?)';
-            array_push($params, ...array_fill(0, 7, '%'.$search.'%'));
-        }
-        $rows = Db::all('SELECT r.request_id, r.ref_no, r.patient_name, r.gender, r.position_title, r.schedule_date, r.cost_center, r.status, b.name AS branch_name
-                           FROM diag_requests r JOIN diag_branches b ON b.branch_id = r.branch_id
-                          WHERE '.implode(' AND ', $where).'
-                          ORDER BY r.status = ? DESC, r.created_at DESC', [...$params, $approver ? Diagnostics::FOR_APPROVAL : Diagnostics::RETURNED]);
 
-        return [$counts, $rows];
+        return [$counts, $list->read(
+            'r.request_id, r.ref_no, r.patient_name, r.gender, r.position_title, r.schedule_date, r.cost_center, r.status, b.name AS branch_name',
+            'diag_requests r JOIN diag_branches b ON b.branch_id = r.branch_id',
+            $where, $params, "r.status = '".($approver ? Diagnostics::FOR_APPROVAL : Diagnostics::RETURNED)."' DESC, r.created_at DESC, r.ref_no DESC",
+            ['r.ref_no', 'r.patient_name', 'r.position_title', 'b.name', 'b.code', 'r.status', 'r.cost_center'],
+        )];
     }
 }

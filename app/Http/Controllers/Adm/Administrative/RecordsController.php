@@ -6,6 +6,7 @@ use App\Adm\Administrative\RecordService;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,6 @@ final class RecordsController
         $requestedStatus = $this->queryString($request, 'status');
         $status = in_array($requestedStatus, $states, true) ? $requestedStatus : 'Active';
         $category = in_array($requestedCategory, $categories, true) ? $requestedCategory : '';
-        $search = mb_substr($this->queryString($request, 'q'), 0, 200);
         $id = $this->queryString($request, 'id');
         $view = $id !== '' ? $this->find($request, $id) : null;
 
@@ -57,8 +57,7 @@ final class RecordsController
             'status' => $status,
             'states' => $states,
             'category' => $category,
-            'search' => $search,
-            'items' => $view ? [] : $this->records->list($user, $status, $category, $search),
+            'items' => $view ? null : $this->records->list($user, $status, $category, ListPage::from($request)),
             'due' => $canManage && ! $view ? $this->records->due($user) : [],
             'view' => $view,
             'disposalDue' => $view && $view->status !== 'Disposed' && $view->dispose_after && $view->dispose_after <= now()->toDateString(),

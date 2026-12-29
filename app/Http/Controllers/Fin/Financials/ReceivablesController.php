@@ -8,6 +8,7 @@ use App\Http\Requests\Fin\Financials\ReceivablesRequest;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -49,17 +50,16 @@ final class ReceivablesController
         }
 
         $data = [];
+        $list = ListPage::from($request);
         if (! $view && $tab === 'collections') {
-            $data = [
-                'collections' => $this->queries->collections(),
-            ];
+            $data = ['collections' => $this->queries->collections($list)];
         } elseif (! $view && $tab === 'customers') {
             $customer = $request->filled('customer') ? $this->receivables->customer($request->string('customer')->toString()) : null;
             $editing = $request->filled('edit') ? $this->receivables->customer($request->string('edit')->toString()) : null;
             $data = [
                 'customer' => $customer ? $customer + ['balance' => ReceivablesService::balance($customer['customer_id'])] : null,
                 'customerInvoices' => $customer ? $this->queries->customerInvoices((string) $customer['customer_id']) : [],
-                'customers' => $customer ? [] : $this->queries->customersWithBalance(),
+                'customers' => $customer ? null : $this->queries->customersWithBalance($list),
                 'editing' => $editing,
                 'customerTypes' => Lookups::types('customer_type', $editing['type'] ?? null),
                 'canManageTypes' => $access->scope(User::signedIn($request), 'receivables.manage') === 'all',
@@ -68,7 +68,7 @@ final class ReceivablesController
             $status = in_array($request->string('status')->toString(), self::STATUSES, true) ? $request->string('status')->toString() : '';
             $data = [
                 'status' => $status,
-                'invoices' => $this->queries->invoices($status),
+                'invoices' => $this->queries->invoices($status, $list),
                 'revenueAccounts' => array_map(static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'].' · '.$a['name']],
                     $this->queries->revenueAccounts()),
                 'departments' => array_map(static fn (array $d): array => ['value' => $d['department_id'], 'label' => $d['name']], Lookups::departments()),

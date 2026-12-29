@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, money, qty } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Order = { po_id: string; po_no: string; order_date: string; expected_date: string | null; total: Amount; status: string; supplier: string; department_name: string | null };
 type PoView = {
@@ -38,7 +40,8 @@ type Props = {
     quotesFrom: number;
     view: PoView | null;
     prView: PrView | null;
-    orders: Order[];
+    /** Not sent on the Ready to order tab or while one order is open. */
+    orders: Paged<Order> | null;
     ready: Ready[];
     storerooms: Option[];
 };
@@ -244,7 +247,7 @@ function Lists({ tab, orders, ready, today, quotesFrom }: Pick<Props, 'tab' | 'o
             { label: translate("Estimate"), numeric: true, cell: (r) => money(r.estimated_total) },
             { label: translate("Quotations"), cell: (r) => Number(r.quotes) + ' of ' + (Number(r.estimated_total) >= quotesFrom ? 3 : 1) },
             { label: translate("Action"), cell: (r) => <Link className={linkClass} href={base + query({ pr: r.pr_id })}>{translate("Order")}</Link> },
-        ]} /> : <DataTable label={translate("Purchase orders")} rows={orders} rowKey={(o) => o.po_id} empty={translate("No purchase orders here.")} columns={[
+        ]} /> : orders && <DataTable label={translate("Purchase orders")} rows={orders.rows} rowKey={(o) => o.po_id} empty={nothing(orders.q, translate("No purchase orders here."))} server={paging(base, orders, { tab }, translate("Order, supplier or department"), ['orders'])} columns={[
             { label: translate("PO"), cell: (o) => <><Link className={linkClass} href={base + query({ id: o.po_id })}><strong>{o.po_no}</strong></Link><br /><small className="text-muted-foreground">{date(o.order_date)}</small></> },
             { label: translate("Supplier"), cell: (o) => o.supplier },
             { label: translate("Department"), cell: (o) => o.department_name },

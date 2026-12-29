@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     DataTable,
@@ -6,11 +6,13 @@ import {
     Panel,
     StatusBadge,
     linkClass,
+    query,
 } from '@/components/erp';
 import { date, dateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { nothing, paging } from '@/lib/paged';
 import { InquiryTable } from './inquiries';
-import { itemUrl } from './types';
+import { base, itemUrl } from './types';
 import type { ItemsData, LostItem } from './types';
 
 const place = (item: LostItem) =>
@@ -20,11 +22,38 @@ const place = (item: LostItem) =>
 
 /** The list on the Found items, Disposals, History and My reports tabs. */
 export function ItemList({ title, data }: { title: string; data: ItemsData }) {
-    const [status, setStatus] = useState('all');
-    const statuses = [...new Set(data.rows.map((item) => item.status))];
-    const rows = data.rows.filter(
-        (item) => status === 'all' || item.status === status,
-    );
+    const { history, closedInquiries } = data;
+    const [picked, setPicked] = useState('all');
+    const status = history ? history.status || 'all' : picked;
+    const counts =
+        history?.counts ??
+        data.rows.reduce<Record<string, number>>(
+            (all, item) => ({
+                ...all,
+                [item.status]: (all[item.status] ?? 0) + 1,
+            }),
+            {},
+        );
+    const statuses = Object.keys(counts);
+    const rows = history
+        ? data.rows
+        : data.rows.filter(
+              (item) => status === 'all' || item.status === status,
+          );
+    // The history has its status in the address, because the server picks its rows.
+    const pick = (key: string) =>
+        history
+            ? router.get(
+                  base +
+                      query({
+                          tab: 'history',
+                          q: history.q,
+                          status: key === 'all' ? '' : key,
+                      }),
+                  {},
+                  { preserveScroll: true },
+              )
+            : setPicked(key);
     return (
         <>
             <Panel title={title}>
@@ -32,19 +61,20 @@ export function ItemList({ title, data }: { title: string; data: ItemsData }) {
                     <FilterPills
                         label={t('Show items by status')}
                         active={status}
-                        onChange={setStatus}
+                        onChange={pick}
                         items={[
                             {
                                 key: 'all',
                                 label: t('All'),
-                                count: data.rows.length,
+                                count: Object.values(counts).reduce(
+                                    (sum, count) => sum + count,
+                                    0,
+                                ),
                             },
                             ...statuses.map((key) => ({
                                 key,
                                 label: t(key, undefined, 'status'),
-                                count: data.rows.filter(
-                                    (item) => item.status === key,
-                                ).length,
+                                count: counts[key],
                             })),
                         ]}
                     />
@@ -54,7 +84,17 @@ export function ItemList({ title, data }: { title: string; data: ItemsData }) {
                     label={title}
                     rows={rows}
                     rowKey={(item) => item.item_id}
-                    empty={t('No items here.')}
+                    empty={nothing(history?.q ?? '', t('No items here.'))}
+                    server={
+                        history &&
+                        paging(
+                            base,
+                            history,
+                            { tab: 'history', status: history.status },
+                            t('Item, tag, place or owner'),
+                            ['data'],
+                        )
+                    }
                     columns={[
                         {
                             label: t('Item'),
@@ -111,11 +151,20 @@ export function ItemList({ title, data }: { title: string; data: ItemsData }) {
                     ]}
                 />
             </Panel>
-            {data.closedInquiries && data.closedInquiries.length > 0 && (
+            {closedInquiries && (closedInquiries.total > 0 || closedInquiries.q) && (
                 <Panel title={t('Inquiries closed as not found')}>
                     <InquiryTable
                         label={t('Inquiries closed as not found')}
-                        rows={data.closedInquiries}
+                        rows={closedInquiries.rows}
+                        empty={nothing(closedInquiries.q, t('No inquiries here.'))}
+                        server={paging(
+                            base,
+                            closedInquiries,
+                            { tab: 'history' },
+                            t('Item, reference or guest'),
+                            ['data'],
+                            'closed_',
+                        )}
                     />
                 </Panel>
             )}

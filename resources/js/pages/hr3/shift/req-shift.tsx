@@ -4,6 +4,8 @@ import { DataTable, Stat, Stats } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,7 +64,7 @@ type Props = {
     maxDate: string;
     minDate: string;
     requestTypes: RequestType[];
-    rows: RequestRow[];
+    list: Paged<RequestRow>;
     shifts: Shift[];
     tab: string;
     tabs: Record<string, Tab>;
@@ -143,7 +145,7 @@ export default function RequestShift(props: Props) {
         maxDate,
         minDate,
         requestTypes,
-        rows,
+        list,
         shifts,
         tab,
         tabs,
@@ -437,9 +439,10 @@ export default function RequestShift(props: Props) {
                                     )}
                                     <DataTable<RequestRow>
                                         label={translate("Shift requests")}
-                                        rows={rows}
+                                        rows={list.rows}
                                         rowKey={(row) => row.request_id}
-                                        empty={tab === 'approve' ? translate("Nothing waiting for your decision.") : translate("No shift requests yet.")}
+                                        empty={nothing(list.q, tab === 'approve' ? translate("Nothing waiting for your decision.") : translate("No shift requests yet."))}
+                                        server={paging(base, list, { tab }, translate("Employee, department, type or status"), ['list'])}
                                         columns={[
                                             ...(tab !== 'mine' ? [{ label: translate("Select"), cell: (row: RequestRow) => row.status.toLowerCase() === 'pending' ? (
                                         <input

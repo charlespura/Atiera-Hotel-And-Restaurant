@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money } from '@/lib/format';
 import type { Amount } from '@/lib/format';
-import { formText } from '@/lib/form-post';
+import { paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Doc = {
     doc_type: string;
@@ -26,10 +27,10 @@ type FileRow = { attachment_id: string; title: string; original_name: string; fi
 type Props = {
     types: Record<string, string>;
     type: string;
-    q: string;
     allDepartments: boolean;
     view: { doc: Doc; url: string; chain: ChainLink[]; files: FileRow[]; canViewRecords: boolean } | null;
-    docs: Doc[];
+    /** Not sent while one document is open. */
+    docs: Paged<Doc> | null;
 };
 
 const base = '/log1/logistics/documents';
@@ -101,19 +102,16 @@ function DocumentView({ view, types }: { view: NonNullable<Props['view']>; types
     </>;
 }
 
-function Register({ docs, types, type, q, allDepartments }: Omit<Props, 'view'>) {
-    const go = (values: { type: string; q: string }) => router.get(base + query(values), {}, { preserveState: true });
-    function search(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        go({ type, q: formText(new FormData(event.currentTarget), 'q') });
-    }
+function Register({ docs, types, type, allDepartments }: Omit<Props, 'view' | 'docs'> & { docs: Paged<Doc> }) {
+    // A search asks for the whole page again: an exact document number opens that document.
+    const go = (values: { type: string; q: string }) => router.get(base + query(values), {}, { preserveState: true, preserveScroll: true, replace: true });
+    const server = paging(base, docs, { type }, translate("Document number or description"), []);
 
     return <Panel title={<>{translate("Logistics documents")} <small className="font-normal text-muted-foreground">{allDepartments ? translate("All departments") : translate("Your department")}</small></>}>
-        <form onSubmit={search} role="search" className="flex flex-wrap gap-3">
-            <div className="w-56"><Select aria-label={translate("Document type")} blank={translate("All documents")} options={Object.entries(types).map(([value, label]) => ({ value, label }))} value={type} onChange={(e) => go({ type: e.target.value, q })} /></div>
-            <Input type="search" name="q" defaultValue={q} placeholder={translate("Document number or description")} aria-label={translate("Search documents")} className="w-72" />
-        </form>
-        <DataTable label={translate("Logistics documents")} rows={docs} rowKey={(d) => d.doc_type + d.doc_id} empty={translate("No documents match.")} columns={[
+        <DataTable label={translate("Logistics documents")} rows={docs.rows} rowKey={(d) => d.doc_type + d.doc_id} empty={translate("No documents match.")}
+            server={server.search && { ...server, search: { ...server.search, onSearch: (q) => go({ type, q }) } }}
+            filters={<Select aria-label={translate("Document type")} blank={translate("All documents")} options={Object.entries(types).map(([value, label]) => ({ value, label }))} value={type} onChange={(e) => go({ type: e.target.value, q: docs.q })} />}
+            columns={[
             { label: translate("Document"), cell: (d) => <><Link className={linkClass} href={base + query({ type: d.doc_type, id: d.doc_id })}><strong>{d.doc_no}</strong></Link><br /><small className="text-muted-foreground">{types[d.doc_type]}  {translate("·")} {date(d.doc_date)}</small></> },
             { label: translate("Department"), cell: (d) => d.department_name ?? '—' },
             { label: translate("About"), cell: (d) => d.about },
@@ -129,7 +127,7 @@ export default function Documents(props: Props) {
         <Head title={props.view ? props.view.doc.doc_no : translate("Logistics documents")} />
         <Page title={translate("Logistics documents")}>
             <FlashMessage />
-            {props.view ? <DocumentView view={props.view} types={props.types} /> : <Register {...props} />}
+            {props.view ? <DocumentView view={props.view} types={props.types} /> : props.docs && <Register {...props} docs={props.docs} />}
         </Page>
     </AppLayout>;
 }

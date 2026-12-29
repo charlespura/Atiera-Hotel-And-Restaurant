@@ -8,6 +8,7 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Files\UploadStore;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Mail\SendGuestEmail;
 use App\Support\Mail\StaffNote;
@@ -16,7 +17,11 @@ use App\Support\Settings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
-/** CORE1 Lost & Found: found items, storage custody, guest inquiries, matching, release, and disposal. */
+/**
+ * CORE1 Lost & Found: found items, storage custody, guest inquiries, matching, release, and disposal.
+ *
+ * @phpstan-import-type Listed from ListPage
+ */
 final class LostFoundService
 {
     public const AREAS = ['Room', 'Restaurant', 'Other'];
@@ -31,14 +36,20 @@ final class LostFoundService
 
     private const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-    private const ITEM_SELECT = "SELECT i.*, rm.room_no, o.name AS outlet_name,
+    private const ITEM_COLUMNS = "i.*, rm.room_no, o.name AS outlet_name,
             CONCAT(fe.first_name, ' ', fe.last_name) AS finder_name, fe.user_id AS finder_user_id,
-            q.ref_no AS inquiry_ref, q.guest_name AS owner_name, q.email AS owner_email, q.phone AS owner_phone
-       FROM lost_items i
+            q.ref_no AS inquiry_ref, q.guest_name AS owner_name, q.email AS owner_email, q.phone AS owner_phone";
+
+    private const ITEM_FROM = 'lost_items i
        LEFT JOIN hotel_rooms rm ON rm.room_id = i.room_id
        LEFT JOIN rest_outlets o ON o.outlet_id = i.outlet_id
        LEFT JOIN employees fe ON fe.employee_id = i.found_by_employee_id
-       LEFT JOIN lost_inquiries q ON q.inquiry_id = i.inquiry_id";
+       LEFT JOIN lost_inquiries q ON q.inquiry_id = i.inquiry_id';
+
+    private const ITEM_SELECT = 'SELECT '.self::ITEM_COLUMNS.' FROM '.self::ITEM_FROM;
+
+    /** An item in one of these states is finished and only in the history. */
+    private const FINISHED = ['Claimed', 'Shipped', 'Disposed'];
 
     public function __construct(
         private BudgetGuard $budgets,
@@ -125,16 +136,22 @@ final class LostFoundService
         );
     }
 
-    /** @return list<array<string, mixed>> */
-    public function history(): array
+    /** @return Listed one page of the finished items, all or in one status, the latest first */
+    public function history(string $status, ListPage $list): array
     {
-        $cutoff = date('Y-m-d H:i:s', strtotime('-2 years'));
+        $states = in_array($status, self::FINISHED, true) ? [$status] : self::FINISHED;
 
-        return Db::all(
-            self::ITEM_SELECT." WHERE i.status IN ('Claimed', 'Shipped', 'Disposed') AND i.updated_at >= ?
-              ORDER BY COALESCE(i.released_at, i.disposed_at, i.updated_at) DESC LIMIT 2000",
-            [$cutoff],
+        return $list->read(
+            self::ITEM_COLUMNS, self::ITEM_FROM, 'i.status IN ('.implode(', ', array_fill(0, count($states), '?')).')', $states,
+            'COALESCE(i.released_at, i.disposed_at, i.updated_at) DESC, i.tag_no DESC',
+            ['i.description', 'i.tag_no', 'i.category', 'rm.room_no', 'o.name', 'i.found_place', 'i.found_area', 'i.storage_location', 'q.guest_name', 'i.status'],
         );
+    }
+
+    /** @return array<string, int> how many finished items there are per status */
+    public function historyCounts(): array
+    {
+        return array_map('intval', array_column(Db::all("SELECT status, COUNT(*) AS n FROM lost_items WHERE status IN ('Claimed', 'Shipped', 'Disposed') GROUP BY status ORDER BY status"), 'n', 'status'));
     }
 
     /** @return list<array<string, mixed>> */
@@ -143,20 +160,24 @@ final class LostFoundService
         return Db::all(self::ITEM_SELECT.' WHERE i.reported_by = ? ORDER BY i.found_at DESC LIMIT 300', [$userId]);
     }
 
-    /** @return list<array<string, mixed>> */
-    public function inquiries(bool $openOnly): array
+    /** @return list<array<string, mixed>> the inquiries still being worked on */
+    public function inquiries(): array
     {
-        $cutoff = date('Y-m-d H:i:s', strtotime('-2 years'));
-        $where = $openOnly ? "q.status IN ('Open', 'Matched')" : 'q.created_at >= ?';
-        $params = $openOnly ? [] : [$cutoff];
-
         return Db::all(
             "SELECT q.*, i.tag_no, i.status AS item_status
                FROM lost_inquiries q
                LEFT JOIN lost_items i ON i.item_id = q.item_id
-              WHERE $where
+              WHERE q.status IN ('Open', 'Matched')
               ORDER BY q.status = 'Open' DESC, q.created_at DESC LIMIT 2000",
-            $params,
+        );
+    }
+
+    /** @return Listed one page of the inquiries closed as not found, newest first */
+    public function closedInquiries(ListPage $list): array
+    {
+        return $list->read(
+            'q.*, i.tag_no, i.status AS item_status', 'lost_inquiries q LEFT JOIN lost_items i ON i.item_id = q.item_id',
+            "q.status = 'Not found'", [], 'q.created_at DESC, q.ref_no DESC', ['q.description', 'q.ref_no', 'q.source', 'q.guest_name', 'q.phone', 'q.email'],
         );
     }
 

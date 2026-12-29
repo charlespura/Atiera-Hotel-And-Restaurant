@@ -9,6 +9,7 @@ use App\Fin\Financials\VoucherRelease;
 use App\Http\Requests\Fin\Financials\PayablesRequest;
 use App\Models\User;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +75,7 @@ final class PayablesController
             $billId = $request->string('id')->toString();
             $data = [
                 'unbilled' => $unbilled,
-                'bills' => $this->queries->bills(date('Y-m-d', strtotime('-60 days'))),
+                'bills' => $this->queries->bills(ListPage::from($request)),
                 'bill' => $billId !== '' ? $this->payables->bill($billId) : null,
                 'poPick' => $poPick,
                 'tolerance' => $this->payables->amountSetting('invoice_tolerance', 1.0),
@@ -92,7 +93,7 @@ final class PayablesController
             $data = [
                 'pending' => array_map(static fn (array $v): array => $v + ['canApprove' => $canActOn($v)], $pending),
                 'approved' => array_map($withBlock, $this->queries->approvedVouchers()),
-                'recent' => $this->queries->recentVouchers(),
+                'recent' => $this->queries->pastVouchers(ListPage::from($request)),
             ];
         }
 

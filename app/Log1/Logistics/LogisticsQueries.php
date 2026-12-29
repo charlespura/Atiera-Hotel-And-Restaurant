@@ -3,10 +3,13 @@
 namespace App\Log1\Logistics;
 
 use App\Support\Db;
+use App\Support\ListPage;
 
 /**
  * The lists the inventory, assets, maintenance and purchasing pages read. A $where with $params comes from
  * Access::scopeWhere() or a filter the controller built; the SQL around it lives here.
+ *
+ * @phpstan-import-type Listed from ListPage
  */
 final class LogisticsQueries
 {
@@ -57,15 +60,22 @@ final class LogisticsQueries
     }
 
     /**
+     * One page of the stock requests on alias r, open ones first.
+     *
      * @param  array<int, mixed>  $params
-     * @return array<int, array<string, mixed>> stock requests on alias r, open ones first
+     * @return Listed
      */
-    public function stockRequests(string $where, array $params): array
+    public function stockRequests(string $where, array $params, ListPage $list): array
     {
-        return Db::all("SELECT r.request_id, r.request_no, r.created_at, r.purpose, r.status, d.name AS department_name, s.name AS storeroom, CONCAT(e.first_name, ' ', e.last_name) AS requester
-                          FROM stock_requests r JOIN storerooms s ON s.storeroom_id = r.storeroom_id LEFT JOIN departments d ON d.department_id = r.department_id
-                          LEFT JOIN employees e ON e.employee_id = r.employee_id WHERE $where
-                         ORDER BY FIELD(r.status, 'Pending', 'Partially issued') DESC, r.created_at DESC", $params);
+        $requester = "CONCAT(e.first_name, ' ', e.last_name)";
+
+        return $list->read(
+            "r.request_id, r.request_no, r.created_at, r.purpose, r.status, d.name AS department_name, s.name AS storeroom, $requester AS requester",
+            'stock_requests r JOIN storerooms s ON s.storeroom_id = r.storeroom_id LEFT JOIN departments d ON d.department_id = r.department_id
+             LEFT JOIN employees e ON e.employee_id = r.employee_id',
+            $where, $params, "FIELD(r.status, 'Pending', 'Partially issued') DESC, r.created_at DESC, r.request_no DESC",
+            ['r.request_no', 'd.name', $requester, 's.name', 'r.purpose', 'r.status'],
+        );
     }
 
     public function movementCount(string $itemId): int
@@ -136,15 +146,22 @@ final class LogisticsQueries
     }
 
     /**
+     * One page of the work orders on alias w, open and urgent first.
+     *
      * @param  array<int, mixed>  $params
-     * @return array<int, array<string, mixed>> work orders on alias w, open and urgent first
+     * @return Listed
      */
-    public function workOrders(string $where, array $params): array
+    public function workOrders(string $where, array $params, ListPage $list): array
     {
-        return Db::all("SELECT w.wo_id, w.wo_no, w.type, w.location, w.issue, w.status, w.priority, w.created_at, a.asset_tag, a.name AS asset_name,
-                               CONCAT(t.first_name, ' ', t.last_name) AS technician
-                          FROM maintenance_orders w LEFT JOIN assets a ON a.asset_id = w.asset_id LEFT JOIN employees t ON t.employee_id = w.assigned_to
-                         WHERE $where ORDER BY FIELD(w.status, 'Open', 'In progress') DESC, FIELD(w.priority, 'Urgent', 'High', 'Medium', 'Low'), w.created_at DESC", $params);
+        $technician = "CONCAT(t.first_name, ' ', t.last_name)";
+
+        return $list->read(
+            "w.wo_id, w.wo_no, w.type, w.location, w.issue, w.status, w.priority, w.created_at, a.asset_tag, a.name AS asset_name, $technician AS technician",
+            'maintenance_orders w LEFT JOIN assets a ON a.asset_id = w.asset_id LEFT JOIN employees t ON t.employee_id = w.assigned_to',
+            $where, $params,
+            "FIELD(w.status, 'Open', 'In progress') DESC, FIELD(w.priority, 'Urgent', 'High', 'Medium', 'Low'), w.created_at DESC, w.wo_no DESC",
+            ['w.wo_no', 'w.issue', 'w.location', 'a.asset_tag', 'a.name', $technician, 'w.type', 'w.priority', 'w.status'],
+        );
     }
 
     /** @return array<int, array<string, mixed>> assets with maintenance due within seven days, and their open preventive orders */

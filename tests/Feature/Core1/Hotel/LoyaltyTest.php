@@ -40,7 +40,7 @@ it('shows the pages by permission', function (): void {
 
     $this->actingAs($this->clerk)->get('/core1/hotel/loyalty')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('core1/hotel/loyalty')->where('tab', 'members')->where('canEnroll', true)->where('canManage', false)
-        ->where('data.members.0.member_no', $member['member_no'])->where('data.members.0.balance', 250)->where('data.counts.owed', 250));
+        ->where('data.members.rows.0.member_no', $member['member_no'])->where('data.members.rows.0.balance', 250)->where('data.counts.owed', 250));
     // The rules are for managers: the front desk gets the member list instead, and cannot save or pause.
     $this->get('/core1/hotel/loyalty?tab=rules')->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'members'));
     $this->post('/core1/hotel/loyalty/rules', [])->assertForbidden();

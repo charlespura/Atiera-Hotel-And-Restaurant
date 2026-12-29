@@ -9,13 +9,18 @@ use App\Fin\Financials\JournalPoster;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 
-/** CORE2 Banquets and events: inquiries, ADM Facilities hall booking, deposits (2300), billing (4200 + 2170 + 2200), cancellation. */
+/**
+ * CORE2 Banquets and events: inquiries, ADM Facilities hall booking, deposits (2300), billing (4200 + 2170 + 2200), cancellation.
+ *
+ * @phpstan-import-type Listed from ListPage
+ */
 final class BanquetService
 {
     public const DEPOSIT_METHODS = ['Cash', 'Check', 'Bank transfer', 'Card', 'E-wallet'];
@@ -528,8 +533,8 @@ final class BanquetService
         return (int) Db::val("SELECT COUNT(*) FROM rest_events WHERE status = 'Confirmed' AND event_date <= ?", [date('Y-m-d')]);
     }
 
-    /** @return list<array<string, mixed>> */
-    public function list(string $tab): array
+    /** @return Listed one page of a tab's events: the next one first, or the latest first for all events */
+    public function list(string $tab, ListPage $list): array
     {
         $today = date('Y-m-d');
         [$where, $params] = match ($tab) {
@@ -538,14 +543,11 @@ final class BanquetService
             default => ["e.status IN ('Inquiry', 'Confirmed') AND e.event_date >= ?", [$today]],
         };
 
-        return Db::all(
-            "SELECT e.*, c.name AS customer, f.name AS hall
-               FROM rest_events e
-               JOIN fin_customers c ON c.customer_id = e.customer_id
-               JOIN facilities f ON f.facility_id = e.facility_id
-              WHERE $where
-              ORDER BY ".($tab === 'all' ? 'e.event_date DESC' : 'e.event_date, e.start_time'),
-            $params,
+        return $list->read(
+            'e.*, c.name AS customer, f.name AS hall',
+            'rest_events e JOIN fin_customers c ON c.customer_id = e.customer_id JOIN facilities f ON f.facility_id = e.facility_id',
+            $where, $params, $tab === 'all' ? 'e.event_date DESC, e.event_no DESC' : 'e.event_date, e.start_time, e.event_no',
+            ['e.event_no', 'e.event_name', 'e.event_type', 'c.name', 'f.name', 'e.status'],
         );
     }
 

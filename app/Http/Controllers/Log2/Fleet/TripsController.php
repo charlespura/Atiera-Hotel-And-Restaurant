@@ -10,6 +10,7 @@ use App\Log2\Fleet\FuelService;
 use App\Log2\Fleet\TripService;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Target;
@@ -98,7 +99,7 @@ final class TripsController
             ];
         }
 
-        $list = [];
+        $list = null;
         if (! $view) {
             [$where, $params] = match ($tab) {
                 'queue' => ["t.status = 'Requested'", []],
@@ -107,7 +108,7 @@ final class TripsController
                 'all' => ['1 = 1', []],
                 default => $this->access->scopeWhere($user, 'trip.request', 't'),
             };
-            $list = $this->queries->trips($where, $params, in_array($tab, ['queue', 'board', 'driver'], true));
+            $list = $this->queries->trips($where, $params, in_array($tab, ['queue', 'board', 'driver'], true), ListPage::from($request));
         }
 
         return Inertia::render('log2/fleet/trips', [

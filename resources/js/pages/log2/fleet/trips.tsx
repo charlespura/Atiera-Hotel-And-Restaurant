@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money, qty, whole } from '@/lib/format';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Option = { value: string; label: string; disabled?: boolean };
 type Trip = {
@@ -62,7 +64,8 @@ type Props = {
     tab: string;
     view: View | null;
     detail: Detail | null;
-    trips: Trip[];
+    /** Not sent while one trip is open. */
+    trips: Paged<Trip> | null;
     form: RequestForm | null;
     canRequest: boolean;
 };
@@ -255,13 +258,13 @@ export default function Trips({ tabs, tab, view, detail, trips, form, canRequest
                 {form && <RequestTrip form={form} />}
                 <div className="hr-split hr-split-form">
                     <Panel title={translate("Trips")}>
-                        <DataTable label={translate("Trips")} rows={trips} rowKey={(t) => t.trip_id} empty={translate("No trips here.")} columns={[
+                        {trips && <DataTable label={translate("Trips")} rows={trips.rows} rowKey={(t) => t.trip_id} empty={nothing(trips.q, translate("No trips here."))} server={paging(base, trips, { tab }, translate("Trip, route, person or plate"), ['trips'])} columns={[
                             { label: translate("Trip"), cell: (t) => <><Link className={linkClass} href={base + '?id=' + t.trip_id}><strong>{t.trip_no}</strong></Link><br /><small className="text-muted-foreground">{t.trip_type}  {translate("·")} {t.requester}</small></> },
                             { label: translate("When"), cell: (t) => <>{day(t.depart_at)}<br /><small className="text-muted-foreground">{time(t.depart_at)}–{time(t.return_at)}</small></> },
                             { label: translate("Route"), cell: (t) => <>{t.pickup} → {t.destination}<br /><small className="text-muted-foreground">{t.purpose}</small></> },
                             { label: translate("Vehicle and driver"), cell: (t) => <>{t.plate_no ?? '—'}{t.driver_name && <><br /><small className="text-muted-foreground">{t.driver_name}</small></>}</> },
                             { label: translate("Status"), cell: (t) => <StatusBadge status={t.status} /> },
-                        ]} />
+                        ]} />}
                     </Panel>
                     <Panel title={translate("Vehicle trips")}>
                         <ol className="hr-timeline">

@@ -8,6 +8,7 @@ use App\Hr4\Diagnostics\ReportService;
 use App\Hr4\Diagnostics\RequestService;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\ListPage;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -65,6 +66,17 @@ final class Hr4DiagnosticsTest extends TestCase
         return json_decode((string) preg_replace('/(DS\d{6}[A-Z]{2,5})\d{7}/', '$1#######', json_encode($value, JSON_THROW_ON_ERROR)), true);
     }
 
+    /**
+     * The legacy list came whole: [counts, rows].
+     *
+     * @param  array{array<array-key, int>, array{rows: array<int, array<string, mixed>>}}  $list
+     * @return array{array<array-key, int>, array<int, array<string, mixed>>}
+     */
+    private function whole(array $list): array
+    {
+        return [$list[0], $list[1]['rows']];
+    }
+
     private function rows(string $sql): array
     {
         return array_map(static fn ($row) => (array) $row, DB::select($sql));
@@ -111,7 +123,7 @@ final class Hr4DiagnosticsTest extends TestCase
         } catch (RuleViolation $e) {
             $out['bad'] = $e->getMessage();
         }
-        $out['list'] = $s->list($user, '', '', false);
+        $out['list'] = $this->whole($s->list($user, '', new ListPage(size: 1000), false));
         $out['rows'] = $this->rows(self::READ);
         $strip = static function (array $out): array {
             $out['list'][0] = array_map('intval', $out['list'][0]);
@@ -175,8 +187,8 @@ final class Hr4DiagnosticsTest extends TestCase
         $out['bill'] = $s->bill($diagnostics->request('diag-3'), 'SOA-P1', $args['soa'], 1500.25, $args['soaDue'], $admin);
         unset($out['approve']['id'], $out['move']['id']);
         $out['notices'] = $diagnostics->notices();
-        $out['list'] = $s->list($admin, '', 'care', true);
-        $out['completed'] = $s->list($admin, 'Completed', '', true);
+        $out['list'] = $this->whole($s->list($admin, '', new ListPage('care', size: 1000), true));
+        $out['completed'] = $this->whole($s->list($admin, 'Completed', new ListPage(size: 1000), true));
         $reports = app(ReportService::class);
         $out['report'] = $reports->report($admin, $args['from'], null, '', '', '');
         $out['byStatus'] = $reports->report($admin, null, $args['to'], '', '', 'Billed / Closed');

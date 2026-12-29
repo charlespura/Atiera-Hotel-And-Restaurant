@@ -6,24 +6,26 @@ use App\Exceptions\RuleViolation;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\FieldCrypto;
+use App\Support\ListPage;
 use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Str;
 
+/**
+ * @phpstan-import-type Listed from ListPage
+ */
 final class GuestService
 {
     public function __construct(private FieldCrypto $crypto, private AuditTrail $audit) {}
 
-    /** @return list<array<string, mixed>> */
-    public function listing(string $search): array
+    /** @return Listed one page of the guests, the latest arrivals first */
+    public function listing(ListPage $list): array
     {
-        $where = $search === '' ? '' : 'WHERE g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ? OR g.phone LIKE ?';
-
-        return Db::all(
-            "SELECT g.guest_id, g.first_name, g.last_name, g.email, g.phone, g.vip, g.blacklisted,
-                    (SELECT COUNT(*) FROM hotel_reservations r WHERE r.guest_id = g.guest_id AND r.status = 'Checked out') AS stays,
-                    (SELECT MAX(arrival) FROM hotel_reservations r WHERE r.guest_id = g.guest_id) AS last_arrival
-               FROM hotel_guests g $where ORDER BY last_arrival DESC, g.last_name, g.first_name",
-            $search === '' ? [] : array_fill(0, 4, "%$search%"),
+        return $list->read(
+            "g.guest_id, g.first_name, g.last_name, g.email, g.phone, g.vip, g.blacklisted,
+             (SELECT COUNT(*) FROM hotel_reservations r WHERE r.guest_id = g.guest_id AND r.status = 'Checked out') AS stays,
+             (SELECT MAX(arrival) FROM hotel_reservations r WHERE r.guest_id = g.guest_id) AS last_arrival",
+            'hotel_guests g', '1 = 1', [], 'last_arrival DESC, g.last_name, g.first_name, g.guest_id',
+            ["CONCAT(g.first_name, ' ', g.last_name)", 'g.email', 'g.phone'],
         );
     }
 
@@ -89,15 +91,24 @@ final class GuestService
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    public function feedback(): array
+    /** @return Listed one page of the guests' feedback, newest first */
+    public function feedback(ListPage $list): array
     {
-        return Db::all(
-            "SELECT f.feedback_id, f.guest_id, f.rating, f.comments, f.source, f.created_at,
-                    r.res_no, CONCAT(g.first_name, ' ', g.last_name) AS guest_name
-               FROM hotel_feedback f JOIN hotel_reservations r ON r.reservation_id = f.reservation_id
-               JOIN hotel_guests g ON g.guest_id = f.guest_id ORDER BY f.created_at DESC",
+        $guest = "CONCAT(g.first_name, ' ', g.last_name)";
+
+        return $list->read(
+            "f.feedback_id, f.guest_id, f.rating, f.comments, f.source, f.created_at, r.res_no, $guest AS guest_name",
+            'hotel_feedback f JOIN hotel_reservations r ON r.reservation_id = f.reservation_id JOIN hotel_guests g ON g.guest_id = f.guest_id',
+            '1 = 1', [], 'f.created_at DESC, f.feedback_id', [$guest, 'r.res_no', 'f.comments', 'f.source'],
         );
+    }
+
+    /** @return array{count: int, average: float, high: int, low: int} all feedback: how many, their average, rated 4 or 5, rated 1 or 2 */
+    public function feedbackTotals(): array
+    {
+        $row = Db::one('SELECT COUNT(*) AS n, AVG(rating) AS average, SUM(rating >= 4) AS high, SUM(rating <= 2) AS low FROM hotel_feedback') ?? [];
+
+        return ['count' => (int) ($row['n'] ?? 0), 'average' => (float) ($row['average'] ?? 0), 'high' => (int) ($row['high'] ?? 0), 'low' => (int) ($row['low'] ?? 0)];
     }
 
     /** @return list<array<string, mixed>> */

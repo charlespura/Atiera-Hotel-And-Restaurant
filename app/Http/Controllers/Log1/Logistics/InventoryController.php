@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Shared\Helpdesk\TicketAccess;
 use App\Support\Access;
 use App\Support\Format;
+use App\Support\ListPage;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -144,7 +145,7 @@ final class InventoryController
 
         return [
             'view' => $detail,
-            'requests' => $this->queries->stockRequests($where, $params),
+            'requests' => $this->queries->stockRequests($where, $params, ListPage::from($request)),
             'ticket' => $ticket ? ['ticket_id' => $ticket['ticket_id'], 'ticket_no' => $ticket['ticket_no'], 'title' => $ticket['title'], 'department_id' => $ticket['department_id']] : null,
             'pickDepartment' => $canRequest && $this->access->scope($user, 'inventory.request') === 'all',
             'myDepartmentId' => $me['department_id'] ?? null,

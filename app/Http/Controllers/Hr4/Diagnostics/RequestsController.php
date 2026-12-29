@@ -7,6 +7,7 @@ use App\Hr4\Diagnostics\Diagnostics;
 use App\Hr4\Diagnostics\RequestService;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\ListPage;
 use App\Support\Target;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,19 +82,17 @@ final class RequestsController
             ]);
         }
 
-        $search = mb_substr($this->text($request, 'q'), 0, 80);
         $status = in_array($this->text($request, 'status'), Diagnostics::STATUSES, true) ? $this->text($request, 'status') : '';
-        [$counts, $rows] = $requests->list($user, $status, $search, $access->can($user, 'diagnostic.approve'));
+        [$counts, $list] = $requests->list($user, $status, ListPage::from($request), $access->can($user, 'diagnostic.approve'));
 
         return Inertia::render('hr4/diagnostics/requests', [
             'view' => null,
             'canRequest' => $canRequest,
-            'search' => $search,
             'status' => $status,
             'statuses' => Diagnostics::STATUSES,
             'statusHelp' => $status !== '' ? Diagnostics::statusHelp($status) : '',
             'counts' => $counts,
-            'rows' => $rows,
+            'list' => $list,
         ]);
     }
 

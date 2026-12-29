@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { dateTime, money, qty } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 import { formText } from '@/lib/form-post';
 
 type Item = { item_id: string; sku: string; name: string; category: string; unit: string; reorder_level: Amount; avg_cost: Amount; is_active: number | string };
@@ -22,7 +24,7 @@ type RequestView = {
 };
 type RequestsData = {
     view: RequestView | null;
-    requests: RequestRow[];
+    requests: Paged<RequestRow>;
     ticket: { ticket_id: string; ticket_no: string; title: string; department_id: string } | null;
     pickDepartment: boolean;
     myDepartmentId: string | null;
@@ -160,7 +162,7 @@ function Requests({ data, canManage, canRequest, myEmployeeId, storerooms, items
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Inventory")}>
             {data.view ? <RequestDetail view={data.view} canManage={canManage} myEmployeeId={myEmployeeId} />
-                : <DataTable label={translate("Stock requests")} rows={data.requests} rowKey={(r) => r.request_id} empty={translate("No requests yet.")} columns={[
+                : <DataTable label={translate("Stock requests")} rows={data.requests.rows} rowKey={(r) => r.request_id} empty={nothing(data.requests.q, translate("No requests yet."))} server={paging(base, data.requests, { tab: 'requests' }, translate("Request, department, person or purpose"), ['data'])} columns={[
                     { label: translate("Request"), cell: (r) => <><Link className={linkClass} href={base + query({ tab: 'requests', id: r.request_id })}><strong>{r.request_no}</strong></Link><br /><small className="text-muted-foreground">{dateTime(r.created_at)}</small></> },
                     { label: translate("Department"), cell: (r) => <>{r.department_name}<br /><small className="text-muted-foreground">{r.requester}</small></> },
                     { label: translate("Storeroom"), cell: (r) => r.storeroom },

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr3\Shift;
 use App\Hr3\Shift\ShiftRequestService;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\ListPage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -77,34 +78,22 @@ final class ReqShiftController
             $tab = 'mine';
         }
 
-        $mine = $service->mine($employeeId);
-        $scoped = $isApprover ? $service->scoped($user) : [];
-        $toApprove = array_values(array_filter(
-            $scoped,
-            static fn (array $row): bool => strtolower((string) $row['status']) === 'pending'
-                && (string) $row['employee_id'] !== $employeeId,
-        ));
-        $tabs = ['mine' => ['label' => 'My requests', 'count' => count($mine)]];
+        $mine = $service->counts('mine', $user, $employeeId);
+        $tabs = ['mine' => ['label' => 'My requests', 'count' => array_sum($mine)]];
         if ($isApprover) {
-            $tabs['approve'] = ['label' => 'To approve', 'count' => count($toApprove)];
+            $tabs['approve'] = ['label' => 'To approve', 'count' => array_sum($service->counts('approve', $user, $employeeId))];
             $tabs['all'] = ['label' => 'All requests', 'count' => null];
         }
-        $rows = ['mine' => $mine, 'approve' => $toApprove, 'all' => $scoped][$tab];
-        $statBase = $isApprover ? $scoped : $mine;
-        $counts = ['pending' => 0, 'approved' => 0, 'rejected' => 0];
-        foreach ($statBase as $row) {
-            $status = strtolower((string) $row['status']);
-            if (isset($counts[$status])) {
-                $counts[$status]++;
-            }
-        }
+        $counts = array_replace(['pending' => 0, 'approved' => 0, 'rejected' => 0],
+            array_intersect_key($isApprover ? $service->counts('all', $user, $employeeId) : $mine, ['pending' => 0, 'approved' => 0, 'rejected' => 0]));
+        $list = $service->list($tab, $user, $employeeId, ListPage::from($request));
 
         $view = null;
         if ($id !== '') {
             $view = $service->find($id);
             abort_unless($view && $service->visible($user, $view, $employeeId), 403);
         }
-        $rows = array_map(fn (array $row): array => $this->actions($user, $access, $row, $employeeId, $isApprover), $rows);
+        $list['rows'] = array_map(fn (array $row): array => $this->actions($user, $access, $row, $employeeId, $isApprover), $list['rows']);
         if ($view !== null) {
             $view = $this->actions($user, $access, $view, $employeeId, $isApprover);
         }
@@ -119,7 +108,7 @@ final class ReqShiftController
             'maxDate' => CarbonImmutable::today()->addDays(60)->toDateString(),
             'minDate' => CarbonImmutable::today()->toDateString(),
             'requestTypes' => $service->requestTypes(),
-            'rows' => $rows,
+            'list' => $list,
             'shifts' => $service->activeShifts(),
             'tab' => $tab,
             'tabs' => $tabs,

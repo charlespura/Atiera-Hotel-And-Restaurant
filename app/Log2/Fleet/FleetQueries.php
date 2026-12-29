@@ -3,8 +3,13 @@
 namespace App\Log2\Fleet;
 
 use App\Support\Db;
+use App\Support\ListPage;
 
-/** The lists the trips, vehicles and costs pages read. A $where with $params comes from the controller's tab and scope. */
+/**
+ * The lists the trips, vehicles and costs pages read. A $where with $params comes from the controller's tab and scope.
+ *
+ * @phpstan-import-type Listed from ListPage
+ */
 final class FleetQueries
 {
     /** @return array<int, array<string, mixed>> active drivers who are active employees, with their license expiry */
@@ -37,17 +42,21 @@ final class FleetQueries
     }
 
     /**
+     * One page of the trips on alias t, by departure time or newest first.
+     *
      * @param  array<int, mixed>  $params
-     * @return array<int, array<string, mixed>> trips on alias t, by departure time or newest first
+     * @return Listed
      */
-    public function trips(string $where, array $params, bool $byDeparture): array
+    public function trips(string $where, array $params, bool $byDeparture, ListPage $list): array
     {
-        return Db::all(
-            "SELECT t.trip_id, t.trip_no, t.trip_type, t.purpose, t.pickup, t.destination, t.depart_at, t.return_at, t.status,
-                    v.plate_no, CONCAT(d.first_name, ' ', d.last_name) AS driver_name, CONCAT(r.first_name, ' ', r.last_name) AS requester
-               FROM fleet_trips t LEFT JOIN fleet_vehicles v ON v.vehicle_id = t.vehicle_id LEFT JOIN employees d ON d.employee_id = t.driver_id LEFT JOIN employees r ON r.employee_id = t.employee_id
-              WHERE $where ORDER BY ".($byDeparture ? 't.depart_at' : 't.created_at DESC'),
-            $params,
+        $driver = "CONCAT(d.first_name, ' ', d.last_name)";
+        $requester = "CONCAT(r.first_name, ' ', r.last_name)";
+
+        return $list->read(
+            "t.trip_id, t.trip_no, t.trip_type, t.purpose, t.pickup, t.destination, t.depart_at, t.return_at, t.status, v.plate_no, $driver AS driver_name, $requester AS requester",
+            'fleet_trips t LEFT JOIN fleet_vehicles v ON v.vehicle_id = t.vehicle_id LEFT JOIN employees d ON d.employee_id = t.driver_id LEFT JOIN employees r ON r.employee_id = t.employee_id',
+            $where, $params, $byDeparture ? 't.depart_at, t.trip_no' : 't.created_at DESC, t.trip_no DESC',
+            ['t.trip_no', 't.trip_type', 't.purpose', 't.pickup', 't.destination', 'v.plate_no', $driver, $requester, 't.status'],
         );
     }
 

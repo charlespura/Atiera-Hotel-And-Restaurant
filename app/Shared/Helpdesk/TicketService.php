@@ -8,6 +8,7 @@ use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Files\UploadStore;
+use App\Support\ListPage;
 use App\Support\Me;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\UploadedFile;
@@ -18,6 +19,8 @@ use Illuminate\Support\Str;
  * The helpdesk (legacy app/Shared/Helpdesk/TicketService.php): any staff member sends a request to a department; its
  * handlers assign, work and resolve it under the SLA; the requester confirms or reopens. A maintenance request can take
  * a hotel room out of order while it is worked on. RuleViolation messages are for the person; 403 aborts for access.
+ *
+ * @phpstan-import-type Listed from ListPage
  */
 final class TicketService
 {
@@ -232,31 +235,36 @@ final class TicketService
         return Db::one('SELECT request_id, request_no, status, department_id, employee_id FROM stock_requests WHERE helpdesk_ticket_id = ? ORDER BY created_at DESC LIMIT 1', [$ticketId]);
     }
 
-    /** @return list<array<string, mixed>> the tickets in $user's queue (all, their department, or assigned to them) */
-    public function queue(User $user): array
+    /** @return Listed one page of the tickets in $user's queue (all, their department, or assigned to them) */
+    public function queue(User $user, ListPage $list): array
     {
         $scope = $this->access->scope($user, 'helpdesk.handle');
         $admin = $this->access->can($user, 'helpdesk.admin');
         abort_if($scope === null && ! $admin, 403);
         $me = Me::of($user);
         if ($admin || $scope === 'all') {
-            [$where, $params] = ['', []];
+            [$where, $params] = ['1 = 1', []];
         } elseif ($scope === 'department') {
             if ((string) ($me['department_id'] ?? '') === '') {
-                return [];
+                return ['rows' => []] + $list->at(0);
             }
-            [$where, $params] = [' WHERE t.department_id = ?', [(string) $me['department_id']]];
+            [$where, $params] = ['t.department_id = ?', [(string) $me['department_id']]];
         } else {
-            [$where, $params] = [' WHERE t.assigned_employee_id = ?', [(string) ($me['employee_id'] ?? '')]];
+            [$where, $params] = ['t.assigned_employee_id = ?', [(string) ($me['employee_id'] ?? '')]];
         }
 
-        return Db::all("SELECT t.*, d.name AS department_name, c.name AS category_name,
-                               CONCAT(e.first_name, ' ', e.last_name) AS requester_name, CONCAT(a.first_name, ' ', a.last_name) AS assignee_name
-                          FROM helpdesk_tickets t JOIN departments d ON d.department_id = t.department_id
-                          JOIN helpdesk_categories c ON c.category_id = t.category_id
-                          LEFT JOIN employees e ON e.employee_id = t.requester_employee_id
-                          LEFT JOIN employees a ON a.employee_id = t.assigned_employee_id
-                          $where ORDER BY ".self::STATUS_ORDER.", CASE WHEN t.priority = 'Urgent' THEN 0 ELSE 1 END, t.created_at", $params);
+        $requester = "CONCAT(e.first_name, ' ', e.last_name)";
+        $assignee = "CONCAT(a.first_name, ' ', a.last_name)";
+
+        return $list->read(
+            "t.*, d.name AS department_name, c.name AS category_name, $requester AS requester_name, $assignee AS assignee_name",
+            'helpdesk_tickets t JOIN departments d ON d.department_id = t.department_id
+             JOIN helpdesk_categories c ON c.category_id = t.category_id
+             LEFT JOIN employees e ON e.employee_id = t.requester_employee_id
+             LEFT JOIN employees a ON a.employee_id = t.assigned_employee_id',
+            $where, $params, self::STATUS_ORDER.", CASE WHEN t.priority = 'Urgent' THEN 0 ELSE 1 END, t.created_at, t.ticket_no",
+            ['t.ticket_no', 't.title', 'd.name', 'c.name', $requester, $assignee, 't.status', 't.priority'],
+        );
     }
 
     /** @param array<string, mixed> $ticket */

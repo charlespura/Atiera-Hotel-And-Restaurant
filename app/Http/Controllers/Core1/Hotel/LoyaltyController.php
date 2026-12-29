@@ -7,6 +7,7 @@ use App\Core1\Hotel\LoyaltyExpiry;
 use App\Core1\Hotel\LoyaltyMembers;
 use App\Core1\Hotel\LoyaltyReport;
 use App\Core1\Hotel\LoyaltyRules;
+use App\Support\ListPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -47,7 +48,7 @@ final class LoyaltyController
                 'enroll' => $this->enrollData($request, $search),
                 'reports' => $this->reportData($request),
                 'rules' => ['rules' => $this->rules->all(), 'limits' => LoyaltyRules::FIELDS],
-                default => ['search' => $search, 'members' => $this->members->listing($search), 'counts' => $this->members->counts(), 'pointValue' => $this->rules->get('loyalty_point_value')],
+                default => ['members' => $this->members->listing(ListPage::from($request)), 'counts' => $this->members->counts(), 'pointValue' => $this->rules->get('loyalty_point_value')],
             },
         ]);
     }

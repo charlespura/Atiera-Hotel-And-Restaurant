@@ -17,6 +17,7 @@ import {
     linkClass,
     wasRefused,
 } from '@/components/erp';
+import type { ServerPages } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Input } from '@/components/ui/input';
 import { date } from '@/lib/format';
@@ -27,16 +28,21 @@ import type { InquiriesData, Inquiry, ViewInquiry } from './types';
 export function InquiryTable({
     label,
     rows,
+    empty,
+    server,
 }: {
     label: string;
     rows: Inquiry[];
+    empty?: string;
+    server?: ServerPages;
 }) {
     return (
         <DataTable
             label={label}
             rows={rows}
             rowKey={(inquiry) => inquiry.inquiry_id}
-            empty={t('No open inquiries.')}
+            empty={empty ?? t('No open inquiries.')}
+            server={server}
             columns={[
                 {
                     label: t('Lost item'),

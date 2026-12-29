@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, money } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Invoice = {
     invoice_id: string;
@@ -58,11 +60,12 @@ type View = {
     lines: { line_id: string; description: string; account_code: string; account_name: string | null; department_name: string | null; amount: Amount }[];
     collections: Collection[];
 };
-type InvoicesData = { status: string; invoices: Invoice[]; revenueAccounts: Option[]; departments: Option[] };
+type InvoicesData = { status: string; invoices: Paged<Invoice>; revenueAccounts: Option[]; departments: Option[] };
 type CustomersData = {
     customer: Customer | null;
     customerInvoices: Invoice[];
-    customers: Customer[];
+    /** Not sent while one customer is open. */
+    customers: Paged<Customer> | null;
     editing: Customer | null;
     customerTypes: string[];
     canManageTypes: boolean;
@@ -72,7 +75,7 @@ type Props = {
     tab: 'invoices' | 'collections' | 'customers';
     today: string;
     view: View | null;
-    data: Partial<InvoicesData & CustomersData & { collections: Collection[] }>;
+    data: Partial<InvoicesData & CustomersData & { collections: Paged<Collection> }>;
     customers: Option[];
     cashAccounts: Option[];
     methods: string[];
@@ -198,7 +201,7 @@ function Invoices({ data, customers, today }: { data: InvoicesData; customers: O
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Receivables")}>
             <Pills label={translate("Invoice status")} current={data.status} items={filters.map(([value, label]) => ({ value, label, href: base + query({ tab: 'invoices', status: value }) }))} />
-            <DataTable label={translate("Invoices")} rows={data.invoices} rowKey={(i) => i.invoice_id} empty={translate("No invoices here.")} columns={[
+            <DataTable key={data.status} label={translate("Invoices")} rows={data.invoices.rows} rowKey={(i) => i.invoice_id} empty={nothing(data.invoices.q, translate("No invoices here."))} server={paging(base, data.invoices, { tab: 'invoices', status: data.status }, translate("Invoice, description or customer"), ['data'])} columns={[
                 { label: translate("Invoice"), cell: (i) => <><Link className={linkClass} href={base + query({ id: i.invoice_id })}><strong>{i.invoice_no}</strong></Link><br /><small className="text-muted-foreground">{date(i.invoice_date)}  {translate("·")} {i.description}</small></> },
                 { label: translate("Customer"), cell: (i) => i.customer },
                 { label: translate("Due"), cell: (i) => <>{date(i.due_date)} {overdue(i, today) && <StatusBadge status="Overdue" />}</> },
@@ -230,10 +233,10 @@ function AdvanceForm({ customers, cashAccounts, methods }: { customers: Option[]
     </form>;
 }
 
-function Collections({ collections, customers, cashAccounts, methods }: { collections: Collection[]; customers: Option[]; cashAccounts: Option[]; methods: string[] }) {
+function Collections({ list, customers, cashAccounts, methods }: { list: Paged<Collection>; customers: Option[]; cashAccounts: Option[]; methods: string[] }) {
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Receivables")}>
-            <DataTable label={translate("Collections")} rows={collections} rowKey={(c) => c.collection_id} empty={translate("No collections yet.")} columns={[
+            <DataTable label={translate("Collections")} rows={list.rows} rowKey={(c) => c.collection_id} empty={nothing(list.q, translate("No collections yet."))} server={paging(base, list, { tab: 'collections' }, translate("Receipt, customer, invoice or reference"), ['data'])} columns={[
                 { label: translate("Receipt"), cell: (c) => <><strong>{c.receipt_no}</strong><br /><small className="text-muted-foreground">{date(c.received_date)}  {translate("·")} {c.username ?? ''}</small></> },
                 { label: translate("Customer"), cell: (c) => c.customer },
                 { label: translate("For"), cell: (c) => c.invoice_no ? <Link className={linkClass} href={base + query({ id: c.invoice_id })}>{c.invoice_no}</Link> : 'Advance payment / deposit' },
@@ -309,7 +312,7 @@ function Customers({ data }: { data: CustomersData }) {
                     { label: translate("Balance"), numeric: true, cell: (i) => money(balanceOf(i)) },
                     { label: translate("Status"), cell: (i) => <StatusBadge status={i.status} /> },
                 ]} />
-            </> : <DataTable label={translate("Customers")} rows={data.customers} rowKey={(r) => r.customer_id} empty={translate("No customers yet.")} columns={[
+            </> : data.customers && <DataTable label={translate("Customers")} rows={data.customers.rows} rowKey={(r) => r.customer_id} empty={nothing(data.customers.q, translate("No customers yet."))} server={paging(base, data.customers, { tab: 'customers' }, translate("Name, code, contact or type"), ['data'])} columns={[
                 { label: translate("Customer"), cell: (r) => <><Link className={linkClass} href={base + query({ tab: 'customers', customer: r.customer_id })}><strong>{r.name}</strong></Link> {Number(r.is_active) ? null : <StatusBadge status="Inactive" />}<br /><small className="text-muted-foreground">{r.code}  {translate("·")} {r.contact_person ?? ''}</small></> },
                 { label: translate("Type"), cell: (r) => r.type },
                 { label: translate("Terms"), cell: (r) => Number(r.terms_days) + ' days' },
@@ -334,7 +337,7 @@ export default function Receivables({ tabs, tab, today, view, data, customers, c
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view ? <InvoicePage view={view} today={today} cashAccounts={cashAccounts} methods={methods} />
-                : tab === 'collections' ? <Collections collections={data.collections ?? []} customers={customers} cashAccounts={cashAccounts} methods={methods} />
+                : tab === 'collections' && data.collections ? <Collections list={data.collections} customers={customers} cashAccounts={cashAccounts} methods={methods} />
                     : tab === 'customers' ? <Customers data={data as CustomersData} />
                         : <Invoices data={data as InvoicesData} customers={customers} today={today} />}
         </Page>

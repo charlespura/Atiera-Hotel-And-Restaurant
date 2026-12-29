@@ -1,7 +1,9 @@
 <?php
 
 use App\Exceptions\RuleViolation;
+use App\Fin\Financials\PayablesQueries;
 use App\Fin\Financials\PayablesService;
+use App\Support\ListPage;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -172,4 +174,49 @@ test('a rejected voucher cannot be released until it is sent again and approved'
     $service->approve($service->voucher('pv-3'), 'mgr-1');
     $service->release($service->voucher('pv-3'), 'Cash', '', '1000', 'cash-1', 'Cashier');
     expect(DB::table('fin_bills')->where('bill_id', 'bill-3')->value('status'))->toBe('Paid');
+});
+
+test('every released or rejected voucher can be reached, page by page or by search', function () {
+    payablesTables();
+    Schema::table('fin_vouchers', fn (Blueprint $table) => $table->dateTime('created_at')->nullable());
+    foreach (range(1, 60) as $n) {
+        DB::table('fin_vouchers')->insert([
+            'voucher_id' => "v-$n", 'voucher_no' => sprintf('PV-%04d', $n), 'payee_type' => 'Supplier', 'payee_name' => "Payee $n", 'source_type' => 'fin_bills', 'source_id' => "b-$n",
+            'description' => 'Bill', 'gross_amount' => 100, 'net_amount' => 100, 'reference_no' => $n === 2 ? 'BPI-77' : null,
+            'status' => match (true) {
+                $n === 60 => 'Approved', $n === 3 => 'Rejected', default => 'Released'
+            },
+            'created_at' => now()->addMinutes($n), 'released_at' => $n === 3 || $n === 60 ? null : now()->addMinutes($n),
+        ]);
+    }
+    $queries = app(PayablesQueries::class);
+
+    $first = $queries->pastVouchers(new ListPage);
+    $second = $queries->pastVouchers(new ListPage(page: 2));
+    expect([$first['total'], $first['pages'], count($first['rows']), count($second['rows'])])->toBe([59, 2, 50, 9])
+        ->and($first['rows'][0]['voucher_no'])->toBe('PV-0059')
+        ->and(array_column($second['rows'], 'voucher_no'))->toContain('PV-0001', 'PV-0003')
+        ->and(array_column($queries->pastVouchers(new ListPage('BPI-77'))['rows'], 'voucher_no'))->toBe(['PV-0002'])
+        ->and($queries->pastVouchers(new ListPage('PV-0060'))['total'])->toBe(0);
+});
+
+test('supplier bills list the open ones first by due date, then the newest', function () {
+    payablesTables();
+    Schema::table('fin_bills', function (Blueprint $table): void {
+        $table->string('supplier_invoice_no')->default('SI-1');
+        $table->string('match_status')->default('Matched');
+        $table->date('due_date')->nullable();
+    });
+    Schema::create('suppliers', function (Blueprint $table): void {
+        $table->string('supplier_id')->primary();
+        $table->string('name');
+    });
+    DB::table('suppliers')->insert([['supplier_id' => 's-1', 'name' => 'Fresh Farms'], ['supplier_id' => 's-2', 'name' => 'Linen House']]);
+    foreach ([['old-paid', 'Paid', '2025-01-10', 's-1'], ['new-paid', 'Paid', '2026-11-10', 's-2'], ['later', 'Open', '2027-02-01', 's-1'], ['sooner', 'Open', '2027-01-05', 's-1']] as [$no, $status, $due, $supplier]) {
+        DB::table('fin_bills')->insert(['bill_id' => $no, 'bill_no' => $no, 'supplier_id' => $supplier, 'department_id' => 'd-1', 'net_amount' => 1, 'gross_amount' => 1, 'status' => $status, 'due_date' => $due]);
+    }
+    $queries = app(PayablesQueries::class);
+
+    expect(array_column($queries->bills(new ListPage)['rows'], 'bill_no'))->toBe(['sooner', 'later', 'new-paid', 'old-paid'])
+        ->and(array_column($queries->bills(new ListPage('linen'))['rows'], 'bill_no'))->toBe(['new-paid']);
 });

@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money } from '@/lib/format';
+import { nothing, paging } from '@/lib/paged';
+import type { Paged } from '@/lib/paged';
 
 type Amount = number | string;
 type Voucher = {
@@ -67,7 +69,7 @@ type Bill = {
 };
 type BillsData = {
     unbilled: { po_id: string; po_no: string; supplier: string; value: Amount; deliveries: number }[];
-    bills: Bill[];
+    bills: Paged<Bill>;
     bill: Bill | null;
     poPick: { po_id: string; value: number; vat: number | null } | null;
     tolerance: number;
@@ -77,7 +79,7 @@ type BillsData = {
     trainingSessions: { value: string; label: string }[];
     canOverride: boolean;
 };
-type VouchersData = { pending: Voucher[]; approved: Voucher[]; recent: Voucher[] };
+type VouchersData = { pending: Voucher[]; approved: Voucher[]; recent: Paged<Voucher> };
 type Props = {
     tabs: Record<string, string>;
     tab: 'vouchers' | 'bills';
@@ -193,8 +195,9 @@ function Vouchers({ data, canRelease, cashAccounts, methods }: { data: VouchersD
         <h3 className="font-semibold">{translate("Ready to release")} <small className="font-normal text-muted-foreground">{translate("Cashier")}</small></h3>
         <DataTable label={translate("Ready to release")} rows={data.approved} rowKey={(v) => v.voucher_id} empty={translate("Nothing to release.")}
             columns={voucherColumns({ label: translate("Release"), cell: (v) => canRelease ? <ReleaseForm voucher={v} cashAccounts={cashAccounts} methods={methods} /> : <span className="text-muted-foreground">{translate("Waiting for the cashier")}</span> })} />
-        <h3 className="font-semibold">{translate("Recent")}</h3>
-        <DataTable label={translate("Recent payments")} rows={data.recent} rowKey={(v) => v.voucher_id} empty={translate("No payments yet.")}
+        <h3 className="font-semibold">{translate("Released and rejected")}</h3>
+        <DataTable label={translate("Released and rejected")} rows={data.recent.rows} rowKey={(v) => v.voucher_id} empty={nothing(data.recent.q, translate("No payments yet."))}
+            server={paging(base, data.recent, { tab: 'vouchers' }, translate("Voucher, payee or reference"), ['data'])}
             columns={voucherColumns({ label: translate("When"), cell: (v) => <>{dateTime(v.released_at ?? v.created_at)}{v.method && <><br /><small className="text-muted-foreground">{v.method} {v.reference_no ?? ''}</small></>}</> })} />
     </Panel>;
 }
@@ -276,7 +279,7 @@ function Bills({ data, today }: { data: BillsData; today: string }) {
                     { label: translate("Action"), cell: (u) => <Link className={linkClass} href={base + query({ tab: 'bills', po: u.po_id })}>{translate("Record invoice")}</Link> },
                 ]} />
                 <h3 className="font-semibold">{translate("Bills")}</h3>
-                <DataTable label={translate("Bills")} rows={data.bills} rowKey={(b) => b.bill_id} empty={translate("No bills yet.")} columns={[
+                <DataTable label={translate("Bills")} rows={data.bills.rows} rowKey={(b) => b.bill_id} empty={nothing(data.bills.q, translate("No bills yet."))} server={paging(base, data.bills, { tab: 'bills' }, translate("Bill, supplier or invoice number"), ['data'])} columns={[
                     { label: translate("Bill"), cell: (b) => <><Link className={linkClass} href={base + query({ tab: 'bills', id: b.bill_id })}><strong>{b.bill_no}</strong></Link><br /><small className="text-muted-foreground">{translate("Invoice")} {b.supplier_invoice_no}  {translate("·")} {b.match_status}</small></> },
                     { label: translate("Supplier"), cell: (b) => b.supplier },
                     { label: translate("Due"), cell: (b) => <>{date(b.due_date)} {b.status === 'Open' && b.due_date < today && <StatusBadge status="Overdue" />}</> },

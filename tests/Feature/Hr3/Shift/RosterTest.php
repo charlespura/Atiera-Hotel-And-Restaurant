@@ -792,6 +792,45 @@ final class RosterTest extends TestCase
         ]);
     }
 
+    public function test_shift_requests_come_page_by_page_and_a_search_stays_inside_the_managers_department(): void
+    {
+        $manager = $this->user('manager', 'department');
+        DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Kitchen']);
+        DB::table('employees')->insert([
+            ['employee_id' => 'manager-employee', 'user_id' => 'manager', 'first_name' => 'Schedule', 'last_name' => 'Manager', 'department_id' => 'department-1', 'position_id' => 'position-1'],
+            ['employee_id' => 'cook', 'user_id' => null, 'first_name' => 'Casey', 'last_name' => 'Cook', 'department_id' => 'department-2', 'position_id' => 'position-1'],
+        ]);
+        $file = fn (string $id, string $employee, string $status, int $minute): bool => DB::table('employee_shift_requests')->insert([
+            'request_id' => $id, 'employee_id' => $employee, 'request_date' => '2026-12-01', 'request_type_id' => 'type-extra', 'status_id' => 'status-'.$status,
+            'notes' => $id, 'created_at' => CarbonImmutable::parse('2026-11-01 08:00')->addMinutes($minute),
+        ]);
+        foreach (range(1, 52) as $n) {
+            $file('taylor-'.$n, 'employee-1', $n === 1 ? 'pending' : 'approved', $n);
+        }
+        $file('own', 'manager-employee', 'pending', 60);
+        $file('kitchen', 'cook', 'pending', 61);
+        $open = function (string $query) use ($manager): array {
+            $props = [];
+            $this->actingAs($manager)->get('/hr3/shift/req-shift?'.$query)->assertOk()->assertInertia(function (AssertableInertia $page) use (&$props): void {
+                $props = $page->toArray()['props'];
+            });
+
+            return $props;
+        };
+
+        $all = $open('tab=all');
+        $this->assertSame([53, 2, 50], [$all['list']['total'], $all['list']['pages'], count($all['list']['rows'])]);
+        $this->assertSame(['pending' => 2, 'approved' => 51, 'rejected' => 0], $all['counts']);
+        $this->assertSame(['taylor-3', 'taylor-2', 'taylor-1'], array_column($open('tab=all&page=2')['list']['rows'], 'request_id'));
+        // Their own pending request is not theirs to approve.
+        $this->assertSame(['taylor-1'], array_column($open('tab=approve')['list']['rows'], 'request_id'));
+        $this->assertSame(1, $all['tabs']['approve']['count']);
+        $this->assertSame(['own'], array_column($open('tab=mine')['list']['rows'], 'request_id'));
+        // A search never finds a request of another department.
+        $this->assertSame(['taylor-52'], array_column($open('tab=all&q=taylor-52')['list']['rows'], 'request_id'));
+        $this->assertSame(0, $open('tab=all&q=Casey')['list']['total']);
+    }
+
     public function test_swap_requires_peer_acceptance_then_applies_both_schedules(): void
     {
         $employee = $this->user('staff-user', 'own', 'schedule.request');
@@ -889,7 +928,7 @@ final class RosterTest extends TestCase
             ->where('employeeId', 'employee-1')
             ->where('tab', 'mine')
             ->has('requestTypes', 3)
-            ->has('rows', 0));
+            ->has('list.rows', 0));
     }
 
     public function test_auto_balance_loads_employees_when_the_team_is_unambiguous_or_selected(): void

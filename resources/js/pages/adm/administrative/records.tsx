@@ -1,5 +1,5 @@
 import { t as translate } from '@/lib/i18n';
-import { FlashMessage, EmptyState, Panel, Field, linkClass } from '@/components/erp';
+import { FlashMessage, EmptyState, Pager, Panel, Field, linkClass, query } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import type { Paged } from '@/lib/paged';
 
 type Document = {
     document_id: string; title: string; category: string; description: string | null; department_name: string | null;
@@ -21,7 +22,7 @@ type Version = {
 type Props = {
     canManage: boolean; canManageCategories: boolean; categories: string[]; uploadCategories: string[];
     accessLevels: string[]; departments: { id: string; name: string }[]; status: string; states: string[];
-    category: string; search: string; items: Document[]; due: Pick<Document, 'document_id' | 'title' | 'dispose_after'>[];
+    category: string; items: Paged<Document> | null; due: Pick<Document, 'document_id' | 'title' | 'dispose_after'>[];
     view: Document | null; disposalDue: boolean; versions: Version[];
     linked: { matter_id: string; type: string; title: string }[];
 };
@@ -159,9 +160,9 @@ function Detail({ document, canManage, versions, linked, disposalDue }: Pick<Pro
     </>;
 }
 
-function Register(props: Props) {
-    const { categories, category, search, status, states, items, due, canManage } = props;
-    const [filters, setFilters] = useState({ category, q: search, status });
+function Register(props: Props & { items: Paged<Document> }) {
+    const { categories, category, status, states, items, due, canManage } = props;
+    const [filters, setFilters] = useState({ category, q: items.q, status });
 
     function filter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -179,7 +180,7 @@ function Register(props: Props) {
             <Panel title={translate("Document register")}>
                 <form className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={filter}>
                     <Field label={translate("Search")}>
-                        <Input maxLength={200} value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
+                        <Input maxLength={80} value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
                     </Field>
                     <Field label={translate("Category")}>
                         <select className={select} value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
@@ -192,12 +193,13 @@ function Register(props: Props) {
                     </Field>
                     <Button variant="outline">{translate("Filter")}</Button>
                 </form>
-                {items.length === 0 && <EmptyState>{translate("No documents found.")}</EmptyState>}
-                {items.map((document) => <article key={document.document_id} className="rounded-md border p-3 text-sm">
+                {items.rows.length === 0 && <EmptyState>{translate("No documents found.")}</EmptyState>}
+                {items.rows.map((document) => <article key={document.document_id} className="rounded-md border p-3 text-sm">
                     <Link className={link} href={recordUrl(document.document_id)}>{document.title}</Link>
                     <p>{[document.category, document.access, document.department_name, 'v' + document.current_version, document.updated_at?.slice(0, 10)].filter(Boolean).join(' · ')}</p>
                     {document.description && <p className="text-muted-foreground">{document.description}</p>}
                 </article>)}
+                {items.pages > 1 && <Pager {...items} href={(page) => base + query({ category, q: items.q, status, page })} />}
             </Panel>
         </div>
         {canManage && <Upload {...props} />}
@@ -211,7 +213,7 @@ export default function Records(props: Props) {
         <div className="space-y-5">
             <PageTitle title={translate("Documents & records")} fallback />
             <FlashMessage />
-            {props.view ? <Detail key={props.view.document_id} document={props.view} {...props} /> : <Register {...props} />}
+            {props.view ? <Detail key={props.view.document_id} document={props.view} {...props} /> : props.items && <Register {...props} items={props.items} />}
         </div>
     </>;
 }
