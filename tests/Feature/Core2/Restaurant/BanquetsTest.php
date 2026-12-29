@@ -5,6 +5,7 @@ use App\Exceptions\RuleViolation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Hr4\Hr4Schema;
 
 function banquetsSchema(): void
 {
@@ -27,12 +28,7 @@ function banquetsSchema(): void
         $table->integer('sort_order')->default(0);
         $table->boolean('is_active')->default(true);
     });
-    Schema::create('employees', function (Blueprint $table): void {
-        $table->string('employee_id')->primary();
-        $table->string('user_id')->nullable();
-        $table->string('first_name');
-        $table->string('last_name');
-    });
+    Hr4Schema::access();
     Schema::create('facilities', function (Blueprint $table): void {
         $table->string('facility_id')->primary();
         $table->string('name');
@@ -259,4 +255,110 @@ it('releases hall and handles deposit on banquet cancellation', function (): voi
     expect($kept)->toBeFalse();
     expect(DB::table('facility_reservations')->where('reservation_id', $evt['facility_reservation_id'])->value('status'))->toBe('Cancelled');
     expect($service->find($id)['status'])->toBe('Cancelled');
+});
+
+/** A confirmed event held today, 100 guests at 1,000 each. */
+function confirmedBanquet(): string
+{
+    $service = app(BanquetService::class);
+    $me = ['user_id' => 'user-1', 'employee_id' => 'emp-1'];
+    [$id] = $service->create($service->fields([
+        'event_name' => 'Reyes Wedding', 'event_type' => 'Corporate Seminar', 'facility_id' => 'hall-1', 'event_date' => date('Y-m-d'),
+        'start_time' => '18:00', 'end_time' => '22:00', 'pax' => '100', 'price_per_head' => '1000',
+    ]), ['new_customer' => 'Ana Reyes'], $me);
+    $service->confirm($service->find($id), $me);
+
+    return $id;
+}
+
+it('records a deposit once when the same form is sent twice', function (): void {
+    banquetsSchema();
+    $service = app(BanquetService::class);
+    $me = ['user_id' => 'user-1', 'employee_id' => 'emp-1'];
+    $id = confirmedBanquet();
+    $key = '11111111-1111-4111-8111-111111111111';
+    $opened = $service->find($id); // both presses start from the page as it was
+
+    $first = $service->deposit($opened, 10000, 'Cash', '1000', '', $me, $key);
+    expect($service->deposit($opened, 10000, 'Cash', '1000', '', $me, $key))->toBe($first)
+        ->and(DB::table('fin_collections')->count())->toBe(1)
+        ->and(DB::table('fin_journal')->where('source', 'Collection')->count())->toBe(1)
+        ->and((float) $service->find($id)['deposit_paid'])->toBe(10000.0);
+
+    // A real second deposit of the same amount comes from a new form.
+    $service->deposit($opened, 10000, 'Cash', '1000', '', $me, '22222222-2222-4222-8222-222222222222');
+    expect(DB::table('fin_collections')->count())->toBe(2)
+        ->and((float) $service->find($id)['deposit_paid'])->toBe(20000.0);
+});
+
+it('bills an event once, with every deposit taken before the bill', function (): void {
+    banquetsSchema();
+    $service = app(BanquetService::class);
+    $me = ['user_id' => 'user-1', 'employee_id' => 'emp-1'];
+    $id = confirmedBanquet();
+    $key = '11111111-1111-4111-8111-111111111111';
+    $opened = $service->find($id);
+    [$receipt] = $service->deposit($opened, 10000, 'Cash', '1000', '', $me, $key);
+
+    [$invoiceNo, , $deposit] = $service->complete($opened, 100, 0.0, $me);
+    expect($deposit)->toBe(10000.0)
+        ->and(fn () => $service->complete($opened, 100, 0.0, $me))->toThrow(RuleViolation::class, "already billed as $invoiceNo")
+        ->and(DB::table('fin_invoices')->count())->toBe(1)
+        ->and(DB::table('fin_journal')->where('source', 'Sales invoice')->count())->toBe(1)
+        ->and((float) $service->find($id)['invoice_balance'])->toBe(90000.0);
+
+    // The deposit form sent again after the bill still answers with its receipt; a new deposit is refused.
+    expect($service->deposit($opened, 10000, 'Cash', '1000', '', $me, $key)[0])->toBe($receipt)
+        ->and(fn () => $service->deposit($opened, 500, 'Cash', '1000', '', $me))->toThrow(RuleViolation::class, 'Only an open event');
+});
+
+it('answers a double click on the page with one receipt and one invoice', function (): void {
+    banquetsSchema();
+    $id = confirmedBanquet();
+    $this->actingAs(Hr4Schema::user('coordinator', ['banquet.manage' => 'all']));
+    $url = "/core2/restaurant/banquets/$id";
+    $form = ['amount' => 10000, 'method' => 'Cash', 'cash_account' => '1000', 'form_key' => '11111111-1111-4111-8111-111111111111'];
+
+    $this->post("$url/deposit", ['form_key' => null] + $form)->assertSessionHasErrors('form_key');
+    $this->post("$url/deposit", $form)->assertSessionHas('success');
+    $receipt = DB::table('fin_collections')->value('receipt_no');
+    $this->post("$url/deposit", $form)->assertSessionHas('success', fn (string $message): bool => str_contains($message, $receipt));
+    $this->assertDatabaseCount('fin_collections', 1);
+
+    $this->post("$url/complete", ['final_pax' => 100])->assertSessionHas('success');
+    $invoiceNo = DB::table('fin_invoices')->value('invoice_no');
+    $this->post("$url/complete", ['final_pax' => 100])->assertSessionHas('danger', "This event is already billed as $invoiceNo.");
+    $this->assertDatabaseCount('fin_invoices', 1);
+});
+
+it('saves a new inquiry once, and books and cancels an event once', function (): void {
+    banquetsSchema();
+    $service = app(BanquetService::class);
+    $me = ['user_id' => 'user-1', 'employee_id' => 'emp-1'];
+    $this->actingAs(Hr4Schema::user('coordinator', ['banquet.manage' => 'all']));
+    DB::table('employees')->insert(['employee_id' => 'emp-2', 'user_id' => 'coordinator', 'first_name' => 'Cora', 'last_name' => 'Diaz']);
+    $form = [
+        'new_customer' => 'Ana Reyes', 'event_name' => 'Reyes Wedding', 'event_type' => 'Corporate Seminar', 'facility_id' => 'hall-1', 'event_date' => date('Y-m-d'),
+        'start_time' => '18:00', 'end_time' => '22:00', 'pax' => 100, 'price_per_head' => 1000, 'form_key' => '11111111-1111-4111-8111-111111111111',
+    ];
+    $base = '/core2/restaurant/banquets';
+    $this->post($base, ['form_key' => null] + $form)->assertSessionHasErrors('form_key');
+    $this->post($base, $form)->assertSessionHas('success');
+    $this->post($base, $form)->assertSessionHas('success')->assertRedirect("$base?id=".$form['form_key']);
+    $this->assertDatabaseCount('rest_events', 1);
+    $this->assertDatabaseCount('fin_customers', 1);
+
+    $opened = $service->find($form['form_key']); // the page as it was before each press
+    $url = "$base/".$form['form_key'];
+    $this->post("$url/confirm")->assertSessionHas('success');
+    $this->post("$url/confirm")->assertSessionHas('danger', 'This event is already confirmed.');
+    expect(fn () => $service->confirm($opened, $me))->toThrow(RuleViolation::class, 'already confirmed');
+    $this->assertDatabaseCount('facility_reservations', 1);
+
+    // A page opened before the booking and the deposit still releases the hall and refunds everything held.
+    $service->deposit($opened, 10000, 'Cash', '1000', '', $me);
+    $service->cancel($opened, 'Postponed', true, '1010', $me);
+    expect(fn () => $service->cancel($opened, 'Postponed', true, '1010', $me))->toThrow(RuleViolation::class, 'already cancelled')
+        ->and(DB::table('facility_reservations')->value('status'))->toBe('Cancelled')
+        ->and((float) DB::table('fin_journal_lines')->where('memo', 'Refund')->sum('credit'))->toBe(10000.0);
 });

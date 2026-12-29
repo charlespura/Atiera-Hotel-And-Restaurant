@@ -1,6 +1,7 @@
 import { t as translate } from '@/lib/i18n';
-import { DataTable, ManageTypesLink, selectClass, muted, linkClass, Field } from '@/components/erp';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { DataTable, ManageTypesLink, selectClass, muted, linkClass, Field, wasRefused } from '@/components/erp';
+import { newFormKey } from '@/lib/form-key';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,9 @@ const base = '/core2/restaurant/banquets';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
 
+/** The part of the required deposit not paid yet, as the form shows it. */
+const depositDue = (evt: EventRow) => Math.max(0, Number(evt.deposit_required) - Number(evt.deposit_paid)).toFixed(2);
+
 function EventDetail({
     evt,
     today,
@@ -75,6 +79,8 @@ function EventDetail({
 }) {
     const open = evt.status === 'Inquiry' || evt.status === 'Confirmed';
 
+    const confirmForm = useForm({});
+
     const updateForm = useForm({
         event_name: evt.event_name,
         event_type: evt.event_type,
@@ -90,11 +96,30 @@ function EventDetail({
     });
 
     const depositForm = useForm({
-        amount: Math.max(0, Number(evt.deposit_required) - Number(evt.deposit_paid)).toFixed(2),
+        amount: depositDue(evt),
         method: 'Bank transfer',
         cash_account: '1010',
         reference: '',
+        form_key: newFormKey(),
     });
+
+    const recordDeposit = () =>
+        depositForm.post(`${base}/${evt.event_id}/deposit`, {
+            onSuccess: (page) => {
+                if (wasRefused(page)) {
+                    return;
+                }
+
+                // Saved: the next deposit is a new one, for what is still due.
+                const saved = (page.props as unknown as Props).view;
+                depositForm.setData((now) => ({
+                    ...now,
+                    amount: depositDue(saved ?? evt),
+                    reference: '',
+                    form_key: newFormKey(),
+                }));
+            },
+        });
 
     const completeForm = useForm({
         final_pax: String(evt.pax),
@@ -295,7 +320,7 @@ function EventDetail({
                                 <div className="space-y-2">
                                     <h3 className="font-semibold">{translate("Confirm event")}</h3>
                                     <p className={muted}>{translate("Books")} {evt.hall}  {translate("in ADM Facilities.")}</p>
-                                    <Button onClick={() => router.post(`${base}/${evt.event_id}/confirm`)}>
+                                    <Button disabled={confirmForm.processing} onClick={() => confirmForm.post(`${base}/${evt.event_id}/confirm`)}>
                                         {translate("Confirm & book hall")}</Button>
                                 </div>
                             )}
@@ -304,7 +329,7 @@ function EventDetail({
                                 className="space-y-3"
                                 onSubmit={(e: FormEvent) => {
                                     e.preventDefault();
-                                    depositForm.post(`${base}/${evt.event_id}/deposit`);
+                                    recordDeposit();
                                 }}
                             >
                                 <h3 className="font-semibold">{translate("Record deposit (FIN OR)")}</h3>
@@ -478,6 +503,7 @@ function NewInquiryForm({
         other_charges: '0',
         deposit_required: '',
         notes: '',
+        form_key: newFormKey(),
     });
 
     return (

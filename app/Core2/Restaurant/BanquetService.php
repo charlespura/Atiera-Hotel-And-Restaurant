@@ -12,6 +12,7 @@ use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 
 /** CORE2 Banquets and events: inquiries, ADM Facilities hall booking, deposits (2300), billing (4200 + 2170 + 2200), cancellation. */
@@ -98,18 +99,20 @@ final class BanquetService
     }
 
     /**
+     * The form sends a one-time key, used as the event's id, so the same form sent twice is one event.
+     *
      * @param array<string, mixed> $f
      * @param array<string, string|null> $me
      * @param array<mixed> $in
      * @return array{0: string, 1: string, 2: ?array<string, mixed>}
      */
-    public function create(array $f, array $in, array $me): array
+    public function create(array $f, array $in, array $me, ?string $formKey = null): array
     {
         if ($f['event_date'] < date('Y-m-d')) {
             throw new RuleViolation(__('The event date is in the past.'));
         }
-        $id = (string) Str::uuid();
-        $no = Db::tx(function () use ($f, $in, $id, $me): string {
+        $id = $formKey ?: (string) Str::uuid();
+        $save = fn (): string => Db::tx(function () use ($f, $in, $id, $me): string {
             $customerId = trim((string) ($in['customer_id'] ?? ''));
             if ($customerId === '' || ! Db::val('SELECT 1 FROM fin_customers WHERE customer_id = ?', [$customerId])) {
                 $cname = mb_substr(trim((string) ($in['new_customer'] ?? '')), 0, 160);
@@ -155,6 +158,19 @@ final class BanquetService
 
             return $no;
         });
+        $saved = fn (): string => (string) Db::val('SELECT event_no FROM rest_events WHERE event_id = ?', [$id]);
+        $no = $formKey ? $saved() : '';
+        if ($no === '') {
+            try {
+                $no = $save();
+            } catch (UniqueConstraintViolationException $error) {
+                // The same form, sent at the same moment, was saved first.
+                $no = $formKey ? $saved() : '';
+                if ($no === '') {
+                    throw $error;
+                }
+            }
+        }
 
         $clash = FacilityService::clash((string) $f['facility_id'], $f['event_date'].' '.$f['start_time'], $f['event_date'].' '.$f['end_time']);
 
@@ -169,10 +185,12 @@ final class BanquetService
     {
         $fStart = $f['event_date'].' '.$f['start_time'];
         $fEnd = $f['event_date'].' '.$f['end_time'];
-        if ($evt['status'] === 'Confirmed' && ($clash = FacilityService::clash((string) $f['facility_id'], $fStart, $fEnd, (string) ($evt['facility_reservation_id'] ?? '')))) {
-            throw new RuleViolation(__(':value1 is booked then: :value2.', ['value1' => $f['hall'], 'value2' => $clash['purpose']]));
-        }
         Db::tx(function () use ($evt, $f, $fStart, $fEnd): void {
+            $evt = $this->lock((string) $evt['event_id']);
+            $this->checkOpen($evt);
+            if ($evt['status'] === 'Confirmed' && ($clash = $this->hallClash((string) $f['facility_id'], $fStart, $fEnd, (string) ($evt['facility_reservation_id'] ?? '')))) {
+                throw new RuleViolation(__(':value1 is booked then: :value2.', ['value1' => $f['hall'], 'value2' => $clash['purpose']]));
+            }
             Db::exec(
                 'UPDATE rest_events SET event_name = ?, event_type = ?, event_date = ?, start_time = ?, end_time = ?, facility_id = ?, pax = ?, package = ?, price_per_head = ?,
                         other_charges = ?, service_charge = ?, total = ?, deposit_required = ? WHERE event_id = ?',
@@ -209,19 +227,23 @@ final class BanquetService
      */
     public function confirm(array $evt, array $me): void
     {
-        $start = $evt['event_date'].' '.$evt['start_time'];
-        $end = $evt['event_date'].' '.$evt['end_time'];
-        if ($evt['status'] !== 'Inquiry') {
-            throw new RuleViolation(__('Only an inquiry can be confirmed.'));
-        }
-        if ($clash = FacilityService::clash((string) $evt['facility_id'], $start, $end)) {
-            throw new RuleViolation(__(':value1 is booked then: :value2 (:value3–:value4).', ['value1' => $evt['hall'], 'value2' => $clash['purpose'], 'value3' => date('g:i A', (int) strtotime((string) $clash['start_at'])), 'value4' => date('g:i A', (int) strtotime((string) $clash['end_at']))]));
-        }
         if (empty($me['employee_id'])) {
             throw new RuleViolation(__('Your account needs an employee record to book the hall.'));
         }
 
-        Db::tx(function () use ($evt, $start, $end, $me): void {
+        $evt = Db::tx(function () use ($evt, $me): array {
+            $evt = $this->lock((string) $evt['event_id']);
+            if ($evt['status'] === 'Confirmed') {
+                throw new RuleViolation(__('This event is already confirmed.'));
+            }
+            if ($evt['status'] !== 'Inquiry') {
+                throw new RuleViolation(__('Only an inquiry can be confirmed.'));
+            }
+            $start = $evt['event_date'].' '.$evt['start_time'];
+            $end = $evt['event_date'].' '.$evt['end_time'];
+            if ($clash = $this->hallClash((string) $evt['facility_id'], $start, $end)) {
+                throw new RuleViolation(__(':value1 is booked then: :value2 (:value3–:value4).', ['value1' => $evt['hall'], 'value2' => $clash['purpose'], 'value3' => date('g:i A', (int) strtotime((string) $clash['start_at'])), 'value4' => date('g:i A', (int) strtotime((string) $clash['end_at']))]));
+            }
             $reservationId = (string) Str::uuid();
             Db::exec(
                 "INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at)
@@ -233,6 +255,8 @@ final class BanquetService
                 ],
             );
             Db::exec("UPDATE rest_events SET status = 'Confirmed', facility_reservation_id = ? WHERE event_id = ?", [$reservationId, $evt['event_id']]);
+
+            return $evt;
         });
 
         $this->notifier->permission(
@@ -247,16 +271,19 @@ final class BanquetService
     }
 
     /**
+     * The form sends a one-time key, stored as the receipt's id, so the same form sent twice (a double click, a resent
+     * request) is recorded once and answers with the first receipt.
+     *
      * @param array<string, mixed> $evt
      * @param array<string, string|null> $me
-     * @return array{0: string, 1: float}
+     * @return array{0: string, 1: float} the receipt number and the amount on it
      */
-    public function deposit(array $evt, float $amount, string $method, string $cashAccount, string $reference, array $me): array
+    public function deposit(array $evt, float $amount, string $method, string $cashAccount, string $reference, array $me, ?string $formKey = null): array
     {
         $amount = JournalPoster::round($amount);
         $method = in_array($method, self::DEPOSIT_METHODS, true) ? $method : 'Cash';
         $cash = $cashAccount !== '' ? $cashAccount : ($method === 'Cash' ? '1000' : '1010');
-        if (! in_array($evt['status'], ['Inquiry', 'Confirmed'], true) || $amount <= 0) {
+        if ($amount <= 0) {
             throw new RuleViolation(__('Enter the deposit received.'));
         }
         if (! Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cash])) {
@@ -266,8 +293,14 @@ final class BanquetService
             throw new RuleViolation(__('Enter the check, transfer or card reference.'));
         }
 
-        $receipt = Db::tx(function () use ($evt, $amount, $method, $cash, $reference, $me): string {
-            $collectionId = (string) Str::uuid();
+        [$receipt, $amount, $isNew] = Db::tx(function () use ($evt, $amount, $method, $cash, $reference, $me, $formKey): array {
+            $evt = $this->lock((string) $evt['event_id']);
+            $collectionId = $formKey ?: (string) Str::uuid();
+            $saved = Db::one('SELECT receipt_no, amount FROM fin_collections WHERE collection_id = ?', [$collectionId]);
+            if ($saved !== null) {
+                return [(string) $saved['receipt_no'], (float) $saved['amount'], false];
+            }
+            $this->checkOpen($evt);
             $receipt = $this->budgets->nextNumber('OR');
             $today = date('Y-m-d');
             Db::exec(
@@ -293,31 +326,39 @@ final class BanquetService
             );
             Db::exec('UPDATE rest_events SET deposit_paid = deposit_paid + ? WHERE event_id = ?', [$amount, $evt['event_id']]);
 
-            return $receipt;
+            return [$receipt, $amount, true];
         });
 
-        $this->audit->log('core2.event.deposit', ['event_no' => $evt['event_no'], 'amount' => $amount, 'receipt' => $receipt]);
+        if ($isNew) {
+            $this->audit->log('core2.event.deposit', ['event_no' => $evt['event_no'], 'amount' => $amount, 'receipt' => $receipt]);
+        }
 
         return [$receipt, $amount];
     }
 
     /**
+     * Bills the event once: the checks and the amounts use the event as it is inside the lock.
+     *
      * @param array<string, mixed> $evt
      * @param array<string, string|null> $me
-     * @return array{0: string, 1: float}
+     * @return array{0: string, 1: float, 2: float} the invoice number, the total and the deposit held
      */
     public function complete(array $evt, int $finalPax, ?float $finalOther, array $me): array
     {
         $today = date('Y-m-d');
-        if ($evt['status'] !== 'Confirmed' || (string) $evt['event_date'] > $today) {
-            throw new RuleViolation(__('Bill a confirmed event on or after its date.'));
-        }
         $pax = max(1, $finalPax);
-        $other = JournalPoster::round(max(0.0, $finalOther ?? (float) $evt['other_charges']));
-        $serviceCharge = $this->appliesServiceCharge() ? JournalPoster::round(($pax * (float) $evt['price_per_head'] + $other) * $this->serviceChargeRate()) : 0.0;
-        $total = JournalPoster::round($pax * (float) $evt['price_per_head'] + $other + $serviceCharge);
 
-        $invoiceNo = Db::tx(function () use ($evt, $pax, $other, $total, $serviceCharge, $me, $today): string {
+        [$invoiceNo, $total, $deposit] = Db::tx(function () use ($evt, $pax, $finalOther, $me, $today): array {
+            $evt = $this->lock((string) $evt['event_id']);
+            if ($evt['status'] === 'Completed') {
+                throw new RuleViolation(__('This event is already billed as :invoice.', ['invoice' => $evt['invoice_no']]));
+            }
+            if ($evt['status'] !== 'Confirmed' || (string) $evt['event_date'] > $today) {
+                throw new RuleViolation(__('Bill a confirmed event on or after its date.'));
+            }
+            $other = JournalPoster::round(max(0.0, $finalOther ?? (float) $evt['other_charges']));
+            $serviceCharge = $this->appliesServiceCharge() ? JournalPoster::round(($pax * (float) $evt['price_per_head'] + $other) * $this->serviceChargeRate()) : 0.0;
+            $total = JournalPoster::round($pax * (float) $evt['price_per_head'] + $other + $serviceCharge);
             $invoiceId = (string) Str::uuid();
             $invoiceNo = $this->budgets->nextNumber('SI');
             $dept = $this->banquetDepartment();
@@ -396,12 +437,12 @@ final class BanquetService
                 [$pax, $other, $serviceCharge, $scNet, $total, $invoiceId, $evt['event_id']],
             );
 
-            return $invoiceNo;
+            return [$invoiceNo, $total, (float) $evt['deposit_paid']];
         });
 
         $this->audit->log('core2.event.complete', ['event_no' => $evt['event_no'], 'invoice_no' => $invoiceNo, 'total' => $total]);
 
-        return [$invoiceNo, $total];
+        return [$invoiceNo, $total, $deposit];
     }
 
     /**
@@ -411,12 +452,17 @@ final class BanquetService
     public function cancel(array $evt, string $reason, bool $refund, string $cashAccount, array $me): bool
     {
         $reason = mb_substr(trim($reason), 0, 255);
-        if (! in_array($evt['status'], ['Inquiry', 'Confirmed'], true) || $reason === '') {
+        if ($reason === '') {
             throw new RuleViolation(__('Write why the event is cancelled.'));
         }
         $keep = ! $refund;
 
-        Db::tx(function () use ($evt, $keep, $reason, $cashAccount, $me): void {
+        $evt = Db::tx(function () use ($evt, $keep, $reason, $cashAccount, $me): array {
+            $evt = $this->lock((string) $evt['event_id']);
+            if ($evt['status'] === 'Cancelled') {
+                throw new RuleViolation(__('This event is already cancelled.'));
+            }
+            $this->checkOpen($evt);
             if (! empty($evt['facility_reservation_id'])) {
                 Db::exec(
                     "UPDATE facility_reservations SET status = 'Cancelled', review_note = ? WHERE reservation_id = ?",
@@ -442,6 +488,8 @@ final class BanquetService
             }
             $notes = trim(((string) ($evt['notes'] ?? ''))."\nCancelled: ".$reason);
             Db::exec("UPDATE rest_events SET status = 'Cancelled', notes = ? WHERE event_id = ?", [$notes, $evt['event_id']]);
+
+            return $evt;
         });
 
         $this->audit->log('core2.event.cancel', ['event_no' => $evt['event_no'], 'deposit' => $evt['deposit_paid'], 'kept' => $keep]);
@@ -499,6 +547,32 @@ final class BanquetService
               ORDER BY ".($tab === 'all' ? 'e.event_date DESC' : 'e.event_date, e.start_time'),
             $params,
         );
+    }
+
+    /**
+     * Lock the event and read it again, so a double click or a second person waits here and then sees what the first
+     * one saved.
+     *
+     * @return array<string, mixed>
+     */
+    private function lock(string $eventId): array
+    {
+        Db::one('SELECT event_id FROM rest_events WHERE event_id = ? FOR UPDATE', [$eventId]);
+
+        return $this->find($eventId) ?? throw new RuleViolation(__('Event not found.'));
+    }
+
+    /**
+     * The approved booking in the way, if any. Locks the hall first, as ADM Facilities does, so two bookings of one hall
+     * made at the same moment cannot both pass.
+     *
+     * @return array<mixed>|null
+     */
+    private function hallClash(string $facilityId, string $start, string $end, string $exceptId = ''): ?array
+    {
+        Db::one('SELECT facility_id FROM facilities WHERE facility_id = ? FOR UPDATE', [$facilityId]);
+
+        return FacilityService::clash($facilityId, $start, $end, $exceptId, lock: true);
     }
 
     private function banquetDepartment(): ?string

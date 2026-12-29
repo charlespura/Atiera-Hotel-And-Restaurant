@@ -70,8 +70,9 @@ final class BanquetsController
             'contact_email' => ['nullable', 'string', 'max:128'],
             'contact_phone' => ['nullable', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'form_key' => ['required', 'uuid'],
         ]);
-        [$id, $no, $clash] = $this->banquets->create($f, $extra, Me::of(User::signedIn($request)));
+        [$id, $no, $clash] = $this->banquets->create($f, $extra, Me::of(User::signedIn($request)), (string) $extra['form_key']);
 
         $redirect = redirect()->route('core2.banquets.index', ['id' => $id])
             ->with('success', __(':value1 saved as an inquiry (:value2). Confirm it to book :value3.', ['value1' => $no, 'value2' => Format::money($f['total']), 'value3' => $f['hall']]));
@@ -110,6 +111,7 @@ final class BanquetsController
             'method' => ['required', 'string', 'max:30'],
             'cash_account' => ['nullable', 'string', 'max:16'],
             'reference' => ['nullable', 'string', 'max:64'],
+            'form_key' => ['required', 'uuid'],
         ]);
         [$receipt, $amount] = $this->banquets->deposit(
             $evt,
@@ -118,6 +120,7 @@ final class BanquetsController
             (string) ($input['cash_account'] ?? ''),
             (string) ($input['reference'] ?? ''),
             Me::of(User::signedIn($request)),
+            (string) $input['form_key'],
         );
 
         return redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
@@ -131,17 +134,17 @@ final class BanquetsController
             'final_pax' => ['required', 'integer', 'min:1'],
             'final_other' => ['nullable', 'numeric', 'min:0'],
         ]);
-        [$invoiceNo, $total] = $this->banquets->complete(
+        [$invoiceNo, $total, $deposit] = $this->banquets->complete(
             $evt,
             (int) $input['final_pax'],
             isset($input['final_other']) ? (float) $input['final_other'] : null,
             Me::of(User::signedIn($request)),
         );
-        $applied = min((float) $evt['deposit_paid'], $total);
+        $applied = min($deposit, $total);
         $redirect = redirect()->route('core2.banquets.index', ['id' => $evt['event_id']])
             ->with('success', __('Billed as FIN invoice :value1: :value2, less the deposit of :value3.', ['value1' => $invoiceNo, 'value2' => Format::money($total), 'value3' => Format::money($applied)]));
-        if ((float) $evt['deposit_paid'] > $total) {
-            $redirect->with('warning', __('The deposit is more than the final bill. Refund the difference of :value1 from FIN.', ['value1' => Format::money((float) $evt['deposit_paid'] - $total)]));
+        if ($deposit > $total) {
+            $redirect->with('warning', __('The deposit is more than the final bill. Refund the difference of :value1 from FIN.', ['value1' => Format::money($deposit - $total)]));
         }
 
         return $redirect;
@@ -162,6 +165,7 @@ final class BanquetsController
             (string) ($input['cash_account'] ?? ''),
             Me::of(User::signedIn($request)),
         );
+        $evt = $this->requireEvent($event); // with a deposit saved just before the cancellation
         $depMsg = (float) $evt['deposit_paid'] > 0
             ? ($keep ? ' The deposit was kept as a fee.' : ' The deposit was refunded.')
             : '';
