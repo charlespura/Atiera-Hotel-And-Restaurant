@@ -139,8 +139,9 @@ approval escalation do not happen.
 | Queue worker | Sends each notification email, the final bill of a guest who checked out, the other emails to guests, applicants and new hires, account links and check-up referrals, within seconds.                             | `php artisan queue:work`                                     |
 | Scheduler    | Runs the timed jobs in `routes/console.php`: daily backups, reminders, approval escalation, the helpdesk SLA check, and a catch-up email run for anything the worker missed. | `php artisan schedule:work` (local) or a cron entry (server) |
 
-**On your own computer (XAMPP):** open two terminals in the project folder and leave them running while you use the
-app, one with `php artisan queue:work` and one with `php artisan schedule:work`. Close them when you are done.
+**On your own computer (XAMPP):** run `php artisan dev` in the project folder and leave it open while you use the app. It
+starts the web server, the front end, the queue worker and the scheduler together. Without it, open two terminals, one
+with `php artisan queue:work` and one with `php artisan schedule:work`.
 
 **On a Linux server:** add one cron entry for the web server's user (`crontab -e`, or Cron Jobs in cPanel), with that
 server's PHP path and project folder:

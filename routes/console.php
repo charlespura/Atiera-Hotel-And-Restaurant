@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -7,6 +8,9 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// "php artisan dev" runs the jobs below too, so a developer needs no second terminal.
+DevCommands::artisan('schedule:work', 'scheduler');
 
 // The server's cron runs "php artisan schedule:run" every minute (Windows: Task Scheduler); these replace tools/cron/*.php.
 // Each job's last run shows on Settings > Monitoring & Maintenance (App\System\CronJobs).

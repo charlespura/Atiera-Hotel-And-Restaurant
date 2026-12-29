@@ -11,7 +11,7 @@ days). Line references can move after edits.
 | Item | Status |
 | --- | --- |
 | 1. Money actions that can post twice | Fixed for the hotel, the POS and Banquets |
-| 2. Scheduled jobs need the scheduler running | Open: a step to do on each server |
+| 2. Scheduled jobs need the scheduler running | Fixed for local work (`php artisan dev`). Still a step to do on each server |
 | 3. Hotel stay and restaurant sale tests | Fixed |
 | 4. Code style and type checks in CI | Fixed. Older files are still not formatted |
 | 5. Most lists load every row | Partly fixed: 7 lists load page by page |
