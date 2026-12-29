@@ -7,8 +7,11 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
+use Symfony\Component\Mime\Email;
 use Tests\Feature\Hr4\Hr4Schema;
 use Tests\TestCase;
 
@@ -232,5 +235,81 @@ final class DiagnosticsTest extends TestCase
         $this->actingAs($ana)->post('/hr4/diagnostics/requests', ['request_id' => $id, 'action' => 'cancel'])->assertSessionHas('info');
         $this->assertDatabaseHas('diag_requests', ['request_id' => $id, 'status' => 'Cancelled']);
         $this->get('/hr4/diagnostics/new')->assertInertia(fn (AssertableInertia $page) => $page->where('open', null)->where('blocked', false));
+    }
+
+    /** Ana's request, approved by HR while emails wait in the queue. Returns its id. */
+    private function approvedRequest(): string
+    {
+        DB::unprepared((string) file_get_contents(database_path('migrations/20270109_queue_jobs.sql')));
+        config(['queue.default' => 'database', 'mail.default' => 'array']);
+        $this->actingAs($this->employee('ana', ['diagnostic.request' => 'own']));
+        $this->submit();
+        $id = (string) DB::table('diag_requests')->value('request_id');
+        $this->actingAs($this->employee('hr', ['diagnostic.approve' => 'all'], ['first_name' => 'Hana', 'last_name' => 'Reyes', 'position_id' => 'p2']));
+        $this->post('/hr4/diagnostics/requests', ['request_id' => $id, 'action' => 'approve', 'package_id' => 'pa', 'remarks' => ''])
+            ->assertSessionHas('diag_receipt.sent', true)->assertSessionHas('diag_receipt.to', ['cubao@clinic.test']);
+
+        return $id;
+    }
+
+    private function referralJobs(): int
+    {
+        return DB::table('jobs')->where('payload', 'like', '%SendReferralEmail%')->count();
+    }
+
+    private function work(): void
+    {
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 4096, '--quiet' => true]);
+    }
+
+    /** @return list<Email> the referral emails that went out */
+    private function referralEmails(): array
+    {
+        return app('mailer')->getSymfonyTransport()->messages()->map(fn ($sent) => $sent->getOriginalMessage())
+            ->filter(fn (Email $email): bool => str_starts_with((string) $email->getSubject(), 'For Package'))->values()->all();
+    }
+
+    public function test_the_worker_emails_the_referral_slip_to_the_clinic(): void
+    {
+        $this->approvedRequest();
+        $this->assertSame([1, []], [$this->referralJobs(), $this->referralEmails()]);
+        $this->assertStringNotContainsString('clinic.test', (string) DB::table('jobs')->where('payload', 'like', '%SendReferralEmail%')->value('payload'));
+
+        $this->work();
+        $this->assertSame(0, $this->referralJobs());
+        $emails = $this->referralEmails();
+        $this->assertCount(1, $emails);
+        $this->assertSame('cubao@clinic.test', $emails[0]->getTo()[0]->getAddress());
+        $this->assertSame(['hr@atiera.test', 'ana@atiera.test'], array_map(fn ($address) => $address->getAddress(), $emails[0]->getCc()));
+        $this->assertSame('REF-'.DB::table('diag_requests')->value('ref_no').'.pdf', $emails[0]->getAttachments()[0]->getFilename());
+        $this->assertStringStartsWith('%PDF', $emails[0]->getAttachments()[0]->getBody());
+    }
+
+    public function test_a_slip_that_was_replaced_before_it_was_sent_never_reaches_the_old_clinic(): void
+    {
+        $id = $this->approvedRequest();
+        $this->post('/hr4/diagnostics/requests', ['request_id' => $id, 'action' => 'change_branch', 'branch_id' => 'b2', 'new_date' => '', 'reason' => 'Closer to home'])
+            ->assertSessionHas('diag_receipt.sent', true);
+        $this->assertSame(2, $this->referralJobs());
+
+        $this->work();
+        $this->assertSame(['bgc@clinic.test'], array_map(fn (Email $email) => $email->getTo()[0]->getAddress(), $this->referralEmails()));
+    }
+
+    public function test_hr_is_told_when_the_referral_email_could_not_be_sent(): void
+    {
+        $id = $this->approvedRequest();
+        DB::table('jobs')->where('payload', 'not like', '%SendReferralEmail%')->delete();
+        Mail::shouldReceive('html')->times(4)->andThrow(new RuntimeException('Mail server is down'));
+        auth()->logout(); // the worker has nobody signed in
+        $told = fn (): array => DB::table('notifications')->where('title', 'like', 'Referral email not sent%')->get(['recipient_id', 'source_id'])->map(fn ($row): array => (array) $row)->all();
+        foreach ([30, 120, 600] as $wait) {
+            $this->work();
+            $this->assertSame([1, []], [$this->referralJobs(), $told()]);
+            $this->travel($wait + 1)->seconds();
+        }
+        $this->work();
+        $this->assertSame([0, [['recipient_id' => 'hr', 'source_id' => $id]]], [$this->referralJobs(), $told()]);
+        $this->assertDatabaseHas('diag_requests', ['request_id' => $id, 'status' => 'Approved - Pending Confirmation']);
     }
 }

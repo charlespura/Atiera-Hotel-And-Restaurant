@@ -242,7 +242,7 @@ function ReceiptCard({
                     <li>{receipt.line}</li>
                     <li>
                         {receipt.sent
-                            ? translate("Confirmation email sent to")
+                            ? translate("Referral email is on its way to")
                             : translate("Email not sent (see the message above); it was meant for")}
                         : {receipt.to.join(', ') || '—'}
                     </li>

@@ -10,9 +10,9 @@ use App\Support\Notifications\Notifier;
 use App\Support\Target;
 use DateTime;
 use Exception;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mpdf\Mpdf;
@@ -545,8 +545,9 @@ final class Diagnostics
     }
 
     /**
-     * Emails the referral slip to the clinic. $why: 'new' (just approved), 'date' (rescheduled), 'branch' (moved here).
-     * In local mode nothing is sent; a notice links to the slip instead (see notices()). Returns [sent, to, cc].
+     * Queues the email with the referral slip to the clinic (SendReferralEmail), so HR never waits for the mail server.
+     * $why: 'new' (just approved), 'date' (rescheduled), 'branch' (moved here). In local mode nothing is sent; a notice
+     * links to the slip instead (see notices()). Returns [on its way, to, cc].
      *
      * @param array<string, mixed> $request
      * @return array{bool, mixed, mixed}
@@ -576,14 +577,8 @@ final class Diagnostics
         $sent = false;
         if ($to && ! app()->isLocal()) {
             try {
-                $path = $this->privatePath($relative);
-                $name = 'REF-'.$request['ref_no'].'.pdf';
-                Mail::html($html, static function ($message) use ($to, $cc, $subject, $path, $name): void {
-                    $message->to($to)->subject($subject)->attach($path, ['as' => $name, 'mime' => 'application/pdf']);
-                    if ($cc) {
-                        $message->cc($cc);
-                    }
-                });
+                app(Dispatcher::class)->dispatch(new SendReferralEmail((string) $request['request_id'], $relative, (string) $request['ref_no'],
+                    (string) $request['patient_name'], $request['department_id'] ?? null, $to, $cc, $subject, $html));
                 $sent = true;
             } catch (Throwable $error) {
                 Log::warning('Diagnostic referral email failed: '.$error->getMessage());
