@@ -1,3 +1,4 @@
+import { date, dateTime } from '@/lib/format';
 import { t as translate } from '@/lib/i18n';
 import { FlashMessage, ManageTypesLink, EmptyState, Field } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -47,8 +48,6 @@ type Props = {
 
 const base = '/hr1/applicants/application';
 const control = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
-const dateTime = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
-const dateOnly = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' });
 const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
 function dateAfter(days: number) {
@@ -59,12 +58,6 @@ function dateAfter(days: number) {
     }).formatToParts(date);
     const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
     return `${part('year')}-${part('month')}-${part('day')}`;
-}
-
-function safeDate(value: string | null | undefined, withTime = false) {
-    if (!value || value.startsWith('0000')) return '—';
-    const date = new Date(value.replace(' ', 'T') + (value.includes('+') || value.endsWith('Z') ? '' : '+08:00'));
-    return withTime ? dateTime.format(date) : dateOnly.format(date);
 }
 
 function MoveStage({ props }: { props: Props }) {
@@ -149,8 +142,8 @@ function ApplicantDetails({ props }: { props: Props }) {
         <CardContent className="space-y-5">
             <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_1fr]">
                 <dt className="text-muted-foreground">{translate("Reference")}</dt><dd>{applicant.reference_no}</dd>
-                <dt className="text-muted-foreground">{translate("Applied")}</dt><dd>{safeDate(applicant.created_at, true)}</dd>
-                {props.application.email !== undefined && <><dt className="text-muted-foreground">{translate("Email")}</dt><dd>{applicant.email || '—'}</dd><dt className="text-muted-foreground">{translate("Mobile")}</dt><dd>{applicant.phone || '—'}</dd><dt className="text-muted-foreground">{translate("Birth date")}</dt><dd>{safeDate(applicant.dob)}  {translate("·")} {applicant.gender || '—'}</dd><dt className="text-muted-foreground">{translate("Address")}</dt><dd>{applicant.address || '—'}</dd></>}
+                <dt className="text-muted-foreground">{translate("Applied")}</dt><dd>{dateTime(applicant.created_at)}</dd>
+                {props.application.email !== undefined && <><dt className="text-muted-foreground">{translate("Email")}</dt><dd>{applicant.email || '—'}</dd><dt className="text-muted-foreground">{translate("Mobile")}</dt><dd>{applicant.phone || '—'}</dd><dt className="text-muted-foreground">{translate("Birth date")}</dt><dd>{date(applicant.dob)}  {translate("·")} {applicant.gender || '—'}</dd><dt className="text-muted-foreground">{translate("Address")}</dt><dd>{applicant.address || '—'}</dd></>}
                 {applicant.assessment_score !== null && <><dt className="text-muted-foreground">{translate("Assessment")}</dt><dd>{applicant.assessment_score}</dd></>}
             </dl>
             {Object.keys(answers).length > 0 && <section className="space-y-2"><h3 className="font-medium">{translate("Screening answers")}</h3><dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(160px,0.4fr)_1fr]">{Object.entries(answers).map(([question, answer]) => <div key={question} className="contents"><dt className="text-muted-foreground">{question}</dt><dd>{answer}{flags.includes(question) && <span className="ml-2 text-destructive">{translate("Knock-out answer")}</span>}</dd></div>)}</dl></section>}
@@ -164,7 +157,7 @@ function Interviews({ props }: { props: Props }) {
         <CardHeader><CardTitle className="flex items-center justify-between">{translate("Interviews")}<Link className="hr-link text-sm" href="/hr1/applicants/interviews">{translate("Scorecards")}</Link></CardTitle></CardHeader>
         <CardContent className="space-y-4">
             {props.interviews.length === 0 ? <EmptyState>{translate("No interviews yet.")}</EmptyState> : <div className="space-y-3">{props.interviews.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-3">
-                <div className="flex flex-wrap items-start justify-between gap-3"><div><strong>{interview.round}</strong><p className="text-sm text-muted-foreground">{interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''}  {translate("·")} {safeDate(interview.scheduled_at, true)}</p></div>
+                <div className="flex flex-wrap items-start justify-between gap-3"><div><strong>{interview.round}</strong><p className="text-sm text-muted-foreground">{interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''}  {translate("·")} {dateTime(interview.scheduled_at)}</p></div>
                     {props.canSchedule && !props.closed ? <InterviewStatus applicationId={props.application.application_id} interview={interview} statuses={props.interviewStatuses} /> : <Badge variant="secondary">{interview.status}</Badge>}</div>
                 <div className="mt-3 space-y-1 text-sm">{(props.panels[interview.interview_id] ?? []).map((member) => <p key={member.employee_id}>{member.name}: {member.submitted_at ? <>{member.score}/5 · {member.recommendation}</> : <span className="text-muted-foreground">{translate("No score yet")}</span>}{member.comments && <span className="block text-muted-foreground">{member.comments}</span>}</p>)}</div>
             </article>)}</div>}
@@ -177,7 +170,7 @@ function SidePanel({ props }: { props: Props }) {
     return <div className="space-y-4">
         {props.canMove && !props.closed && <MoveStage props={props} />}
         <Card><CardHeader><CardTitle>{translate("Stage history")}</CardTitle></CardHeader><CardContent>
-            {props.history.length === 0 ? <EmptyState>{translate("No stage changes recorded.")}</EmptyState> : <ol className="space-y-3">{props.history.map((entry, index) => <li key={`${entry.to_stage}-${entry.changed_at}-${index}`} className="border-l pl-3"><strong className="text-sm">{entry.to_stage}</strong>{entry.note && <p className="text-sm text-muted-foreground">{entry.note}</p>}<p className="text-xs text-muted-foreground">{safeDate(entry.changed_at, true)}  {translate("·")} {entry.username ?? translate("applicant")}</p></li>)}</ol>}
+            {props.history.length === 0 ? <EmptyState>{translate("No stage changes recorded.")}</EmptyState> : <ol className="space-y-3">{props.history.map((entry, index) => <li key={`${entry.to_stage}-${entry.changed_at}-${index}`} className="border-l pl-3"><strong className="text-sm">{entry.to_stage}</strong>{entry.note && <p className="text-sm text-muted-foreground">{entry.note}</p>}<p className="text-xs text-muted-foreground">{dateTime(entry.changed_at)}  {translate("·")} {entry.username ?? translate("applicant")}</p></li>)}</ol>}
         </CardContent></Card>
     </div>;
 }
@@ -268,14 +261,14 @@ function OffersSection({ props }: { props: Props }) {
                 : <div className="space-y-3">{props.offers.map((offer) => <article key={offer.offer_id} className="space-y-3 rounded-lg border p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div><strong>{offer.position_title ?? translate("Position")} <span className="font-normal text-muted-foreground">({offer.contract_name ?? translate("Employment type")})</span></strong>
-                            <p className="text-sm text-muted-foreground">{translate("Prepared by")} {offer.prepared_by ?? offer.created_by} - {safeDate(offer.created_at, true)}</p>
+                            <p className="text-sm text-muted-foreground">{translate("Prepared by")} {offer.prepared_by ?? offer.created_by} - {dateTime(offer.created_at)}</p>
                         </div>
                         <Badge variant="secondary">{offer.status}</Badge>
                     </div>
                     <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[140px_1fr]">
                         <dt className="text-muted-foreground">{translate("Salary")}</dt><dd>{money.format(Number(offer.salary_amount))}  {translate("/ month")}</dd>
-                        <dt className="text-muted-foreground">{translate("Start date")}</dt><dd>{safeDate(offer.start_date)}</dd>
-                        <dt className="text-muted-foreground">{translate("Answer by")}</dt><dd>{safeDate(offer.expires_at)}</dd>
+                        <dt className="text-muted-foreground">{translate("Start date")}</dt><dd>{date(offer.start_date)}</dd>
+                        <dt className="text-muted-foreground">{translate("Answer by")}</dt><dd>{date(offer.expires_at)}</dd>
                         {offer.notes && <><dt className="text-muted-foreground">{translate("Notes")}</dt><dd className="whitespace-pre-wrap">{offer.notes}</dd></>}
                     </dl>
                     <OfferActions props={props} offer={offer} />
