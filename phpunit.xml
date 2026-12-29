@@ -31,6 +31,8 @@
         <env name="DB_DATABASE" value="atiera_feature" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="LEGACY_BRIDGE" value="false" force="true"/>
+        <!-- Most tests make only the tables they need, and the notices about the others once filled laravel.log with 2.7 GB. -->
+        <env name="LOG_LEVEL" value="critical"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
