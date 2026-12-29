@@ -88,15 +88,6 @@ final class FieldCrypto
         }
 
         $raw = (string) config('atiera.data_key', '');
-        if ($raw === '' && is_file(base_path('.env'))) {
-            foreach (file(base_path('.env'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
-                if (preg_match('/^\s*HR_DATA_KEY\s*=\s*["\']?([^"\'\s]+)/', $line, $match)) {
-                    $raw = $match[1];
-                    break;
-                }
-            }
-        }
-
         if ($raw === '') {
             throw new RuleViolation(__('Private numbers cannot be saved or read yet, because the encryption key (HR_DATA_KEY) is not set up. Ask the system administrator.'));
         }
