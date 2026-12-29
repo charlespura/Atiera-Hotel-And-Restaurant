@@ -4,6 +4,7 @@ namespace App\Core1\Booking;
 
 use App\Core2\Restaurant\QrGuestService;
 use App\Support\Db;
+use App\Support\Mail\SendGuestEmail;
 use App\Support\RateLimit;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -179,24 +180,21 @@ final class BookingSite
         }
     }
 
-    /** booking_customer_send_link(): account links; local development shows the link on screen instead of mailing it. */
-    public function sendLink(string $to, string $subject, string $intro, string $buttonLabel, string $url): bool
+    /**
+     * booking_customer_send_link(): account links, sent from the queue; local development shows the link on screen instead.
+     * A newer email with the same $topic replaces one that still waits.
+     */
+    public function sendLink(string $to, string $subject, string $intro, string $buttonLabel, string $url, string $topic): void
     {
         if (app()->environment('local')) {
             Log::info("Local guest account email to $to ($subject): $url");
             $this->flash('dev', "Local development: use this link for $to:", $url);
 
-            return true;
+            return;
         }
         $html = '<p>'.e($intro).'</p><p><a href="'.e($url).'" style="display:inline-block;padding:10px 18px;background:#315b99;color:#fff;border-radius:8px;text-decoration:none">'
             .e($buttonLabel).'</a></p><p style="color:#68758b;font-size:13px">'.e($url).'</p>';
-        if (self::mail($to, $subject, $html)) {
-            return true;
-        }
-        Log::error("Guest account email could not be sent to $to ($subject).");
-        $this->flash('warning', 'We could not send that email right now. Please contact ATIERA for help.');
-
-        return false;
+        SendGuestEmail::later($to, $subject, $html, null, topic: $topic);
     }
 
     /** @param array{customer_id: string, email: string, first_name: string} $customer a single-use verification link (one day) */
@@ -207,7 +205,7 @@ final class BookingSite
             [hash('sha256', $token), now()->addDay()->format('Y-m-d H:i:s'), $customer['customer_id']]);
         $this->sendLink($customer['email'], 'Verify your ATIERA guest account',
             'Hi '.$customer['first_name'].', confirm your email address to finish creating your guest account. If you did not create this account, ignore this email.',
-            'Verify email', url('/booking/account.php?action=verify&token='.$token));
+            'Verify email', url('/booking/account.php?action=verify&token='.$token), 'booking-verify:'.$customer['customer_id']);
     }
 
     /** Sign this browser in to a guest account (a new session id first). */

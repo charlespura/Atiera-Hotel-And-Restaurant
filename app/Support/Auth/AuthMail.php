@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Auth;
 
-/** The sign-in emails (legacy app/Services/Mail/*.php and the forgot-password and new-sign-in emails), sent with Laravel Mail. */
+use App\Support\Mail\SendGuestEmail;
+
+/**
+ * The sign-in emails (legacy app/Services/Mail/*.php and the forgot-password and new-sign-in emails), sent with Laravel
+ * Mail. The device code is sent at once, because the person waits for it and the page says when it failed. The others go
+ * through the queue, so the page never waits for the mail server.
+ */
 final class AuthMail
 {
     private const STYLE = 'body{font-family:Arial,sans-serif;line-height:1.6;color:#333}.container{max-width:600px;margin:0 auto;padding:20px}'
@@ -35,33 +41,39 @@ final class AuthMail
     }
 
     /** The link that verifies a new account's email address. */
-    public static function verifyEmail(string $email, string $username, string $link, int $hours = 24): bool
+    public static function verifyEmail(string $email, string $username, string $link, int $hours = 24): void
     {
-        return LoginSecurity::mail($email, 'Verify Your Email Address', self::page('📧 Verify Your Email Address',
+        SendGuestEmail::later($email, 'Verify Your Email Address', self::page('📧 Verify Your Email Address',
             '<p>Hello <strong>'.e($username).'</strong>,</p><p>To finish setting up your account, verify your email address:</p>'
             .'<div style="text-align:center"><a href="'.e($link).'" class="button">Verify Email Address</a></div><p>Or copy this link into your browser:</p>'
-            .'<div class="code">'.e($link)."</div><p class=\"warning\">⚠️ This link expires in $hours hours</p><p>If you did not expect this, ignore this email.</p>"));
+            .'<div class="code">'.e($link)."</div><p class=\"warning\">⚠️ This link expires in $hours hours</p><p>If you did not expect this, ignore this email.</p>"), null, topic: self::linkTopic($email));
     }
 
     /** "Forgot password": the one-hour reset link. */
-    public static function passwordReset(string $email, string $username, string $link): bool
+    public static function passwordReset(string $email, string $username, string $link): void
     {
-        return LoginSecurity::mail($email, 'Password Reset Request - ATIERA', self::page('🔐 Password Reset Request',
+        SendGuestEmail::later($email, 'Password Reset Request - ATIERA', self::page('🔐 Password Reset Request',
             '<p>Hello <strong>'.e($username).'</strong>,</p><p>We received a request to reset your ATIERA password. If you did not ask for it, ignore this email.</p>'
             .'<div style="text-align:center"><a href="'.e($link).'" class="button">Reset Your Password</a></div><p>Or copy this link into your browser:</p>'
-            .'<div class="code">'.e($link).'</div><p class="warning">⚠️ This link expires in 1 hour.</p>'));
+            .'<div class="code">'.e($link).'</div><p class="warning">⚠️ This link expires in 1 hour.</p>'), null, topic: self::linkTopic($email));
+    }
+
+    /** An account keeps one link at a time (verify or reset), so a newer email replaces one that still waits. */
+    private static function linkTopic(string $email): string
+    {
+        return 'account-link:'.hash('sha256', mb_strtolower($email));
     }
 
     /** "New sign-in to your account", with the one-time "This wasn't me" button. */
-    public static function newSignIn(string $email, string $name, string $label, string $ip, string $method, string $when, string $link): bool
+    public static function newSignIn(string $email, string $name, string $label, string $ip, string $method, string $when, string $link): void
     {
         $row = static fn (string $k, string $v): string => '<tr><td style="padding:4px 12px 4px 0;color:#68758b">'.$k.'</td><td>'.e($v).'</td></tr>';
 
-        return LoginSecurity::mail($email, 'New sign-in to your ATIERA account',
+        SendGuestEmail::later($email, 'New sign-in to your ATIERA account',
             '<p>Hello '.e($name).',</p><p>Your ATIERA account was just signed in on a browser it has not used before.</p>'
             .'<table style="border-collapse:collapse;margin:12px 0">'.$row('Browser', $label).$row('IP address', $ip).$row('Signed in with', $method).$row('Time', $when).'</table>'
             .'<p>If this was you, you can ignore this email.</p>'
             .'<p><a href="'.e($link).'" style="display:inline-block;padding:10px 18px;background:#b42318;color:#fff;border-radius:8px;text-decoration:none">This wasn\'t me</a></p>'
-            .'<p style="color:#68758b;font-size:13px">The button signs your account out everywhere. Then change your password. It works once, for 7 days.</p>');
+            .'<p style="color:#68758b;font-size:13px">The button signs your account out everywhere. Then change your password. It works once, for 7 days.</p>', null);
     }
 }

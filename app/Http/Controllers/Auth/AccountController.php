@@ -139,14 +139,13 @@ final class AccountController
                 $message = '❌ Too many reset requests. Please try again in an hour.';
             } else {
                 $user = $this->records->activeByEmail($email);
-                $ok = true;
                 if ($user) {
                     // Same answer whether or not the email has an account, so this form cannot find staff emails.
                     $token = bin2hex(random_bytes(32));
                     $this->records->startPasswordReset($email, hash('sha256', $token), date('Y-m-d H:i:s', time() + 3600));
-                    $ok = AuthMail::passwordReset($email, (string) $user['username'], rtrim((string) config('app.url'), '/').'/shared/user/forgot-password.php?token='.$token);
+                    AuthMail::passwordReset($email, (string) $user['username'], rtrim((string) config('app.url'), '/').'/shared/user/forgot-password.php?token='.$token);
                 }
-                [$message, $type, $showRequest] = $ok ? ['✅ If that email has an account, we sent a reset link. Check your email.', 'success', false] : ['❌ Failed to send email.', 'error', true];
+                [$message, $type, $showRequest] = ['✅ If that email has an account, we sent a reset link. Check your email.', 'success', false];
             }
         }
 

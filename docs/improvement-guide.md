@@ -10,12 +10,12 @@ days). Line references can move after edits.
 
 | Item | Status |
 | --- | --- |
-| 1. Money actions that can post twice | Fixed for the hotel and the POS. Banquets are still open |
+| 1. Money actions that can post twice | Fixed for the hotel, the POS and Banquets |
 | 2. Scheduled jobs need the scheduler running | Open: a step to do on each server |
 | 3. Hotel stay and restaurant sale tests | Fixed |
 | 4. Code style and type checks in CI | Fixed. Older files are still not formatted |
 | 5. Most lists load every row | Partly fixed: 7 lists load page by page |
-| 6. Guest emails sent during the request | Fixed for guests. Account emails and Docker are still open |
+| 6. Guest emails sent during the request | Fixed. The Docker worker has not been run yet |
 | 7. Confirm the old secrets were changed | Done, confirmed by the owner on 29 December 2026 |
 
 ## 1. Money actions that can post twice
@@ -23,13 +23,8 @@ days). Line references can move after edits.
 - **Fixed (15 December):** `FrontDeskService::refundBalance()`, `ReservationService::cancel()` and `deposit()`,
   `PosService::voidOrder()` and `discount()` now lock the row inside `Db::tx`, read it again and stop if it changed.
   Tests send a refund, a deposit and a void twice (`ReservationsAndFrontDeskTest`, `PosKitchenQrTest`).
-- **Still open:** banquets have the same gap. `BanquetService::deposit()`, `complete()` and `cancel()`
-  (`app/Core2/Restaurant/BanquetService.php`) check the event before the transaction and never lock it.
-- **Why it matters:** a double click can record a banquet deposit twice or bill the same event twice. (A refund is safe:
-  the ledger posts it once per event.)
-- **What to do:** lock the `rest_events` row and read it again, as the hotel and the POS do, use a form key for the
-  deposit, and add a test that sends each action twice.
-- **Size:** small.
+- **Fixed (29 December):** `BanquetService` saves each Banquets action once when it is sent twice. `BanquetsTest` sends
+  them twice.
 
 ## 2. Scheduled jobs need the scheduler running
 
@@ -72,11 +67,13 @@ days). Line references can move after edits.
   queue (`App\Support\Mail\SendGuestEmail`), and so does the final bill at check-out (`SendBillEmail`). They need
   `php artisan queue:work` running. The loyalty points code is still sent at once on purpose, because the desk must know
   whether it went out.
-- **Still open:** account emails (verify, password reset, staff sign-in codes) and the HR4 diagnostics email are sent
-  during the request. Docker also sets `QUEUE_CONNECTION: sync` in `docker-compose.yml`, so there every email still is.
-- **Why it matters:** with a slow mail server, those pages wait.
-- **What to do:** queue the account emails that can wait, and run a queue worker in Docker.
-- **Size:** small.
+- **Fixed (29 December):** the account links (verify and password reset for staff, guests and applicants), the new
+  sign-in alert and the HR4 referral email (`SendReferralEmail`) go through the queue too. Docker has a `queue` container
+  that sends them.
+- **Left as it is on purpose:** the sign-in code and the staff invite or one-time password are sent at once, because the
+  page must know whether they went out.
+- **To check:** the Docker change was written without Docker at hand. Run `docker compose up --build -d` once and see that
+  the `queue` container stays up.
 
 ## 7. Confirm the old secrets were changed
 

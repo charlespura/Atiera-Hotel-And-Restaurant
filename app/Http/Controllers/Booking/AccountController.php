@@ -259,7 +259,7 @@ final class AccountController
             $token = bin2hex(random_bytes(32));
             $this->accounts->startReset((string) $account['customer_id'], hash('sha256', $token), now()->addHour()->format('Y-m-d H:i:s'));
             $site->sendLink($email, 'Reset your ATIERA guest account password', 'Use this link within one hour to choose a new password. If you did not ask for this, ignore this email.',
-                'Reset password', url('/booking/account.php?action=reset&token='.$token));
+                'Reset password', url('/booking/account.php?action=reset&token='.$token), 'booking-reset:'.$account['customer_id']);
         }
         $site->flash('success', 'If an account uses that email, we sent a password reset link. It works for one hour.');
 

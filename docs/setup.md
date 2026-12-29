@@ -136,7 +136,7 @@ approval escalation do not happen.
 
 | Job          | What it does                                                                                                                                                                 | Command                                                      |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Queue worker | Sends each notification email, the final bill of a guest who checked out, the other emails to guests, applicants and new hires, within seconds.                              | `php artisan queue:work`                                     |
+| Queue worker | Sends each notification email, the final bill of a guest who checked out, the other emails to guests, applicants and new hires, account links and check-up referrals, within seconds.                             | `php artisan queue:work`                                     |
 | Scheduler    | Runs the timed jobs in `routes/console.php`: daily backups, reminders, approval escalation, the helpdesk SLA check, and a catch-up email run for anything the worker missed. | `php artisan schedule:work` (local) or a cron entry (server) |
 
 **On your own computer (XAMPP):** open two terminals in the project folder and leave them running while you use the
@@ -247,13 +247,14 @@ Open http://localhost:8080 (phpMyAdmin is on http://localhost:8081). To change t
 Laravel's migrations and other commands inside the app container, for example
 `docker compose exec app php artisan migrate`. Rebuild the image after front-end changes.
 
-The two background jobs from part 6 still need to run. Run them from the host:
+The `queue` container is the queue worker, so emails go out by themselves. The scheduler from part 6 still needs one cron
+entry on the host:
 
 ```cron
 * * * * * cd /path/to/AtieraHotelAndRestaurant && docker compose exec -T app php artisan schedule:run >> /dev/null 2>&1
 ```
 
-and keep `docker compose exec app php artisan queue:work` running (for example under Supervisor on the host).
+After an update of the code, rebuild with `docker compose up --build -d`; that restarts the worker too.
 
 ## Tests
 

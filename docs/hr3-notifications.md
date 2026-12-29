@@ -157,7 +157,7 @@ Every notification with alerts on is emailed right away. When `Notifier` saves i
 
 The every-minute job (`php artisan notifications:email`, and "Send now" on Email settings) is the backup. It skips emails still waiting in the queue until they are 15 minutes old and never emails anyone twice. It also looks back one day only, so turning email back on after a pause does not send week-old notifications.
 
-With `QUEUE_CONNECTION=sync` (Docker's default) there is no worker: the email is sent inside the request, and a mail error is only logged.
+With `QUEUE_CONNECTION=sync` there is no worker: the email is sent inside the request, and a mail error is only logged.
 
 ## Preferences
 

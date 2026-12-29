@@ -11,13 +11,13 @@ use App\Hr1\Recruitment\Careers\CareersCatalogService;
 use App\Http\Controllers\Controller;
 use App\Models\Applicant;
 use App\Support\FieldCrypto;
+use App\Support\Mail\SendGuestEmail;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -173,7 +173,7 @@ final class CareersController extends Controller
             if ($app) {
                 $token = $this->accounts->issueResetToken((string) $app->applicant_id);
                 $url = url('/careers/account?action=reset&token='.$token);
-                $this->sendApplicantMail($app->email, 'Reset your ATIERA Careers password', '<p>Hi '.e($app->first_name).', use this link within one hour.</p><p><a href="'.e($url).'">Choose a new password</a></p>', $url);
+                $this->sendApplicantMail($app->email, 'Reset your ATIERA Careers password', '<p>Hi '.e($app->first_name).', use this link within one hour.</p><p><a href="'.e($url).'">Choose a new password</a></p>', $url, 'careers-reset:'.$app->applicant_id);
             }
 
             return redirect('/careers/account')->with('success', __('If an account uses that email, we sent a link to reset the password. It works for 1 hour.'));
@@ -549,10 +549,11 @@ final class CareersController extends Controller
     {
         $token = $this->accounts->issueVerificationToken((string) $app->applicant_id);
         $url = url('/careers/account?action=verify&token='.$token);
-        $this->sendApplicantMail($app->email, 'Verify your ATIERA Careers account', '<p>Hi '.e($app->first_name).', open the link below to verify your email.</p><p><a href="'.e($url).'">Verify my email</a></p><p>The link expires in 24 hours.</p>', $url);
+        $this->sendApplicantMail($app->email, 'Verify your ATIERA Careers account', '<p>Hi '.e($app->first_name).', open the link below to verify your email.</p><p><a href="'.e($url).'">Verify my email</a></p><p>The link expires in 24 hours.</p>', $url, 'careers-verify:'.$app->applicant_id);
     }
 
-    private function sendApplicantMail(string $email, string $subject, string $html, string $url): void
+    /** An account link, sent from the queue. A newer email with the same $topic replaces one that still waits. */
+    private function sendApplicantMail(string $email, string $subject, string $html, string $url, string $topic): void
     {
         if (app()->isLocal()) {
             session()->flash('careers.dev_mail_link', ['url' => $url, 'subject' => $subject]);
@@ -560,13 +561,7 @@ final class CareersController extends Controller
             return;
         }
 
-        try {
-            Mail::html($html, static function ($message) use ($email, $subject, $html): void {
-                $message->to($email)->subject($subject)->text(strip_tags(str_replace(['</p>', '<br>'], ["\n", "\n"], $html)));
-            });
-        } catch (\Throwable $e) {
-            Log::warning('Careers email could not be sent.', ['exception' => $e]);
-        }
+        SendGuestEmail::later($email, $subject, $html, null, strip_tags(str_replace(['</p>', '<br>'], ["\n", "\n"], $html)), $topic);
     }
 
     private function mimeFor(string $path): string

@@ -14,9 +14,10 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * One email to a guest or an applicant, sent by the queue worker (php artisan queue:work), so the page that asks for it
+ * One email to a guest, an applicant or a staff account, sent by the queue worker (php artisan queue:work), so the page that asks for it
  * never waits for the mail server and never fails with it. A failed send is tried again after 30 seconds, 2 minutes and
- * 10 minutes; when the last try fails, staff get the StaffNote in their bell.
+ * 10 minutes; when the last try fails, staff get the StaffNote in their bell. An account link has no StaffNote: the
+ * person can ask for a new one, so a lost one is only logged.
  *
  * The email may hold a private link, so it is encrypted while it waits, and it is not left in failed_jobs: the last
  * failure ends the job. An email with a topic is dropped when a newer one with the same topic was queued, so a late
@@ -32,14 +33,14 @@ final class SendGuestEmail implements ShouldBeEncrypted, ShouldQueue
         public string $to,
         public string $subject,
         public string $html,
-        public StaffNote $ifNotSent,
+        public ?StaffNote $ifNotSent,
         public ?string $text = null,
         public ?string $topic = null,
         public string $version = '',
     ) {}
 
     /** Queue the email once the data it is about is saved. An open transaction that is undone sends nothing. */
-    public static function later(string $to, string $subject, string $html, StaffNote $ifNotSent, ?string $text = null, ?string $topic = null): void
+    public static function later(string $to, string $subject, string $html, ?StaffNote $ifNotSent, ?string $text = null, ?string $topic = null): void
     {
         $email = new self($to, $subject, $html, $ifNotSent, $text, $topic, (string) Str::uuid());
         DB::afterCommit(static function () use ($email): void {
@@ -95,8 +96,8 @@ final class SendGuestEmail implements ShouldBeEncrypted, ShouldQueue
     /** Not sent, and not tried again: tell staff, who can reach the person another way. */
     public function failed(?Throwable $error): void
     {
-        Log::warning('An email to a guest or applicant was not sent; the action itself is saved.',
-            ['about' => $this->ifNotSent->source, 'id' => $this->ifNotSent->sourceId, 'exception' => $error]);
-        $this->ifNotSent->send();
+        Log::warning('A queued email was not sent; the action itself is saved.',
+            ['about' => $this->ifNotSent->source ?? 'account email', 'id' => $this->ifNotSent?->sourceId, 'exception' => $error]);
+        $this->ifNotSent?->send();
     }
 }

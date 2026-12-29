@@ -924,7 +924,7 @@ final class LoginSecurity
         return $changed > 0;
     }
 
-    /** Send one HTML email (the sign-in emails); false when it could not be sent. */
+    /** Send one HTML email now (the sign-in code); false when it could not be sent. */
     public static function mail(string $to, string $subject, string $html): bool
     {
         try {
